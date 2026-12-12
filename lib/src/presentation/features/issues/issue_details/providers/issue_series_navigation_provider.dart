@@ -45,9 +45,11 @@ final issueSeriesNavigationProvider = FutureProvider.autoDispose
       final repository = ref.watch(catalogRepositoryProvider);
       const pageSize = metronDefaultPageSize;
 
-      Future<SeriesIssueListPage> fetchPage(int page) {
-        return repository.getSeriesIssueList(args.seriesId, page: page);
-      }
+      final fetched = <int, Future<SeriesIssueListPage>>{};
+      Future<SeriesIssueListPage> fetchPage(int page) => fetched.putIfAbsent(
+        page,
+        () => repository.getSeriesIssueList(args.seriesId, page: page),
+      );
 
       int? findIssue(List<IssueList> issues) {
         final idx = issues.indexWhere((issue) => issue.id == args.issueId);
@@ -105,142 +107,169 @@ final issueSeriesNavigationProvider = FutureProvider.autoDispose
         );
       }
 
-      final page1 = await fetchPage(1);
-      if (page1.count == 0 || page1.results.isEmpty) {
-        return const IssueSeriesNavResult();
-      }
+      Future<IssueSeriesNavResult?> search() async {
+        final page1 = await fetchPage(1);
+        if (page1.count == 0 || page1.results.isEmpty) {
+          return null;
+        }
 
-      final page1Issues = page1.results;
-      final actualPageSize =
-          page1.realPageSize ??
-          (page1.results.isNotEmpty ? page1.results.length : pageSize);
+        final page1Issues = page1.results;
+        final actualPageSize =
+            page1.realPageSize ??
+            (page1.results.isNotEmpty ? page1.results.length : pageSize);
 
-      final idx1 = findIssue(page1Issues);
-      if (idx1 != null) {
-        return buildResult(1, page1Issues, idx1, page1.count, actualPageSize);
-      }
+        final idx1 = findIssue(page1Issues);
+        if (idx1 != null) {
+          return buildResult(1, page1Issues, idx1, page1.count, actualPageSize);
+        }
 
-      final totalPages = ((page1.count - 1) ~/ actualPageSize) + 1;
-      if (totalPages <= 1) return const IssueSeriesNavResult();
+        final totalPages = ((page1.count - 1) ~/ actualPageSize) + 1;
+        if (totalPages <= 1) return null;
 
-      IssueDetails? issueDetails = ref
-          .watch(issueDetailsProvider(args.issueId))
-          .asData
-          ?.value;
-      if (issueDetails == null) {
-        try {
-          issueDetails = await ref.watch(
-            issueDetailsProvider(args.issueId).future,
+        IssueDetails? issueDetails = ref
+            .watch(issueDetailsProvider(args.issueId))
+            .asData
+            ?.value;
+        if (issueDetails == null) {
+          try {
+            issueDetails = await ref.watch(
+              issueDetailsProvider(args.issueId).future,
+            );
+          } catch (_) {
+            // Proceed with best-effort position matching if issue details fetch fails
+          }
+        }
+
+        final targetNumber = issueDetails?.number ?? "";
+        final targetDate = issueDetails?.coverDate ?? issueDetails?.storeDate;
+
+        double? parseNumericNumber(String numStr) {
+          final match = RegExp(r"^\d+(?:\.\d+)?").firstMatch(numStr.trim());
+          if (match == null) return null;
+          return double.tryParse(match.group(0)!);
+        }
+
+        int comparePosition(IssueList item) {
+          final itemNum = parseNumericNumber(item.number);
+          final targetNum = parseNumericNumber(targetNumber);
+
+          if (itemNum != null && targetNum != null && itemNum != targetNum) {
+            return itemNum.compareTo(targetNum);
+          }
+
+          final itemDt = item.coverDate ?? item.storeDate;
+          if (itemDt != null && targetDate != null) {
+            final cmp = itemDt.compareTo(targetDate);
+            if (cmp != 0) return cmp;
+          }
+
+          return item.number.compareTo(targetNumber);
+        }
+
+        final targetNumeric = parseNumericNumber(targetNumber);
+
+        if (targetNumeric != null && targetNumeric > 0) {
+          final estPage = (targetNumeric / actualPageSize).ceil().clamp(
+            2,
+            totalPages,
           );
-        } catch (_) {
-          // Proceed with best-effort position matching if issue details fetch fails
-        }
-      }
-
-      final targetNumber = issueDetails?.number ?? "";
-      final targetDate = issueDetails?.coverDate ?? issueDetails?.storeDate;
-
-      double? parseNumericNumber(String numStr) {
-        final match = RegExp(r"^\d+(?:\.\d+)?").firstMatch(numStr.trim());
-        if (match == null) return null;
-        return double.tryParse(match.group(0)!);
-      }
-
-      int comparePosition(IssueList item) {
-        final itemNum = parseNumericNumber(item.number);
-        final targetNum = parseNumericNumber(targetNumber);
-
-        if (itemNum != null && targetNum != null && itemNum != targetNum) {
-          return itemNum.compareTo(targetNum);
+          final estPageData = await fetchPage(estPage);
+          final estIdx = findIssue(estPageData.results);
+          if (estIdx != null) {
+            return buildResult(
+              estPage,
+              estPageData.results,
+              estIdx,
+              page1.count,
+              actualPageSize,
+            );
+          }
         }
 
-        final itemDt = item.coverDate ?? item.storeDate;
-        if (itemDt != null && targetDate != null) {
-          final cmp = itemDt.compareTo(targetDate);
-          if (cmp != 0) return cmp;
-        }
+        int low = 2;
+        int high = totalPages;
 
-        return item.number.compareTo(targetNumber);
-      }
+        while (low <= high) {
+          final mid = (low + high) ~/ 2;
+          final pageData = await fetchPage(mid);
+          final issues = pageData.results;
+          if (issues.isEmpty) {
+            high = mid - 1;
+            continue;
+          }
 
-      final targetNumeric = parseNumericNumber(targetNumber);
+          final idx = findIssue(issues);
+          if (idx != null) {
+            return buildResult(mid, issues, idx, page1.count, actualPageSize);
+          }
 
-      if (targetNumeric != null && targetNumeric > 0) {
-        final estPage = (targetNumeric / actualPageSize).ceil().clamp(
-          2,
-          totalPages,
-        );
-        final estPageData = await fetchPage(estPage);
-        final estIdx = findIssue(estPageData.results);
-        if (estIdx != null) {
-          return buildResult(
-            estPage,
-            estPageData.results,
-            estIdx,
-            page1.count,
-            actualPageSize,
-          );
-        }
-      }
+          final firstCmp = comparePosition(issues.first);
+          final lastCmp = comparePosition(issues.last);
 
-      int low = 2;
-      int high = totalPages;
-
-      while (low <= high) {
-        final mid = (low + high) ~/ 2;
-        final pageData = await fetchPage(mid);
-        final issues = pageData.results;
-        if (issues.isEmpty) {
-          high = mid - 1;
-          continue;
-        }
-
-        final idx = findIssue(issues);
-        if (idx != null) {
-          return buildResult(mid, issues, idx, page1.count, actualPageSize);
-        }
-
-        final firstCmp = comparePosition(issues.first);
-        final lastCmp = comparePosition(issues.last);
-
-        if (firstCmp > 0) {
-          high = mid - 1;
-        } else if (lastCmp < 0) {
-          low = mid + 1;
-        } else {
-          for (int pageOffset = -2; pageOffset <= 2; pageOffset++) {
-            final scanPage = mid + pageOffset;
-            if (scanPage >= 2 && scanPage <= totalPages && scanPage != mid) {
-              final scanData = await fetchPage(scanPage);
-              final scanIdx = findIssue(scanData.results);
-              if (scanIdx != null) {
-                return buildResult(
-                  scanPage,
-                  scanData.results,
-                  scanIdx,
-                  page1.count,
-                  actualPageSize,
-                );
+          if (firstCmp > 0) {
+            high = mid - 1;
+          } else if (lastCmp < 0) {
+            low = mid + 1;
+          } else {
+            for (int pageOffset = -2; pageOffset <= 2; pageOffset++) {
+              final scanPage = mid + pageOffset;
+              if (scanPage >= 2 && scanPage <= totalPages && scanPage != mid) {
+                final scanData = await fetchPage(scanPage);
+                final scanIdx = findIssue(scanData.results);
+                if (scanIdx != null) {
+                  return buildResult(
+                    scanPage,
+                    scanData.results,
+                    scanIdx,
+                    page1.count,
+                    actualPageSize,
+                  );
+                }
               }
             }
+            break;
           }
-          break;
         }
+
+        for (int scanPage = 2; scanPage <= totalPages; scanPage++) {
+          final scanData = await fetchPage(scanPage);
+          final scanIdx = findIssue(scanData.results);
+          if (scanIdx != null) {
+            return buildResult(
+              scanPage,
+              scanData.results,
+              scanIdx,
+              page1.count,
+              actualPageSize,
+            );
+          }
+        }
+
+        return null;
       }
 
-      for (int scanPage = 2; scanPage <= totalPages; scanPage++) {
-        final scanData = await fetchPage(scanPage);
-        final scanIdx = findIssue(scanData.results);
-        if (scanIdx != null) {
-          return buildResult(
-            scanPage,
-            scanData.results,
-            scanIdx,
-            page1.count,
-            actualPageSize,
+      final result = await search();
+      if (result != null) return result;
+
+      // The stored list can be older than the issue. New issues are added at
+      // the end, so update the first page, which has the count, the page that
+      // used to be the last, and the one that is now.
+      Future<SeriesIssueListPage> refreshPage(int page) =>
+          fetched[page] = repository.getSeriesIssueList(
+            args.seriesId,
+            page: page,
+            forceRefresh: true,
           );
-        }
+      int lastPage(SeriesIssueListPage first) {
+        final size = first.realPageSize ?? first.results.length;
+        return size > 0 ? (first.count / size).ceil() : 1;
       }
 
-      return const IssueSeriesNavResult();
+      final storedLastPage = lastPage(await fetchPage(1));
+      fetched.clear();
+      final newLastPage = lastPage(await refreshPage(1));
+      for (final page in {storedLastPage, newLastPage}) {
+        if (page > 1 && page <= newLastPage) await refreshPage(page);
+      }
+      return await search() ?? const IssueSeriesNavResult();
     });
