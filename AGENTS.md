@@ -60,6 +60,8 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Log with `AppLogger`, never `print`. It redacts tokens before they reach the logs.
 - Show user messages with `TakionAlerts`. For caught errors use `TakionAlerts.safeError` with a `userMessage`.
 - Format dates with `DateFormatter`. Use `SettingsKeys` for settings keys rather than new string literals.
+- Take colors from `Theme.of(context).colorScheme`. Accents are `AccentColors` entries in `core/theme/app_accent.dart`, and one recipe (`AccentColors.scheme`) turns each of them, and the wallpaper's colors, into light, dark and pure black. `app_accent_test.dart` checks that text stays readable in all of them.
+- Wallpaper colors come from a channel in `MainActivity`. Do not add the `dynamic_color` package: it applies the old Kotlin Gradle plugin.
 - Check `presentation/shared/widgets/` before building a card, list tile, skeleton, bottom sheet or cover image.
 
 ## Generated code

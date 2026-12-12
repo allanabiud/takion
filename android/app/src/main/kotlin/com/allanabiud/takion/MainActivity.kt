@@ -13,6 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "takion/native_timezone"
     private val SHORTCUT_CHANNEL = "takion/shortcut"
+    private val WALLPAPER_COLORS_CHANNEL = "takion/wallpaper_colors"
     private var pendingShortcut: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -77,7 +78,28 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            WALLPAPER_COLORS_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getColors" -> result.success(wallpaperColors())
+                else -> result.notImplemented()
+            }
+        }
+
         handleIntent(intent)
+    }
+
+    /** Primary, secondary, tertiary and neutral, or null before Android 12. */
+    private fun wallpaperColors(): List<Int>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return listOf(
+            android.R.color.system_accent1_500,
+            android.R.color.system_accent2_500,
+            android.R.color.system_accent3_500,
+            android.R.color.system_neutral1_500
+        ).map { getColor(it) }
     }
 
     override fun onNewIntent(intent: Intent) {

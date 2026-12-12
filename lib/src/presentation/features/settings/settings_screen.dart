@@ -43,7 +43,7 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.palette_outlined,
             title: "Appearance",
             subtitle: "App theme and colors",
-            onTap: () => showAppearanceSettings(context, ref),
+            onTap: () => showAppearanceSettings(context),
           ),
           SettingsNavTile(
             icon: Icons.collections_bookmark_outlined,

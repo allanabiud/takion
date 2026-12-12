@@ -15,6 +15,8 @@ import "package:takion/src/core/storage/drift_database_provider.dart";
 import "package:takion/src/core/network/dio_client.dart";
 
 import "package:takion/src/core/sync/periodic_sync_manager.dart";
+import "package:takion/src/presentation/providers/appearance_provider.dart";
+import "package:takion/src/presentation/providers/theme_provider.dart";
 
 Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
   FlutterError.onError = (details) {
@@ -62,13 +64,30 @@ Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
     }
   }());
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        driftDatabaseProvider.overrideWithValue(db),
-        cacheHeaderStoreProvider.overrideWithValue(cacheHeaderStore),
-      ],
-      child: await builder(),
-    ),
+  final container = ProviderContainer(
+    overrides: [
+      driftDatabaseProvider.overrideWithValue(db),
+      cacheHeaderStoreProvider.overrideWithValue(cacheHeaderStore),
+    ],
   );
+  await _loadAppearance(container);
+
+  runApp(
+    UncontrolledProviderScope(container: container, child: await builder()),
+  );
+}
+
+/// Reads the saved theme before the first frame, so the app does not open in
+/// the default colors and then change.
+Future<void> _loadAppearance(ProviderContainer container) async {
+  container.listen(themeProvider, (_, _) {});
+  try {
+    await Future.wait([
+      container.read(themeProvider.future),
+      container.read(accentProvider.future),
+      container.read(wallpaperColorsProvider.future),
+    ]).timeout(const Duration(seconds: 2));
+  } catch (e, st) {
+    AppLogger.warning("Appearance not loaded", error: e, stackTrace: st);
+  }
 }

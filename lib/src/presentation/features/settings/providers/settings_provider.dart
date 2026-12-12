@@ -1,4 +1,3 @@
-import "package:flex_color_scheme/flex_color_scheme.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:riverpod_annotation/riverpod_annotation.dart";
@@ -364,30 +363,6 @@ class ShowReadIssueTickOverlayNotifier extends AsyncNotifier<bool> {
     final dao = ref.read(driftDatabaseProvider).settingsDao;
     await dao.setBool(_key, enabled);
     state = AsyncValue.data(enabled);
-  }
-}
-
-final accentSchemeProvider =
-    AsyncNotifierProvider<AccentSchemeNotifier, FlexScheme>(
-      AccentSchemeNotifier.new,
-    );
-
-class AccentSchemeNotifier extends AsyncNotifier<FlexScheme> {
-  static const _key = "accent_scheme";
-
-  @override
-  Future<FlexScheme> build() async {
-    final dao = ref.read(driftDatabaseProvider).settingsDao;
-    final raw = await dao.getInt(_key, defaultValue: FlexScheme.green.index);
-    return FlexScheme.values.length > raw
-        ? FlexScheme.values[raw]
-        : FlexScheme.green;
-  }
-
-  Future<void> setScheme(FlexScheme scheme) async {
-    final dao = ref.read(driftDatabaseProvider).settingsDao;
-    await dao.setInt(_key, scheme.index);
-    state = AsyncValue.data(scheme);
   }
 }
 

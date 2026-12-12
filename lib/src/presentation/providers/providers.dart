@@ -1,4 +1,5 @@
 export "package:takion/src/core/auth/auth_provider.dart";
+export "appearance_provider.dart";
 export "connectivity_provider.dart";
 export "drive_sync_provider.dart";
 export "performance_metrics_provider.dart";

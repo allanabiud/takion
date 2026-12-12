@@ -16,9 +16,7 @@ import "package:takion/src/core/router/app_router.dart";
 import "package:takion/src/core/router/app_router.gr.dart"
     show AuthorizeMetronRoute, MyPullsRoute, OnboardingRoute;
 import "package:takion/src/core/router/auth_guard.dart";
-import "package:takion/src/core/theme/app_theme.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
-import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/utils/shortcut_handler.dart";
 
@@ -193,15 +191,11 @@ class _TakionAppState extends ConsumerState<TakionApp>
           themeMode: ThemeMode.system,
           darkIsTrueBlack: false,
         );
-    final accentScheme =
-        ref.watch(accentSchemeProvider).value ?? FlexScheme.green;
+    final themes = ref.watch(appThemesProvider);
     return MaterialApp.router(
       title: "Takion",
-      theme: AppThemes.light(accentScheme: accentScheme),
-      darkTheme: AppThemes.dark(
-        darkIsTrueBlack: themeSettings.darkIsTrueBlack,
-        accentScheme: accentScheme,
-      ),
+      theme: themes.light,
+      darkTheme: themes.dark,
       themeMode: themeSettings.themeMode,
       debugShowCheckedModeBanner: false,
       routerConfig: _appRouter.config(
@@ -237,6 +231,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     AppLogger.debug("App lifecycle state: $state");
     if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(ref.read(wallpaperColorsProvider.notifier).refresh());
       final container = ProviderScope.containerOf(context, listen: false);
       ref
           .read(sessionCoordinatorProvider)

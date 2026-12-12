@@ -1,15 +1,31 @@
 import "package:flex_color_scheme/flex_color_scheme.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/accent_colors.dart";
+import "package:takion/src/core/theme/app_accent.dart";
 
-/// Defines the light and dark themes.
-class AppThemes {
-  static ThemeData light({FlexScheme accentScheme = FlexScheme.green}) {
-    final ThemeData base = FlexThemeData.light(
-      scheme: accentScheme,
+/// Builds the app's themes from an accent's colors.
+abstract final class AppThemes {
+  static ThemeData light({AccentColors? colors}) =>
+      _build((colors ?? AppAccent.green.colors).scheme(Brightness.light));
+
+  static ThemeData dark({AccentColors? colors, bool darkIsTrueBlack = false}) =>
+      _build(
+        (colors ?? AppAccent.green.colors).scheme(
+          Brightness.dark,
+          trueBlack: darkIsTrueBlack,
+        ),
+      );
+
+  static ThemeData _build(ColorScheme scheme) {
+    final base = FlexColorScheme(
+      colorScheme: scheme,
+      brightness: scheme.brightness,
+      scaffoldBackground: scheme.surfaceContainerLowest,
       fontFamily: "Rubik",
-      appBarOpacity: 0.0,
+      appBarBackground: scheme.surface.withValues(alpha: 0),
       subThemesData: const FlexSubThemesData(
         interactionEffects: true,
+        blendOnColors: false,
         tintedDisabledControls: true,
         useM2StyleDividerInM3: true,
         adaptiveAppBarScrollUnderOff: FlexAdaptive.all(),
@@ -17,16 +33,6 @@ class AppThemes {
         tabBarIndicatorWeight: 4,
         tabBarIndicatorTopRadius: 0,
         progressIndicatorYear2023: false,
-        filledButtonRadius: 10.0,
-        filledButtonTextStyle: WidgetStatePropertyAll(
-          TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            fontFamily: "Rubik",
-          ),
-        ),
-        elevatedButtonRadius: 10.0,
-        outlinedButtonRadius: 10.0,
         inputDecoratorSchemeColor: SchemeColor.primary,
         inputDecoratorIsFilled: true,
         inputDecoratorContentPadding: EdgeInsetsDirectional.fromSTEB(
@@ -51,19 +57,23 @@ class AppThemes {
         navigationBarUnselectedIconSize: 26,
         navigationBarSelectedIconSize: 26,
       ),
-      keyColors: const FlexKeyColors(
-        useSecondary: true,
-        useTertiary: true,
-        useError: true,
-      ),
-      variant: FlexSchemeVariant.fidelity,
       visualDensity: FlexColorScheme.comfortablePlatformDensity,
-    );
-
-    final scheme = base.colorScheme;
+    ).toTheme;
 
     return base.copyWith(
       colorScheme: scheme,
+      filledButtonTheme: const FilledButtonThemeData(
+        variant: StyleVariant.material3Expressive,
+        style: _buttonStyle,
+      ),
+      elevatedButtonTheme: const ElevatedButtonThemeData(
+        variant: StyleVariant.material3Expressive,
+        style: _buttonStyle,
+      ),
+      outlinedButtonTheme: const OutlinedButtonThemeData(
+        variant: StyleVariant.material3Expressive,
+        style: _buttonStyle,
+      ),
       expansionTileTheme: const ExpansionTileThemeData(
         shape: Border(),
         collapsedShape: Border(),
@@ -96,103 +106,11 @@ class AppThemes {
     );
   }
 
-  static ThemeData dark({
-    bool darkIsTrueBlack = false,
-    FlexScheme accentScheme = FlexScheme.green,
-  }) {
-    final ThemeData base = FlexThemeData.dark(
-      scheme: accentScheme,
-      fontFamily: "Rubik",
-      appBarOpacity: 0.0,
-      surfaceMode: FlexSurfaceMode.levelSurfacesLowScaffold,
-      blendLevel: 8,
-      darkIsTrueBlack: darkIsTrueBlack,
-      subThemesData: const FlexSubThemesData(
-        interactionEffects: true,
-        tintedDisabledControls: true,
-        blendOnColors: true,
-        useM2StyleDividerInM3: true,
-        adaptiveAppBarScrollUnderOff: FlexAdaptive.all(),
-        tabBarDividerColor: Color(0x00000000),
-        tabBarIndicatorWeight: 4,
-        tabBarIndicatorTopRadius: 0,
-        progressIndicatorYear2023: false,
-        filledButtonRadius: 10.0,
-        filledButtonTextStyle: WidgetStatePropertyAll(
-          TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            fontFamily: "Rubik",
-          ),
-        ),
-        elevatedButtonRadius: 10.0,
-        outlinedButtonRadius: 10.0,
-        inputDecoratorSchemeColor: SchemeColor.primary,
-        inputDecoratorIsFilled: true,
-        inputDecoratorContentPadding: EdgeInsetsDirectional.fromSTEB(
-          12,
-          20,
-          12,
-          20,
-        ),
-        inputDecoratorBackgroundAlpha: 30,
-        inputDecoratorBorderSchemeColor: SchemeColor.primary,
-        inputDecoratorBorderType: FlexInputBorderType.outline,
-        inputDecoratorRadius: 10.0,
-        inputDecoratorUnfocusedBorderIsColored: true,
-        inputDecoratorBorderWidth: 1.0,
-        inputDecoratorFocusedBorderWidth: 2.0,
-        inputDecoratorPrefixIconSchemeColor: SchemeColor.primary,
-        inputDecoratorSuffixIconSchemeColor: SchemeColor.primary,
-        listTileIconSchemeColor: SchemeColor.primary,
-        alignedDropdown: true,
-        appBarCenterTitle: true,
-        navigationBarLabelTextStyle: TextStyle(fontSize: 14),
-        navigationBarUnselectedIconSize: 26,
-        navigationBarSelectedIconSize: 26,
-      ),
-      keyColors: const FlexKeyColors(
-        useSecondary: true,
-        useTertiary: true,
-        useError: true,
-      ),
-      variant: FlexSchemeVariant.fidelity,
-      visualDensity: FlexColorScheme.comfortablePlatformDensity,
-    );
-
-    final scheme = base.colorScheme;
-
-    return base.copyWith(
-      colorScheme: scheme,
-      expansionTileTheme: const ExpansionTileThemeData(
-        shape: Border(),
-        collapsedShape: Border(),
-      ),
-      appBarTheme: base.appBarTheme.copyWith(
-        iconTheme: const IconThemeData(size: 28),
-        titleTextStyle: TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          fontFamily: "Rubik",
-          color: scheme.onSurface,
-        ),
-        actionsIconTheme: const IconThemeData(size: 30),
-      ),
-      tabBarTheme: base.tabBarTheme.copyWith(
-        labelColor: scheme.primary,
-        unselectedLabelColor: scheme.onSurfaceVariant,
-      ),
-      floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
-        backgroundColor: scheme.primaryContainer,
-        foregroundColor: scheme.onPrimaryContainer,
-        extendedSizeConstraints: const BoxConstraints.tightFor(height: 70),
-        extendedTextStyle: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          fontFamily: "Rubik",
-        ),
-        iconSize: 30,
-      ),
-    );
-  }
+  /// Buttons take their shape, and the way it changes when pressed, from the
+  /// expressive variant.
+  static const _buttonStyle = ButtonStyle(
+    textStyle: WidgetStatePropertyAll(
+      TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFamily: "Rubik"),
+    ),
+  );
 }

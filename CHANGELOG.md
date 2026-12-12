@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A Wallpaper color that follows your phone's wallpaper, on Android 12 and later.
 - New stats for My Comics and Read that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before. My Comics shows comics and value added, new series and pulls. Read shows comics read, reading days, average rating, best streak, series and re-reads.
 - Collected, Read and Wishlist can now be switched with one tap on a comic's page. Your rating, read date and copy details appear there once they apply.
 - Undo for marking a comic read or unread and for removing it, which brings back its price, grade and notes. Metron cannot take back a read, so changes wait a few seconds before they are sent.
@@ -17,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Redrawn colors. Every one now has matching buttons, cards and backgrounds, with readable text in light, dark and pure black. Your choice is kept, and each color has a name in the picker.
+- Buttons are fully rounded and change shape when pressed.
+- The app opens in your theme instead of starting in green and switching.
 - Every details page now shares one layout: the title with what it belongs to under it, the favorite button beside it, then the main actions, and sections in the same order with the same spacing.
 - A comic's page lists its series right under the title, then the publisher on the left and the release date on the right. Adding it to a reading list is in the menu at the top.
 - On a series page, bulk actions have their own button, and adding the series to a reading list is in the menu at the top.
