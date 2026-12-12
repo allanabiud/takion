@@ -104,8 +104,12 @@ void main() {
     ),
   );
 
-  CollectionItemDto remoteItem(int issueId) => CollectionItemDto(
+  CollectionItemDto remoteItem(
+    int issueId, {
+    List<CollectionReadDateDto> readDates = const [],
+  }) => CollectionItemDto(
     id: 900 + issueId,
+    readDates: readDates,
     issueId: issueId,
     seriesId: 5,
     seriesName: "Saga",
@@ -199,6 +203,7 @@ void main() {
           cursor: SyncCursorState(
             watermark: recently,
             extra: {
+              "readDates": "stored",
               if (countCheckedAt != null)
                 "countCheckedAt": countCheckedAt.toIso8601String(),
             },
@@ -294,6 +299,89 @@ void main() {
 
       expect(result.isSuccess, isFalse);
       expect(await db.libraryItemDao.getByIssueId(1), isNotNull);
+    });
+
+    CollectionReadDateDto read(int id, String date) =>
+        CollectionReadDateDto(id: id, readDate: date);
+
+    Future<List<String>> storedReads() async =>
+        (await db.readLogDao.getByItemIds([
+          "lib-1",
+        ])).map((log) => log.id).toList()..sort();
+
+    Future<void> syncReads(
+      List<CollectionReadDateDto> readDates, {
+      bool full = true,
+    }) async {
+      stubCount(() => 1);
+      stubPages({
+        null: _page([remoteItem(1, readDates: readDates)]),
+      });
+      final result = await adapter().sync(
+        accountId: "local-user",
+        budget: SyncBudget(),
+        forceFullSync: full,
+      );
+      expect(result.isSuccess, isTrue, reason: result.errorMessage);
+    }
+
+    test("stores when comics were read, according to Metron", () async {
+      await syncReads([
+        read(2, "2026-03-04T12:00:00Z"),
+        read(1, "2025-01-02T12:00:00Z"),
+      ]);
+
+      final item = await db.libraryItemDao.getByIssueId(1);
+      expect(item!.firstReadAt, "2025-01-02T12:00:00Z");
+      expect(await storedReads(), ["metron-1", "metron-2"]);
+
+      // One was removed on Metron.
+      await syncReads([read(1, "2025-01-02T12:00:00Z")]);
+      expect(await storedReads(), ["metron-1"]);
+
+      // The other is removed here, which must outlast a sync.
+      await db.readLogDao.deleteById("metron-1");
+      await syncReads([read(1, "2025-01-02T12:00:00Z")]);
+      expect(await storedReads(), isEmpty);
+    });
+
+    test("a read sent from this device is not stored twice", () async {
+      await seedItem(1);
+      await db.readLogDao.insert(
+        LibraryReadLogsCompanion.insert(
+          id: "mine",
+          userId: "local-user",
+          collectionItemId: "lib-1",
+          readAt: "2026-03-04T12:30:00.000Z",
+          createdAt: "2026-03-04T12:30:00.000Z",
+        ),
+      );
+      await syncReads([read(1, "2026-03-04T12:30:00Z")]);
+      expect(await storedReads(), ["mine"]);
+    });
+
+    test("an account synced before read dates were kept is scanned in full, "
+        "once", () async {
+      await db.syncCursorDao.saveCursor(
+        accountId: "local-user",
+        resource: "collection",
+        cursor: SyncCursorState(watermark: recently),
+        isComplete: true,
+      );
+      DateTime? modifiedAfter() =>
+          verify(
+                () => collectionRemote.getCollectionPage(
+                  modifiedGt: captureAny(named: "modifiedGt"),
+                ),
+              ).captured.single
+              as DateTime?;
+
+      await syncReads([read(1, "2026-03-04T12:00:00Z")], full: false);
+      expect(modifiedAfter(), isNull);
+      expect(await storedReads(), ["metron-1"]);
+
+      await syncReads([], full: false);
+      expect(modifiedAfter(), isNotNull);
     });
 
     test("an issue that was only read does not become owned", () async {

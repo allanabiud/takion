@@ -34,6 +34,12 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
   static const _countGapKey = "countGap";
   static const _countCheckInterval = Duration(days: 1);
 
+  /// Marks that a full scan has stored the dates comics were read. Versions
+  /// up to 2.2.2 dropped them, so each account is scanned once more.
+  static const _readDatesKey = "readDates";
+  static const _readDatesScanning = "scanning";
+  static const _readDatesStored = "stored";
+
   @override
   Future<SyncAdapterResult> sync({
     required String accountId,
@@ -60,7 +66,13 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
     // Full sync is triggered when forceFullSync is true, or if we have never synced (no watermark).
     final bool isFullSync = isResuming
         ? wasFullScan
-        : forceFullSync || cursor.watermark == null;
+        : forceFullSync ||
+              cursor.watermark == null ||
+              cursor.extra[_readDatesKey] != _readDatesStored;
+    final bool startsReadDateScan =
+        isFullSync &&
+        !isResuming &&
+        cursor.extra[_readDatesKey] != _readDatesStored;
 
     DateTime? queryModifiedAfter;
     if (!isFullSync && cursor.watermark != null) {
@@ -101,7 +113,11 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
             scanStartedAt: scanStartedAt,
             nextUrl: page.next,
             clearNextUrl: page.next == null,
-            extra: {...cursor.extra, _fullScanKey: isFullSync},
+            extra: {
+              ...cursor.extra,
+              _fullScanKey: isFullSync,
+              if (startsReadDateScan) _readDatesKey: _readDatesScanning,
+            },
           );
 
           await _cursorDao.saveCursor(
@@ -146,6 +162,9 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
         }
 
         final extra = {...cursor.extra}..remove(_fullScanKey);
+        if (isFullSync && extra[_readDatesKey] == _readDatesScanning) {
+          extra[_readDatesKey] = _readDatesStored;
+        }
         if (itemsOnMetron != null) {
           final gap =
               itemsOnMetron - await _libraryItemDao.countItemsOnMetron();
@@ -235,6 +254,7 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
     final existingLocal = await _libraryItemDao.getByIssueIds(issueIds);
 
     final companions = <LibraryItemsCompanion>[];
+    final reads = <String, List<({int id, String readAt})>>{};
     final nowIso = DateTime.now().toUtc().toIso8601String();
 
     for (final item in items) {
@@ -247,6 +267,11 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
 
       final itemId = existing?.id ?? "lib-${item.issueId}";
       final remoteModIso = item.modified ?? nowIso;
+      reads[itemId] = [
+        for (final read in item.readDates)
+          if (DateTime.tryParse(read.readDate) != null)
+            (id: read.id, readAt: read.readDate),
+      ];
 
       companions.add(
         LibraryItemsCompanion(
@@ -269,7 +294,10 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           pricePaid: Value(item.purchasePrice ?? existing?.pricePaid),
           quantityOwned: Value(item.quantity),
           format: Value(item.bookFormat.toLowerCase()),
-          firstReadAt: Value(existing?.firstReadAt),
+          firstReadAt: Value(
+            existing?.firstReadAt ??
+                (item.isRead ? _earliest(reads[itemId]!) : null),
+          ),
           conditionGrade: Value(
             item.grade != null
                 ? item.grade.toString()
@@ -288,8 +316,18 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
 
     if (companions.isNotEmpty) {
       await _libraryItemDao.batchUpsert(companions);
+      await _db.readLogDao.reconcileMetronReads(reads, userId: accountId);
     }
 
     return companions.length;
+  }
+
+  static String? _earliest(List<({int id, String readAt})> reads) {
+    if (reads.isEmpty) return null;
+    return reads
+        .map((read) => read.readAt)
+        .reduce(
+          (a, b) => DateTime.parse(b).isBefore(DateTime.parse(a)) ? b : a,
+        );
   }
 }
