@@ -15,6 +15,7 @@ import "package:takion/src/core/sync/sync_cursor.dart";
 import "package:takion/src/core/sync/sync_engine.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source.dart";
 import "package:takion/src/data/collection/dto/collection_item_dto.dart";
+import "package:takion/src/data/collection/dto/collection_stats_dto.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/pull_list/datasources/remote/metron_pull_list_remote_data_source.dart";
 import "package:takion/src/data/pull_list/dto/pull_list_dto.dart";
@@ -179,6 +180,120 @@ void main() {
       );
 
       expect(await db.libraryItemDao.getItemCount(), 2);
+    });
+
+    void stubCount(int Function() count) =>
+        when(() => collectionRemote.getCollectionStats()).thenAnswer(
+          (_) async => CollectionStatsDto(
+            totalItems: count(),
+            totalQuantity: count(),
+            readCount: 0,
+            unreadCount: 0,
+          ),
+        );
+
+    Future<void> saveCursor({DateTime? countCheckedAt}) =>
+        db.syncCursorDao.saveCursor(
+          accountId: "local-user",
+          resource: "collection",
+          cursor: SyncCursorState(
+            watermark: recently,
+            extra: {
+              if (countCheckedAt != null)
+                "countCheckedAt": countCheckedAt.toIso8601String(),
+            },
+          ),
+          isComplete: true,
+        );
+
+    test("a lower count on Metron leads to a full check, once", () async {
+      await seedItem(1);
+      await seedItem(2);
+      await saveCursor();
+      stubCount(() => 1);
+      when(
+        () => collectionRemote.getCollectionPage(
+          pageUrl: any(named: "pageUrl"),
+          modifiedGt: any(named: "modifiedGt"),
+        ),
+      ).thenAnswer(
+        (call) async => _page(
+          call.namedArguments[#modifiedGt] == null ? [remoteItem(1)] : [],
+        ),
+      );
+
+      await adapter().sync(accountId: "local-user", budget: SyncBudget());
+      expect(await db.libraryItemDao.getByIssueId(1), isNotNull);
+      expect(await db.libraryItemDao.getByIssueId(2), isNull);
+
+      clearInteractions(collectionRemote);
+      await adapter().sync(accountId: "local-user", budget: SyncBudget());
+      verifyNever(() => collectionRemote.getCollectionStats());
+      verify(
+        () => collectionRemote.getCollectionPage(
+          modifiedGt: any(named: "modifiedGt"),
+        ),
+      ).called(1);
+    });
+
+    test(
+      "a lasting difference in counts does not repeat full checks",
+      () async {
+        await seedItem(1);
+        // Metron holds issue 1 twice.
+        stubCount(() => 2);
+        stubPages({
+          null: _page([remoteItem(1)]),
+        });
+        await adapter().sync(
+          accountId: "local-user",
+          budget: SyncBudget(),
+          forceFullSync: true,
+        );
+        final cursor = await db.syncCursorDao.loadCursor(
+          "local-user",
+          "collection",
+        );
+        await db.syncCursorDao.saveCursor(
+          accountId: "local-user",
+          resource: "collection",
+          cursor: cursor.copyWith(
+            extra: {
+              ...cursor.extra,
+              "countCheckedAt": DateTime.now()
+                  .toUtc()
+                  .subtract(const Duration(days: 2))
+                  .toIso8601String(),
+            },
+          ),
+          isComplete: true,
+        );
+        clearInteractions(collectionRemote);
+
+        await adapter().sync(accountId: "local-user", budget: SyncBudget());
+
+        verify(() => collectionRemote.getCollectionStats()).called(1);
+        verify(
+          () => collectionRemote.getCollectionPage(
+            modifiedGt: any(named: "modifiedGt"),
+          ),
+        ).called(1);
+      },
+    );
+
+    test("an empty answer does not clear the library", () async {
+      await seedItem(1);
+      stubCount(() => 1);
+      stubPages({null: _page([])});
+
+      final result = await adapter().sync(
+        accountId: "local-user",
+        budget: SyncBudget(),
+        forceFullSync: true,
+      );
+
+      expect(result.isSuccess, isFalse);
+      expect(await db.libraryItemDao.getByIssueId(1), isNotNull);
     });
 
     test("an issue that was only read does not become owned", () async {

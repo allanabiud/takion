@@ -30,6 +30,9 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
   final Duration overlap;
   static const _uuid = Uuid();
   static const _fullScanKey = "isFullScan";
+  static const _countCheckedAtKey = "countCheckedAt";
+  static const _countGapKey = "countGap";
+  static const _countCheckInterval = Duration(days: 1);
 
   @override
   Future<SyncAdapterResult> sync({
@@ -98,7 +101,7 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
             scanStartedAt: scanStartedAt,
             nextUrl: page.next,
             clearNextUrl: page.next == null,
-            extra: {_fullScanKey: isFullSync},
+            extra: {...cursor.extra, _fullScanKey: isFullSync},
           );
 
           await _cursorDao.saveCursor(
@@ -114,8 +117,24 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
       }
 
       final isComplete = nextUrl == null;
+      var needsFullSync = false;
 
       if (isComplete) {
+        final itemsOnMetron =
+            isFullSync || _isCountCheckDue(cursor.extra, now: now)
+            ? await _fetchItemCount(budget)
+            : null;
+
+        // An empty answer is also what a failed lookup looks like, so only
+        // clear the library if Metron confirms that there is nothing there.
+        if (isFullSync &&
+            !isResuming &&
+            totalFetched == 0 &&
+            itemsOnMetron != 0 &&
+            await _libraryItemDao.countItemsOnMetron() > 0) {
+          throw StateError("Metron returned no collection items");
+        }
+
         // Complete scan: if this was a full scan, reconcile any items deleted on remote
         if (isFullSync) {
           final removed = await _libraryItemDao.reconcileMissingFromScan(
@@ -126,12 +145,24 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           );
         }
 
+        final extra = {...cursor.extra}..remove(_fullScanKey);
+        if (itemsOnMetron != null) {
+          final gap =
+              itemsOnMetron - await _libraryItemDao.countItemsOnMetron();
+          // Counts can differ for good, such as when Metron holds the same
+          // issue twice. A full scan settles what is normal.
+          needsFullSync = !isFullSync && gap != (extra[_countGapKey] ?? 0);
+          extra[_countCheckedAtKey] = now.toIso8601String();
+          if (isFullSync) extra[_countGapKey] = gap;
+        }
+
         // Set completed watermark to scanStartedAt
         cursor = cursor.copyWith(
           watermark: scanStartedAt,
           clearNextUrl: true,
           clearScanId: true,
           clearScanStartedAt: true,
+          extra: extra,
         );
 
         await _cursorDao.saveCursor(
@@ -139,6 +170,16 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           resource: resource,
           cursor: cursor,
           isComplete: true,
+        );
+      }
+
+      if (needsFullSync) {
+        AppLogger.info("Collection count differs from Metron, checking it all");
+        return await sync(
+          accountId: accountId,
+          budget: budget,
+          forceFullSync: true,
+          onProgress: onProgress,
         );
       }
 
@@ -159,6 +200,27 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
         isComplete: false,
         errorMessage: e.toString(),
       );
+    }
+  }
+
+  /// Asking for recent changes never reveals items deleted on Metron, so once
+  /// a day the number of items is compared as well.
+  bool _isCountCheckDue(Map<String, dynamic> extra, {required DateTime now}) {
+    final checkedAt = DateTime.tryParse(
+      extra[_countCheckedAtKey] as String? ?? "",
+    );
+    return checkedAt == null ||
+        now.difference(checkedAt).abs() >= _countCheckInterval;
+  }
+
+  Future<int?> _fetchItemCount(SyncBudget budget) async {
+    if (!budget.canMakeAnotherRequest) return null;
+    budget.recordRequest();
+    try {
+      return (await _remoteDataSource.getCollectionStats()).totalItems;
+    } catch (e) {
+      AppLogger.warning("Could not check the collection count", error: e);
+      return null;
     }
   }
 
