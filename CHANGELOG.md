@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Syncing makes far fewer requests to Metron. Sending a change no longer downloads all your lists again, and automatic syncs skip lists that were fetched in the last 15 minutes. Syncing manually still checks everything.
 - Changes you make while a sync is running are now sent right after it, instead of waiting for the next sync.
+- Library stats and a series' list of comics open much faster with large collections.
+- Series covers load sooner and with far fewer requests. Only series on screen are looked up, and covers already on your device are used first.
+- Opening an issue no longer loads the previous and next issues until you swipe to them.
+- Favorites load from your device, and only ask Metron for ones it has not stored yet.
 - Reduced the download size by removing unused fonts and images.
 
 ### Fixed
@@ -25,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed removed wishlist items coming back after a sync.
 - Fixed comics you only marked as read being changed to owned after a sync.
 - Fixed changes getting stuck if the app closed while sending them.
+- Fixed comics deleted on the Metron website staying in your library until a full sync. The app now checks for this once a day.
+- Fixed a series showing no cover when its first issue has no image.
 
 ## [2.2.2] - 2026-11-09
 

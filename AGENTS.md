@@ -16,6 +16,21 @@ flutter test test/core/sync/sync_journal_test.dart   # single file
 flutter build apk --debug                            # after dependency or android/ changes
 ```
 
+### Memory
+
+Builds and tests can use all the memory on a small machine and freeze it, which has happened on this project's 8 GB laptop. On Linux, run app builds under a hard cap, so the build is killed instead of the system:
+
+```bash
+systemd-run --user --scope -q -p MemoryMax=5G -p MemorySwapMax=1G \
+  env GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dkotlin.compiler.execution.strategy=in-process" \
+  nice -n 15 flutter build apk --release --target-platform android-arm64 --split-per-abi
+```
+
+- Check `free -m` first, and run one heavy task at a time: never a build alongside tests, analysis or `build_runner`.
+- Run the full test suite with `flutter test -j 1`.
+- The Gradle daemon keeps its memory after a build. Stop it with `./gradlew --stop` from `android/`.
+- Do not raise `org.gradle.jvmargs` in `android/gradle.properties` above 3 GB.
+
 CI (`.github/workflows/ci.yaml`) runs formatting, analysis, tests, then `build_runner`, and fails if generated files differ from what is committed. It uses the latest stable Flutter and does not build an APK, so check Android changes locally.
 
 ## Layout
@@ -57,6 +72,8 @@ Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `
 - Wire repositories and data sources in `presentation/providers/repository_providers.dart`.
 - Providers that fetch should cancel their `CancelToken` in `ref.onDispose`. See `weekly_releases_provider.dart`.
 - Keep rebuilds narrow: watch or `select` only what a widget needs. Broad invalidation has caused visible flicker before.
+- Metron has no series images, so covers come from a series' issues. Use `SeriesList.coverImage` where the list query already provides it, and `seriesCoverImageProvider` otherwise. Do not request covers per tile directly; `SeriesCoverFetcher` limits and cancels them.
+- Compute totals and filters in SQL, not by loading whole tables into Dart. `test/benchmark/library_performance_benchmark_test.dart` guards this with a 5,000-comic library.
 - Routes live in `core/router/app_router.dart` (AutoRoute). Screens that need a Metron account take `guards: [authGuard]`.
 
 ## Database
@@ -78,6 +95,7 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 - An issue cannot be both owned and on the wishlist. The command services enforce this.
 - `SyncEngine` drains the outbox, then pulls remote changes through the adapters in `core/sync/adapters/`. A database lease stops foreground and background syncs from overlapping.
 - Sending a change must not trigger a full download. `SyncPull` sets what a run fetches: `none` after a local edit, `ifStale` for automatic syncs, `always` for manual ones.
+- A delta sync never reveals items deleted on Metron. `CollectionDeltaAdapter` compares item counts once a day and runs a full scan if they differ.
 - Queued operations need the real Metron issue or series ID in the payload; local IDs such as `lib-12` are only a fallback. `test/core/sync/outbox_delivery_test.dart` checks the actual requests.
 - Metron only accepts rating edits on a collection item. Reads go through the scrobble endpoint. Other fields are sent once, when the item is added.
 - `LibraryItemDao.getByIssueId` hides items with `deleted_at` set (removed, but not yet sent). Sync code must use `getByIssueIds`, or a pull brings them back.
