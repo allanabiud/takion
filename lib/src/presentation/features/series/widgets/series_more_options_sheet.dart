@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/presentation/features/reading_lists/add_to_local_reading_list_bottom_sheet.dart";
 import "package:takion/src/presentation/features/series/series_issue_bulk_actions.dart";

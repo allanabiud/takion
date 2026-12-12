@@ -1,7 +1,7 @@
 import "dart:async";
 
 import "package:flex_color_scheme/flex_color_scheme.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/logging/app_logger.dart";
@@ -224,7 +224,10 @@ class _TakionAppState extends ConsumerState<TakionApp>
                     ? Brightness.dark
                     : Brightness.light,
               ),
-          child: child!,
+          // flash, fl_chart, talker_flutter, timelines_plus and markdown still use
+          // the legacy flutter/material.dart theme, so mirror ours into it.
+          // ignore: deprecated_member_use
+          child: MaterialUiCompatibilityBridge(child: child!),
         );
       },
     );

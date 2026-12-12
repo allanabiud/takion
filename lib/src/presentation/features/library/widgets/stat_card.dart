@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
 
 class StatCard extends StatelessWidget {

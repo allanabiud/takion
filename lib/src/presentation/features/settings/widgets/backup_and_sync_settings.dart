@@ -1,7 +1,7 @@
 import "dart:typed_data";
 
 import "package:file_picker/file_picker.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
@@ -340,13 +340,12 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
   Future<void> _restoreFromLocalBackup() async {
     setState(() => _isRestoring = true);
     try {
-      final result = await FilePicker.pickFiles(type: FileType.any);
-      if (result == null || result.files.isEmpty) {
+      final file = await FilePicker.pickFile(type: FileType.any);
+      if (file == null) {
         if (mounted) setState(() => _isRestoring = false);
         return;
       }
 
-      final file = result.files.single;
       final Uint8List bytes = await file.readAsBytes();
       if (bytes.isEmpty) {
         throw StateError("Unable to read content from selected backup file");

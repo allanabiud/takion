@@ -84,7 +84,7 @@ abstract class _$SeriesSearch extends $AsyncNotifier<SeriesSearchPage> {
   FutureOr<SeriesSearchPage> build(SearchArgs args);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref as $Ref<AsyncValue<SeriesSearchPage>, SeriesSearchPage>;
     final element =
@@ -95,6 +95,6 @@ abstract class _$SeriesSearch extends $AsyncNotifier<SeriesSearchPage> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

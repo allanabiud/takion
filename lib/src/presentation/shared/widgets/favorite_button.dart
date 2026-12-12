@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 
 /// A button that executes a quick scale-and-rotation wiggle animation when toggled.

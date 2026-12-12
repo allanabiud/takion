@@ -3,7 +3,7 @@ import "dart:io";
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:dio/dio.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:gal/gal.dart";
 import "package:path_provider/path_provider.dart";
 import "package:permission_handler/permission_handler.dart";
@@ -106,9 +106,9 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
         return;
       }
 
-      final hasAccess = await Gal.hasAccess();
+      final hasAccess = await Gal.hasPermission();
       if (!hasAccess) {
-        await Gal.requestAccess();
+        await Gal.requestPermission();
       }
 
       final url = widget.imageUrls[_currentIndex];

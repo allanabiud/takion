@@ -1,5 +1,5 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:file_picker/file_picker.dart";
@@ -188,13 +188,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final container = ProviderScope.containerOf(context, listen: false);
 
     try {
-      final result = await FilePicker.pickFiles(type: FileType.any);
-      if (result == null || result.files.isEmpty) {
+      final file = await FilePicker.pickFile(type: FileType.any);
+      if (file == null) {
         if (mounted) setState(() => _isLocalRestoring = false);
         return;
       }
 
-      final file = result.files.single;
       final bytes = await file.readAsBytes();
 
       final service = ref.read(localBackupServiceProvider);

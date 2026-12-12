@@ -84,7 +84,7 @@ abstract class _$ArcSearch extends $AsyncNotifier<ArcListPage> {
   FutureOr<ArcListPage> build(SearchArgs args);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<ArcListPage>, ArcListPage>;
     final element =
         ref.element
@@ -94,6 +94,6 @@ abstract class _$ArcSearch extends $AsyncNotifier<ArcListPage> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

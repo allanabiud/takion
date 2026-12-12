@@ -42,7 +42,7 @@ class NotificationService {
 
     try {
       await _plugin.initialize(
-        settings,
+        settings: settings,
         onDidReceiveNotificationResponse: _onNotificationResponse,
         onDidReceiveBackgroundNotificationResponse:
             backgroundNotificationHandler,
@@ -104,7 +104,12 @@ class NotificationService {
     );
     final details = NotificationDetails(android: androidDetails);
     try {
-      await _plugin.show(_syncNotificationId, title, body, details);
+      await _plugin.show(
+        id: _syncNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: details,
+      );
     } catch (e) {
       AppLogger.warning("Failed to show sync notification", error: e);
     }
@@ -112,7 +117,7 @@ class NotificationService {
 
   Future<void> cancelSyncNotification() async {
     try {
-      await _plugin.cancel(_syncNotificationId);
+      await _plugin.cancel(id: _syncNotificationId);
     } catch (e) {
       AppLogger.warning("Failed to cancel sync notification", error: e);
     }
@@ -138,7 +143,12 @@ class NotificationService {
     );
     final details = NotificationDetails(android: androidDetails);
     try {
-      await _plugin.show(_metronSyncNotificationId, title, body, details);
+      await _plugin.show(
+        id: _metronSyncNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: details,
+      );
     } catch (e) {
       AppLogger.warning("Failed to show Metron sync notification", error: e);
     }
@@ -167,10 +177,10 @@ class NotificationService {
     final details = NotificationDetails(android: androidDetails);
     try {
       await _plugin.show(
-        _metronSyncNotificationId,
-        "Metron Syncing",
-        body,
-        details,
+        id: _metronSyncNotificationId,
+        title: "Metron Syncing",
+        body: body,
+        notificationDetails: details,
       );
     } catch (e) {
       AppLogger.warning("Failed to update Metron sync notification", error: e);
@@ -179,7 +189,7 @@ class NotificationService {
 
   Future<void> cancelMetronSyncNotification() async {
     try {
-      await _plugin.cancel(_metronSyncNotificationId);
+      await _plugin.cancel(id: _metronSyncNotificationId);
     } catch (e) {
       AppLogger.warning("Failed to cancel Metron sync notification", error: e);
     }
@@ -294,20 +304,18 @@ class NotificationService {
 
     try {
       await _plugin.zonedSchedule(
-        _notificationId,
-        "Weekly Pull Summary",
-        count == 1
+        id: _notificationId,
+        title: "Weekly Pull Summary",
+        body: count == 1
             ? "You have 1 pull this week"
             : "You have $count pulls this week",
-        scheduledDate,
-        details,
+        scheduledDate: scheduledDate,
+        notificationDetails: details,
         payload: "my_pulls",
         androidScheduleMode: canScheduleExactly
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.wallClockTime,
       );
       AppLogger.info(
         "Weekly pull notification scheduled successfully for $scheduledDate",
@@ -347,7 +355,7 @@ class NotificationService {
     _lastCount = null;
     _lastDay = null;
     try {
-      await _plugin.cancel(_notificationId);
+      await _plugin.cancel(id: _notificationId);
       AppLogger.info("Weekly pull notification cancelled");
     } catch (e) {
       AppLogger.warning("Failed to cancel weekly pull notification", error: e);

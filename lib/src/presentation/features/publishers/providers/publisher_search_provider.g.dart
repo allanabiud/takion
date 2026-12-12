@@ -84,7 +84,7 @@ abstract class _$PublisherSearch extends $AsyncNotifier<PublisherListPage> {
   FutureOr<PublisherListPage> build(SearchArgs args);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref as $Ref<AsyncValue<PublisherListPage>, PublisherListPage>;
     final element =
@@ -95,6 +95,6 @@ abstract class _$PublisherSearch extends $AsyncNotifier<PublisherListPage> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

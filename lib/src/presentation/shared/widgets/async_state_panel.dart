@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/app_failure.dart";
 
 class AsyncStatePanel extends StatelessWidget {

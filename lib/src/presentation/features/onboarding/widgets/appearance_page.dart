@@ -1,5 +1,5 @@
 import "package:flex_color_scheme/flex_color_scheme.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";

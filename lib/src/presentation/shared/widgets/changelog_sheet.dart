@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_markdown_plus/flutter_markdown_plus.dart";
 import "package:flutter_svg/flutter_svg.dart";
@@ -191,24 +191,31 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
   }
 
   MarkdownStyleSheet _changelogStyleSheet(ThemeData theme) {
-    final base = MarkdownStyleSheet.fromTheme(theme);
+    final textTheme = theme.textTheme;
     final primary = theme.colorScheme.primary;
-    return base.copyWith(
-      p: base.p?.copyWith(
-        fontSize: (base.p?.fontSize ?? 14) + 1,
+    final secondary = theme.colorScheme.secondary;
+    // Built by hand because MarkdownStyleSheet.fromTheme only accepts the
+    // legacy flutter/material.dart ThemeData. Unset styles fall back to the
+    // ambient theme inside the markdown widget.
+    return MarkdownStyleSheet(
+      p: textTheme.bodyMedium?.copyWith(
+        fontSize: (textTheme.bodyMedium?.fontSize ?? 14) + 1,
         fontWeight: FontWeight.w600,
       ),
-      h1: base.h1?.copyWith(color: primary, fontWeight: FontWeight.bold),
-      h3: base.h3?.copyWith(
-        color: theme.colorScheme.secondary,
+      h1: textTheme.headlineSmall?.copyWith(
+        color: primary,
         fontWeight: FontWeight.bold,
       ),
-      h4: base.h4?.copyWith(
-        color: theme.colorScheme.secondary,
+      h3: textTheme.titleMedium?.copyWith(
+        color: secondary,
         fontWeight: FontWeight.bold,
       ),
-      listBullet: (base.listBullet ?? const TextStyle()).copyWith(
-        color: theme.colorScheme.secondary,
+      h4: textTheme.bodyLarge?.copyWith(
+        color: secondary,
+        fontWeight: FontWeight.bold,
+      ),
+      listBullet: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+        color: secondary,
       ),
     );
   }

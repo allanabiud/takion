@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 /// Smoothly animates numeric changes over a configurable duration and curve.
 class AnimatedCounterText extends StatefulWidget {

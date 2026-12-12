@@ -32,13 +32,12 @@ class ReadingListSharingService {
   }
 
   Future<LocalReadingList?> importReadingList() async {
-    final result = await FilePicker.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.any, // .takion may not be a recognized extension.
     );
 
-    if (result != null && result.files.single.path != null) {
-      final file = File(result.files.single.path!);
-      final content = await file.readAsString();
+    if (picked != null) {
+      final content = utf8.decode(await picked.readAsBytes());
       try {
         final decoded = jsonDecode(content);
         if (decoded is! Map) return null;

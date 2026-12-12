@@ -26144,7 +26144,16 @@ class $$LibraryItemsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$LibraryItemsTable, LibraryItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LibraryItemsTable,
+                    LibraryItem
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -26371,7 +26380,16 @@ class $$LibraryReadLogsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$LibraryReadLogsTable, LibraryReadLog>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LibraryReadLogsTable,
+                    LibraryReadLog
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -26720,7 +26738,16 @@ class $$PullListEntriesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PullListEntriesTable, PullListEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PullListEntriesTable,
+                    PullListEntry
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -27098,7 +27125,18 @@ class $$SeriesSubscriptionsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SeriesSubscriptionsTable, SeriesSubscription>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SeriesSubscriptionsTable,
+                    SeriesSubscription
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -27422,7 +27460,16 @@ class $$ActivityEventsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ActivityEventsTable, ActivityEvent>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ActivityEventsTable,
+                    ActivityEvent
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -27830,7 +27877,16 @@ class $$ReadingListsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ReadingListsTable, ReadingList>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReadingListsTable,
+                    ReadingList
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28112,7 +28168,16 @@ class $$ReadingListItemsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ReadingListItemsTable, ReadingListItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReadingListItemsTable,
+                    ReadingListItem
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28272,7 +28337,16 @@ class $$FavoriteSeriesTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FavoriteSeriesTable, FavoriteSery>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FavoriteSeriesTable,
+                    FavoriteSery
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28432,7 +28506,16 @@ class $$FavoriteIssuesTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FavoriteIssuesTable, FavoriteIssue>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FavoriteIssuesTable,
+                    FavoriteIssue
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28599,7 +28682,18 @@ class $$FavoriteCharactersTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FavoriteCharactersTable, FavoriteCharacter>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FavoriteCharactersTable,
+                    FavoriteCharacter
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28767,7 +28861,16 @@ class $$FavoriteCreatorsTableTableManager
                 updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FavoriteCreatorsTable, FavoriteCreator>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FavoriteCreatorsTable,
+                    FavoriteCreator
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28943,7 +29046,18 @@ class $$FavoriteReadingListsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FavoriteReadingListsTable, FavoriteReadingList>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FavoriteReadingListsTable,
+                    FavoriteReadingList
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -29514,7 +29628,16 @@ class $$MetronIssuesTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronIssuesTable, MetronIssue>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronIssuesTable,
+                    MetronIssue
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -29990,7 +30113,16 @@ class $$MetronSeriesTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronSeriesTable, MetronSery>(table),
+                  BaseReferences<_$AppDatabase, $MetronSeriesTable, MetronSery>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -30325,7 +30457,16 @@ class $$MetronCreatorsTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronCreatorsTable, MetronCreator>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronCreatorsTable,
+                    MetronCreator
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -30645,7 +30786,16 @@ class $$MetronCharactersTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronCharactersTable, MetronCharacter>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronCharactersTable,
+                    MetronCharacter
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -30921,7 +31071,16 @@ class $$MetronArcsTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronArcsTable, MetronArc>(table),
+                  BaseReferences<_$AppDatabase, $MetronArcsTable, MetronArc>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -31194,7 +31353,16 @@ class $$MetronTeamsTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronTeamsTable, MetronTeam>(table),
+                  BaseReferences<_$AppDatabase, $MetronTeamsTable, MetronTeam>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -31499,7 +31667,16 @@ class $$MetronUniversesTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronUniversesTable, MetronUniverse>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronUniversesTable,
+                    MetronUniverse
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -31819,7 +31996,16 @@ class $$MetronPublishersTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronPublishersTable, MetronPublisher>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronPublishersTable,
+                    MetronPublisher
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -32137,7 +32323,16 @@ class $$MetronImprintsTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronImprintsTable, MetronImprint>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronImprintsTable,
+                    MetronImprint
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -32563,7 +32758,18 @@ class $$MetronReadingListsTableTableManager
                 isFullyHydrated: isFullyHydrated,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MetronReadingListsTable, MetronReadingList>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronReadingListsTable,
+                    MetronReadingList
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -32748,7 +32954,16 @@ class $$IssueCreatorsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$IssueCreatorsTable, IssueCreator>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $IssueCreatorsTable,
+                    IssueCreator
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -32918,7 +33133,16 @@ class $$IssueCharactersTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$IssueCharactersTable, IssueCharacter>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $IssueCharactersTable,
+                    IssueCharacter
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -33077,7 +33301,16 @@ class $$IssueArcsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$IssueArcsTable, IssueArc>(table),
+                  BaseReferences<_$AppDatabase, $IssueArcsTable, IssueArc>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -33236,7 +33469,16 @@ class $$IssueTeamsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$IssueTeamsTable, IssueTeam>(table),
+                  BaseReferences<_$AppDatabase, $IssueTeamsTable, IssueTeam>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -33399,7 +33641,16 @@ class $$IssueUniversesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$IssueUniversesTable, IssueUniverse>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $IssueUniversesTable,
+                    IssueUniverse
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -33542,7 +33793,16 @@ class $$IssueImprintsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$IssueImprintsTable, IssueImprint>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $IssueImprintsTable,
+                    IssueImprint
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -33685,7 +33945,16 @@ class $$SeriesArcsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SeriesArcsTable, SeriesArc>(table),
+                  BaseReferences<_$AppDatabase, $SeriesArcsTable, SeriesArc>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -33825,7 +34094,16 @@ class $$SeriesTeamsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SeriesTeamsTable, SeriesTeam>(table),
+                  BaseReferences<_$AppDatabase, $SeriesTeamsTable, SeriesTeam>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -33976,7 +34254,16 @@ class $$SeriesUniversesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SeriesUniversesTable, SeriesUniverse>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SeriesUniversesTable,
+                    SeriesUniverse
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -34127,7 +34414,16 @@ class $$AssociatedSeriesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AssociatedSeriesTable, AssociatedSery>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AssociatedSeriesTable,
+                    AssociatedSery
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -34281,7 +34577,16 @@ class $$CharacterCreatorsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CharacterCreatorsTable, CharacterCreator>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CharacterCreatorsTable,
+                    CharacterCreator
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -34432,7 +34737,16 @@ class $$CharacterTeamsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CharacterTeamsTable, CharacterTeam>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CharacterTeamsTable,
+                    CharacterTeam
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -34588,7 +34902,18 @@ class $$CharacterUniversesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CharacterUniversesTable, CharacterUniverse>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CharacterUniversesTable,
+                    CharacterUniverse
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -34735,7 +35060,16 @@ class $$CreatorTeamsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CreatorTeamsTable, CreatorTeam>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CreatorTeamsTable,
+                    CreatorTeam
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -34880,7 +35214,16 @@ class $$TeamUniversesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$TeamUniversesTable, TeamUniverse>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TeamUniversesTable,
+                    TeamUniverse
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -35076,7 +35419,19 @@ class $$MetronReadingListItemsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<
+                    $MetronReadingListItemsTable,
+                    MetronReadingListItem
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetronReadingListItemsTable,
+                    MetronReadingListItem
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -35219,7 +35574,16 @@ class $$AppSettingsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AppSettingsTable, AppSetting>(table),
+                  BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -35372,7 +35736,18 @@ class $$SeriesNameIndexTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SeriesNameIndexTable, SeriesNameIndexData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SeriesNameIndexTable,
+                    SeriesNameIndexData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -35515,7 +35890,16 @@ class $$SyncMetaTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncMetaTable, SyncMetaData>(table),
+                  BaseReferences<_$AppDatabase, $SyncMetaTable, SyncMetaData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -35819,7 +36203,18 @@ class $$OfflineWriteQueueTableTableManager
                 lastAttemptAt: lastAttemptAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$OfflineWriteQueueTable, OfflineWriteQueueData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OfflineWriteQueueTable,
+                    OfflineWriteQueueData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -36396,7 +36791,16 @@ class $$WishlistItemsTableTableManager
                 deletedAt: deletedAt,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$WishlistItemsTable, WishlistItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $WishlistItemsTable,
+                    WishlistItem
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -36623,7 +37027,16 @@ class $$PagedQueryCachesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PagedQueryCachesTable, PagedQueryCache>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PagedQueryCachesTable,
+                    PagedQueryCache
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -36812,7 +37225,16 @@ class $$PagedQueryItemsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PagedQueryItemsTable, PagedQueryItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PagedQueryItemsTable,
+                    PagedQueryItem
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -37266,7 +37688,16 @@ class $$OutboxOperationsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$OutboxOperationsTable, OutboxOperation>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OutboxOperationsTable,
+                    OutboxOperation
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -37470,7 +37901,16 @@ class $$SyncCursorsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncCursorsTable, SyncCursor>(table),
+                  BaseReferences<_$AppDatabase, $SyncCursorsTable, SyncCursor>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -37802,7 +38242,16 @@ class $$SyncJobsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncJobsTable, SyncJob>(table),
+                  BaseReferences<_$AppDatabase, $SyncJobsTable, SyncJob>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -37982,7 +38431,16 @@ class $$SyncLeasesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncLeasesTable, SyncLease>(table),
+                  BaseReferences<_$AppDatabase, $SyncLeasesTable, SyncLease>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -38270,7 +38728,18 @@ class $$RemoteCacheEntriesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$RemoteCacheEntriesTable, RemoteCacheEntry>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $RemoteCacheEntriesTable,
+                    RemoteCacheEntry
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -38602,7 +39071,16 @@ class $$SyncConflictsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncConflictsTable, SyncConflict>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncConflictsTable,
+                    SyncConflict
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

@@ -11,64 +11,64 @@ dependencies:
   flutter:
     sdk: flutter
 
-  flutter_riverpod: ^3.2.1
-  riverpod_annotation: ^4.0.2
-  dio: ^5.9.1
-  path_provider: ^2.1.5
+  flutter_riverpod: ^3.5.0
+  riverpod_annotation: ^4.0.8
+  dio: ^5.11.1
+  path_provider: ^2.1.6
   freezed_annotation: ^3.1.0
-  drift: ^2.23.0
-  sqlite3_flutter_libs: ^0.5.15
-  synchronized: ^3.4.0
-  async: ^2.11.0
-  clock: ^1.1.1
-  flex_color_scheme: ^8.4.0
-  flutter_local_notifications: ^18.0.1
-  timezone: ^0.10.0
-  flutter_timezone: ^5.1.0
-  workmanager: ^0.9.0+3
+  drift: ^2.36.0
+  synchronized: ^3.6.1+3
+  async: ^2.13.1
+  clock: ^1.1.3
+  flex_color_scheme: ^9.0.0
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  workmanager: ^0.10.10
 
-  url_launcher: ^6.3.2
-  cached_network_image: ^3.4.1
-  flutter_cache_manager: ^3.4.1
-  auto_route: ^11.1.0
+  url_launcher: ^6.3.3
+  cached_network_image: ^4.1.1
+  flutter_cache_manager: ^3.6.0
+  auto_route: ^11.2.0
   flash: ^3.1.1
-  fl_chart: ^1.2.0
-  intl: ^0.20.2
-  package_info_plus: ^10.2.1
-  share_plus: ^13.2.1
-  connectivity_plus: ^7.1.1
-  lucide_icons_flutter: ^3.1.13
-  gal: ^2.3.2
-  google_sign_in: ^6.2.2
-  http: ^1.3.0
+  fl_chart: ^1.3.2
+  intl: ^0.20.3
+  package_info_plus: ^10.2.2
+  share_plus: ^13.3.1
+  connectivity_plus: ^7.3.2
+  lucide_icons_flutter: ^4.0.5
+  gal: ^3.0.1
+  google_sign_in: ^6.3.0
+  http: ^1.7.0
 
-  permission_handler: ^12.0.1
-  mobile_scanner: ^6.0.2
-  timelines_plus: ^2.0.0
-  uuid: ^4.5.3
-  crypto: ^3.0.3
-  file_picker: ^12.0.0-0
-  flutter_svg: ^2.0.17
-  talker: ^5.1.19
-  talker_flutter: ^5.1.19
-  flutter_markdown_plus: ^1.0.12
-  markdown: ^7.1.1
+  permission_handler: ^13.1.1
+  mobile_scanner: ^7.5.1
+  timelines_plus: ^2.0.1
+  uuid: ^4.7.0
+  crypto: ^3.0.8
+  file_picker: ^13.6.1
+  flutter_svg: ^2.5.1
+  talker: ^5.3.0
+  talker_flutter: ^5.3.0
+  flutter_markdown_plus: ^1.1.0
+  markdown: ^7.4.0
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  fake_async: ^1.3.1
-  mocktail: ^1.0.4
+  fake_async: ^1.3.3
+  mocktail: ^1.0.5
 
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
-  flutter_native_splash: ^2.4.6
-  build_runner: ^2.11.1
-  json_serializable: ^6.13.0
-  freezed: ^3.2.5
-  riverpod_generator: ^4.0.3
-  auto_route_generator: ^10.4.0
-  drift_dev: ^2.23.0
+  flutter_native_splash: ^2.4.8
+  build_runner: ^2.16.2
+  json_serializable: ^6.15.2
+  freezed: ^4.0.3
+  riverpod_generator: ^4.0.10
+  auto_route_generator: ^10.7.0
+  drift_dev: ^2.36.0
 
 flutter:
   uses-material-design: true

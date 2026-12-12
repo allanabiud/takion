@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'issue_list_series_dto.dart';
@@ -9,6 +9,7 @@ part of 'issue_list_series_dto.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $IssueListSeriesDtoCopyWith<IssueListSeriesDto> get copyWith => _$IssueListSerie
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueListSeriesDto&&(identical(other.name, name) || other.name == name)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.id, id) || other.id == id));
+  final _this = this as IssueListSeriesDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueListSeriesDto&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.volume, _this.volume) || other.volume == _this.volume)&&(identical(other.yearBegan, _this.yearBegan) || other.yearBegan == _this.yearBegan)&&(identical(other.id, _this.id) || other.id == _this.id));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,volume,yearBegan,id);
+int get hashCode {
+  final _this = this as IssueListSeriesDto;
+  return Object.hash(runtimeType,_this.name,_this.volume,_this.yearBegan,_this.id);
+}
 
 @override
 String toString() {
-  return 'IssueListSeriesDto(name: $name, volume: $volume, yearBegan: $yearBegan, id: $id)';
+  final _this = this as IssueListSeriesDto;
+  return 'IssueListSeriesDto(name: ${_this.name}, volume: ${_this.volume}, yearBegan: ${_this.yearBegan}, id: ${_this.id})';
 }
 
 
@@ -63,7 +69,7 @@ class _$IssueListSeriesDtoCopyWithImpl<$Res>
 /// Create a copy of IssueListSeriesDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? volume = null,Object? yearBegan = null,Object? id = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueListSeriesDto(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,volume: null == volume ? _self.volume : volume // ignore: cast_nullable_to_non_nullable
 as int,yearBegan: null == yearBegan ? _self.yearBegan : yearBegan // ignore: cast_nullable_to_non_nullable
@@ -227,16 +233,18 @@ _$IssueListSeriesDtoCopyWith<_IssueListSeriesDto> get copyWith => __$IssueListSe
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueListSeriesDto&&(identical(other.name, name) || other.name == name)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.id, id) || other.id == id));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueListSeriesDto&&(identical(other.name, name) || other.name == name)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.id, id) || other.id == id));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,volume,yearBegan,id);
+int get hashCode {
+    return Object.hash(runtimeType,name,volume,yearBegan,id);
+}
 
 @override
 String toString() {
-  return 'IssueListSeriesDto(name: $name, volume: $volume, yearBegan: $yearBegan, id: $id)';
+    return 'IssueListSeriesDto(name: $name, volume: $volume, yearBegan: $yearBegan, id: $id)';
 }
 
 

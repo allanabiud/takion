@@ -84,7 +84,7 @@ abstract class _$UniverseSearch extends $AsyncNotifier<UniverseListPage> {
   FutureOr<UniverseListPage> build(SearchArgs args);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref as $Ref<AsyncValue<UniverseListPage>, UniverseListPage>;
     final element =
@@ -95,6 +95,6 @@ abstract class _$UniverseSearch extends $AsyncNotifier<UniverseListPage> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

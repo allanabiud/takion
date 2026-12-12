@@ -39,7 +39,7 @@ abstract class _$ThemeNotifier extends $AsyncNotifier<ThemeSettings> {
   FutureOr<ThemeSettings> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<ThemeSettings>, ThemeSettings>;
     final element =
         ref.element
@@ -49,6 +49,6 @@ abstract class _$ThemeNotifier extends $AsyncNotifier<ThemeSettings> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

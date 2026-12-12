@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'theme_provider.dart';
@@ -9,6 +9,7 @@ part of 'theme_provider.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $ThemeSettingsCopyWith<ThemeSettings> get copyWith => _$ThemeSettingsCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeSettings&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.darkIsTrueBlack, darkIsTrueBlack) || other.darkIsTrueBlack == darkIsTrueBlack));
+  final _this = this as ThemeSettings;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeSettings&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.darkIsTrueBlack, _this.darkIsTrueBlack) || other.darkIsTrueBlack == _this.darkIsTrueBlack));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,themeMode,darkIsTrueBlack);
+int get hashCode {
+  final _this = this as ThemeSettings;
+  return Object.hash(runtimeType,_this.themeMode,_this.darkIsTrueBlack);
+}
 
 @override
 String toString() {
-  return 'ThemeSettings(themeMode: $themeMode, darkIsTrueBlack: $darkIsTrueBlack)';
+  final _this = this as ThemeSettings;
+  return 'ThemeSettings(themeMode: ${_this.themeMode}, darkIsTrueBlack: ${_this.darkIsTrueBlack})';
 }
 
 
@@ -63,7 +69,7 @@ class _$ThemeSettingsCopyWithImpl<$Res>
 /// Create a copy of ThemeSettings
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? themeMode = null,Object? darkIsTrueBlack = null,}) {
-  return _then(_self.copyWith(
+  return _then(ThemeSettings(
 themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
 as ThemeMode,darkIsTrueBlack: null == darkIsTrueBlack ? _self.darkIsTrueBlack : darkIsTrueBlack // ignore: cast_nullable_to_non_nullable
 as bool,
@@ -223,16 +229,18 @@ _$ThemeSettingsCopyWith<_ThemeSettings> get copyWith => __$ThemeSettingsCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeSettings&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.darkIsTrueBlack, darkIsTrueBlack) || other.darkIsTrueBlack == darkIsTrueBlack));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeSettings&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.darkIsTrueBlack, darkIsTrueBlack) || other.darkIsTrueBlack == darkIsTrueBlack));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,themeMode,darkIsTrueBlack);
+int get hashCode {
+    return Object.hash(runtimeType,themeMode,darkIsTrueBlack);
+}
 
 @override
 String toString() {
-  return 'ThemeSettings(themeMode: $themeMode, darkIsTrueBlack: $darkIsTrueBlack)';
+    return 'ThemeSettings(themeMode: $themeMode, darkIsTrueBlack: $darkIsTrueBlack)';
 }
 
 

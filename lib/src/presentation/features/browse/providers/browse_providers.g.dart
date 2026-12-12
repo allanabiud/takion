@@ -89,7 +89,7 @@ abstract class _$CharacterBrowse
   FutureOr<BrowsePagedData<CharacterList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -107,7 +107,7 @@ abstract class _$CharacterBrowse
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -187,7 +187,7 @@ abstract class _$SeriesBrowse
   FutureOr<BrowsePagedData<SeriesList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -205,7 +205,7 @@ abstract class _$SeriesBrowse
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -289,7 +289,7 @@ abstract class _$PublisherBrowse
   FutureOr<BrowsePagedData<PublisherList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -307,7 +307,7 @@ abstract class _$PublisherBrowse
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -386,7 +386,7 @@ abstract class _$TeamBrowse extends $AsyncNotifier<BrowsePagedData<TeamList>> {
   FutureOr<BrowsePagedData<TeamList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -404,7 +404,7 @@ abstract class _$TeamBrowse extends $AsyncNotifier<BrowsePagedData<TeamList>> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -483,7 +483,7 @@ abstract class _$ArcBrowse extends $AsyncNotifier<BrowsePagedData<ArcList>> {
   FutureOr<BrowsePagedData<ArcList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -501,7 +501,7 @@ abstract class _$ArcBrowse extends $AsyncNotifier<BrowsePagedData<ArcList>> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -582,7 +582,7 @@ abstract class _$UniverseBrowse
   FutureOr<BrowsePagedData<UniverseList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -600,7 +600,7 @@ abstract class _$UniverseBrowse
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -681,7 +681,7 @@ abstract class _$ImprintBrowse
   FutureOr<BrowsePagedData<ImprintList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -699,7 +699,7 @@ abstract class _$ImprintBrowse
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -780,7 +780,7 @@ abstract class _$CreatorBrowse
   FutureOr<BrowsePagedData<CreatorList>> build(BrowseFilter filter);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref
             as $Ref<
@@ -798,6 +798,6 @@ abstract class _$CreatorBrowse
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

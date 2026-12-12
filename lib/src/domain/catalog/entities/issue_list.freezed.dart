@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'issue_list.dart';
@@ -9,6 +9,7 @@ part of 'issue_list.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $IssueListCopyWith<IssueList> get copyWith => _$IssueListCopyWithImpl<IssueList>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueList&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.number, number) || other.number == number)&&(identical(other.series, series) || other.series == series)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.image, image) || other.image == image)&&(identical(other.modified, modified) || other.modified == modified));
+  final _this = this as IssueList;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueList&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.series, _this.series) || other.series == _this.series)&&(identical(other.coverDate, _this.coverDate) || other.coverDate == _this.coverDate)&&(identical(other.storeDate, _this.storeDate) || other.storeDate == _this.storeDate)&&(identical(other.image, _this.image) || other.image == _this.image)&&(identical(other.modified, _this.modified) || other.modified == _this.modified));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,number,series,coverDate,storeDate,image,modified);
+int get hashCode {
+  final _this = this as IssueList;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.number,_this.series,_this.coverDate,_this.storeDate,_this.image,_this.modified);
+}
 
 @override
 String toString() {
-  return 'IssueList(id: $id, name: $name, number: $number, series: $series, coverDate: $coverDate, storeDate: $storeDate, image: $image, modified: $modified)';
+  final _this = this as IssueList;
+  return 'IssueList(id: ${_this.id}, name: ${_this.name}, number: ${_this.number}, series: ${_this.series}, coverDate: ${_this.coverDate}, storeDate: ${_this.storeDate}, image: ${_this.image}, modified: ${_this.modified})';
 }
 
 
@@ -63,7 +69,7 @@ class _$IssueListCopyWithImpl<$Res>
 /// Create a copy of IssueList
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? name = null,Object? number = null,Object? series = freezed,Object? coverDate = freezed,Object? storeDate = freezed,Object? image = freezed,Object? modified = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueList(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -247,16 +253,18 @@ _$IssueListCopyWith<_IssueList> get copyWith => __$IssueListCopyWithImpl<_IssueL
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueList&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.number, number) || other.number == number)&&(identical(other.series, series) || other.series == series)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.image, image) || other.image == image)&&(identical(other.modified, modified) || other.modified == modified));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueList&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.number, number) || other.number == number)&&(identical(other.series, series) || other.series == series)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.image, image) || other.image == image)&&(identical(other.modified, modified) || other.modified == modified));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,number,series,coverDate,storeDate,image,modified);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,number,series,coverDate,storeDate,image,modified);
+}
 
 @override
 String toString() {
-  return 'IssueList(id: $id, name: $name, number: $number, series: $series, coverDate: $coverDate, storeDate: $storeDate, image: $image, modified: $modified)';
+    return 'IssueList(id: $id, name: $name, number: $number, series: $series, coverDate: $coverDate, storeDate: $storeDate, image: $image, modified: $modified)';
 }
 
 

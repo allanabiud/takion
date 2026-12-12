@@ -84,7 +84,7 @@ abstract class _$ImprintSearch extends $AsyncNotifier<ImprintListPage> {
   FutureOr<ImprintListPage> build(SearchArgs args);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<ImprintListPage>, ImprintListPage>;
     final element =
         ref.element
@@ -94,6 +94,6 @@ abstract class _$ImprintSearch extends $AsyncNotifier<ImprintListPage> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

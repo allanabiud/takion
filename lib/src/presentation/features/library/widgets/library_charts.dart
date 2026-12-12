@@ -1,5 +1,5 @@
 import "package:fl_chart/fl_chart.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
 

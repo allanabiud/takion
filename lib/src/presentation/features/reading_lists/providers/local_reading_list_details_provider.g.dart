@@ -173,7 +173,7 @@ abstract class _$LocalReadingListEditMode extends $Notifier<bool> {
   bool build(String listId);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
     final element =
         ref.element
@@ -183,6 +183,6 @@ abstract class _$LocalReadingListEditMode extends $Notifier<bool> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
