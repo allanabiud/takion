@@ -11,7 +11,7 @@ import "package:takion/src/presentation/features/library/providers/pulls_provide
 import "package:takion/src/presentation/providers/providers.dart";
 
 enum BulkAction {
-  addToPullList,
+  subscribeToSeries,
   addToCollection,
   markAsRead,
   addToWishlist,
@@ -28,13 +28,12 @@ Future<void> showBulkScanActionsSheet(
   WidgetRef ref, {
   required List<int> issueIds,
   Map<int, int>? issueSeriesIds,
-  Map<int, DateTime>? issueReleaseDates,
   VoidCallback? onApplied,
 }) async {
   if (issueIds.isEmpty) return;
 
   final actionsState = {
-    BulkAction.addToPullList: _BulkActionState(),
+    BulkAction.subscribeToSeries: _BulkActionState(),
     BulkAction.addToCollection: _BulkActionState(),
     BulkAction.markAsRead: _BulkActionState(),
     BulkAction.addToWishlist: _BulkActionState(),
@@ -58,12 +57,13 @@ Future<void> showBulkScanActionsSheet(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _ActionCheckboxTile(
-                icon: Icons.shopping_bag_outlined,
-                title: "Add to Pull List",
-                selected: actionsState[BulkAction.addToPullList]!.selected,
+                icon: Icons.notifications_outlined,
+                title: "Subscribe to Series",
+                selected: actionsState[BulkAction.subscribeToSeries]!.selected,
                 onChanged: (value) {
                   setSheetState(() {
-                    actionsState[BulkAction.addToPullList]!.selected = value!;
+                    actionsState[BulkAction.subscribeToSeries]!.selected =
+                        value!;
                   });
                 },
               ),
@@ -153,7 +153,6 @@ Future<void> showBulkScanActionsSheet(
                             issueIds: issueIds,
                             actions: actionsState,
                             issueSeriesIds: issueSeriesIds,
-                            issueReleaseDates: issueReleaseDates,
                             onApplied: onApplied,
                           );
                           if (context.mounted) {
@@ -188,7 +187,6 @@ Future<void> _applyBulkActions(
   required List<int> issueIds,
   required Map<BulkAction, _BulkActionState> actions,
   Map<int, int>? issueSeriesIds,
-  Map<int, DateTime>? issueReleaseDates,
   VoidCallback? onApplied,
 }) async {
   var successCount = 0;
@@ -210,6 +208,7 @@ Future<void> _applyBulkActions(
     final pullRepo = ref.read(pullListRepositoryProvider);
     final catalogRepo = ref.read(catalogRepositoryProvider);
     final now = DateTime.now().toUtc();
+    final subscribedSeriesIds = <int>{};
 
     for (final issueId in issueIds) {
       try {
@@ -243,12 +242,13 @@ Future<void> _applyBulkActions(
           continue;
         }
 
-        if (actions[BulkAction.addToPullList]?.selected == true) {
-          await pullRepo.upsertManualEntry(
-            metronIssueId: issueId,
-            metronSeriesId: seriesId,
-            releaseDate: issueReleaseDates?[issueId],
-          );
+        if (actions[BulkAction.subscribeToSeries]?.selected == true) {
+          // Metron can only pull whole series. Once is enough for each one.
+          if (subscribedSeriesIds.add(seriesId)) {
+            await ref
+                .read(subscriptionRepositoryProvider)
+                .subscribe(metronSeriesId: seriesId);
+          }
         }
 
         final wantCollection =
@@ -280,6 +280,11 @@ Future<void> _applyBulkActions(
 
           final wasRead = existing?.isRead ?? false;
 
+          if (wantWishlist) {
+            await ref
+                .read(wishlistRepositoryProvider)
+                .addToWishList(issueId: issueId, seriesId: seriesId);
+          }
           await libraryRepo.upsertItem(
             metronIssueId: issueId,
             metronSeriesId: seriesId,
@@ -393,7 +398,7 @@ Future<void> _applyBulkActions(
     ref.invalidate(pullListEntriesForWeekProvider);
     ref.invalidate(pullsIssuesForWeekProvider);
 
-    if (actions[BulkAction.addToPullList]?.selected == true) {
+    if (actions[BulkAction.subscribeToSeries]?.selected == true) {
       for (final issueId in issueIds) {
         ref.invalidate(issuePullListEntryProvider(issueId));
       }

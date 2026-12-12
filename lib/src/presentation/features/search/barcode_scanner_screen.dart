@@ -194,19 +194,15 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
       return;
     }
     final issueSeriesIds = <int, int>{};
-    final issueReleaseDates = <int, DateTime>{};
     for (final s in scannedIssues) {
       final sid = s.issue.series?.id;
       if (sid != null && sid > 0) issueSeriesIds[s.issueId] = sid;
-      final release = s.issue.storeDate ?? s.issue.coverDate;
-      if (release != null) issueReleaseDates[s.issueId] = release;
     }
     await showBulkScanActionsSheet(
       context,
       ref,
       issueIds: scannedIssues.map((s) => s.issueId).toList(),
       issueSeriesIds: issueSeriesIds,
-      issueReleaseDates: issueReleaseDates,
     );
   }
 
