@@ -74,7 +74,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/branding/
+    - assets/branding/takion_logo.svg
     - CHANGELOG.md
 
   fonts:
