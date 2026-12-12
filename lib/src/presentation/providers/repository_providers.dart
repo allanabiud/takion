@@ -203,6 +203,10 @@ final collectionCommandServiceProvider = Provider<CollectionCommandService>((
   return CollectionCommandService(db);
 });
 
+final issueUndoServiceProvider = Provider<IssueUndoService>(
+  (ref) => IssueUndoService(ref.watch(driftDatabaseProvider)),
+);
+
 final pullListCommandServiceProvider = Provider<PullListCommandService>((ref) {
   final db = ref.watch(driftDatabaseProvider);
   return PullListCommandService(db);

@@ -94,6 +94,7 @@ class SyncEngine {
 
   StreamSubscription<int>? _outboxSub;
   Timer? _debounceTimer;
+  DateTime? _scheduledFor;
   SyncPull _scheduledPull = SyncPull.none;
   bool _isDisposed = false;
 
@@ -119,9 +120,30 @@ class SyncEngine {
     _outboxSub = _outboxDao.watchPendingCount().listen((count) {
       _emit(_currentState.copyWith(pendingQueueCount: count));
       if (count > 0 && !_currentState.isSyncing) {
-        scheduleSync(debounce: const Duration(seconds: 3));
+        unawaited(
+          _scheduleQueued("local-user", delay: const Duration(seconds: 3)),
+        );
       }
     });
+  }
+
+  /// Schedules a run for when the next queued change may be sent.
+  Future<void> _scheduleQueued(
+    String accountId, {
+    required Duration delay,
+  }) async {
+    final sendAt = await _outboxDao.nextSendTime(accountId);
+    if (sendAt == null || _isDisposed || _activeRun != null) return;
+
+    // Stored times are in whole seconds, so allow for the rounding.
+    final wait = sendAt.difference(DateTime.now()) + const Duration(seconds: 1);
+    if (wait <= delay) {
+      scheduleSync(debounce: delay);
+    } else if (!(_debounceTimer?.isActive ?? false) ||
+        (_scheduledFor?.isAfter(DateTime.now().add(wait)) ?? true)) {
+      // A run that is due sooner checks again when it ends.
+      scheduleSync(debounce: wait);
+    }
   }
 
   /// Debounces a request to sync.
@@ -134,6 +156,7 @@ class SyncEngine {
     // Replacing a scheduled run must not lose the pull it was going to do.
     if (pull.index > _scheduledPull.index) _scheduledPull = pull;
     _debounceTimer?.cancel();
+    _scheduledFor = DateTime.now().add(debounce);
     _debounceTimer = Timer(debounce, () {
       final scheduledPull = _scheduledPull;
       _scheduledPull = SyncPull.none;
@@ -229,8 +252,7 @@ class SyncEngine {
     required Duration delay,
   }) async {
     if (_isDisposed || _scheduler?.rateLimitedUntil != null) return;
-    final ready = await _outboxDao.getReady(accountId: accountId, limit: 1);
-    if (ready.isNotEmpty && _activeRun == null) scheduleSync(debounce: delay);
+    await _scheduleQueued(accountId, delay: delay);
   }
 
   /// Whether [adapter] can be skipped because its list was just fetched.

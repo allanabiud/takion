@@ -1,4 +1,5 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/commands/issue_undo_service.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_my_details_provider.dart";
@@ -56,7 +57,11 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
 
   /// Saves the sheet's state. A [rating] of 0 clears the rating, while null
   /// leaves it as it is.
-  Future<void> scrobble({
+  ///
+  /// Set [hold] to wait a moment before sending the change. This returns what
+  /// was stored before, for [IssueUndoService.restore].
+  Future<IssueSnapshot?> scrobble({
+    bool hold = false,
     DateTime? dateRead,
     int? rating,
     bool? addToCollection,
@@ -65,6 +70,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
   }) async {
     final keepAlive = ref.keepAlive();
     state = const AsyncValue.loading();
+    IssueSnapshot? before;
 
     state = await AsyncValue.guard(() async {
       try {
@@ -116,7 +122,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         final metadata = await _resolveIssueMetadata();
         final db = ref.read(driftDatabaseProvider);
 
-        await db.transaction(() async {
+        Future<void> save() async {
           // Enforce strict mutual exclusivity across collection and wishlist
           if (targetIsCollected) {
             await ref
@@ -240,6 +246,13 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
             isRating: rating,
             resolvedMetadata: metadata,
           );
+        }
+
+        final undo = ref.read(issueUndoServiceProvider);
+        await db.transaction(() async {
+          if (hold) before = await undo.capture(_issueId);
+          await save();
+          if (hold) await undo.hold(_issueId);
         });
 
         AppLogger.info("Scrobble completed for issue #$_issueId");
@@ -248,6 +261,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         keepAlive.close();
       }
     });
+    return state.hasError ? null : before;
   }
 
   Future<void> _recordActivityEvents({

@@ -78,42 +78,20 @@ class IssueDetailsSkeleton extends StatelessWidget {
           const SizedBox(height: 8),
           const SkeletonBox(height: 16, width: 180, borderRadius: 4),
           const SizedBox(height: 16),
-          Row(
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              ...List.generate(
-                4,
-                (_) => const Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: SkeletonBox(width: 22, height: 22, borderRadius: 4),
-                ),
-              ),
-              const Spacer(),
-              ...List.generate(
-                5,
-                (_) => const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: SkeletonBox(width: 16, height: 16, borderRadius: 2),
-                ),
-              ),
+              SkeletonBox(height: 16, width: 160, borderRadius: 4),
+              SkeletonBox(height: 32, width: 110, borderRadius: 16),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const Row(
+            spacing: 8,
             children: [
-              Expanded(
-                flex: 3,
-                child: SkeletonBox(height: 48, borderRadius: 12),
-              ),
-              SizedBox(width: 6),
-              Expanded(
-                flex: 1,
-                child: SkeletonBox(height: 48, borderRadius: 12),
-              ),
-              SizedBox(width: 6),
-              Expanded(
-                flex: 1,
-                child: SkeletonBox(height: 48, borderRadius: 12),
-              ),
+              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
             ],
           ),
           const SizedBox(height: 24),

@@ -233,9 +233,10 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
                     child: FilledButton(
                       style: isSubscribed
                           ? FilledButton.styleFrom(
-                              backgroundColor: theme.colorScheme.errorContainer,
+                              backgroundColor:
+                                  theme.colorScheme.primaryContainer,
                               foregroundColor:
-                                  theme.colorScheme.onErrorContainer,
+                                  theme.colorScheme.onPrimaryContainer,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               textStyle: theme.textTheme.titleMedium,
                               shape: RoundedRectangleBorder(
@@ -270,7 +271,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
-                                    isSubscribed ? "Unsubscribe" : "Subscribe",
+                                    isSubscribed ? "Subscribed" : "Subscribe",
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),

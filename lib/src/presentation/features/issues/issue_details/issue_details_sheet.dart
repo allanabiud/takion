@@ -1,10 +1,11 @@
 import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
-import "package:flutter/services.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_collection_status_model.dart";
+import "package:takion/src/presentation/features/issues/issue_details/issue_action_panel.dart";
+import "package:takion/src/presentation/features/issues/issue_details/issue_series_row.dart";
+import "package:takion/src/presentation/features/issues/providers/scrobble_issue_provider.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_about_content.dart";
 
 class IssueDetailsSheet extends StatelessWidget {
@@ -13,31 +14,23 @@ class IssueDetailsSheet extends StatelessWidget {
     required this.scrollController,
     required this.issue,
     required this.issueId,
-    required this.collectionStatus,
-    required this.isInPullList,
-    required this.isFavorite,
+    required this.isLoaded,
     required this.displayTitle,
-    required this.onShowScrobbleSheet,
-    required this.onToggleFavorite,
+    required this.isSubscribed,
     required this.onNavigateToSeries,
-    this.seriesId,
-    this.isSubscribed,
-    this.onToggleSeriesSubscription,
+    required this.onToggleSeriesSubscription,
   });
 
   final ScrollController scrollController;
   final IssueDetails issue;
   final int issueId;
-  final IssueCollectionStatus? collectionStatus;
-  final bool isInPullList;
-  final bool isFavorite;
+
+  /// False while [issue] is still the one shown before.
+  final bool isLoaded;
   final String displayTitle;
-  final VoidCallback onShowScrobbleSheet;
-  final VoidCallback onToggleFavorite;
-  final VoidCallback onNavigateToSeries;
-  final int? seriesId;
-  final bool? isSubscribed;
-  final VoidCallback? onToggleSeriesSubscription;
+  final bool isSubscribed;
+  final VoidCallback? onNavigateToSeries;
+  final Future<void> Function()? onToggleSeriesSubscription;
 
   Widget _buildTitleSubtitle(BuildContext context) {
     final theme = Theme.of(context);
@@ -87,8 +80,6 @@ class IssueDetailsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ratingValue = (collectionStatus?.rating ?? 0).clamp(0, 5);
-    final effectivePull = isInPullList || (isSubscribed ?? false);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -128,148 +119,30 @@ class IssueDetailsSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     _buildTitleSubtitle(context),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Icon(
-                          effectivePull
-                              ? Icons.shopping_bag
-                              : Icons.shopping_bag_outlined,
-                          size: 22,
-                          color: effectivePull
-                              ? theme.colorScheme.secondary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 10),
-                        Icon(
-                          (collectionStatus?.isCollected ?? false)
-                              ? Icons.inventory_2
-                              : Icons.inventory_2_outlined,
-                          size: 22,
-                          color: (collectionStatus?.isCollected ?? false)
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 10),
-                        Icon(
-                          (collectionStatus?.isRead ?? false)
-                              ? Icons.bookmark_added
-                              : Icons.bookmark_added_outlined,
-                          size: 22,
-                          color: (collectionStatus?.isRead ?? false)
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 10),
-                        Icon(
-                          (collectionStatus?.isWishlisted ?? false)
-                              ? Icons.turned_in
-                              : Icons.turned_in_not,
-                          size: 22,
-                          color: (collectionStatus?.isWishlisted ?? false)
-                              ? theme.colorScheme.tertiary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const Spacer(),
-                        ...List.generate(5, (index) {
-                          final isFilled = index < ratingValue;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 3),
-                            child: Icon(
-                              isFilled ? Icons.star : Icons.star_border,
-                              size: 22,
-                              color: isFilled
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          );
-                        }),
-                      ],
+                    if (issue.series case final series?)
+                      IssueSeriesRow(
+                        series: series,
+                        isSubscribed: isSubscribed,
+                        onOpen: onNavigateToSeries,
+                        onToggleSubscription: onToggleSeriesSubscription,
+                      )
+                    else
+                      const SizedBox(height: 12),
+                    const SizedBox(height: 4),
+                    IssueActionPanel(
+                      key: ValueKey("actions-$issueId"),
+                      issueId: issueId,
+                      enabled: isLoaded,
+                      issueContext: isLoaded
+                          ? ScrobbleIssueContext(
+                              seriesId: issue.series?.id,
+                              seriesName: issue.series?.name,
+                              issueNumber: issue.number,
+                              imageUrl: issue.image,
+                            )
+                          : const ScrobbleIssueContext(),
                     ),
                   ],
-                ),
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: _SpringMorphingStateButton(
-                          isCollected: collectionStatus?.isCollected ?? false,
-                          isWishlisted: collectionStatus?.isWishlisted ?? false,
-                          isInPullList: effectivePull,
-                          onPressed: onShowScrobbleSheet,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        flex: 1,
-                        child: isFavorite
-                            ? FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor:
-                                      theme.colorScheme.primaryContainer,
-                                  foregroundColor:
-                                      theme.colorScheme.onPrimaryContainer,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 14,
-                                  ),
-                                  iconSize: 28,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                onPressed: onToggleFavorite,
-                                child: const Icon(Icons.favorite),
-                              )
-                            : FilledButton.tonal(
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 14,
-                                  ),
-                                  iconSize: 28,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                onPressed: onToggleFavorite,
-                                child: const Icon(Icons.favorite_border),
-                              ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        flex: 1,
-                        child: Tooltip(
-                          message: "Go to series",
-                          child: FilledButton.tonal(
-                            style: FilledButton.styleFrom(
-                              backgroundColor:
-                                  theme.colorScheme.surfaceContainerHigh,
-                              foregroundColor:
-                                  theme.colorScheme.onSurfaceVariant,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              iconSize: 28,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: seriesId != null
-                                ? onNavigateToSeries
-                                : null,
-                            child: const Icon(Icons.view_agenda_outlined),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),
@@ -288,115 +161,6 @@ class IssueDetailsSheet extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SpringMorphingStateButton extends StatelessWidget {
-  const _SpringMorphingStateButton({
-    required this.isCollected,
-    required this.isWishlisted,
-    required this.isInPullList,
-    required this.onPressed,
-  });
-
-  final bool isCollected;
-  final bool isWishlisted;
-  final bool isInPullList;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final (label, icon, bgColor, fgColor) = isCollected
-        ? (
-            "Remove",
-            Icons.delete_outline,
-            theme.colorScheme.errorContainer,
-            theme.colorScheme.onErrorContainer,
-          )
-        : isWishlisted
-        ? (
-            "Wishlisted",
-            Icons.turned_in,
-            theme.colorScheme.tertiaryContainer,
-            theme.colorScheme.onTertiaryContainer,
-          )
-        : isInPullList
-        ? (
-            "Pulled",
-            Icons.shopping_bag,
-            theme.colorScheme.secondaryContainer,
-            theme.colorScheme.onSecondaryContainer,
-          )
-        : ("Add", Icons.add, null, null);
-
-    return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(
-        begin: theme.colorScheme.surfaceContainerHighest,
-        end: bgColor ?? theme.colorScheme.primaryContainer,
-      ),
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeInOut,
-      builder: (context, animatedBg, child) {
-        return TweenAnimationBuilder<Color?>(
-          tween: ColorTween(
-            begin: theme.colorScheme.onSurface,
-            end: fgColor ?? theme.colorScheme.onPrimaryContainer,
-          ),
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeInOut,
-          builder: (context, animatedFg, child) {
-            return FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: animatedBg,
-                foregroundColor: animatedFg,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 14,
-                ),
-                minimumSize: const Size(0, 56),
-                textStyle: theme.textTheme.titleMedium,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                onPressed?.call();
-              },
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                switchInCurve: Curves.easeOutBack,
-                switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, animation) {
-                  return ScaleTransition(
-                    scale: animation,
-                    child: FadeTransition(opacity: animation, child: child),
-                  );
-                },
-                child: Row(
-                  key: ValueKey("$label-$icon"),
-                  mainAxisSize: MainAxisSize.max,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 20),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 }

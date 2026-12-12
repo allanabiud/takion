@@ -93,6 +93,7 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 
 - Create Metron clients only with `buildMetronDio` (`core/network/metron_dio_factory.dart`). It adds auth, rate limiting, ETags and retries. A plain `Dio` would ignore Metron's rate limits.
 - User changes to the collection, pull list and wishlist go through `core/commands/*_command_service.dart`. Each command updates the local tables and queues an outbox operation in the same transaction; do not call Metron directly from the UI.
+- Metron pulls whole series, never single issues, and has no way to remove a read. Edits to an issue's status go through `IssueStatusEditor`, which holds them in the outbox for `IssueUndoService.holdTime` so Undo can withdraw them. Undo restores a snapshot; do not rebuild the old state with new edits.
 - An issue cannot be both owned and on the wishlist. The command services enforce this.
 - `SyncEngine` drains the outbox, then pulls remote changes through the adapters in `core/sync/adapters/`. A database lease stops foreground and background syncs from overlapping.
 - Sending a change must not trigger a full download. `SyncPull` sets what a run fetches: `none` after a local edit, `ifStale` for automatic syncs, `always` for manual ones.

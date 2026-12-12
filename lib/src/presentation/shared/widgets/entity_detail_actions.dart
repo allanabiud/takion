@@ -19,12 +19,14 @@ class EntityDetailActions extends StatelessWidget {
     this.onRefresh,
     this.onShare,
     this.onOpenInBrowser,
+    this.onAddToReadingList,
     this.style,
   });
 
   final VoidCallback? onRefresh;
   final VoidCallback? onShare;
   final VoidCallback? onOpenInBrowser;
+  final VoidCallback? onAddToReadingList;
   final ButtonStyle? style;
 
   @override
@@ -40,9 +42,16 @@ class EntityDetailActions extends StatelessWidget {
             onShare?.call();
           case _EntityMenuAction.openInBrowser:
             onOpenInBrowser?.call();
+          case _EntityMenuAction.addToReadingList:
+            onAddToReadingList?.call();
         }
       },
       itemBuilder: (context) => [
+        if (onAddToReadingList != null)
+          const PopupMenuItem(
+            value: _EntityMenuAction.addToReadingList,
+            child: Text("Add to reading list"),
+          ),
         if (onRefresh != null)
           const PopupMenuItem(
             value: _EntityMenuAction.refresh,
@@ -63,7 +72,7 @@ class EntityDetailActions extends StatelessWidget {
   }
 }
 
-enum _EntityMenuAction { refresh, share, openInBrowser }
+enum _EntityMenuAction { refresh, share, openInBrowser, addToReadingList }
 
 class FavoriteToggleButton extends StatelessWidget {
   const FavoriteToggleButton({

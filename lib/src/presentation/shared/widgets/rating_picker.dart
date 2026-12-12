@@ -9,6 +9,7 @@ class RatingPicker extends StatelessWidget {
     required this.onChanged,
     required this.onReset,
     this.iconSize = 44,
+    this.inline = false,
   });
 
   final int selectedRating;
@@ -16,6 +17,9 @@ class RatingPicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final VoidCallback onReset;
   final double iconSize;
+
+  /// Takes only the width it needs, with the clear button after the stars.
+  final bool inline;
 
   void _updateRatingFromOffset(double localX, double totalWidth) {
     if (!enabled || totalWidth <= 0) return;
@@ -112,6 +116,13 @@ class RatingPicker extends StatelessWidget {
               ),
           ],
         ),
+      );
+    }
+
+    if (inline) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [stars(), if (showReset) resetButton()],
       );
     }
 

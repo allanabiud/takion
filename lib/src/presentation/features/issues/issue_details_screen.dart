@@ -10,9 +10,8 @@ import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_details_provider.dart";
-import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/reading_lists/add_to_local_reading_list_bottom_sheet.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
@@ -230,29 +229,6 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
     context.pushRoute(SeriesDetailsRoute(seriesId: series.id));
   }
 
-  void scrobbleCurrentIssue() {
-    final issue = ref.read(issueDetailsProvider(_currentIssueId)).asData?.value;
-    final seriesId = issue?.series?.id;
-    final subscriptionAsync = seriesId != null
-        ? ref.read(seriesSubscriptionProvider(seriesId)).asData?.value
-        : null;
-    final isSubscribed = subscriptionAsync?.isActive ?? false;
-
-    final title = issue != null ? _displayTitle(issue) : null;
-    showScrobbleSheet(
-      context: context,
-      ref: ref,
-      issueId: _currentIssueId,
-      sheetTitle: title,
-      seriesId: seriesId,
-      isSubscribed: isSubscribed,
-      releaseDate: issue?.storeDate ?? issue?.coverDate,
-      seriesName: issue?.series?.name,
-      issueNumber: issue?.number,
-      imageUrl: issue?.image,
-    );
-  }
-
   Future<void> toggleFavorite() async {
     final dbFavorite =
         ref.read(isIssueFavoriteProvider(_currentIssueId)).asData?.value ==
@@ -290,13 +266,6 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final issueAsync = ref.watch(issueDetailsProvider(_currentIssueId));
-    final issueStatus = ref.watch(
-      issueCollectionStatusProvider(_currentIssueId),
-    );
-    final pullEntryAsync = ref.watch(
-      issuePullListEntryProvider(_currentIssueId),
-    );
-    final isInPullList = pullEntryAsync.asData?.value != null;
     final dbFavorite =
         ref.watch(isIssueFavoriteProvider(_currentIssueId)).asData?.value ==
         true;
@@ -321,7 +290,6 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
         ? ref.watch(seriesSubscriptionProvider(seriesId))
         : const AsyncValue.data(null);
     final isSubscribed = subscriptionAsync.asData?.value?.isActive ?? false;
-    final effectiveIsPulled = isInPullList || isSubscribed;
 
     final navAsync = seriesId == null
         ? const AsyncValue<IssueSeriesNavResult>.data(IssueSeriesNavResult())
@@ -546,10 +514,37 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: Center(
+                          child: IconButton(
+                            style: detailHeaderIconButtonStyle(theme),
+                            tooltip: isCurrentData && isFavorite
+                                ? "Remove from favourites"
+                                : "Add to favourites",
+                            onPressed: isCurrentData ? toggleFavorite : null,
+                            icon: Icon(
+                              isCurrentData && isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: isCurrentData && isFavorite
+                                  ? theme.colorScheme.primary
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Center(
                           child: EntityDetailActions(
                             style: detailHeaderIconButtonStyle(theme),
                             onRefresh: isCurrentData
                                 ? () => refreshDetails(context)
+                                : null,
+                            onAddToReadingList: isCurrentData
+                                ? () => AddToLocalReadingListBottomSheet.show(
+                                    context: context,
+                                    targetId: "issue-$_currentIssueId",
+                                    isSeries: false,
+                                  )
                                 : null,
                             onShare: () =>
                                 shareResourceUrl(context, displayIssue),
@@ -581,19 +576,12 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                     scrollController: scrollController,
                     issue: displayIssue,
                     issueId: _currentIssueId,
-                    collectionStatus: isCurrentData ? issueStatus : null,
-                    isInPullList: isCurrentData ? effectiveIsPulled : false,
-                    isFavorite: isCurrentData ? isFavorite : false,
+                    isLoaded: isCurrentData,
                     displayTitle: _displayTitle(displayIssue),
-                    onShowScrobbleSheet: isCurrentData
-                        ? scrobbleCurrentIssue
-                        : () {},
-                    onToggleFavorite: isCurrentData ? toggleFavorite : () {},
+                    isSubscribed: isCurrentData && isSubscribed,
                     onNavigateToSeries: isCurrentData
                         ? () => _navigateToSeries(displayIssue)
-                        : () {},
-                    seriesId: isCurrentData ? seriesId : null,
-                    isSubscribed: isCurrentData ? isSubscribed : false,
+                        : null,
                     onToggleSeriesSubscription:
                         (isCurrentData && seriesId != null)
                         ? () => _setSeriesSubscription(!isSubscribed, seriesId)

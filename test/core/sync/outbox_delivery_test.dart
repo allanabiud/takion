@@ -10,6 +10,7 @@ import "package:takion/src/core/commands/wishlist_command_service.dart";
 import "package:takion/src/core/sync/outbox/outbox_executor.dart";
 import "package:takion/src/core/sync/outbox/outbox_projection_applier.dart";
 import "package:takion/src/core/sync/outbox/outbox_remote_dispatcher.dart";
+import "package:takion/src/core/sync/sync_engine.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source_impl.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/pull_list/datasources/remote/metron_pull_list_remote_data_source_impl.dart";
@@ -302,5 +303,28 @@ void main() {
     await drain();
 
     expect(requests.map((r) => r.method), ["DELETE", "POST"]);
+  });
+
+  test("the engine sends a held change by itself when the wait ends", () async {
+    await seedSyncedItem();
+    await collection.scrobble(issueId: 7, dateRead: DateTime.utc(2026));
+    final sendAt = DateTime.now().toUtc().add(const Duration(seconds: 4));
+    await db
+        .update(db.outboxOperations)
+        .write(OutboxOperationsCompanion(notBefore: Value(sendAt)));
+
+    final engine = SyncEngine(
+      leaseDao: db.syncLeaseDao,
+      jobDao: db.syncJobDao,
+      outboxDao: db.outboxDao,
+      outboxExecutor: executor,
+      adapters: const [],
+    );
+    addTearDown(engine.dispose);
+
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    expect(requests, isEmpty);
+    await Future<void>.delayed(const Duration(seconds: 5));
+    expect(requests.single.path, "collection/scrobble/");
   });
 }

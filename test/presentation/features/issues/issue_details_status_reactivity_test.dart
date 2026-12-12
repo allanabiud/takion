@@ -6,7 +6,6 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_details/issue_details_sheet.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
@@ -18,50 +17,6 @@ import "package:takion/src/presentation/shared/widgets/smart_entity_image.dart";
 
 void main() {
   group("Status and Data Flow Reactivity Tests", () {
-    testWidgets(
-      "IssueDetailsSheet reflects pulled icon and button when series is subscribed even if isInPullList is false",
-      (tester) async {
-        const dummyIssue = IssueDetails(
-          id: 555,
-          number: "1",
-          series: IssueDetailsSeries(
-            id: 100,
-            name: "Batman",
-            volume: 1,
-            yearBegan: 2020,
-          ),
-        );
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: IssueDetailsSheet(
-                scrollController: ScrollController(),
-                issue: dummyIssue,
-                issueId: 555,
-                collectionStatus: null,
-                isInPullList:
-                    false, // Not individually pulled in pull_list_entries
-                isFavorite: false,
-                displayTitle: "Batman #1",
-                onShowScrobbleSheet: () {},
-                onToggleFavorite: () {},
-                onNavigateToSeries: () {},
-                seriesId: 100,
-                isSubscribed: true, // But series is subscribed!
-              ),
-            ),
-          ),
-        );
-
-        await tester.pump();
-
-        // Pulled shopping bag icon should be filled (Icons.shopping_bag)
-        expect(find.byIcon(Icons.shopping_bag), findsWidgets);
-        expect(find.text("Pulled"), findsOneWidget);
-      },
-    );
-
     testWidgets(
       "SeriesListTile gracefully displays ellipsis placeholder instead of 'Unknown' when year is null or zero",
       (tester) async {

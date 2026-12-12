@@ -2,18 +2,23 @@ import "package:flash/flash.dart";
 import "package:material_ui/material_ui.dart";
 
 class TakionFlash {
-  static void show({
+  /// Returns a function that closes the message early.
+  static VoidCallback show({
     required BuildContext context,
     required String message,
     required IconData icon,
     required Color color,
     String? actionLabel,
     VoidCallback? onAction,
+    Duration? duration,
   }) {
-    showFlash(
+    FlashController<dynamic>? shown;
+    var isClosed = false;
+    showFlash<dynamic>(
       context: context,
-      duration: Duration(seconds: onAction != null ? 2 : 1),
+      duration: duration ?? Duration(seconds: onAction != null ? 2 : 1),
       builder: (context, controller) {
+        shown = controller;
         final theme = Theme.of(context);
         return FlashBar(
           controller: controller,
@@ -69,7 +74,10 @@ class TakionFlash {
           elevation: 4,
         );
       },
-    );
+    ).whenComplete(() => isClosed = true);
+    return () {
+      if (!isClosed) shown?.dismiss();
+    };
   }
 
   static void success(BuildContext context, String message) {

@@ -152,6 +152,27 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
         .get();
   }
 
+  /// When the next queued operation may be sent, or null if none is queued.
+  Future<DateTime?> nextSendTime(String accountId) async {
+    final next =
+        await (select(attachedDatabase.outboxOperations)
+              ..where(
+                (t) =>
+                    t.accountId.equals(accountId) &
+                    t.state.isIn(const [
+                      OutboxState.pending,
+                      OutboxState.retry,
+                    ]) &
+                    t.dependsOnId.isNull(),
+              )
+              // SQLite sorts nulls, which may be sent at once, first.
+              ..orderBy([(t) => OrderingTerm.asc(t.notBefore)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (next == null) return null;
+    return next.notBefore ?? DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
   Future<List<OutboxOperation>> getPendingEntries({
     String? accountId,
     int limit = 50,
