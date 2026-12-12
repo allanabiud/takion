@@ -1,0 +1,105 @@
+# AGENTS.md
+
+Guidance for coding agents working on Takion, an Android-only Flutter app for tracking comic pulls, collections and reading, backed by the [Metron](https://metron.cloud) API. The app is offline-first: the UI reads from a local Drift database, and changes sync to Metron in the background. Users can also back up to Google Drive.
+
+`CONTRIBUTING.md` covers human setup. This file covers what is easy to get wrong.
+
+## Commands
+
+```bash
+flutter pub get
+dart run build_runner build                          # after changing annotated code
+dart format .
+flutter analyze --fatal-infos --fatal-warnings       # CI fails on infos too
+flutter test
+flutter test test/core/sync/sync_journal_test.dart   # single file
+flutter build apk --debug                            # after dependency or android/ changes
+```
+
+CI (`.github/workflows/ci.yaml`) runs formatting, analysis, tests, then `build_runner`, and fails if generated files differ from what is committed. It uses the latest stable Flutter and does not build an APK, so check Android changes locally.
+
+## Layout
+
+```
+lib/main.dart, lib/bootstrap.dart   Entry point; startup services and provider overrides
+lib/src/app.dart                    MaterialApp, theme, launch sync, lifecycle hooks
+lib/src/core/                       Cross-cutting: network, sync, commands, router, storage, logging
+lib/src/domain/<area>/              Entities and repository interfaces
+lib/src/data/<area>/                DTOs, data sources, repository implementations
+lib/src/data/common/drift/          Database, tables, migrations, DAOs
+lib/src/presentation/features/      Screens, with their own providers/ and widgets/
+lib/src/presentation/providers/     App-wide providers, including all repository wiring
+lib/src/presentation/shared/        Reusable widgets, alerts, mixins
+test/                               Mirrors lib/src
+```
+
+Areas are `catalog`, `collection`, `pull_list`, `wishlist`, `reading_list`, `subscription`, `favorites` and `activity`. Catalog is Metron's reference data (issues, series, characters); the others hold user state.
+
+Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/providers/providers.dart`, `presentation/shared/widgets/components.dart`. Add new public types to the matching barrel.
+
+## Code style
+
+- Double quotes, `const` constructors, `final` locals and explicit return types, as set in `analysis_options.yaml`.
+- Import app code as `package:takion/...`, not with relative paths.
+- Import Material from `package:material_ui/material_ui.dart`. `package:flutter/material.dart` is deprecated, and its `ThemeData` and widgets are different types.
+- Log with `AppLogger`, never `print`. It redacts tokens before they reach the logs.
+- Show user messages with `TakionAlerts`. For caught errors use `TakionAlerts.safeError` with a `userMessage`.
+- Format dates with `DateFormatter`. Use `SettingsKeys` for settings keys rather than new string literals.
+- Check `presentation/shared/widgets/` before building a card, list tile, skeleton, bottom sheet or cover image.
+
+## Generated code
+
+Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `build_runner`, and commit both together. It is needed after changing Drift tables, `@riverpod` providers, `@freezed` or JSON models, or `@RoutePage()` screens.
+
+## State and navigation
+
+- State uses Riverpod. Both `@riverpod` and hand-written providers exist, so match the file or feature you are in.
+- Wire repositories and data sources in `presentation/providers/repository_providers.dart`.
+- Providers that fetch should cancel their `CancelToken` in `ref.onDispose`. See `weekly_releases_provider.dart`.
+- Keep rebuilds narrow: watch or `select` only what a widget needs. Broad invalidation has caused visible flicker before.
+- Routes live in `core/router/app_router.dart` (AutoRoute). Screens that need a Metron account take `guards: [authGuard]`.
+
+## Database
+
+The schema is in `data/common/drift/database.dart`, with one DAO per concern in `daos/`. User data exists only on the device until it syncs, so a bad migration loses it. For any schema change:
+
+1. Increase `schemaVersion`.
+2. Add a new `if (from < N)` step to `onUpgrade`. Never edit a released step.
+3. Run `build_runner`.
+4. Add a migration test like `test/data/common/drift/migration_v19_v20_test.dart`.
+5. If it holds user data, check that backup and Drive sync include it (`data/common/services/`).
+
+Group related writes in one `transaction`. Partial writes trigger several stream updates and make the UI flicker.
+
+## Network and sync
+
+- Create Metron clients only with `buildMetronDio` (`core/network/metron_dio_factory.dart`). It adds auth, rate limiting, ETags and retries. A plain `Dio` would ignore Metron's rate limits.
+- User changes to the collection, pull list and wishlist go through `core/commands/*_command_service.dart`. Each command updates the local tables and queues an outbox operation in the same transaction; do not call Metron directly from the UI.
+- An issue cannot be both owned and on the wishlist. The command services enforce this.
+- `SyncEngine` drains the outbox, then pulls remote changes through the adapters in `core/sync/adapters/`. A database lease stops foreground and background syncs from overlapping.
+- `core/sync/offline_queue/` is an older write queue that some repositories still use. Prefer the outbox for new work.
+- Background sync runs in a separate Workmanager isolate (`periodic_sync_manager.dart`). Riverpod providers and app state are not available there, so it builds its own database and clients. A change to foreground sync wiring usually needs the same change there.
+- Metron sync and Drive backup are independent. Do not share their timestamps or keys.
+
+## Tests
+
+- Use `AppDatabase.forTesting(NativeDatabase.memory())` for database tests and close it afterwards.
+- Use `FakeMetronHttpAdapter` (`test/helpers/`) to script Metron responses. Tests must not reach the network.
+- Mock with `mocktail`. Inject `Clock` and `Random` where code accepts them instead of waiting on real time.
+- Cancel timers on dispose, or widget tests fail with pending timers.
+- Add a regression test with each bug fix where practical.
+
+## Dependencies
+
+- `google_sign_in` is held at 6.x on purpose. Version 7 needs a web OAuth client ID (`serverClientId`) that the project does not have, and it changes silent sign-in, which background Drive backup relies on.
+- `MaterialUiCompatibilityBridge` in `app.dart` passes the theme to packages that still use the old Material library (`flash`, `fl_chart`, `talker_flutter`, `timelines_plus`, `flutter_markdown_plus`). Remove it once they have all migrated.
+- `sqlite3` bundles SQLite itself. Do not add `sqlite3_flutter_libs` back.
+- Upgrading Flutter can raise the minimum Gradle, Android Gradle Plugin and Kotlin versions in `android/`.
+
+## Git and releases
+
+- Use Conventional Commit messages: `fix: ...`, `feat(sync): ...`, `chore: ...`. The history also uses `polish:` for UI refinements.
+- `CHANGELOG.md` follows Keep a Changelog and is shown inside the app, so write entries for users, not developers.
+- A release updates `version` in `pubspec.yaml` and adds a dated changelog section. Tags look like `v2.2.2`. Only release when asked.
+- Never commit `android/key.properties`, keystores, `google-services.json` or `.env`.
+- `.plans/` and `.opencode/` hold local planning notes and are ignored by Git.
