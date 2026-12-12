@@ -95,6 +95,8 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 - User changes to the collection, pull list and wishlist go through `core/commands/*_command_service.dart`. Each command updates the local tables and queues an outbox operation in the same transaction; do not call Metron directly from the UI.
 - Metron pulls whole series, never single issues, and has no way to remove a read. Edits to an issue's status go through `IssueStatusEditor`, which holds them in the outbox for `IssueUndoService.holdTime` so Undo can withdraw them. Undo restores a snapshot; do not rebuild the old state with new edits.
 - An issue cannot be both owned and on the wishlist. The command services enforce this.
+- Sync adapters store the series and issue names Metron sends with `addMissingSeries` and `addMissingIssues`. Without them, library lists can only show "Series <id>".
+- A partial response must not overwrite stored catalog data with null. Use `Value.absentIfNull`.
 - `SyncEngine` drains the outbox, then pulls remote changes through the adapters in `core/sync/adapters/`. A database lease stops foreground and background syncs from overlapping.
 - Sending a change must not trigger a full download. `SyncPull` sets what a run fetches: `none` after a local edit, `ifStale` for automatic syncs, `always` for manual ones.
 - A delta sync never reveals items deleted on Metron. `CollectionDeltaAdapter` compares item counts once a day and runs a full scan if they differ.

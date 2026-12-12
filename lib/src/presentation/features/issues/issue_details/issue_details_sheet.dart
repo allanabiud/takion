@@ -18,7 +18,8 @@ class IssueDetailsSheet extends StatelessWidget {
     required this.displayTitle,
     required this.isSubscribed,
     required this.onNavigateToSeries,
-    required this.onToggleSeriesSubscription,
+    required this.isFavorite,
+    required this.onToggleFavorite,
   });
 
   final ScrollController scrollController;
@@ -30,7 +31,8 @@ class IssueDetailsSheet extends StatelessWidget {
   final String displayTitle;
   final bool isSubscribed;
   final VoidCallback? onNavigateToSeries;
-  final Future<void> Function()? onToggleSeriesSubscription;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
   Widget _buildTitleSubtitle(BuildContext context) {
     final theme = Theme.of(context);
@@ -110,21 +112,49 @@ class IssueDetailsSheet extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      displayTitle,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            // Lines up the first line with the button.
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(
+                              displayTitle,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Transform.translate(
+                          // Puts the heart itself on the right margin.
+                          offset: const Offset(12, 0),
+                          child: IconButton(
+                            tooltip: isFavorite
+                                ? "Remove from favorites"
+                                : "Add to favorites",
+                            onPressed: onToggleFavorite,
+                            color: isFavorite
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                            icon: Icon(
+                              isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
                     _buildTitleSubtitle(context),
                     if (issue.series case final series?)
                       IssueSeriesRow(
                         series: series,
                         isSubscribed: isSubscribed,
                         onOpen: onNavigateToSeries,
-                        onToggleSubscription: onToggleSeriesSubscription,
                       )
                     else
                       const SizedBox(height: 12),

@@ -20,6 +20,8 @@ class EntityDetailActions extends StatelessWidget {
     this.onShare,
     this.onOpenInBrowser,
     this.onAddToReadingList,
+    this.onToggleSubscription,
+    this.isSubscribed = false,
     this.style,
   });
 
@@ -27,6 +29,8 @@ class EntityDetailActions extends StatelessWidget {
   final VoidCallback? onShare;
   final VoidCallback? onOpenInBrowser;
   final VoidCallback? onAddToReadingList;
+  final VoidCallback? onToggleSubscription;
+  final bool isSubscribed;
   final ButtonStyle? style;
 
   @override
@@ -44,9 +48,18 @@ class EntityDetailActions extends StatelessWidget {
             onOpenInBrowser?.call();
           case _EntityMenuAction.addToReadingList:
             onAddToReadingList?.call();
+          case _EntityMenuAction.toggleSubscription:
+            onToggleSubscription?.call();
         }
       },
       itemBuilder: (context) => [
+        if (onToggleSubscription != null)
+          PopupMenuItem(
+            value: _EntityMenuAction.toggleSubscription,
+            child: Text(
+              isSubscribed ? "Unsubscribe from series" : "Subscribe to series",
+            ),
+          ),
         if (onAddToReadingList != null)
           const PopupMenuItem(
             value: _EntityMenuAction.addToReadingList,
@@ -72,7 +85,13 @@ class EntityDetailActions extends StatelessWidget {
   }
 }
 
-enum _EntityMenuAction { refresh, share, openInBrowser, addToReadingList }
+enum _EntityMenuAction {
+  refresh,
+  share,
+  openInBrowser,
+  addToReadingList,
+  toggleSubscription,
+}
 
 class FavoriteToggleButton extends StatelessWidget {
   const FavoriteToggleButton({

@@ -414,6 +414,15 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                     ),
                   ),
                 ),
+                // Below the menu, where it stays clear of the cover.
+                Positioned(
+                  top: topPadding + kToolbarHeight,
+                  right: 8,
+                  child: _RefreshStatus(
+                    isRefreshing: issueAsync.isLoading && issueAsync.hasValue,
+                    hasFailed: issueAsync.hasError,
+                  ),
+                ),
                 Positioned(
                   top: 0,
                   left: 0,
@@ -427,110 +436,6 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                       ),
                     ),
                     actions: [
-                      if (issueAsync.isRefreshing ||
-                          (issueAsync.isLoading && issueAsync.hasValue))
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHigh
-                                    .withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: 12,
-                                    height: 12,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    "Updating...",
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        )
-                      else if (issueAsync.hasError)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.errorContainer
-                                    .withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: theme.colorScheme.error.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.cloud_off_outlined,
-                                    size: 12,
-                                    color: theme.colorScheme.onErrorContainer,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    "Cached",
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.onErrorContainer,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: Center(
-                          child: IconButton(
-                            style: detailHeaderIconButtonStyle(theme),
-                            tooltip: isCurrentData && isFavorite
-                                ? "Remove from favourites"
-                                : "Add to favourites",
-                            onPressed: isCurrentData ? toggleFavorite : null,
-                            icon: Icon(
-                              isCurrentData && isFavorite
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              color: isCurrentData && isFavorite
-                                  ? theme.colorScheme.primary
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: Center(
@@ -538,6 +443,14 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                             style: detailHeaderIconButtonStyle(theme),
                             onRefresh: isCurrentData
                                 ? () => refreshDetails(context)
+                                : null,
+                            isSubscribed: isSubscribed,
+                            onToggleSubscription:
+                                isCurrentData && seriesId != null
+                                ? () => _setSeriesSubscription(
+                                    !isSubscribed,
+                                    seriesId,
+                                  )
                                 : null,
                             onAddToReadingList: isCurrentData
                                 ? () => AddToLocalReadingListBottomSheet.show(
@@ -582,16 +495,58 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                     onNavigateToSeries: isCurrentData
                         ? () => _navigateToSeries(displayIssue)
                         : null,
-                    onToggleSeriesSubscription:
-                        (isCurrentData && seriesId != null)
-                        ? () => _setSeriesSubscription(!isSubscribed, seriesId)
-                        : null,
+                    isFavorite: isCurrentData && isFavorite,
+                    onToggleFavorite: isCurrentData ? toggleFavorite : null,
                   ),
                 ),
               );
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Shows that the issue is being updated, or that this failed and the stored
+/// copy is shown.
+class _RefreshStatus extends StatelessWidget {
+  const _RefreshStatus({required this.isRefreshing, required this.hasFailed});
+
+  final bool isRefreshing;
+  final bool hasFailed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isRefreshing && !hasFailed) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+
+    return Tooltip(
+      message: isRefreshing ? "Updating" : "Offline copy",
+      child: SizedBox(
+        width: 40,
+        child: Center(
+          child: Container(
+            width: 28,
+            height: 28,
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color:
+                  (isRefreshing
+                          ? colors.surfaceContainerHigh
+                          : colors.errorContainer)
+                      .withValues(alpha: 0.85),
+            ),
+            child: isRefreshing
+                ? const CircularProgressIndicator(strokeWidth: 2)
+                : Icon(
+                    Icons.cloud_off_outlined,
+                    size: 14,
+                    color: colors.onErrorContainer,
+                  ),
+          ),
+        ),
       ),
     );
   }

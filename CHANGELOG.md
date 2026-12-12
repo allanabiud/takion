@@ -12,12 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New stats for My Comics and Read that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before. My Comics shows comics and value added, new series and pulls. Read shows comics read, reading days, average rating, best streak, series and re-reads.
 - Collected, Read and Wishlist can now be switched with one tap on a comic's page. Your rating, read date and copy details appear there once they apply.
 - Undo for marking a comic read or unread and for removing it, which brings back its price, grade and notes. Metron cannot take back a read, so changes wait a few seconds before they are sent.
-- Subscribe to a series from any of its comics' pages.
+- Subscribe to a series from the menu on any of its comics' pages. A bell beside the series name shows that you are subscribed.
 - Top series, publishers, characters and creators for the chosen period, the days of the week you read on, and how you rated what you read.
 
 ### Changed
 
-- The favorite button on a comic's page moved to the top bar, and adding it to a reading list is in the menu there.
+- The favorite button on a comic's page moved beside its title, and adding it to a reading list is in the menu at the top.
+- Reading History opens and closes its sections smoothly, also with hundreds of comics in one.
 - The button for a series you follow now says Subscribed instead of Unsubscribe.
 - The scanner's pull list action now subscribes to the series, because Metron pulls whole series.
 - Reading and collection charts now show bars, and all-time charts cover your whole history instead of the last six months.
@@ -34,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed series in your library showing as a number, such as "Series 15367", instead of their name.
+- Fixed Reading History listing removed comics as "Unknown Series", and placing some comics on the wrong day.
+- Fixed the previous and next buttons missing on some comics, such as newly released ones.
+- Fixed opening a reading list erasing the saved covers and dates of its comics.
 - Fixed the weekly pull reminder repeating an old number until the app was opened, and not coming at all after a week without pulls.
 - Fixed a Google Drive backup being replaced when a new phone could not read it.
 - Fixed Undo after restoring from Google Drive not bringing back your earlier data.

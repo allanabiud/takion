@@ -74,17 +74,17 @@ class IssueDetailsSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SkeletonBox(height: 22, width: 300, borderRadius: 4),
-          const SizedBox(height: 8),
-          const SkeletonBox(height: 16, width: 180, borderRadius: 4),
-          const SizedBox(height: 16),
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              SkeletonBox(height: 16, width: 160, borderRadius: 4),
-              SkeletonBox(height: 32, width: 110, borderRadius: 16),
+              SkeletonBox(height: 22, width: 240, borderRadius: 4),
+              SkeletonBox(height: 24, width: 24, borderRadius: 12),
             ],
           ),
+          const SizedBox(height: 12),
+          const SkeletonBox(height: 16, width: 120, borderRadius: 4),
+          const SizedBox(height: 16),
+          const SkeletonBox(height: 16, width: 200, borderRadius: 4),
           const SizedBox(height: 12),
           const Row(
             spacing: 8,
