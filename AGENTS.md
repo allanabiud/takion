@@ -28,7 +28,7 @@ systemd-run --user --scope -q -p MemoryMax=5G -p MemorySwapMax=1G \
 
 - Check `free -m` first, and run one heavy task at a time: never a build alongside tests, analysis or `build_runner`.
 - Run the full test suite with `flutter test -j 1`.
-- The Gradle daemon keeps its memory after a build. Stop it with `./gradlew --stop` from `android/`.
+- The Gradle daemon keeps over 1 GB after a build. Stop it with `./gradlew --stop` from `android/`, then check with `pgrep -af GradleDaemon`: it can report success and stay running. If so, `kill` the daemon your build started.
 - Do not raise `org.gradle.jvmargs` in `android/gradle.properties` above 3 GB.
 
 CI (`.github/workflows/ci.yaml`) runs formatting, analysis, tests, then `build_runner`, and fails if generated files differ from what is committed. It uses the latest stable Flutter and does not build an APK, so check Android changes locally.
