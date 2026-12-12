@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New stats for My Comics and Read that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before. My Comics shows comics and value added, new series and pulls. Read shows comics read, reading days, average rating, best streak, series and re-reads.
+- Top series, publishers, characters and creators for the chosen period, the days of the week you read on, and how you rated what you read.
+
 ### Changed
 
+- Reading and collection charts now show bars, and all-time charts cover your whole history instead of the last six months.
+- Totals that do not depend on the chosen period, such as your collection's value, have their own section.
+- Recently finished comics moved from the My Comics stats to the Read stats.
+- The first sync after updating checks your whole collection once, to collect the dates you read your comics.
 - Syncing makes far fewer requests to Metron. Sending a change no longer downloads all your lists again, and automatic syncs skip lists that were fetched in the last 15 minutes. Syncing manually still checks everything.
 - Changes you make while a sync is running are now sent right after it, instead of waiting for the next sync.
 - Library stats and a series' list of comics open much faster with large collections.
@@ -19,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed the read count and rating on the stats page staying the same whichever period was chosen.
+- Fixed comics read on another device or on the Metron website missing from reading stats, streaks, goals and history, because their read dates were not kept.
+- Fixed re-reads not counting towards stats, streaks and goals.
 - Fixed comics marked as read, wishlist additions, and series subscriptions and unsubscriptions never reaching Metron. Changes that failed this way are sent again after updating, where they still match your library.
 - Fixed the scrobble sheet flickering and briefly undoing your choices when changing several values quickly.
 - Fixed clearing a rating not being saved or sent to Metron, and ratings on newly added comics not being sent.

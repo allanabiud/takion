@@ -3,10 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/core/logging/app_logger.dart";
-import "package:takion/src/presentation/features/library/providers/category_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
-import "package:takion/src/presentation/features/library/providers/library_basic_stats_provider.dart";
-import "package:takion/src/presentation/features/library/providers/library_entity_stats_provider.dart";
 
 const _maxHydrationConcurrency = 4;
 const _isolateHydrationThreshold = 500;
@@ -158,11 +155,6 @@ void schedulePriceBackfill(Ref ref, Map<int, double> priceBackfill) {
       final repo = ref.read(libraryRepositoryProvider);
       await repo.batchUpdatePricePaid(priceBackfill);
       ref.invalidate(collectionStatsProvider);
-      ref.invalidate(libraryBasicStatsProvider);
-      ref.invalidate(libraryEntityStatsProvider);
-      ref.invalidate(libraryReadingTrendsProvider);
-      ref.invalidate(libraryRecentlyFinishedProvider);
-      ref.invalidate(categoryInsightsProvider);
     } catch (e) {
       AppLogger.warning("Failed to batch backfill cover prices", error: e);
     }
@@ -206,11 +198,6 @@ Future<List<CollectionItem>> hydrateLibraryItems(
       final repo = ref.read(libraryRepositoryProvider);
       await repo.batchUpdatePricePaid(priceBackfill);
       ref.invalidate(collectionStatsProvider);
-      ref.invalidate(libraryBasicStatsProvider);
-      ref.invalidate(libraryEntityStatsProvider);
-      ref.invalidate(libraryReadingTrendsProvider);
-      ref.invalidate(libraryRecentlyFinishedProvider);
-      ref.invalidate(categoryInsightsProvider);
     } catch (e) {
       AppLogger.warning("Failed to batch backfill cover prices", error: e);
     }

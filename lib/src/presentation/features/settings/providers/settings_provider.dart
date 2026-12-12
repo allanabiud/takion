@@ -17,7 +17,6 @@ import "package:takion/src/presentation/features/series/providers/series_details
 import "package:takion/src/presentation/features/series/providers/series_issue_list_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_list_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
-import "package:takion/src/presentation/features/library/providers/category_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_suggestions_provider.dart";
 import "package:takion/src/presentation/features/library/providers/because_you_pulled_provider.dart";
@@ -42,8 +41,6 @@ import "package:takion/src/presentation/features/arcs/providers/arc_issue_list_p
 import "package:takion/src/presentation/features/publishers/providers/publisher_details_provider.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_search_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/presentation/features/library/providers/library_basic_stats_provider.dart";
-import "package:takion/src/presentation/features/library/providers/library_entity_stats_provider.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 
 part "settings_provider.freezed.dart";
@@ -82,13 +79,8 @@ void invalidateCacheBackedProvidersForAutoSync(
 
   Future.microtask(() {
     invalidate(allLibraryItemsProvider);
-    invalidate(libraryBasicStatsProvider);
-    invalidate(libraryEntityStatsProvider);
-    invalidate(libraryReadingTrendsProvider);
-    invalidate(libraryRecentlyFinishedProvider);
     invalidate(remoteCollectionStatsProvider);
     invalidate(collectionStatsProvider);
-    invalidate(categoryInsightsProvider);
     invalidate(issuePullListEntryProvider);
     invalidate(issueDetailsProvider);
     invalidate(pullListEntriesForWeekProvider);
@@ -162,13 +154,8 @@ void _invalidateBatch(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(pullsIssuesForWeekProvider);
   invalidate(currentWeekPullsProvider);
   invalidate(currentWeekPullsCountProvider);
-  invalidate(libraryBasicStatsProvider);
-  invalidate(libraryEntityStatsProvider);
-  invalidate(libraryReadingTrendsProvider);
-  invalidate(libraryRecentlyFinishedProvider);
   invalidate(remoteCollectionStatsProvider);
   invalidate(collectionStatsProvider);
-  invalidate(categoryInsightsProvider);
   invalidate(characterDetailsProvider);
   invalidate(characterSearchProvider);
   invalidate(characterIssueListProvider);

@@ -2,14 +2,11 @@ import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/collection/entities/collection_analytics.dart";
 import "package:takion/src/presentation/features/settings/providers/reading_goal_provider.dart";
-import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class ReadingGoalCard extends ConsumerStatefulWidget {
-  final LibraryFilter filter;
-
-  const ReadingGoalCard({super.key, this.filter = LibraryFilter.month});
+  const ReadingGoalCard({super.key});
 
   @override
   ConsumerState<ReadingGoalCard> createState() => _ReadingGoalCardState();

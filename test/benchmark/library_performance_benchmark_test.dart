@@ -3,13 +3,16 @@ import "package:drift/native.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/data/collection/analytics/collection_analytics_engine.dart";
+import "package:takion/src/data/collection/analytics/period_stats_engine.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
+import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
 const _items = 5000;
 const _issues = 20000;
 const _series = 400;
+final _now = DateTime(2026, 9, 23, 12);
 
 Future<void> seed(AppDatabase db) => db.batch((batch) {
   batch.insertAll(db.metronSeries, [
@@ -18,6 +21,7 @@ Future<void> seed(AppDatabase db) => db.batch((batch) {
         id: Value(i),
         name: "Series $i",
         issueCount: const Value(50),
+        publisherId: Value(i % 40 + 1),
       ),
   ]);
   batch.insertAll(db.metronIssues, [
@@ -44,6 +48,32 @@ Future<void> seed(AppDatabase db) => db.batch((batch) {
         format: "print",
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
+      ),
+  ]);
+  batch.insertAll(db.metronPublishers, [
+    for (var i = 1; i <= 40; i++)
+      MetronPublishersCompanion.insert(id: Value(i), name: "Publisher $i"),
+  ]);
+  batch.insertAll(db.metronCharacters, [
+    for (var i = 1; i <= 1000; i++)
+      MetronCharactersCompanion.insert(id: Value(i), name: "Character $i"),
+  ]);
+  batch.insertAll(db.issueCharacters, [
+    for (var i = 1; i <= _items; i++)
+      for (var j = 0; j < 4; j++)
+        IssueCharactersCompanion.insert(
+          issueId: i,
+          characterId: (i * 7 + j * 131) % 1000 + 1,
+        ),
+  ]);
+  batch.insertAll(db.libraryReadLogs, [
+    for (var i = 2; i <= _items; i += 2)
+      LibraryReadLogsCompanion.insert(
+        id: "log-$i",
+        userId: "local-user",
+        collectionItemId: "lib-$i",
+        readAt: _now.subtract(Duration(hours: i * 5)).toUtc().toIso8601String(),
+        createdAt: "2026-01-01T00:00:00.000Z",
       ),
   ]);
 });
@@ -102,6 +132,31 @@ void main() {
     );
     expect(stats.totalItems, _items);
     expect(stats.totalValue, r"$19,950.00");
+  });
+
+  for (final filter in LibraryFilter.values) {
+    test("reading stats, ${filter.name}", () async {
+      final stats = await timed(
+        "reading stats, ${filter.name}",
+        250,
+        () => PeriodStatsEngine(
+          db,
+        ).loadReadingStats(filter.periodAt(_now), now: _now),
+      );
+      expect(stats.reads, greaterThan(0));
+      expect(stats.rankings.characters, isNotEmpty);
+    });
+  }
+
+  test("collection stats, all time", () async {
+    final stats = await timed(
+      "collection stats, all time",
+      250,
+      () => PeriodStatsEngine(
+        db,
+      ).loadCollectionStats(LibraryFilter.allTime.periodAt(_now)),
+    );
+    expect(stats.added, _items);
   });
 
   test("library items of one series", () async {

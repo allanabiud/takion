@@ -1,5 +1,6 @@
 import "package:drift/drift.dart";
 import "package:intl/intl.dart";
+import "package:takion/src/data/collection/analytics/reads_sql.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/domain/collection/entities/collection_analytics.dart";
 import "package:takion/src/domain/collection/entities/collection_stats.dart";
@@ -11,9 +12,7 @@ import "package:takion/src/domain/collection/entities/collection_stats.dart";
 /// Dart just to count it. `watch*` variants re-emit whenever the underlying
 /// tables change.
 ///
-/// Ranking methods (`top*`) count distinct issues that are owned **or**
-/// read, join through the normalized Metron catalog, and order by count
-/// then name. A `limit` of 0 means "no limit".
+/// Statistics for a chosen period are in `PeriodStatsEngine`.
 class CollectionAnalyticsEngine {
   CollectionAnalyticsEngine(this._db);
 
@@ -110,58 +109,6 @@ class CollectionAnalyticsEngine {
   }
 
   // ---------------------------------------------------------------------------
-  // Reading streaks
-  // ---------------------------------------------------------------------------
-
-  /// Gap-and-island streak query: distinct read days are grouped into
-  /// consecutive runs via `julianday(day) - ROW_NUMBER()`; the longest run is
-  /// the record streak and runs whose last day is yesterday or later are
-  /// still active (a streak survives until the end of the following day).
-  static const String _streakSql = """
-    WITH days AS (
-      SELECT DISTINCT substr(first_read_at, 1, 10) AS day
-      FROM library_items
-      WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL
-    ),
-    grouped AS (
-      SELECT day,
-             julianday(day) - ROW_NUMBER() OVER (ORDER BY day) AS run_id
-      FROM days
-    ),
-    runs AS (
-      SELECT COUNT(*) AS len, MAX(day) AS end_day
-      FROM grouped
-      GROUP BY run_id
-    )
-    SELECT
-      COALESCE((SELECT MAX(len) FROM runs), 0) AS longest_len,
-      COALESCE((SELECT MAX(len) FROM runs WHERE end_day >= ?), 0) AS active_len
-  """;
-
-  Selectable<QueryRow> _streakQuery(DateTime? now) {
-    final effectiveNow = now ?? DateTime.now();
-    final cutoff = _datePrefix(
-      _atUtcStartOfDay(effectiveNow).subtract(const Duration(days: 1)),
-    );
-    return _db.customSelect(
-      _streakSql,
-      variables: [Variable.withString(cutoff)],
-      readsFrom: {_db.libraryItems},
-    );
-  }
-
-  ReadingStreak _streakFromRow(QueryRow row) => ReadingStreak(
-    currentDays: row.read<int>("active_len"),
-    longestDays: row.read<int>("longest_len"),
-  );
-
-  Future<ReadingStreak> getReadingStreak({DateTime? now}) =>
-      _streakQuery(now).getSingle().then(_streakFromRow);
-
-  Stream<ReadingStreak> watchReadingStreak({DateTime? now}) =>
-      _streakQuery(now).watch().map((rows) => _streakFromRow(rows.first));
-
-  // ---------------------------------------------------------------------------
   // Reading velocity
   // ---------------------------------------------------------------------------
 
@@ -251,167 +198,6 @@ class CollectionAnalyticsEngine {
   }
 
   // ---------------------------------------------------------------------------
-  // Rankings (publishers, series, creators, characters)
-  // ---------------------------------------------------------------------------
-
-  /// The shared "owned or read" issue set every ranking counts over.
-  static const String _rankedIssueFilter =
-      "(li.ownership_status = 'owned' OR li.is_read = 1)";
-
-  Future<List<RankedEntity>> _rank(
-    String sql, {
-    required int limit,
-    Set<TableInfo<dynamic, dynamic>> readsFrom = const {},
-  }) async {
-    final rows = await _db
-        .customSelect(
-          sql,
-          variables: [Variable.withInt(limit <= 0 ? -1 : limit)],
-          readsFrom: readsFrom,
-        )
-        .get();
-    return _rankedFromRows(rows);
-  }
-
-  Stream<List<RankedEntity>> _rankWatch(
-    String sql, {
-    required int limit,
-    Set<TableInfo<dynamic, dynamic>> readsFrom = const {},
-  }) {
-    return _db
-        .customSelect(
-          sql,
-          variables: [Variable.withInt(limit <= 0 ? -1 : limit)],
-          readsFrom: readsFrom,
-        )
-        .watch()
-        .map(_rankedFromRows);
-  }
-
-  List<RankedEntity> _rankedFromRows(List<QueryRow> rows) => [
-    for (final row in rows)
-      RankedEntity(
-        id: row.read<int>("id"),
-        name: row.read<String>("name"),
-        count: row.read<int>("cnt"),
-      ),
-  ];
-
-  static const String _topPublishersSql =
-      """
-    SELECT mp.id AS id, mp.name AS name,
-           COUNT(DISTINCT li.metron_issue_id) AS cnt
-    FROM library_items li
-    JOIN metron_issues mi ON mi.id = li.metron_issue_id
-    JOIN metron_series ms
-      ON ms.id = COALESCE(NULLIF(li.metron_series_id, 0), mi.series_id)
-    JOIN metron_publishers mp
-      ON mp.id = COALESCE(mi.publisher_id, ms.publisher_id)
-    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
-    GROUP BY mp.id, mp.name
-    ORDER BY cnt DESC, mp.name ASC
-    LIMIT ?
-  """;
-
-  Future<List<RankedEntity>> topPublishers({int limit = 10}) => _rank(
-    _topPublishersSql,
-    limit: limit,
-    readsFrom: {
-      _db.libraryItems,
-      _db.metronIssues,
-      _db.metronSeries,
-      _db.metronPublishers,
-    },
-  );
-
-  Stream<List<RankedEntity>> watchTopPublishers({int limit = 10}) => _rankWatch(
-    _topPublishersSql,
-    limit: limit,
-    readsFrom: {
-      _db.libraryItems,
-      _db.metronIssues,
-      _db.metronSeries,
-      _db.metronPublishers,
-    },
-  );
-
-  static const String _topSeriesSql =
-      """
-    SELECT ms.id AS id, ms.name AS name,
-           COUNT(DISTINCT li.metron_issue_id) AS cnt
-    FROM library_items li
-    JOIN metron_issues mi ON mi.id = li.metron_issue_id
-    JOIN metron_series ms
-      ON ms.id = COALESCE(NULLIF(li.metron_series_id, 0), mi.series_id)
-    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
-    GROUP BY ms.id, ms.name
-    ORDER BY cnt DESC, ms.name ASC
-    LIMIT ?
-  """;
-
-  Future<List<RankedEntity>> topSeries({int limit = 10}) => _rank(
-    _topSeriesSql,
-    limit: limit,
-    readsFrom: {_db.libraryItems, _db.metronIssues, _db.metronSeries},
-  );
-
-  Stream<List<RankedEntity>> watchTopSeries({int limit = 10}) => _rankWatch(
-    _topSeriesSql,
-    limit: limit,
-    readsFrom: {_db.libraryItems, _db.metronIssues, _db.metronSeries},
-  );
-
-  static const String _topCreatorsSql =
-      """
-    SELECT mc.id AS id, mc.name AS name,
-           COUNT(DISTINCT li.metron_issue_id) AS cnt
-    FROM library_items li
-    JOIN issue_creators ic ON ic.issue_id = li.metron_issue_id
-    JOIN metron_creators mc ON mc.id = ic.creator_id
-    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
-    GROUP BY mc.id, mc.name
-    ORDER BY cnt DESC, mc.name ASC
-    LIMIT ?
-  """;
-
-  Future<List<RankedEntity>> topCreators({int limit = 10}) => _rank(
-    _topCreatorsSql,
-    limit: limit,
-    readsFrom: {_db.libraryItems, _db.issueCreators, _db.metronCreators},
-  );
-
-  Stream<List<RankedEntity>> watchTopCreators({int limit = 10}) => _rankWatch(
-    _topCreatorsSql,
-    limit: limit,
-    readsFrom: {_db.libraryItems, _db.issueCreators, _db.metronCreators},
-  );
-
-  static const String _topCharactersSql =
-      """
-    SELECT mch.id AS id, mch.name AS name,
-           COUNT(DISTINCT li.metron_issue_id) AS cnt
-    FROM library_items li
-    JOIN issue_characters ic ON ic.issue_id = li.metron_issue_id
-    JOIN metron_characters mch ON mch.id = ic.character_id
-    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
-    GROUP BY mch.id, mch.name
-    ORDER BY cnt DESC, mch.name ASC
-    LIMIT ?
-  """;
-
-  Future<List<RankedEntity>> topCharacters({int limit = 10}) => _rank(
-    _topCharactersSql,
-    limit: limit,
-    readsFrom: {_db.libraryItems, _db.issueCharacters, _db.metronCharacters},
-  );
-
-  Stream<List<RankedEntity>> watchTopCharacters({int limit = 10}) => _rankWatch(
-    _topCharactersSql,
-    limit: limit,
-    readsFrom: {_db.libraryItems, _db.issueCharacters, _db.metronCharacters},
-  );
-
-  // ---------------------------------------------------------------------------
   // Spend time series
   // ---------------------------------------------------------------------------
 
@@ -489,10 +275,10 @@ class CollectionAnalyticsEngine {
   // Reading goal progress
   // ---------------------------------------------------------------------------
 
-  /// The UTC window of the period containing [now]: a calendar year for a
+  /// The window of the period containing [now]: a calendar year for a
   /// "yearly" goal, otherwise the current calendar month.
   ({DateTime from, DateTime to}) _goalWindow(String period, DateTime now) {
-    final u = now.toUtc();
+    final u = now.toLocal();
     if (period.toLowerCase() == "yearly") {
       return (
         from: DateTime.utc(u.year, 1, 1),
@@ -505,9 +291,9 @@ class CollectionAnalyticsEngine {
     );
   }
 
-  static const String _goalCountSql =
-      "SELECT COUNT(*) AS cnt FROM library_items "
-      "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at >= ? AND first_read_at < ?";
+  static final String _goalCountSql =
+      "WITH $readsCte "
+      "SELECT COUNT(*) AS cnt FROM reads WHERE day >= ? AND day < ?";
 
   Selectable<QueryRow> _goalCountQuery(String period, DateTime now) {
     final window = _goalWindow(period, now);
@@ -517,7 +303,7 @@ class CollectionAnalyticsEngine {
         Variable.withString(_datePrefix(window.from)),
         Variable.withString(_datePrefix(window.to)),
       ],
-      readsFrom: {_db.libraryItems},
+      readsFrom: {_db.libraryItems, _db.libraryReadLogs},
     );
   }
 
@@ -540,7 +326,7 @@ class CollectionAnalyticsEngine {
   }
 
   /// Progress of a reading goal for the period window containing [now],
-  /// counted over `first_read_at` (independent of any UI filter).
+  /// counted the same way as the reading stats (independent of any UI filter).
   Future<ReadingGoalProgress> getReadingGoalProgress({
     required int target,
     required String period,
@@ -552,7 +338,7 @@ class CollectionAnalyticsEngine {
   }
 
   /// Reactive variant of [getReadingGoalProgress]; re-emits whenever
-  /// `library_items` changes.
+  /// something is read.
   Stream<ReadingGoalProgress> watchReadingGoalProgress({
     required int target,
     required String period,

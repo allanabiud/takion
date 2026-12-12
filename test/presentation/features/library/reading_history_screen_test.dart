@@ -1,13 +1,12 @@
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:takion/src/presentation/features/library/providers/daily_read_activity_provider.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/features/library/reading_history_screen.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";
 
 void main() {
-  group("ReadingHistoryScreen & dailyReadActivityProvider Tests", () {
+  group("ReadingHistoryScreen", () {
     final testEntries = [
       ReadingHistoryEntry(
         id: "log-1",
@@ -153,38 +152,6 @@ void main() {
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 100));
-      },
-    );
-
-    test(
-      "dailyReadActivityProvider accurately reflects reading history dates and counts",
-      () async {
-        final container = ProviderContainer(
-          overrides: [
-            readingHistoryProvider.overrideWith(
-              (ref) => Stream.value(testEntries),
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
-
-        final sub = container.listen(
-          dailyReadActivityProvider.future,
-          (_, _) {},
-        );
-        addTearDown(sub.close);
-
-        // Read dailyReadActivityProvider future
-        final activity = await sub.read();
-
-        // November 1, 2026 has 1 read
-        expect(activity[DateTime(2026, 11, 1)], 1);
-        // October 15, 2026 has 1 read
-        expect(activity[DateTime(2026, 10, 15)], 1);
-        // September 20, 2026 has 1 read
-        expect(activity[DateTime(2026, 9, 20)], 1);
-        // Other dates have no reads
-        expect(activity[DateTime(2026, 11, 2)], isNull);
       },
     );
   });

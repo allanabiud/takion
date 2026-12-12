@@ -8,6 +8,7 @@ import "package:takion/src/data/catalog/datasources/local/metron_local_data_sour
 import "package:takion/src/data/catalog/datasources/remote/metron_remote_data_source.dart";
 import "package:takion/src/data/catalog/datasources/remote/metron_remote_data_source_impl.dart";
 import "package:takion/src/data/collection/analytics/collection_analytics_engine.dart";
+import "package:takion/src/data/collection/analytics/period_stats_engine.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source_impl.dart";
 import "package:takion/src/data/pull_list/datasources/remote/metron_pull_list_remote_data_source.dart";
@@ -185,6 +186,10 @@ final collectionAnalyticsEngineProvider = Provider<CollectionAnalyticsEngine>((
   final db = ref.watch(driftDatabaseProvider);
   return CollectionAnalyticsEngine(db);
 });
+
+final periodStatsEngineProvider = Provider<PeriodStatsEngine>(
+  (ref) => PeriodStatsEngine(ref.watch(driftDatabaseProvider)),
+);
 
 final outboxDaoProvider = Provider<OutboxDao>((ref) {
   final db = ref.watch(driftDatabaseProvider);
