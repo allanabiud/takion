@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/library/providers/library_items_serialization.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 
@@ -15,47 +16,52 @@ final favoriteSeriesIdsSetProvider = Provider<Set<int>>((ref) {
   );
 });
 
+/// Loads favorites from the local database in one go, and asks Metron only for
+/// those that have never been stored. Ones that cannot be loaded are left out.
+Future<List<T>> _loadFavorites<T>({
+  required String label,
+  required List<int> ids,
+  required Future<Map<int, T>> Function(List<int> ids) local,
+  required Future<T> Function(int id) remote,
+}) async {
+  final found = Map.of(await local(ids));
+  final missing = [
+    for (final id in ids)
+      if (!found.containsKey(id)) id,
+  ];
+  await mapWithConcurrency(missing, (id) async {
+    try {
+      found[id] = await remote(id);
+    } catch (e) {
+      AppLogger.warning("Failed to load $label favorite $id", error: e);
+    }
+  });
+  return [for (final id in ids) ?found[id]];
+}
+
 final favoriteSeriesFullListProvider = FutureProvider<List<SeriesList>>((
   ref,
 ) async {
   final favorites = await ref.watch(favoriteSeriesListProvider.future);
   final repository = ref.watch(metronRepositoryProvider);
-  final localCatalog = ref.watch(localCatalogRepositoryProvider);
 
-  final results = List<SeriesList?>.filled(favorites.length, null);
-  var cursor = 0;
-  Future<void> worker() async {
-    while (true) {
-      final index = cursor;
-      if (index >= favorites.length) return;
-      cursor = index + 1;
-      final seriesId = favorites[index].metronSeriesId;
-      try {
-        final localSeries = await localCatalog.getSeries(seriesId);
-        if (localSeries != null) {
-          results[index] = localSeries;
-          continue;
-        }
-        final details = await repository.getSeriesDetails(seriesId);
-        results[index] = SeriesList(
-          id: details.id,
-          name: details.name,
-          volume: details.volume,
-          yearBegan: details.yearBegan,
-          issueCount: details.issueCount,
-          modified: details.modified,
-        );
-      } catch (e) {
-        AppLogger.warning("Failed to load series favorite details", error: e);
-      }
-    }
-  }
-
-  final workerCount = favorites.length < 4 ? favorites.length : 4;
-  if (workerCount > 0) {
-    await Future.wait(List.generate(workerCount, (_) => worker()));
-  }
-  return results.whereType<SeriesList>().toList();
+  return _loadFavorites(
+    label: "series",
+    ids: [for (final favorite in favorites) favorite.metronSeriesId],
+    local: ref.watch(localCatalogRepositoryProvider).getSeriesByIds,
+    remote: (id) async {
+      final details = await repository.getSeriesDetails(id);
+      return SeriesList(
+        id: details.id,
+        name: details.name,
+        volume: details.volume,
+        yearBegan: details.yearBegan,
+        issueCount: details.issueCount,
+        coverImage: details.image,
+        modified: details.modified,
+      );
+    },
+  );
 });
 
 final isSeriesFavoriteProvider = StreamProvider.family<bool, int>((
@@ -73,6 +79,28 @@ final favoriteIssueIdsProvider = StreamProvider<Set<int>>((ref) {
   return ref.watch(favoritesRepositoryProvider).watchIssueIds();
 });
 
+IssueList _favoriteIssue({
+  required int id,
+  required String number,
+  required Series? series,
+  required DateTime? coverDate,
+  required DateTime? storeDate,
+  required String? image,
+  required DateTime? modified,
+}) {
+  final name = series?.name ?? "Issue";
+  return IssueList(
+    id: id,
+    name: number.isEmpty ? name : "$name #$number",
+    number: number,
+    series: series,
+    coverDate: coverDate,
+    storeDate: storeDate,
+    image: image,
+    modified: modified,
+  );
+}
+
 final favoriteIssuesFullListProvider = FutureProvider<List<IssueList>>((
   ref,
 ) async {
@@ -80,83 +108,58 @@ final favoriteIssuesFullListProvider = FutureProvider<List<IssueList>>((
   final repository = ref.watch(metronRepositoryProvider);
   final localCatalog = ref.watch(localCatalogRepositoryProvider);
 
-  final results = List<IssueList?>.filled(favorites.length, null);
-  var cursor = 0;
-  Future<void> worker() async {
-    while (true) {
-      final index = cursor;
-      if (index >= favorites.length) return;
-      cursor = index + 1;
-      final issueId = favorites[index].metronIssueId;
-      try {
-        final localIssue = await localCatalog.getIssue(issueId);
-        if (localIssue != null) {
-          Series? series;
-          if (localIssue.seriesId != null) {
-            final localSeries = await localCatalog.getSeries(
-              localIssue.seriesId!,
-            );
-            if (localSeries != null) {
-              series = Series(
-                id: localSeries.id,
-                name: localSeries.name,
-                volume: localSeries.volume,
-                yearBegan: localSeries.yearBegan,
-              );
-            }
-          }
-          String displayName = series?.name ?? "Issue";
-          if (localIssue.number.isNotEmpty) {
-            displayName += " #${localIssue.number}";
-          }
-          results[index] = IssueList(
-            id: localIssue.id,
-            name: displayName,
-            number: localIssue.number,
-            series: series,
-            coverDate: localIssue.coverDate,
-            storeDate: localIssue.storeDate,
-            image: localIssue.imageUrl,
-            modified: localIssue.modified,
-          );
-          continue;
-        }
-
-        final details = await repository.getIssueDetails(issueId);
-        Series? series;
-        if (details.series != null) {
-          series = Series(
-            id: details.series!.id,
-            name: details.series!.name,
-            volume: details.series!.volume,
-            yearBegan: details.series!.yearBegan,
-          );
-        }
-        String displayName = details.series?.name ?? "Issue";
-        if (details.number.isNotEmpty) {
-          displayName += " #${details.number}";
-        }
-        results[index] = IssueList(
-          id: details.id,
-          name: displayName,
-          number: details.number,
-          series: series,
-          coverDate: details.coverDate,
-          storeDate: details.storeDate,
-          image: details.image,
-          modified: details.modified,
+  return _loadFavorites(
+    label: "issue",
+    ids: [for (final favorite in favorites) favorite.metronIssueId],
+    local: (ids) async {
+      final issues = await localCatalog.getIssuesByIds(ids);
+      final seriesById = await localCatalog.getSeriesByIds(
+        issues.values.map((issue) => issue.seriesId).nonNulls.toSet().toList(),
+      );
+      return issues.map((id, issue) {
+        final series = seriesById[issue.seriesId];
+        return MapEntry(
+          id,
+          _favoriteIssue(
+            id: id,
+            number: issue.number,
+            series: series == null
+                ? null
+                : Series(
+                    id: series.id,
+                    name: series.name,
+                    volume: series.volume,
+                    yearBegan: series.yearBegan,
+                  ),
+            coverDate: issue.coverDate,
+            storeDate: issue.storeDate,
+            image: issue.imageUrl,
+            modified: issue.modified,
+          ),
         );
-      } catch (e) {
-        AppLogger.warning("Failed to load issue favorite details", error: e);
-      }
-    }
-  }
-
-  final workerCount = favorites.length < 4 ? favorites.length : 4;
-  if (workerCount > 0) {
-    await Future.wait(List.generate(workerCount, (_) => worker()));
-  }
-  return results.whereType<IssueList>().toList();
+      });
+    },
+    remote: (id) async {
+      final details = await repository.getIssueDetails(id);
+      final series = details.series;
+      return _favoriteIssue(
+        id: details.id,
+        number: details.number,
+        series: series == null
+            ? null
+            : Series(
+                id: series.id,
+                name: series.name,
+                volume: series.volume,
+                yearBegan: series.yearBegan,
+              ),
+        coverDate: details.coverDate,
+        storeDate: details.storeDate,
+        image: details.image,
+        modified: details.modified,
+      );
+    },
+  );
 });
 
 final isIssueFavoriteProvider = StreamProvider.family<bool, int>((
@@ -214,38 +217,32 @@ final favoriteCharactersFullListProvider = FutureProvider<List<CharacterList>>((
   ref,
 ) async {
   final favorites = await ref.watch(favoriteCharactersListProvider.future);
+  final repository = ref.watch(metronRepositoryProvider);
+  final dao = ref.watch(metronEntityDaoProvider);
 
-  final results = List<CharacterList?>.filled(favorites.length, null);
-  var cursor = 0;
-  Future<void> worker() async {
-    while (true) {
-      final index = cursor;
-      if (index >= favorites.length) return;
-      cursor = index + 1;
-      final charId = favorites[index].metronCharacterId;
-      try {
-        final repository = ref.read(metronRepositoryProvider);
-        final details = await repository.getCharacterDetails(charId);
-        results[index] = CharacterList(
-          id: details.id,
-          name: details.name,
-          slug: details.slug,
-          modified: details.modified,
-        );
-      } catch (e) {
-        AppLogger.warning(
-          "Failed to load character favorite details",
-          error: e,
-        );
-      }
-    }
-  }
-
-  final workerCount = favorites.length < 4 ? favorites.length : 4;
-  if (workerCount > 0) {
-    await Future.wait(List.generate(workerCount, (_) => worker()));
-  }
-  return results.whereType<CharacterList>().toList();
+  return _loadFavorites(
+    label: "character",
+    ids: [for (final favorite in favorites) favorite.metronCharacterId],
+    local: (ids) async => {
+      for (final row in (await dao.getCharactersByIds(ids)).values)
+        if (row.name.isNotEmpty)
+          row.id: CharacterList(
+            id: row.id,
+            name: row.name,
+            slug: "",
+            modified: DateTime.tryParse(row.modified ?? ""),
+          ),
+    },
+    remote: (id) async {
+      final details = await repository.getCharacterDetails(id);
+      return CharacterList(
+        id: details.id,
+        name: details.name,
+        slug: details.slug,
+        modified: details.modified,
+      );
+    },
+  );
 });
 
 final isCharacterFavoriteProvider = StreamProvider.family<bool, int>((
@@ -267,34 +264,21 @@ final favoriteCreatorsFullListProvider = FutureProvider<List<CreatorList>>((
   ref,
 ) async {
   final favorites = await ref.watch(favoriteCreatorsListProvider.future);
+  final repository = ref.watch(metronRepositoryProvider);
 
-  final results = List<CreatorList?>.filled(favorites.length, null);
-  var cursor = 0;
-  Future<void> worker() async {
-    while (true) {
-      final index = cursor;
-      if (index >= favorites.length) return;
-      cursor = index + 1;
-      final creatorId = favorites[index].metronCreatorId;
-      try {
-        final repository = ref.read(metronRepositoryProvider);
-        final details = await repository.getCreatorDetails(creatorId);
-        results[index] = CreatorList(
-          id: details.id,
-          name: details.name,
-          modified: details.modified,
-        );
-      } catch (e) {
-        AppLogger.warning("Failed to load creator favorite details", error: e);
-      }
-    }
-  }
-
-  final workerCount = favorites.length < 4 ? favorites.length : 4;
-  if (workerCount > 0) {
-    await Future.wait(List.generate(workerCount, (_) => worker()));
-  }
-  return results.whereType<CreatorList>().toList();
+  return _loadFavorites(
+    label: "creator",
+    ids: [for (final favorite in favorites) favorite.metronCreatorId],
+    local: ref.watch(localCatalogRepositoryProvider).getCreatorsByIds,
+    remote: (id) async {
+      final details = await repository.getCreatorDetails(id);
+      return CreatorList(
+        id: details.id,
+        name: details.name,
+        modified: details.modified,
+      );
+    },
+  );
 });
 
 final isCreatorFavoriteProvider = StreamProvider.family<bool, int>((

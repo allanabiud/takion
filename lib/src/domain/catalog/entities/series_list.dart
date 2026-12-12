@@ -11,6 +11,7 @@ class SeriesList {
     this.publisherName,
     this.cvId,
     this.gcdId,
+    this.coverImage,
   });
 
   final int id;
@@ -24,4 +25,7 @@ class SeriesList {
   final String? publisherName;
   final int? cvId;
   final int? gcdId;
+
+  /// Cover to show for the series, where it is already known.
+  final String? coverImage;
 }

@@ -8,7 +8,6 @@ import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_details_sheet.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";

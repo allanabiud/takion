@@ -20,6 +20,7 @@ class MetronLocalCatalogRepository implements LocalCatalogRepository {
       yearBegan: row.yearBegan,
       yearEnd: row.yearEnd,
       issueCount: row.issueCount,
+      coverImage: row.computedCoverUrl,
       modified: row.modified != null ? DateTime.tryParse(row.modified!) : null,
     );
   }
@@ -263,13 +264,6 @@ class MetronLocalCatalogRepository implements LocalCatalogRepository {
     return _entityDao
         .watchIssuesBySeries(seriesId)
         .map((rows) => rows.map(_issueToDomain).toList());
-  }
-
-  @override
-  Stream<List<LocalIssue>> watchAllIssues() {
-    return _entityDao.watchAllIssues().map(
-      (rows) => rows.map(_issueToDomain).toList(),
-    );
   }
 
   @override

@@ -1,5 +1,6 @@
 import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/data/common/drift/series_cover_query.dart";
 
 /// CRUD and stream queries for the Metron catalog tables, one method family
 /// per entity (issues, series, creators, characters, arcs, teams, universes,
@@ -52,10 +53,6 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
     return (select(
       attachedDatabase.metronIssues,
     )..where((t) => t.id.equals(id))).watchSingleOrNull();
-  }
-
-  Stream<List<MetronIssue>> watchAllIssues() {
-    return select(attachedDatabase.metronIssues).watch();
   }
 
   Future<void> upsertIssue(MetronIssuesCompanion companion) async {
@@ -282,46 +279,34 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
     await into(attachedDatabase.metronSeries).insertOnConflictUpdate(companion);
   }
 
-  Future<String?> computeSeriesCoverUrl(int seriesId) async {
-    final query = selectOnly(attachedDatabase.metronIssues)
-      ..addColumns([attachedDatabase.metronIssues.imageUrl])
-      ..where(attachedDatabase.metronIssues.seriesId.equals(seriesId))
-      ..orderBy([
-        OrderingTerm(
-          expression: attachedDatabase.metronIssues.coverDate,
-          mode: OrderingMode.asc,
-        ),
-        OrderingTerm(
-          expression: attachedDatabase.metronIssues.id,
-          mode: OrderingMode.asc,
-        ),
-      ])
-      ..limit(1);
-    final row = await query.getSingleOrNull();
-    if (row == null) return null;
-    return row.read(attachedDatabase.metronIssues.imageUrl);
-  }
+  JoinedSelectStatement<HasResultSet, dynamic> _seriesCoverQuery(
+    int seriesId,
+  ) => selectSeriesCover(
+    attachedDatabase,
+    attachedDatabase.metronIssues,
+    Constant(seriesId),
+  );
 
-  Stream<String?> watchSeriesCoverUrl(int seriesId) {
-    final query = selectOnly(attachedDatabase.metronIssues)
-      ..addColumns([attachedDatabase.metronIssues.imageUrl])
-      ..where(attachedDatabase.metronIssues.seriesId.equals(seriesId))
-      ..orderBy([
-        OrderingTerm(
-          expression: attachedDatabase.metronIssues.coverDate,
-          mode: OrderingMode.asc,
-        ),
-        OrderingTerm(
-          expression: attachedDatabase.metronIssues.id,
-          mode: OrderingMode.asc,
-        ),
-      ])
-      ..limit(1);
-    return query.watchSingleOrNull().map((row) {
-      if (row == null) return null;
-      return row.read(attachedDatabase.metronIssues.imageUrl);
-    });
-  }
+  Future<String?> computeSeriesCoverUrl(int seriesId) =>
+      _seriesCoverQuery(seriesId)
+          .map((row) => row.read(attachedDatabase.metronIssues.imageUrl))
+          .getSingleOrNull();
+
+  /// Only emits when the cover changes, not on every write to the issue cache.
+  Stream<String?> watchSeriesCoverUrl(int seriesId) =>
+      _seriesCoverQuery(seriesId)
+          .map((row) => row.read(attachedDatabase.metronIssues.imageUrl))
+          .watchSingleOrNull()
+          .distinct();
+
+  /// Stores the issue count of a series that has none yet.
+  Future<void> setIssueCountIfMissing(int seriesId, int count) =>
+      (update(attachedDatabase.metronSeries)..where(
+            (t) =>
+                t.id.equals(seriesId) &
+                (t.issueCount.isNull() | t.issueCount.isSmallerOrEqualValue(0)),
+          ))
+          .write(MetronSeriesCompanion(issueCount: Value(count)));
 
   Future<MetronCreator?> getCreator(int id) async {
     return (select(

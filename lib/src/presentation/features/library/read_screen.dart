@@ -345,6 +345,7 @@ class _ReadStatsTabState extends ConsumerState<_ReadStatsTab>
         ref.invalidate(libraryBasicStatsProvider(_filter));
         ref.invalidate(libraryEntityStatsProvider);
         ref.invalidate(libraryReadingTrendsProvider(_filter));
+        ref.invalidate(remoteCollectionStatsProvider);
         ref.invalidate(collectionStatsProvider);
       },
       child: SingleChildScrollView(

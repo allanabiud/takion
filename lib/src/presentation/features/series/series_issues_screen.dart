@@ -271,7 +271,7 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
   Widget _buildLocalFilteredIssuesList() {
     final allItemsAsync = _selectedFilter == "wishlist"
         ? ref.watch(wishlistCollectionItemsProvider)
-        : ref.watch(allCollectionItemsProvider);
+        : ref.watch(seriesCollectionItemsProvider(widget.seriesId));
     final sortOption = ref.watch(
       sortPreferenceForContextProvider(
         SortPreferenceContext.seriesDetailsIssues,

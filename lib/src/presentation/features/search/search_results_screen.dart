@@ -12,7 +12,6 @@ import "package:takion/src/presentation/features/characters/providers/character_
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/features/creators/providers/creator_search_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_search_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
 import "package:takion/src/presentation/features/universes/providers/universe_search_provider.dart";
 import "package:takion/src/presentation/features/imprints/providers/imprint_search_provider.dart";
@@ -55,8 +54,6 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     });
   }
 
-  int _seriesCoverFetchLimit = seriesCoverFetchBudgetPerSession;
-  bool _seriesCoverLimitUpdateScheduled = false;
   IssueSearchPage? _lastIssuePage;
   SeriesSearchPage? _lastSeriesPage;
   CharacterListPage? _lastCharacterPage;
@@ -129,40 +126,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
   }
 
-  void _resetSeriesCoverFetchLimit() {
-    _seriesCoverFetchLimit = seriesCoverFetchBudgetPerSession;
-    _seriesCoverLimitUpdateScheduled = false;
-  }
-
-  void _maybeExpandSeriesCoverFetchLimit({
-    required int index,
-    required int total,
-  }) {
-    if (index < _seriesCoverFetchLimit - 2) return;
-    if (_seriesCoverFetchLimit >= total) return;
-    if (_seriesCoverLimitUpdateScheduled) return;
-
-    _seriesCoverLimitUpdateScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() {
-        _seriesCoverFetchLimit =
-            (_seriesCoverFetchLimit + seriesCoverFetchBudgetPerSession).clamp(
-              seriesCoverFetchBudgetPerSession,
-              total,
-            );
-        _seriesCoverLimitUpdateScheduled = false;
-      });
-    });
-  }
-
   @override
   void didUpdateWidget(covariant SearchResultsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.query != widget.query ||
-        oldWidget.searchChoice != widget.searchChoice) {
-      _resetSeriesCoverFetchLimit();
-    }
+        oldWidget.searchChoice != widget.searchChoice) {}
   }
 
   @override
@@ -658,13 +626,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
           ? () => setState(() {
               _page = pageData.previousPage!;
-              _resetSeriesCoverFetchLimit();
             })
           : null,
       onNextPage: pageData.hasNext && pageData.nextPage != null
           ? () => setState(() {
               _page = pageData.nextPage!;
-              _resetSeriesCoverFetchLimit();
             })
           : null,
       sortOption: sortOption,
@@ -677,13 +643,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       emptyMessage: "No series found.",
       itemBuilder: (context, index, item, isFirst, isLast) => SeriesListTile(
         series: item,
-        allowRemoteCoverFetch: index < _seriesCoverFetchLimit,
         heroTag: "series-cover-${item.id}",
         isFirst: isFirst,
         isLast: isLast,
       ),
-      onItemIndexed: (index, total) =>
-          _maybeExpandSeriesCoverFetchLimit(index: index, total: total),
     );
   }
 

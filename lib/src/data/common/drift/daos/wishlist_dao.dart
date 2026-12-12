@@ -1,5 +1,6 @@
 import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/data/common/drift/series_cover_query.dart";
 import "package:takion/src/data/common/drift/daos/library_item_dao.dart";
 
 part "wishlist_dao.g.dart";
@@ -191,6 +192,10 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<SeriesSummaryDataRow>> getSeriesSummaries() async {
     final countCol = attachedDatabase.wishlistItems.id.count();
+    final coverUrlCol = seriesCoverOrFallback(
+      attachedDatabase,
+      attachedDatabase.wishlistItems.seriesId,
+    );
     final query = selectOnly(attachedDatabase.wishlistItems)
       ..addColumns([
         attachedDatabase.wishlistItems.seriesId,
@@ -199,7 +204,7 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
         attachedDatabase.metronSeries.volume,
         attachedDatabase.metronSeries.yearBegan,
         attachedDatabase.metronSeries.issueCount,
-        attachedDatabase.metronSeries.computedCoverUrl,
+        coverUrlCol,
       ])
       ..join([
         leftOuterJoin(
@@ -224,7 +229,7 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
       final vol = row.read(attachedDatabase.metronSeries.volume);
       final year = row.read(attachedDatabase.metronSeries.yearBegan);
       final totalIssues = row.read(attachedDatabase.metronSeries.issueCount);
-      final coverUrl = row.read(attachedDatabase.metronSeries.computedCoverUrl);
+      final coverUrl = row.read(coverUrlCol);
       final catCount = row.read(countCol) ?? 0;
 
       return SeriesSummaryDataRow(

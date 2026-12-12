@@ -5,7 +5,6 @@ import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
@@ -17,7 +16,6 @@ class SeriesListTile extends ConsumerWidget {
   final bool isFirst;
   final bool isLast;
   final String? heroTag;
-  final bool allowRemoteCoverFetch;
   final bool? isRead;
   final double horizontalPadding;
   final ItemRole? role;
@@ -34,7 +32,6 @@ class SeriesListTile extends ConsumerWidget {
     this.isFirst = false,
     this.isLast = false,
     this.heroTag,
-    this.allowRemoteCoverFetch = false,
     this.isRead,
     this.horizontalPadding = 12,
     this.role,
@@ -79,33 +76,22 @@ class SeriesListTile extends ConsumerWidget {
     final isFavorite = ref.watch(
       favoriteSeriesIdsSetProvider.select((set) => set.contains(series.id)),
     );
-    final seriesStreamAsync = ref.watch(seriesStreamProvider(series.id));
-    final liveSeries = seriesStreamAsync.asData?.value;
+    int? ifPositive(int? value) => value != null && value > 0 ? value : null;
+
+    // Each watch below is a live query per row, so only fill in what is
+    // missing from the list itself.
     final effectiveYear =
-        (liveSeries?.yearBegan != null && liveSeries!.yearBegan! > 0)
-        ? liveSeries.yearBegan
-        : (series.yearBegan != null && series.yearBegan! > 0
-              ? series.yearBegan
-              : null);
-    final cachedIssueCountAsync = ref.watch(
-      cachedSeriesIssueCountProvider(series.id),
-    );
-    // Only fetch full details (a network call) when the tile opts in via allowRemoteCoverFetch.
-    int? remoteIssueCount;
-    if (allowRemoteCoverFetch) {
-      remoteIssueCount = ref
-          .watch(seriesDetailsProvider(series.id))
-          .asData
-          ?.value
-          .issueCount;
-    }
-    // Category summaries store the category count in issueCount; prefer the local DB cache, which has the real total from list responses.
+        ifPositive(series.yearBegan) ??
+        ifPositive(
+          ref.watch(seriesStreamProvider(series.id)).asData?.value?.yearBegan,
+        );
     final totalIssuesCount =
-        remoteIssueCount ??
-        cachedIssueCountAsync.asData?.value ??
-        (categoryCount != null ? null : series.issueCount);
-    final seriesCoverAsync = ref.watch(seriesCoverImageProvider(series.id));
-    final coverImage = seriesCoverAsync.asData?.value;
+        ifPositive(series.issueCount) ??
+        ref.watch(cachedSeriesIssueCountProvider(series.id)).asData?.value;
+    final knownCover = series.coverImage;
+    final coverImage = knownCover != null && knownCover.trim().isNotEmpty
+        ? knownCover
+        : ref.watch(seriesCoverImageProvider(series.id)).asData?.value;
     final effectiveOnTap =
         onTap ??
         () {

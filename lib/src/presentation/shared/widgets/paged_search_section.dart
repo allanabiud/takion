@@ -24,7 +24,6 @@ class PagedSearchSection<T> extends ConsumerStatefulWidget {
     required this.emptyIcon,
     required this.emptyMessage,
     required this.itemBuilder,
-    this.onItemIndexed,
   });
 
   final List<T> items;
@@ -51,7 +50,6 @@ class PagedSearchSection<T> extends ConsumerStatefulWidget {
     bool isLast,
   )
   itemBuilder;
-  final void Function(int index, int total)? onItemIndexed;
 
   @override
   ConsumerState<PagedSearchSection<T>> createState() =>
@@ -146,10 +144,6 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                       SliverList(
                         delegate: SliverChildBuilderDelegate((context, index) {
                           final item = widget.items[index];
-                          widget.onItemIndexed?.call(
-                            index,
-                            widget.items.length,
-                          );
                           return Opacity(
                             opacity: widget.isLoading ? 0.6 : 1.0,
                             child: widget.itemBuilder(

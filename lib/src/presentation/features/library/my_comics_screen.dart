@@ -355,6 +355,7 @@ class _MyComicsStatsTabState extends ConsumerState<_MyComicsStatsTab>
         ref.invalidate(libraryEntityStatsProvider);
         ref.invalidate(libraryReadingTrendsProvider(_filter));
         ref.invalidate(libraryRecentlyFinishedProvider(_filter));
+        ref.invalidate(remoteCollectionStatsProvider);
         ref.invalidate(collectionStatsProvider);
         ref.invalidate(categoryInsightsProvider);
       },

@@ -12,7 +12,6 @@ class SeriesCard extends ConsumerWidget {
   final String? imageUrl;
   final VoidCallback? onTap;
   final double width;
-  final bool allowRemoteCoverFetch;
   final bool? isRead;
   final ItemRole? role;
 
@@ -22,7 +21,6 @@ class SeriesCard extends ConsumerWidget {
     this.imageUrl,
     this.onTap,
     this.width = 120,
-    this.allowRemoteCoverFetch = false,
     this.isRead,
     this.role,
   });
@@ -37,11 +35,15 @@ class SeriesCard extends ConsumerWidget {
       favoriteSeriesIdsSetProvider.select((set) => set.contains(series.id)),
     );
 
-    final coverImage = (imageUrl != null && imageUrl!.trim().isNotEmpty)
-        ? imageUrl
-        : (series.id > 0
-              ? ref.watch(seriesCoverImageProvider(series.id)).asData?.value
-              : null);
+    final knownCover = [
+      imageUrl,
+      series.coverImage,
+    ].where((url) => url != null && url.trim().isNotEmpty).firstOrNull;
+    final coverImage =
+        knownCover ??
+        (series.id > 0
+            ? ref.watch(seriesCoverImageProvider(series.id)).asData?.value
+            : null);
 
     const cacheWidth = 300;
     const cacheHeight = 450;

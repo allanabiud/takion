@@ -336,25 +336,6 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
     final previousImageUrl = navResult?.previousImageUrl;
     final nextImageUrl = navResult?.nextImageUrl;
 
-    if (seriesId != null) {
-      ref.listen(
-        issueSeriesNavigationProvider(
-          IssueSeriesNavArgs(seriesId: seriesId, issueId: _currentIssueId),
-        ),
-        (previous, next) {
-          final res = next.asData?.value;
-          if (res != null) {
-            if (res.previousIssueId != null) {
-              ref.read(issueDetailsProvider(res.previousIssueId!).future);
-            }
-            if (res.nextIssueId != null) {
-              ref.read(issueDetailsProvider(res.nextIssueId!).future);
-            }
-          }
-        },
-      );
-    }
-
     if (displayIssue == null) {
       return Scaffold(
         body: issueAsync.when(

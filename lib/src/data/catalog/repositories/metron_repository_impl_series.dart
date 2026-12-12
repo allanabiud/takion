@@ -372,6 +372,7 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
     CancelToken? cancelToken,
     bool forceRefresh = false,
   }) async {
+    final isDateFiltered = storeDateGte != null || storeDateLte != null;
     if (!forceRefresh) {
       final cachedDtos = await _localDataSource.getSeriesIssueListResults(
         seriesId,
@@ -409,11 +410,17 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
                   ? await _remoteDataSource.getSeriesIssueList(
                       seriesId,
                       nextUrl: Uri.parse(nextUrl),
+                      ordering: ordering,
+                      storeDateGte: storeDateGte,
+                      storeDateLte: storeDateLte,
                       cancelToken: cancelToken,
                     )
                   : await _remoteDataSource.getSeriesIssueList(
                       seriesId,
                       page: page,
+                      ordering: ordering,
+                      storeDateGte: storeDateGte,
+                      storeDateLte: storeDateLte,
                       cancelToken: cancelToken,
                     );
               if (_isValidIssueListPage(
@@ -436,11 +443,13 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
               _upsertIssueListStubs(remotePage.results);
               _indexSeriesNamesFromIssueList(remotePage.results);
             },
-            cacheKey: 'series_issue_list:$seriesId:${nextUrl ?? "$page"}',
+            cacheKey:
+                'series_issue_list:$seriesId:${nextUrl ?? "$page"}|$ordering|$storeDateGte|$storeDateLte',
             cooldown: MetronCachePolicies.seriesIssueList.refreshCooldown,
           );
         }
         if (cachedMeta != null) {
+          if (!isDateFiltered) _rememberIssueCount(seriesId, cachedMeta.count);
           return SeriesIssueListPage(
             count: cachedMeta.count,
             next: cachedMeta.next,
@@ -496,6 +505,7 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
         }
         _upsertIssueListStubs(remotePage.results);
         _indexSeriesNamesFromIssueList(remotePage.results);
+        if (!isDateFiltered) _rememberIssueCount(seriesId, remotePage.count);
         return SeriesIssueListPage(
           count: remotePage.count,
           next: remotePage.next,
@@ -555,6 +565,11 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
       }
       rethrow;
     }
+  }
+
+  void _rememberIssueCount(int seriesId, int count) {
+    if (count <= 0) return;
+    unawaited(_metronEntityDao.setIssueCountIfMissing(seriesId, count));
   }
 
   Future<void> _upsertSeriesDetails(SeriesDetailsDto dto) async {

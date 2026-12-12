@@ -189,6 +189,7 @@ CategorySeriesView _buildSeriesView(
         volume: s.volume,
         yearBegan: s.yearBegan,
         issueCount: s.issueCount,
+        coverImage: s.coverImage,
       ),
       categoryCount: s.categoryCount,
     );

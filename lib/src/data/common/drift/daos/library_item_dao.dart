@@ -1,5 +1,6 @@
 import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/data/common/drift/series_cover_query.dart";
 
 class LibraryItemStatusRow {
   const LibraryItemStatusRow({
@@ -170,6 +171,10 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     bool? isUnrated,
   }) async {
     final countCol = attachedDatabase.libraryItems.id.count();
+    final coverUrlCol = seriesCoverOrFallback(
+      attachedDatabase,
+      attachedDatabase.libraryItems.metronSeriesId,
+    );
     final query = selectOnly(attachedDatabase.libraryItems)
       ..addColumns([
         attachedDatabase.libraryItems.metronSeriesId,
@@ -178,7 +183,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
         attachedDatabase.metronSeries.volume,
         attachedDatabase.metronSeries.yearBegan,
         attachedDatabase.metronSeries.issueCount,
-        attachedDatabase.metronSeries.computedCoverUrl,
+        coverUrlCol,
       ])
       ..join([
         leftOuterJoin(
@@ -219,7 +224,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       final vol = row.read(attachedDatabase.metronSeries.volume);
       final year = row.read(attachedDatabase.metronSeries.yearBegan);
       final totalIssues = row.read(attachedDatabase.metronSeries.issueCount);
-      final coverUrl = row.read(attachedDatabase.metronSeries.computedCoverUrl);
+      final coverUrl = row.read(coverUrlCol);
       final catCount = row.read(countCol) ?? 0;
 
       return SeriesSummaryDataRow(
@@ -304,6 +309,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     String? ownershipStatus,
     bool? isRead,
     bool? isUnrated,
+    int? seriesId,
   }) {
     final query = select(attachedDatabase.libraryItems).join([
       leftOuterJoin(
@@ -320,6 +326,11 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       ),
     ])..where(attachedDatabase.libraryItems.deletedAt.isNull());
 
+    if (seriesId != null) {
+      query.where(
+        attachedDatabase.libraryItems.metronSeriesId.equals(seriesId),
+      );
+    }
     if (ownershipStatus != null) {
       query.where(
         attachedDatabase.libraryItems.ownershipStatus.equals(ownershipStatus),
@@ -472,6 +483,16 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
           ),
       ],
     );
+  }
+
+  /// Items known to be in the Metron collection, including ones whose removal
+  /// has not been sent yet.
+  Future<int> countItemsOnMetron() async {
+    final count = countAll();
+    final query = selectOnly(attachedDatabase.libraryItems)
+      ..addColumns([count])
+      ..where(attachedDatabase.libraryItems.metronCollectionId.isNotNull());
+    return (await query.getSingle()).read(count) ?? 0;
   }
 
   Future<int> getItemCount({String? ownershipStatus}) async {

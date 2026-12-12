@@ -43,12 +43,6 @@ final readLibraryItemsProvider = StreamProvider<List<LibraryItem>>((ref) {
   return ref.watch(libraryRepositoryProvider).watchItemsByIsRead(true);
 });
 
-final metronIssuesStreamProvider = StreamProvider.autoDispose<List<LocalIssue>>(
-  (ref) {
-    return ref.watch(localCatalogRepositoryProvider).watchAllIssues();
-  },
-);
-
 final hydratedLibraryItemsStreamProvider =
     StreamProvider<List<HydratedLibraryItemRow>>((ref) {
       return ref
@@ -132,6 +126,20 @@ final allCollectionItemsProvider =
         }
         return items;
       });
+    });
+
+/// The library items of one series, without loading the rest of the library.
+final seriesCollectionItemsProvider = StreamProvider.autoDispose
+    .family<List<CollectionItem>, int>((ref, seriesId) {
+      return ref
+          .watch(driftDatabaseProvider)
+          .libraryItemDao
+          .watchHydratedItems(seriesId: seriesId)
+          .map(
+            (rows) => [
+              for (final row in rows) hydratedRowToCollectionItem(row),
+            ],
+          );
     });
 
 final ownedCollectionItemsProvider =

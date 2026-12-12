@@ -4,32 +4,6 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
-final cachedSeriesIssueCountProvider = StreamProvider.autoDispose
-    .family<int?, int>((ref, id) {
-      ref.keepAlive();
-      final localCatalog = ref.watch(localCatalogRepositoryProvider);
-      final repository = ref.watch(metronRepositoryProvider);
-
-      return localCatalog.watchSeries(id).map((row) {
-        final count = row?.issueCount;
-        if (count == null || count <= 0) {
-          unawaited(
-            repository
-                .getSeriesDetails(id)
-                .catchError(
-                  (_) => SeriesDetails(
-                    id: id,
-                    name: "",
-                    volume: null,
-                    yearBegan: null,
-                  ),
-                ),
-          );
-        }
-        return count;
-      });
-    });
-
 /// Exposes the complete series response instead of a reduced database row.
 final seriesDetailsProvider = FutureProvider.autoDispose
     .family<SeriesDetails, int>((ref, id) async {
