@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Syncing makes far fewer requests to Metron. Sending a change no longer downloads all your lists again, and automatic syncs skip lists that were fetched in the last 15 minutes. Syncing manually still checks everything.
+- Changes you make while a sync is running are now sent right after it, instead of waiting for the next sync.
+
+### Fixed
+
+- Fixed comics marked as read, wishlist additions, and series subscriptions and unsubscriptions never reaching Metron. Changes that failed this way are sent again after updating, where they still match your library.
+- Fixed the scrobble sheet flickering and briefly undoing your choices when changing several values quickly.
+- Fixed clearing a rating not being saved or sent to Metron, and ratings on newly added comics not being sent.
+- Fixed the scrobble sheet resetting the quantity, grade, purchase date and notes of a comic.
+- Fixed the issue cover not animating back from the cover gallery when using the back gesture or when viewing a variant cover.
+- Fixed comics disappearing when removed and added back before a sync.
+- Fixed removed comics still showing and being counted until the next sync.
+- Fixed removed wishlist items coming back after a sync.
+- Fixed comics you only marked as read being changed to owned after a sync.
+- Fixed changes getting stuck if the app closed while sending them.
+
 ## [2.2.2] - 2026-11-09
 
 ### Fixed

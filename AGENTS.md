@@ -77,6 +77,10 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 - User changes to the collection, pull list and wishlist go through `core/commands/*_command_service.dart`. Each command updates the local tables and queues an outbox operation in the same transaction; do not call Metron directly from the UI.
 - An issue cannot be both owned and on the wishlist. The command services enforce this.
 - `SyncEngine` drains the outbox, then pulls remote changes through the adapters in `core/sync/adapters/`. A database lease stops foreground and background syncs from overlapping.
+- Sending a change must not trigger a full download. `SyncPull` sets what a run fetches: `none` after a local edit, `ifStale` for automatic syncs, `always` for manual ones.
+- Queued operations need the real Metron issue or series ID in the payload; local IDs such as `lib-12` are only a fallback. `test/core/sync/outbox_delivery_test.dart` checks the actual requests.
+- Metron only accepts rating edits on a collection item. Reads go through the scrobble endpoint. Other fields are sent once, when the item is added.
+- `LibraryItemDao.getByIssueId` hides items with `deleted_at` set (removed, but not yet sent). Sync code must use `getByIssueIds`, or a pull brings them back.
 - `core/sync/offline_queue/` is an older write queue that some repositories still use. Prefer the outbox for new work.
 - Background sync runs in a separate Workmanager isolate (`periodic_sync_manager.dart`). Riverpod providers and app state are not available there, so it builds its own database and clients. A change to foreground sync wiring usually needs the same change there.
 - Metron sync and Drive backup are independent. Do not share their timestamps or keys.
