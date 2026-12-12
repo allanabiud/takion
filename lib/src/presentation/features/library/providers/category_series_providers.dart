@@ -4,7 +4,22 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+
+/// Series in the library that have no name stored, which the lists watch to
+/// show names once they arrive. Looks up a few at a time.
+final unnamedSeriesProvider = StreamProvider.autoDispose<List<int>>((ref) {
+  final fetcher = ref.watch(seriesCoverFetcherProvider);
+  return ref
+      .watch(driftDatabaseProvider)
+      .libraryItemDao
+      .watchUnnamedSeriesIds()
+      .map((seriesIds) {
+        seriesIds.take(20).forEach(fetcher.request);
+        return seriesIds;
+      });
+});
 
 final collectedSeriesProvider =
     FutureProvider.autoDispose<List<CategorySeriesSummary>>((ref) async {
@@ -13,6 +28,7 @@ final collectedSeriesProvider =
       ref.onDispose(() => timer?.cancel());
 
       await ref.watch(allLibraryItemsProvider.future);
+      await ref.watch(unnamedSeriesProvider.future);
       final dao = ref.read(driftDatabaseProvider).libraryItemDao;
       final rows = await dao.getSeriesSummariesByCategory(
         ownershipStatus: "owned",
@@ -40,6 +56,7 @@ final readSeriesProvider =
       ref.onDispose(() => timer?.cancel());
 
       await ref.watch(allLibraryItemsProvider.future);
+      await ref.watch(unnamedSeriesProvider.future);
       final dao = ref.read(driftDatabaseProvider).libraryItemDao;
       final rows = await dao.getSeriesSummariesByCategory(isRead: true);
       final result = rows.map((r) {
@@ -69,6 +86,7 @@ final wishlistSeriesProvider =
       ref.onDispose(() => timer?.cancel());
 
       await ref.watch(allWishlistItemsStreamProvider.future);
+      await ref.watch(unnamedSeriesProvider.future);
       final db = ref.read(driftDatabaseProvider);
       final rows = await db.wishlistDao.getSeriesSummaries();
       final result = rows.map((r) {
@@ -94,6 +112,7 @@ final unreadSeriesProvider =
       ref.onDispose(() => timer?.cancel());
 
       await ref.watch(allLibraryItemsProvider.future);
+      await ref.watch(unnamedSeriesProvider.future);
       final dao = ref.read(driftDatabaseProvider).libraryItemDao;
       final rows = await dao.getSeriesSummariesByCategory(isRead: false);
       final result = rows.map((r) {
@@ -119,6 +138,7 @@ final unratedSeriesProvider =
       ref.onDispose(() => timer?.cancel());
 
       await ref.watch(allLibraryItemsProvider.future);
+      await ref.watch(unnamedSeriesProvider.future);
       final dao = ref.read(driftDatabaseProvider).libraryItemDao;
       final rows = await dao.getSeriesSummariesByCategory(isUnrated: true);
       final result = rows.map((r) {

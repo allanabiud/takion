@@ -192,6 +192,8 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<SeriesSummaryDataRow>> getSeriesSummaries() async {
     final countCol = attachedDatabase.wishlistItems.id.count();
+    // The name saved with the item, for series that are not stored.
+    final savedNameCol = attachedDatabase.wishlistItems.seriesName.max();
     final coverUrlCol = seriesCoverOrFallback(
       attachedDatabase,
       attachedDatabase.wishlistItems.seriesId,
@@ -200,6 +202,7 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
       ..addColumns([
         attachedDatabase.wishlistItems.seriesId,
         countCol,
+        savedNameCol,
         attachedDatabase.metronSeries.name,
         attachedDatabase.metronSeries.volume,
         attachedDatabase.metronSeries.yearBegan,
@@ -225,7 +228,9 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
 
     return rows.map((row) {
       final seriesId = row.read(attachedDatabase.wishlistItems.seriesId) ?? 0;
-      final name = row.read(attachedDatabase.metronSeries.name);
+      final name =
+          row.read(attachedDatabase.metronSeries.name) ??
+          row.read(savedNameCol);
       final vol = row.read(attachedDatabase.metronSeries.volume);
       final year = row.read(attachedDatabase.metronSeries.yearBegan);
       final totalIssues = row.read(attachedDatabase.metronSeries.issueCount);
@@ -234,7 +239,8 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
 
       return SeriesSummaryDataRow(
         seriesId: seriesId,
-        seriesName: (name != null && name.isNotEmpty)
+        seriesName:
+            (name != null && name.isNotEmpty && name != "Unknown Series")
             ? name
             : "Series $seriesId",
         volume: vol,

@@ -250,6 +250,26 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
   }) async {
     if (items.isEmpty) return 0;
 
+    await _db.metronEntityDao.addMissingSeries([
+      for (final item in items)
+        (
+          id: item.seriesId,
+          name: item.seriesName,
+          volume: item.seriesVolume,
+          yearBegan: item.seriesYearBegan,
+        ),
+    ]);
+    await _db.metronEntityDao.addMissingIssues([
+      for (final item in items)
+        (
+          id: item.issueId,
+          seriesId: item.seriesId,
+          number: item.issueNumber,
+          coverDate: item.coverDate,
+          storeDate: item.storeDate,
+        ),
+    ]);
+
     final issueIds = items.map((i) => i.issueId).where((id) => id > 0).toList();
     final existingLocal = await _libraryItemDao.getByIssueIds(issueIds);
 

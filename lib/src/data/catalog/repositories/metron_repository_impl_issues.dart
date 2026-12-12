@@ -8,8 +8,12 @@ mixin _IssuesRepositoryMixin on _RepositoryState {
     final cached = await _metronEntityDao.getIssue(issueId);
 
     if (!forceRefresh && cached != null && cached.isFullyHydrated) {
-      AppPerformanceMetrics.instance.recordCacheHit("issue_details");
-      return _issueRowToEntity(cached);
+      final issue = await _issueRowToEntity(cached);
+      // Every issue has a series, so one without has lost it. Fetch it again.
+      if (issue.series != null) {
+        AppPerformanceMetrics.instance.recordCacheHit("issue_details");
+        return issue;
+      }
     }
 
     final cachedJson = await _localDataSource.getCachedIssueDetailsResponse(

@@ -134,6 +134,38 @@ void main() {
       ).thenAnswer((call) async => pages[call.namedArguments[#pageUrl]]!);
     }
 
+    test(
+      "keeps the names Metron sends, without replacing known ones",
+      () async {
+        await db.metronEntityDao.upsertSeriesStub(
+          5,
+          "Known name",
+          issueCount: 9,
+        );
+        stubPages({
+          null: _page([
+            remoteItem(1),
+            const CollectionItemDto(
+              id: 902,
+              issueId: 2,
+              seriesId: 6,
+              seriesName: "Paper Girls",
+              issueNumber: "2",
+              seriesYearBegan: 2015,
+            ),
+          ]),
+        });
+        await adapter().sync(accountId: "local-user", budget: SyncBudget());
+
+        final known = (await db.metronEntityDao.getSeries(5))!;
+        expect((known.name, known.issueCount), ("Known name", 9));
+        final added = (await db.metronEntityDao.getSeries(6))!;
+        expect((added.name, added.yearBegan), ("Paper Girls", 2015));
+        expect((await db.metronEntityDao.getIssue(2))!.number, "2");
+        expect(await db.libraryItemDao.watchUnnamedSeriesIds().first, isEmpty);
+      },
+    );
+
     test("a resumed full scan still removes items deleted on Metron", () async {
       await seedItem(1);
       await seedItem(2);

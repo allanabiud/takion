@@ -1,4 +1,5 @@
 import "package:drift/drift.dart";
+import "package:flutter/foundation.dart" show listEquals;
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/common/drift/series_cover_query.dart";
 
@@ -164,6 +165,28 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       }).toList();
     });
   }
+
+  /// Series in the library or wishlist whose name is not stored. Only emits
+  /// when they change.
+  Stream<List<int>> watchUnnamedSeriesIds() => customSelect(
+    """
+            SELECT series_id FROM (
+              SELECT metron_series_id AS series_id FROM library_items
+              WHERE deleted_at IS NULL
+              UNION
+              SELECT series_id FROM wishlist_items WHERE deleted_at IS NULL
+            )
+            WHERE series_id > 0 AND NOT EXISTS (
+              SELECT 1 FROM metron_series s WHERE s.id = series_id AND s.name <> ''
+            )
+            ORDER BY series_id
+            """,
+    readsFrom: {
+      attachedDatabase.libraryItems,
+      attachedDatabase.wishlistItems,
+      attachedDatabase.metronSeries,
+    },
+  ).map((row) => row.read<int>("series_id")).watch().distinct(listEquals);
 
   Future<List<SeriesSummaryDataRow>> getSeriesSummariesByCategory({
     String? ownershipStatus,

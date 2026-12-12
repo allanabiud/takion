@@ -141,6 +141,15 @@ class PullSeriesSnapshotAdapter implements RemoteSyncAdapter {
   }) async {
     final nowIso = DateTime.now().toUtc().toIso8601String();
     var count = 0;
+    await _db.metronEntityDao.addMissingSeries([
+      for (final item in seriesItems)
+        (
+          id: item.seriesId,
+          name: item.seriesName,
+          volume: item.volume,
+          yearBegan: item.yearBegan,
+        ),
+    ]);
     final existingBySeries = {
       for (final row in await _subscriptionDao.getBySeriesIds([
         for (final series in seriesItems) series.seriesId,

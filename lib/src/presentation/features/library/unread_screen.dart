@@ -106,6 +106,8 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
       ),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: viewAsync.when(
+        // Keeps the list in place while it updates.
+        skipLoadingOnReload: true,
         loading: () => const AsyncStatePanel.loading(),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load unread series",

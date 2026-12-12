@@ -113,8 +113,8 @@ mixin _RepositoryState {
         MetronIssuesCompanion(
           id: Value(dto.id),
           number: Value(dto.number),
-          seriesId: Value(dto.series?.id),
-          imageUrl: Value(dto.image),
+          seriesId: Value.absentIfNull(dto.series?.id),
+          imageUrl: Value.absentIfNull(dto.image),
           storeDate: Value(
             dto.storeDate != null
                 ? DateTime.tryParse(dto.storeDate!)?.toIso8601String()

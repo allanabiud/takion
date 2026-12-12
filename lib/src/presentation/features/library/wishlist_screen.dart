@@ -185,6 +185,8 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
     final syncStatuses = ref.watch(allWishlistSeriesSyncStatusesProvider);
 
     return viewAsync.when(
+      // Keeps the list in place while it updates.
+      skipLoadingOnReload: true,
       loading: () => const AsyncStatePanel.loading(),
       error: (error, _) => const AsyncStatePanel.error(
         errorMessage: "Failed to load wishlist series",

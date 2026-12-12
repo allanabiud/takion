@@ -517,6 +517,8 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
         .get();
   }
 
+  /// Stores what a brief mention of an issue says about it, without losing
+  /// anything already known.
   Future<void> upsertIssueStub(
     int id,
     int? seriesId,
@@ -530,17 +532,90 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
       MetronIssuesCompanion(
         id: Value(id),
         number: Value(number),
-        seriesId: Value(seriesId),
-        imageUrl: Value(imageUrl),
-        storeDate: Value(storeDate?.toIso8601String()),
-        coverDate: Value(coverDate?.toIso8601String()),
-        coverHash: Value(coverHash),
-        isFullyHydrated: const Value(false),
+        seriesId: Value.absentIfNull(seriesId),
+        imageUrl: Value.absentIfNull(imageUrl),
+        storeDate: Value.absentIfNull(storeDate?.toIso8601String()),
+        coverDate: Value.absentIfNull(coverDate?.toIso8601String()),
+        coverHash: Value.absentIfNull(coverHash),
       ),
     );
     if (seriesId != null) {
       await _recomputeSeriesCoverIfNeeded(seriesId);
     }
+  }
+
+  /// Adds the series that are not stored yet. Syncs use this to keep the names
+  /// Metron sends along, so that lists do not have to look them up.
+  Future<void> addMissingSeries(
+    Iterable<({int id, String name, int? volume, int? yearBegan})> series,
+  ) async {
+    final byId = {
+      for (final s in series)
+        if (s.id > 0 && s.name.isNotEmpty && s.name != "Unknown Series")
+          s.id: s,
+    };
+    if (byId.isEmpty) return;
+    final table = attachedDatabase.metronSeries;
+    final known =
+        await (selectOnly(table)
+              ..addColumns([table.id])
+              ..where(table.id.isIn(byId.keys)))
+            .map((row) => row.read(table.id))
+            .get();
+    known.forEach(byId.remove);
+    if (byId.isEmpty) return;
+    await batch(
+      (b) => b.insertAll(table, [
+        for (final s in byId.values)
+          MetronSeriesCompanion.insert(
+            id: Value(s.id),
+            name: s.name,
+            volume: Value(s.volume),
+            yearBegan: Value(s.yearBegan),
+          ),
+      ], mode: InsertMode.insertOrIgnore),
+    );
+  }
+
+  /// Like [addMissingSeries], for issues.
+  Future<void> addMissingIssues(
+    Iterable<
+      ({
+        int id,
+        int seriesId,
+        String number,
+        String? coverDate,
+        String? storeDate,
+      })
+    >
+    issues,
+  ) async {
+    final byId = {
+      for (final issue in issues)
+        if (issue.id > 0 && issue.number.isNotEmpty) issue.id: issue,
+    };
+    if (byId.isEmpty) return;
+    final table = attachedDatabase.metronIssues;
+    final known =
+        await (selectOnly(table)
+              ..addColumns([table.id])
+              ..where(table.id.isIn(byId.keys)))
+            .map((row) => row.read(table.id))
+            .get();
+    known.forEach(byId.remove);
+    if (byId.isEmpty) return;
+    await batch(
+      (b) => b.insertAll(table, [
+        for (final issue in byId.values)
+          MetronIssuesCompanion.insert(
+            id: Value(issue.id),
+            number: issue.number,
+            seriesId: Value(issue.seriesId > 0 ? issue.seriesId : null),
+            coverDate: Value(issue.coverDate),
+            storeDate: Value(issue.storeDate),
+          ),
+      ], mode: InsertMode.insertOrIgnore),
+    );
   }
 
   Future<void> upsertSeriesStub(

@@ -139,6 +139,15 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
   }) async {
     final nowIso = DateTime.now().toUtc().toIso8601String();
     var count = 0;
+    await _db.metronEntityDao.addMissingSeries([
+      for (final item in items)
+        (
+          id: item.seriesId,
+          name: item.seriesName,
+          volume: item.seriesVolume,
+          yearBegan: item.seriesYearBegan,
+        ),
+    ]);
     final existingByIssue = {
       for (final row in await _wishlistDao.getByIssueIds([
         for (final item in items) item.issueId,

@@ -202,7 +202,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
         query: widget.isSearching ? widget.searchQuery : "",
       )),
       (previous, next) {
-        if (previous?.value != next.value &&
+        if (previous?.value?.series.length != next.value?.series.length &&
             _visibleCount != _initialVisibleCount) {
           _visibleCount = _initialVisibleCount;
         }
@@ -210,6 +210,8 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
     );
 
     return viewAsync.when(
+      // Keeps the list in place while it updates.
+      skipLoadingOnReload: true,
       loading: () => const AsyncStatePanel.loading(),
       error: (error, _) => const AsyncStatePanel.error(
         errorMessage: "Failed to load read series",
