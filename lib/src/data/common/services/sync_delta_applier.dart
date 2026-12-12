@@ -56,6 +56,25 @@ class SyncDeltaApplier {
     "favorite_reading_lists",
   ];
 
+  /// Makes the stored data match the full snapshot [payload] exactly, whatever
+  /// is newer.
+  Future<void> replaceAll(Map<String, dynamic> payload) {
+    final tables = payload["tables"] as Map<String, dynamic>;
+    return _db.transaction(() async {
+      for (final tableName in knownTableNames) {
+        final data = tables[tableName] as Map<String, dynamic>?;
+        if (data == null) continue;
+        final table = _getTable(tableName);
+        await _db.delete(table).go();
+        for (final row in data["inserts"] as List) {
+          await _db
+              .into(table)
+              .insert(_rowToCompanion(tableName, row as Map<String, dynamic>));
+        }
+      }
+    });
+  }
+
   Future<void> applyDelta(Map<String, dynamic> payload) async {
     final version = payload["version"];
     final remoteDeviceId = payload["deviceId"] as String?;

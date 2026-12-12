@@ -1,16 +1,39 @@
-import "dart:typed_data";
-
 import "package:file_picker/file_picker.dart";
 import "package:material_ui/material_ui.dart";
+import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
+import "package:takion/src/data/common/services/drive_rest_client.dart";
 import "package:takion/src/data/common/services/local_backup_service.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+
+/// Says what went wrong with Google Drive where the user can act on it.
+String googleDriveErrorMessage(Object error) {
+  if (error is DriveAccessException) {
+    return switch (error.message) {
+      "storageQuotaExceeded" => "Your Google Drive is full",
+      "accessNotConfigured" => "Google Drive is not set up for this app",
+      _ => "Allow Takion to use Google Drive when signing in",
+    };
+  }
+  if (error is PlatformException) {
+    // Google's code 10 means it does not know this package and signing key.
+    if ((error.message ?? "").contains(RegExp(r"\b10:"))) {
+      return "Google sign-in is not set up for this version of the app";
+    }
+    if (error.code == "network_error") return "Connect to the internet first";
+  }
+  if (error is StateError && error.message.startsWith("The backup on")) {
+    return error.message;
+  }
+  return "Cloud backup failed";
+}
 
 void showBackupAndSyncSettings(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
@@ -125,6 +148,11 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
               await syncNotifier.enable(email: account.email);
               if (!mounted) return;
               await _cloudBackupNow();
+            } catch (e) {
+              AppLogger.error("Google sign-in failed", error: e);
+              if (mounted) {
+                TakionAlerts.error(context, googleDriveErrorMessage(e));
+              }
             } finally {
               syncNotifier.setSyncing(false);
             }
@@ -265,7 +293,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
   Widget _buildCloudBackupSubtitle() {
     final theme = Theme.of(context);
     final diagnostics = ref.watch(syncDiagnosticsProvider).value;
-    final lastSuccess = diagnostics?.lastSuccessTime;
+    final lastSuccess = diagnostics?.lastBackupTime;
     final lastErrorTime = diagnostics?.lastErrorTime;
     final hasError =
         lastErrorTime != null &&
@@ -418,7 +446,11 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
     syncNotifier.setSyncing(true);
     setState(() => _isCloudBackingUp = true);
     try {
-      await driveService.triggerSync(ignoreThrottle: true);
+      final ran = await driveService.triggerSync(ignoreThrottle: true);
+      if (!ran) {
+        if (mounted) TakionAlerts.info(context, "A backup is already running");
+        return;
+      }
       await syncNotifier.updateLastSync();
       invalidateCacheBackedProviders(container.invalidate);
       await Future<void>.delayed(Duration.zero);
@@ -426,7 +458,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
     } catch (e) {
       if (mounted) {
         syncNotifier.setError(e.toString());
-        TakionAlerts.safeError(context, e, userMessage: "Cloud backup failed");
+        TakionAlerts.error(context, googleDriveErrorMessage(e));
       }
     } finally {
       syncNotifier.setSyncing(false);

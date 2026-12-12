@@ -16,6 +16,15 @@ class _TransientDriveError implements Exception {
   String toString() => 'HTTP ${status ?? 'unknown'}';
 }
 
+/// Google Drive refused the request, and trying again will not help.
+class DriveAccessException implements Exception {
+  const DriveAccessException(this.message);
+  final String message;
+
+  @override
+  String toString() => "DriveAccessException: $message";
+}
+
 /// Thin HTTP wrapper over the Google Drive REST + upload APIs.
 ///
 /// Owns the GoogleSignIn/access-token plumbing, retry policy, the app
@@ -91,7 +100,15 @@ class DriveRestClient {
   bool get isSignedIn => _googleSignIn.currentUser != null;
 
   Future<GoogleSignInAccount?> signIn() async {
-    return await _googleSignIn.signIn();
+    final account = await _googleSignIn.signIn();
+    if (account == null) return null;
+
+    // Google lets people sign in without allowing access to Drive.
+    if (!await _googleSignIn.requestScopes([driveScope])) {
+      await signOut();
+      throw const DriveAccessException("Google Drive access was not allowed");
+    }
+    return account;
   }
 
   Future<GoogleSignInAccount?> signInSilently({
@@ -175,6 +192,34 @@ class DriveRestClient {
     return false;
   }
 
+  /// Drive answers 403 both when it is busy, which passes, and when access is
+  /// not allowed or the storage is full, which does not.
+  void _throwIfRefused(int? status, Object? body) {
+    if (status == 403) {
+      final reason = _errorReason(body);
+      if (reason != null && !reason.contains("ateLimitExceeded")) {
+        throw DriveAccessException(reason);
+      }
+    }
+    if (status == 429 || status == 403 || (status != null && status >= 500)) {
+      throw _TransientDriveError(status);
+    }
+  }
+
+  String? _errorReason(Object? body) {
+    try {
+      final json = switch (body) {
+        final List<int> bytes => jsonDecode(utf8.decode(bytes)),
+        final String text => jsonDecode(text),
+        _ => body,
+      };
+      final errors = ((json as Map)["error"] as Map)["errors"] as List;
+      return (errors.first as Map)["reason"] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<T> _retry<T>(
     String operation,
     Future<T> Function() action, {
@@ -222,9 +267,7 @@ class DriveRestClient {
         ),
       );
       final status = response.statusCode;
-      if (status == 429 || status == 403 || (status != null && status >= 500)) {
-        throw _TransientDriveError(status);
-      }
+      _throwIfRefused(status, response.data);
       return response;
     });
     if (response.statusCode == 401 && !isRetry) {
@@ -263,9 +306,7 @@ class DriveRestClient {
         ),
       );
       final status = response.statusCode;
-      if (status == 429 || status == 403 || (status != null && status >= 500)) {
-        throw _TransientDriveError(status);
-      }
+      _throwIfRefused(status, response.data);
       return response;
     });
     if (response.statusCode == 401 && !isRetry) {
@@ -301,9 +342,7 @@ class DriveRestClient {
         ),
       );
       final status = response.statusCode;
-      if (status == 429 || status == 403 || (status != null && status >= 500)) {
-        throw _TransientDriveError(status);
-      }
+      _throwIfRefused(status, response.data);
       return response;
     });
     if (response.statusCode == 401 && !isRetry) {
@@ -387,7 +426,15 @@ class DriveRestClient {
           "fields": "files(id,name)",
         },
       );
-      if (response.statusCode != 200) return null;
+      if (response.statusCode == 404) {
+        // The folder was deleted. Look it up again next time.
+        _appFolderIdCache = null;
+        return null;
+      }
+      // Anything else must not pass for "there is no backup".
+      if (response.statusCode != 200) {
+        throw StateError("Drive file lookup failed (${response.statusCode})");
+      }
       final data = response.data as Map<String, dynamic>?;
       if (data == null) return null;
       final files = data["files"] as List<dynamic>? ?? [];
@@ -431,9 +478,7 @@ class DriveRestClient {
         ),
       );
       final status = response.statusCode;
-      if (status == 429 || status == 403 || (status != null && status >= 500)) {
-        throw _TransientDriveError(status);
-      }
+      _throwIfRefused(status, response.data);
       return response;
     });
     if (response.statusCode == 401 && !isRetry) {
@@ -489,11 +534,7 @@ class DriveRestClient {
         "-> ${response.statusCode} (${stopwatch.elapsedMilliseconds}ms, "
         "${fileData.length} bytes)",
       );
-      if (response.statusCode == 429 ||
-          response.statusCode == 403 ||
-          response.statusCode >= 500) {
-        throw _TransientDriveError(response.statusCode);
-      }
+      _throwIfRefused(response.statusCode, response.body);
       return response;
     });
     stopwatch.stop();

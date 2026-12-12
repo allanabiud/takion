@@ -81,6 +81,7 @@ class DriveSyncState {
     SyncInterval? syncInterval,
     bool? syncIntervalEnabled,
     bool? autoBackupOnRestart,
+    bool clearError = false,
   }) {
     return DriveSyncState(
       isInitialized: isInitialized ?? this.isInitialized,
@@ -88,8 +89,8 @@ class DriveSyncState {
       email: email ?? this.email,
       lastSync: lastSync ?? this.lastSync,
       isSyncing: isSyncing ?? this.isSyncing,
-      lastError: lastError ?? this.lastError,
-      lastErrorTime: lastErrorTime ?? this.lastErrorTime,
+      lastError: clearError ? null : lastError ?? this.lastError,
+      lastErrorTime: clearError ? null : lastErrorTime ?? this.lastErrorTime,
       syncInterval: syncInterval ?? this.syncInterval,
       syncIntervalEnabled: syncIntervalEnabled ?? this.syncIntervalEnabled,
       autoBackupOnRestart: autoBackupOnRestart ?? this.autoBackupOnRestart,
@@ -156,8 +157,17 @@ class DriveSyncNotifier extends Notifier<DriveSyncState> {
       autoBackupOnRestart: autoBackupOnRestart,
     );
 
-    if (enabled && intervalEnabled) {
-      await PeriodicSyncManager.instance.schedulePeriodicSync(interval);
+    await _updateSchedule();
+  }
+
+  Future<void> _updateSchedule({bool changed = false}) async {
+    final manager = PeriodicSyncManager.instance;
+    if (state.enabled &&
+        state.syncIntervalEnabled &&
+        state.autoBackupOnRestart) {
+      await manager.schedulePeriodicSync(state.syncInterval, changed: changed);
+    } else if (state.enabled) {
+      await manager.cancelPeriodicSync();
     }
   }
 
@@ -168,11 +178,7 @@ class DriveSyncNotifier extends Notifier<DriveSyncState> {
     await db.settingsDao.setBool(_enabledKey, true);
     await db.settingsDao.setString(_emailKey, email);
     state = state.copyWith(isInitialized: true, enabled: true, email: email);
-    if (state.syncIntervalEnabled) {
-      await PeriodicSyncManager.instance.schedulePeriodicSync(
-        state.syncInterval,
-      );
-    }
+    await _updateSchedule();
   }
 
   Future<void> disable() async {
@@ -191,9 +197,7 @@ class DriveSyncNotifier extends Notifier<DriveSyncState> {
     final db = ref.read(driftDatabaseProvider);
     await db.settingsDao.setString(_intervalKey, interval.label);
     state = state.copyWith(syncInterval: interval);
-    if (state.enabled && state.syncIntervalEnabled) {
-      await PeriodicSyncManager.instance.schedulePeriodicSync(interval);
-    }
+    await _updateSchedule(changed: true);
   }
 
   Future<void> updateSyncIntervalEnabled(bool value) async {
@@ -202,23 +206,17 @@ class DriveSyncNotifier extends Notifier<DriveSyncState> {
     final db = ref.read(driftDatabaseProvider);
     await db.settingsDao.setBool(_intervalEnabledKey, value);
     state = state.copyWith(syncIntervalEnabled: value);
-    if (state.enabled) {
-      if (value) {
-        await PeriodicSyncManager.instance.schedulePeriodicSync(
-          state.syncInterval,
-        );
-      } else {
-        await PeriodicSyncManager.instance.cancelPeriodicSync();
-      }
-    }
+    await _updateSchedule();
   }
 
+  /// Turns every automatic backup on or off, in the app and in the background.
   Future<void> updateAutoBackupOnRestart(bool value) async {
     await ensureInitialized();
     AppLogger.info("Drive auto backup on restart: $value");
     final db = ref.read(driftDatabaseProvider);
     await db.settingsDao.setBool(_autoBackupKey, value);
     state = state.copyWith(autoBackupOnRestart: value);
+    await _updateSchedule();
   }
 
   Future<void> updateLastSync() async {
@@ -246,7 +244,7 @@ class DriveSyncNotifier extends Notifier<DriveSyncState> {
   }
 
   void clearError() {
-    state = state.copyWith(lastError: null, lastErrorTime: null);
+    state = state.copyWith(clearError: true);
     ref.invalidate(syncDiagnosticsProvider);
   }
 }

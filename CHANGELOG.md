@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed the weekly pull reminder repeating an old number until the app was opened, and not coming at all after a week without pulls.
+- Fixed a Google Drive backup being replaced when a new phone could not read it.
+- Fixed Undo after restoring from Google Drive not bringing back your earlier data.
+- Fixed Automatic Backups still running after being turned off, and the weekly backup's timer starting over each time the app opened.
+- Fixed failed Google sign-ins showing nothing, and a backup being reported as saved while another one was running.
+- Fixed tapping a sync notification opening My Pulls.
 - Fixed comics added to the pull list or wishlist from the scanner never reaching Metron. Pulls added this way could disappear.
 - Fixed the message for finishing a series never showing.
 - Fixed the read count and rating on the stats page staying the same whichever period was chosen.

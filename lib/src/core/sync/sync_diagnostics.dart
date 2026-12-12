@@ -58,6 +58,10 @@ class SyncDiagnostics {
   final DateTime? lastErrorTime;
   final String? lastPhase;
   final DateTime? lastSuccessTime;
+
+  /// When a whole backup last finished, unlike [lastSuccessTime], which any
+  /// step of one updates.
+  final DateTime? lastBackupTime;
   final List<SyncLogEntry> recentAttempts;
 
   const SyncDiagnostics({
@@ -66,6 +70,7 @@ class SyncDiagnostics {
     this.lastErrorTime,
     this.lastPhase,
     this.lastSuccessTime,
+    this.lastBackupTime,
     this.recentAttempts = const [],
   });
 }
@@ -129,6 +134,7 @@ Future<SyncDiagnostics> loadSyncDiagnostics(SyncMetaDao dao) async {
     lastErrorTime: parse("last_sync_error_time"),
     lastPhase: all["last_sync_phase"],
     lastSuccessTime: parse("last_sync_success_time"),
+    lastBackupTime: parse("drive_last_backup_timestamp"),
     recentAttempts: attempts,
   );
 }

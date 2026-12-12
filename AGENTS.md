@@ -104,6 +104,9 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 - `LibraryItemDao.getByIssueId` hides items with `deleted_at` set (removed, but not yet sent). Sync code must use `getByIssueIds`, or a pull brings them back.
 - `core/sync/offline_queue/` is an older write queue that some repositories still use. Prefer the outbox for new work.
 - Background sync runs in a separate Workmanager isolate (`periodic_sync_manager.dart`). Riverpod providers and app state are not available there, so it builds its own database and clients. A change to foreground sync wiring usually needs the same change there.
+- Pull reminders are one notification per week, up to four weeks ahead (`weekly_pull_reminders.dart`), rescheduled after foreground and background syncs. Do not use a repeating notification: its text is fixed when it is scheduled.
+- A Drive backup that cannot be downloaded or read must stop the sync, never count as "no backup", or the next upload replaces it.
+- Register the Drive backup task with `keep` on launch. Registering it again restarts its timer.
 - Metron sync and Drive backup are independent. Do not share their timestamps or keys.
 
 ## Tests

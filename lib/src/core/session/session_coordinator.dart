@@ -107,7 +107,7 @@ class SessionCoordinator {
     await syncNotifier.ensureInitialized();
     final syncState = _ref.read(driveSyncProvider);
 
-    if (!syncState.enabled) {
+    if (!syncState.enabled || !syncState.autoBackupOnRestart) {
       AppLogger.info("Drive auto sync skipped: disabled");
       return false;
     }

@@ -210,47 +210,39 @@ class DriveSyncService {
             SyncPhase.parsing,
             () async => jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
           );
-          if (_resolver.isSupportedVersion(payload["version"])) {
-            final remoteDeviceId = payload["deviceId"] as String?;
-            if (_resolver.shouldApplyRemote(
-              remoteDeviceId: remoteDeviceId,
-              localDeviceId: localDeviceId,
-            )) {
-              final fromTimestamp = payload["fromTimestamp"] as String?;
-              final hasGap = _resolver.hasDeltaGap(
-                fromTimestampStr: fromTimestamp,
-                lastSyncTime: lastSyncTime,
+          _checkReadable(payload, localDeviceId);
+
+          final remoteDeviceId = payload["deviceId"] as String?;
+          if (_resolver.shouldApplyRemote(
+            remoteDeviceId: remoteDeviceId,
+            localDeviceId: localDeviceId,
+          )) {
+            final fromTimestamp = payload["fromTimestamp"] as String?;
+            final hasGap = _resolver.hasDeltaGap(
+              fromTimestampStr: fromTimestamp,
+              lastSyncTime: lastSyncTime,
+            );
+            if (hasGap) {
+              // Fall back to full snapshot when intermediate deltas were missed.
+              AppLogger.info(
+                "Delta gap detected (from $fromTimestamp, local lastSync "
+                "$lastSyncTime); downloading full snapshot instead",
               );
-              if (hasGap) {
-                // Fall back to full snapshot when intermediate deltas were missed.
-                AppLogger.info(
-                  "Delta gap detected (from $fromTimestamp, local lastSync "
-                  "$lastSyncTime); downloading full snapshot instead",
+              final fullFileId = await _guarded(
+                "folder",
+                SyncPhase.checking,
+                () => _transport.findFileId(_fullFileName),
+              );
+              if (fullFileId != null) {
+                remoteToTimestamp = await _applyRemoteFile(
+                  fullFileId,
+                  localDeviceId,
                 );
-                final fullFileId = await _guarded(
-                  "folder",
-                  SyncPhase.checking,
-                  () => _transport.findFileId(_fullFileName),
-                );
-                if (fullFileId != null) {
-                  remoteToTimestamp = await _applyRemoteFile(
-                    fullFileId,
-                    localDeviceId,
-                  );
-                  remoteChangesApplied = remoteToTimestamp != null;
-                } else {
-                  AppLogger.warning(
-                    "Gap detected but no full snapshot found; applying delta anyway",
-                  );
-                  await _guarded(
-                    "apply",
-                    SyncPhase.applying,
-                    () => _applier.applyDelta(payload),
-                  );
-                  remoteChangesApplied = true;
-                  remoteToTimestamp = payload["toTimestamp"] as String?;
-                }
+                remoteChangesApplied = remoteToTimestamp != null;
               } else {
+                AppLogger.warning(
+                  "Gap detected but no full snapshot found; applying delta anyway",
+                );
                 await _guarded(
                   "apply",
                   SyncPhase.applying,
@@ -260,10 +252,18 @@ class DriveSyncService {
                 remoteToTimestamp = payload["toTimestamp"] as String?;
               }
             } else {
-              AppLogger.info(
-                "Remote sync file was created by this device ($localDeviceId); skipping remote apply",
+              await _guarded(
+                "apply",
+                SyncPhase.applying,
+                () => _applier.applyDelta(payload),
               );
+              remoteChangesApplied = true;
+              remoteToTimestamp = payload["toTimestamp"] as String?;
             }
+          } else {
+            AppLogger.info(
+              "Remote sync file was created by this device ($localDeviceId); skipping remote apply",
+            );
           }
         }
       }
@@ -345,6 +345,20 @@ class DriveSyncService {
     return true;
   }
 
+  /// Throws when the backup on Drive cannot be used, so it is never replaced
+  /// by a device that could not read it.
+  void _checkReadable(Map<String, dynamic> payload, String localDeviceId) {
+    if (payload["deviceId"] == localDeviceId) return;
+    if (!_resolver.isSupportedVersion(payload["version"])) {
+      throw StateError(
+        "The backup on Google Drive was made by a newer version of Takion",
+      );
+    }
+    if (!SyncDeltaApplier.validateChecksum(payload)) {
+      throw StateError("The backup on Google Drive is damaged");
+    }
+  }
+
   /// Downloads and applies a remote sync file, returning [toTimestamp] if applied.
   Future<String?> _applyRemoteFile(String fileId, String localDeviceId) async {
     final bytes = await _guarded(
@@ -352,18 +366,16 @@ class DriveSyncService {
       SyncPhase.downloading,
       () => _transport.downloadFile(fileId),
     );
-    if (bytes == null) return null;
+    // Carrying on would replace the backup with this device's data alone.
+    if (bytes == null) {
+      throw StateError("Could not download the backup from Google Drive");
+    }
     final payload = await _guarded(
       "parse",
       SyncPhase.parsing,
       () async => jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
     );
-    if (!_resolver.isSupportedVersion(payload["version"])) {
-      AppLogger.warning(
-        'Skipping unsupported sync format version: ${payload['version']}',
-      );
-      return null;
-    }
+    _checkReadable(payload, localDeviceId);
     final remoteDeviceId = payload["deviceId"] as String?;
     if (!_resolver.shouldApplyRemote(
       remoteDeviceId: remoteDeviceId,
@@ -445,7 +457,7 @@ class DriveSyncService {
     await _guarded(
       "apply",
       SyncPhase.applying,
-      () => _applier.applyDelta(snapshot),
+      () => _applier.replaceAll(snapshot),
     );
     final toTimestamp = snapshot["toTimestamp"] as String?;
     if (toTimestamp != null) {
