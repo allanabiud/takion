@@ -1,11 +1,14 @@
 import "dart:ui";
+
 import "package:cached_network_image/cached_network_image.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/issues/issue_details/widgets/issue_cover_carousel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class IssueDetailsSkeleton extends StatelessWidget {
-  const IssueDetailsSkeleton({super.key, this.imageUrl});
+  const IssueDetailsSkeleton({super.key, required this.issueId, this.imageUrl});
 
+  final int issueId;
   final String? imageUrl;
 
   @override
@@ -41,25 +44,22 @@ class IssueDetailsSkeleton extends StatelessWidget {
               ),
             ),
           ),
-          Center(
-            child: Container(
-              width: 180,
-              height: 270,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: imageUrl != null && imageUrl!.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: imageUrl!,
-                        fit: BoxFit.cover,
-                        memCacheWidth: 720,
-                        errorWidget: (context, url, error) =>
-                            const Icon(Icons.image, size: 48),
-                      )
-                    : const Icon(Icons.image, size: 48),
+          // In the same place as on the loaded page, so the cover that flies in
+          // from a list stays where it lands.
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 6,
+            bottom:
+                DetailScreenSkeleton.headerHeight(context) -
+                MediaQuery.sizeOf(context).height *
+                    (1 - DetailLayout.sheetSize) +
+                18,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: IssueCoverCarousel(
+                currentIssueId: issueId,
+                currentImageUrl: imageUrl,
+                slideDirection: 0,
               ),
             ),
           ),

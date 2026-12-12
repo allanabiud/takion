@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -7,6 +9,12 @@ class DetailScreenSkeleton extends StatelessWidget {
   final Widget header;
   final Widget? body;
 
+  /// Reaches a little under the sheet, like on the loaded page.
+  static double headerHeight(BuildContext context) => math.max(
+    350,
+    MediaQuery.sizeOf(context).height * (1 - DetailLayout.sheetSize) + 48,
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -14,7 +22,7 @@ class DetailScreenSkeleton extends StatelessWidget {
       body: Stack(
         children: [
           SizedBox(
-            height: 350,
+            height: headerHeight(context),
             child: Stack(fit: StackFit.expand, children: [header]),
           ),
           DraggableScrollableSheet(

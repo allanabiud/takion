@@ -1,20 +1,20 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/auth/auth_provider.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
-import "package:takion/src/core/sync/periodic_sync_manager.dart";
-
-import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/core/auth/auth_provider.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/sync/periodic_sync_manager.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/rate_limit_status_provider.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 Future<void> disconnectMetronAccount(
   BuildContext context,
@@ -325,11 +325,7 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
         child: FilledButton.tonal(
           onPressed: isSyncing ? null : _triggerMetronSync,
           child: isSyncing
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(width: 16, height: 16, child: StarLoader())
               : const Text("Sync Now"),
         ),
       ),
@@ -344,7 +340,9 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
             horizontal: 12,
             vertical: 8,
           ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.smallCover),
+          ),
         ),
         items: const [
           DropdownMenuItem(value: 24, child: Text("Daily (Recommended)")),
@@ -444,7 +442,7 @@ class _ApiUsageCard extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: progressColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.smallCover),
             ),
             child: Text(
               "${state.burstRemaining}/${state.burstLimit}",
@@ -458,7 +456,7 @@ class _ApiUsageCard extends ConsumerWidget {
       ),
       const SizedBox(height: 12),
       ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
         child: LinearProgressIndicator(
           value: ratio,
           minHeight: 8,
@@ -556,10 +554,7 @@ class _FailedChangesSheetContentState
 
     if (_isLoading) {
       return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: CircularProgressIndicator(),
-        ),
+        child: Padding(padding: EdgeInsets.all(24), child: StarLoader()),
       );
     }
 

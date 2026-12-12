@@ -1,6 +1,8 @@
 import "package:cached_network_image/cached_network_image.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 class IssueCoverCarousel extends StatefulWidget {
   const IssueCoverCarousel({
@@ -281,7 +283,7 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.smallCover),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.35),
@@ -298,9 +300,7 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
               memCacheWidth: 720,
               placeholder: (context, url) => Container(
                 color: theme.colorScheme.surfaceContainerHighest,
-                child: const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+                child: const Center(child: StarLoader()),
               ),
               errorWidget: (context, url, error) => Container(
                 color: theme.colorScheme.surfaceContainerHighest,

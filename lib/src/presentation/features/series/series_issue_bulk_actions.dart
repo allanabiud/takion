@@ -1,9 +1,10 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 
 enum SeriesIssueBulkOperation {
   addToCollection,
@@ -456,7 +457,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
           }
           return const SizedBox(
             height: 400,
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: StarLoader()),
           );
         }
 
@@ -591,31 +592,18 @@ Future<void> showSeriesIssueBulkActionsSheet({
                 ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<SeriesIssueSelectionMode>(
-                  segments: SeriesIssueSelectionMode.values
-                      .map(
-                        (value) => ButtonSegment(
-                          value: value,
-                          label: Text(selectionModeLabel(value)),
-                        ),
-                      )
-                      .toList(),
-                  selected: {selectedMode},
-                  showSelectedIcon: false,
-                  multiSelectionEnabled: false,
-                  emptySelectionAllowed: false,
-                  onSelectionChanged: isApplying
-                      ? null
-                      : (selection) {
-                          final value = selection.firstOrNull;
-                          if (value == null) return;
-                          setModalState(() {
-                            selectedMode = value;
-                          });
-                        },
-                ),
+              ConnectedButtonGroup<SeriesIssueSelectionMode>(
+                buttons: [
+                  for (final value in SeriesIssueSelectionMode.values)
+                    ConnectedButton(
+                      value: value,
+                      label: selectionModeLabel(value),
+                    ),
+                ],
+                selected: selectedMode,
+                onSelected: isApplying
+                    ? null
+                    : (value) => setModalState(() => selectedMode = value),
               ),
               const SizedBox(height: 12),
               if (selectedMode == SeriesIssueSelectionMode.predefined)
@@ -742,7 +730,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                   color: Theme.of(
                     context,
                   ).colorScheme.primaryContainer.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.cover),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -819,7 +807,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: StarLoader(),
                           )
                         : const Text("Apply"),
                   ),

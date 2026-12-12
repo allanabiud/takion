@@ -1,7 +1,8 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/app_failure.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 void main() {
   group("AsyncStatePanel", () {
@@ -14,7 +15,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(StarLoader), findsOneWidget);
       expect(find.text("Loading issues..."), findsOneWidget);
     });
 
@@ -90,7 +91,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(StarLoader), findsOneWidget);
       expect(find.text("Fetching more..."), findsOneWidget);
     });
 

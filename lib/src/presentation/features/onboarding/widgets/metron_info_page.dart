@@ -1,13 +1,14 @@
 import "package:flutter/gestures.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/presentation/shared/widgets/metron_connected_state.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:url_launcher/url_launcher.dart";
 
 class MetronInfoPage extends ConsumerStatefulWidget {
@@ -285,10 +286,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
                       ? const SizedBox(
                           height: 24,
                           width: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            color: Colors.white,
-                          ),
+                          child: StarLoader(color: Colors.white),
                         )
                       : const Text("Connect Metron"),
                 ),

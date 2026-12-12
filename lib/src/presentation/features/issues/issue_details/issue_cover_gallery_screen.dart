@@ -3,11 +3,13 @@ import "dart:io";
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:dio/dio.dart";
-import "package:material_ui/material_ui.dart";
 import "package:gal/gal.dart";
+import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 import "package:permission_handler/permission_handler.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 @RoutePage()
 class IssueCoverGalleryScreen extends StatefulWidget {
@@ -189,11 +191,7 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
             tooltip: "Download current cover",
             onPressed: _isDownloading ? null : _downloadCurrentCover,
             icon: _isDownloading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const SizedBox(width: 18, height: 18, child: StarLoader())
                 : const Icon(Icons.download_outlined),
           ),
         ],
@@ -240,7 +238,7 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               decoration: BoxDecoration(
                 color: colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.group),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -2,8 +2,10 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/accent_colors.dart";
 import "package:takion/src/core/theme/app_accent.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/providers/appearance_provider.dart";
 import "package:takion/src/presentation/providers/theme_provider.dart";
+import "package:takion/src/presentation/shared/widgets/connected_button_group.dart";
 
 /// The theme mode, color and pure black choices, shared by Settings and the
 /// welcome screens.
@@ -28,31 +30,26 @@ class AppearanceOptions extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const _Label("Theme"),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(
-                value: ThemeMode.system,
-                icon: Icon(Icons.brightness_auto_outlined),
-                label: Text("Auto"),
-              ),
-              ButtonSegment(
-                value: ThemeMode.light,
-                icon: Icon(Icons.light_mode_outlined),
-                label: Text("Light"),
-              ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                icon: Icon(Icons.dark_mode_outlined),
-                label: Text("Dark"),
-              ),
-            ],
-            selected: {settings.themeMode},
-            onSelectionChanged: (selected) =>
-                ref.read(themeProvider.notifier).setThemeMode(selected.first),
-          ),
+        ConnectedButtonGroup(
+          buttons: const [
+            ConnectedButton(
+              value: ThemeMode.system,
+              label: "Auto",
+              icon: Icons.brightness_auto_outlined,
+            ),
+            ConnectedButton(
+              value: ThemeMode.light,
+              label: "Light",
+              icon: Icons.light_mode_outlined,
+            ),
+            ConnectedButton(
+              value: ThemeMode.dark,
+              label: "Dark",
+              icon: Icons.dark_mode_outlined,
+            ),
+          ],
+          selected: settings.themeMode,
+          onSelected: ref.read(themeProvider.notifier).setThemeMode,
         ),
         const SizedBox(height: 24),
         const _Label("Color"),
@@ -136,7 +133,7 @@ class _Group extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.group),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     );
@@ -170,7 +167,7 @@ class _AccentOption extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.cover),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(

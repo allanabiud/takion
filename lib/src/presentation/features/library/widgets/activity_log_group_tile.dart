@@ -1,12 +1,13 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
 import "package:takion/src/presentation/features/library/activity_log_group.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_group_details_sheet.dart";
+import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
 import "package:timelines_plus/timelines_plus.dart";
 
 class ActivityLogGroupTile extends ConsumerWidget {
@@ -60,7 +61,7 @@ class ActivityLogGroupTile extends ConsumerWidget {
             margin: EdgeInsets.zero,
             color: theme.colorScheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.cover),
               side: BorderSide(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
               ),
@@ -130,7 +131,7 @@ class ActivityLogGroupTile extends ConsumerWidget {
                   width: 48,
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadius.inner),
                   ),
                   child: Center(
                     child: Text(
@@ -155,7 +156,7 @@ class ActivityLogGroupTile extends ConsumerWidget {
               child: SizedBox(
                 width: 48,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadius.inner),
                   child: EntityCover(
                     imageUrl: entry.url,
                     aspectRatio: 2 / 3,

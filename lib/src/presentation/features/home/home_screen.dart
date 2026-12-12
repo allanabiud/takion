@@ -2,17 +2,18 @@ import "dart:async";
 
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/home/main_screen.dart";
-import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/features/home/providers/home_trending_provider.dart";
-import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
-import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 import "package:takion/src/presentation/features/issues/issue_card.dart";
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
+import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
+import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
@@ -155,7 +156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: InkWell(
             onTap: () => _openWeeklyReleasesForWeek(context, ref, weekDate),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.smallCover),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
@@ -221,7 +222,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 height: 56,
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                 ),
                 child: Row(
                   children: [
@@ -232,7 +233,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               .findAncestorStateOfType<MainScreenState>()
                               ?.openSearch();
                         },
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
                         child: Padding(
                           padding: const EdgeInsets.only(left: 16),
                           child: Row(
@@ -606,7 +607,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onTap: () {
                           context.pushRoute(const ContinueReadingRoute());
                         },
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(
+                          AppRadius.smallCover,
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
@@ -765,10 +768,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final action = actions[index];
     return Material(
       color: theme.colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.cover),
       child: InkWell(
         onTap: action.$3,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.cover),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(

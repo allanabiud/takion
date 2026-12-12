@@ -1,6 +1,6 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/catalog/entities/issue_list.dart";
@@ -9,6 +9,7 @@ import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/widgets/list_header.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
 
 Future<void> showDayReadHistorySheet(BuildContext context, DateTime date) {
@@ -31,7 +32,7 @@ class _DayReadHistoryContent extends ConsumerWidget {
     return historyAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 32),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: StarLoader()),
       ),
       error: (_, _) => const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
@@ -98,7 +99,6 @@ class _DayReadHistoryContent extends ConsumerWidget {
                     horizontalPadding: 0,
                     isFirst: isFirst,
                     isLast: isLast,
-                    useCardBackground: false,
                     isCollected: entry.issueId > 0,
                     isRead: true,
                     allowRemoteHydration: false,

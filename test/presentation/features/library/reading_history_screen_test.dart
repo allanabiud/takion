@@ -1,6 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/features/library/reading_history_screen.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";
@@ -64,7 +64,7 @@ void main() {
 
         // Tap October 2026 SectionHeader to expand it
         final octoberHeaderFinder = find.ancestor(
-          of: find.textContaining("OCTOBER 2026"),
+          of: find.textContaining("October 2026"),
           matching: find.byType(SectionHeader),
         );
         expect(octoberHeaderFinder, findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
 
         // Tap September 2026 SectionHeader to expand it as well
         final septemberHeaderFinder = find.ancestor(
-          of: find.textContaining("SEPTEMBER 2026"),
+          of: find.textContaining("September 2026"),
           matching: find.byType(SectionHeader),
         );
         expect(septemberHeaderFinder, findsOneWidget);
@@ -193,7 +193,7 @@ void main() {
       expect(find.text("Saga #39"), findsOneWidget);
       expect(find.text("Batman #3"), findsOneWidget);
 
-      final november = find.textContaining("NOVEMBER 2026");
+      final november = find.textContaining("November 2026");
       await tester.tap(november);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

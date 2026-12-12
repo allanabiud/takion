@@ -1,15 +1,15 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_suggestions_provider.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/random_reading_list_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class LibraryScreen extends ConsumerWidget {
@@ -209,7 +209,6 @@ class _IssueSuggestionSection extends StatelessWidget {
             issue: suggestion.issue,
             isFirst: true,
             isLast: true,
-            useCardBackground: false,
             isCollected: suggestion.isCollected,
             isRead: suggestion.isRead,
             rating: suggestion.rating,
@@ -230,7 +229,7 @@ class _IssueSuggestionSection extends StatelessWidget {
           const SizedBox(height: 8),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 16),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: StarLoader()),
           ),
         ],
       );

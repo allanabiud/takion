@@ -1,5 +1,6 @@
 import "package:flash/flash.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 class TakionFlash {
   /// Returns a function that closes the message early.
@@ -27,7 +28,7 @@ class TakionFlash {
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.cover),
             side: BorderSide(color: color.withValues(alpha: 0.15), width: 1),
           ),
           clipBehavior: Clip.antiAlias,

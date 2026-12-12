@@ -1,10 +1,11 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:timelines_plus/timelines_plus.dart";
 
@@ -229,7 +230,7 @@ class ReadingListTimelineTile extends ConsumerWidget {
                               alpha: 0.3,
                             )
                           : theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.cover),
                       border: Border.all(
                         color: isSelected
                             ? theme.colorScheme.primary
@@ -250,7 +251,7 @@ class ReadingListTimelineTile extends ConsumerWidget {
                                 color: theme.colorScheme.surfaceContainerHighest
                                     .withValues(alpha: 0.5),
                                 borderRadius: const BorderRadius.horizontal(
-                                  left: Radius.circular(12),
+                                  left: Radius.circular(AppRadius.cover),
                                 ),
                               ),
                               child: Center(
@@ -282,7 +283,7 @@ class ReadingListTimelineTile extends ConsumerWidget {
                                       .surfaceContainerHighest
                                       .withValues(alpha: 0.5),
                                   borderRadius: const BorderRadius.horizontal(
-                                    right: Radius.circular(12),
+                                    right: Radius.circular(AppRadius.cover),
                                   ),
                                 ),
                                 child: Center(
@@ -309,7 +310,9 @@ class ReadingListTimelineTile extends ConsumerWidget {
                           value: true,
                           onChanged: (_) => onSelected?.call(),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.inner,
+                            ),
                           ),
                           materialTapTargetSize:
                               MaterialTapTargetSize.shrinkWrap,

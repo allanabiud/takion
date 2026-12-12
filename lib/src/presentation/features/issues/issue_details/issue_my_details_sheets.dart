@@ -1,11 +1,11 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_my_details_provider.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 Future<void> showEditMyDetailsSheet(
   BuildContext context,
@@ -251,9 +251,7 @@ Future<void> showEditMyDetailsSheet(
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
+                                  child: StarLoader(),
                                 )
                               : const Text("Save Details"),
                         ),
@@ -360,7 +358,7 @@ Widget _detailTile({
           height: 36,
           decoration: BoxDecoration(
             color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.smallCover),
           ),
           child: Icon(
             icon,
@@ -404,11 +402,7 @@ void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
           loading: () => const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
-              child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: SizedBox(width: 16, height: 16, child: StarLoader()),
             ),
           ),
           error: (e, _) => Text(

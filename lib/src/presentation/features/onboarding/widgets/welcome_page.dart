@@ -1,5 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 
 class WelcomePage extends StatelessWidget {
@@ -100,7 +101,7 @@ class _FeatureCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.cover),
       ),
       child: Row(
         children: [

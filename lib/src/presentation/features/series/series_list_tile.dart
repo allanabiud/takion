@@ -1,21 +1,21 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
-import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
+import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
+import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class SeriesListTile extends ConsumerWidget {
   final SeriesList series;
   final VoidCallback? onTap;
   final bool isFirst;
   final bool isLast;
-  final String? heroTag;
   final bool? isRead;
   final double horizontalPadding;
   final ItemRole? role;
@@ -31,9 +31,8 @@ class SeriesListTile extends ConsumerWidget {
     this.onTap,
     this.isFirst = false,
     this.isLast = false,
-    this.heroTag,
     this.isRead,
-    this.horizontalPadding = 12,
+    this.horizontalPadding = 16,
     this.role,
     this.categoryCount,
     this.categoryLabel,
@@ -68,8 +67,6 @@ class SeriesListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const double iconHeight = 100;
-    const double iconWidth = 90;
     final isSubscribed = ref.watch(
       subscribedSeriesIdsSetProvider.select((set) => set.contains(series.id)),
     );
@@ -103,290 +100,139 @@ class SeriesListTile extends ConsumerWidget {
           );
         };
 
-    const cacheWidth = 120;
-    const cacheHeight = 180;
+    final type = _formatSeriesType(series.seriesType);
+    final colors = Theme.of(context).colorScheme;
+    final total = totalIssuesCount ?? "…";
+    final issues = totalIssuesCount == 1 ? "issue" : "issues";
+    final hasProgress =
+        showProgressBar && totalIssuesCount != null && totalIssuesCount > 0;
 
-    final cover = SizedBox(
-      width: iconWidth,
-      height: iconHeight,
-      child: EntityCover(
-        imageUrl: coverImage,
-        placeholderLabel: initials(series.name),
-        isFavorite: isFavorite,
-        isRead: false,
-        role: role,
-        syncStatus: syncStatus,
-        placeholderIcon: Icons.collections_bookmark_outlined,
-        aspectRatio: iconWidth / iconHeight,
-        cacheWidth: cacheWidth,
-        cacheHeight: cacheHeight,
-      ),
-    );
-
-    return RepaintBoundary(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: horizontalPadding,
-          right: horizontalPadding,
-          top: isFirst ? 12 : 2,
-          bottom: isLast ? 12 : 0,
+    return CoverHero(
+      tag: "series-${series.id}",
+      imageUrl: coverImage,
+      onTap: effectiveOnTap,
+      builder: (context, hero, onTap) => CoverRow(
+        isFirst: isFirst,
+        isLast: isLast,
+        horizontalMargin: horizontalPadding,
+        alignTop: true,
+        onTap: onTap,
+        cover: hero(
+          EntityCover(
+            imageUrl: coverImage,
+            placeholderLabel: initials(series.name),
+            isFavorite: isFavorite,
+            role: role,
+            syncStatus: syncStatus,
+            placeholderIcon: Icons.collections_bookmark_outlined,
+            width: 60,
+            height: 90,
+            aspectRatio: 60 / 90,
+            borderRadius: AppRadius.smallCover,
+            cacheWidth: 180,
+          ),
         ),
-        child: Column(
-          children: [
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: effectiveOnTap,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      heroTag != null
-                          ? Hero(tag: heroTag!, child: cover)
-                          : cover,
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Builder(
-                              builder: (context) {
-                                final formattedType = series.seriesType != null
-                                    ? _formatSeriesType(series.seriesType!)
-                                    : "";
-                                return Text(
-                                  formattedType.isNotEmpty
-                                      ? "${series.name} ($formattedType)"
-                                      : series.name,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Text(
-                                  effectiveYear != null
-                                      ? "$effectiveYear"
-                                      : "…",
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  "•",
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  categoryCount != null
-                                      ? '$categoryCount / ${totalIssuesCount ?? '…'} ${totalIssuesCount == 1 ? 'issue' : 'issues'}'
-                                      : '${totalIssuesCount ?? '…'} ${totalIssuesCount == 1 ? 'issue' : 'issues'}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                            if (showProgressBar &&
-                                totalIssuesCount != null &&
-                                totalIssuesCount > 0)
-                              _SeriesProgressBar(
-                                seriesId: series.id,
-                                total: totalIssuesCount,
-                                categoryCount: categoryCount,
-                                ownedCount: ownedCount,
-                              ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                if (isSubscribed)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary
-                                          .withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.notifications_active,
-                                          size: 12,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          "SUBSCRIBED",
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall
-                                              ?.copyWith(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.primary,
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 10,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                else
-                                  Icon(
-                                    Icons.notifications_none_outlined,
-                                    size: 16,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.outline,
-                                  ),
-                                if (isRead == true) ...[
-                                  const SizedBox(width: 8),
-                                  Icon(
-                                    Icons.bookmark_added,
-                                    size: 16,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+        title: type.isNotEmpty ? "${series.name} ($type)" : series.name,
+        children: [
+          const SizedBox(height: 4),
+          // The year and the count can wrap, but neither is split.
+          Wrap(
+            spacing: 12,
+            children: [
+              for (final text in [
+                if (effectiveYear != null) "$effectiveYear" else "…",
+                if (categoryCount != null)
+                  "$categoryCount of $total $issues"
+                else
+                  "$total $issues",
+              ])
+                Text(
+                  text,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-              ),
+            ],
+          ),
+          if (hasProgress)
+            _SeriesProgress(
+              seriesId: series.id,
+              total: totalIssuesCount,
+              count: categoryCount ?? ownedCount,
+            ),
+          if (isSubscribed || isRead == true) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (isSubscribed) const _SubscribedChip(),
+                if (isRead == true)
+                  const StatusIndicatorIcons(
+                    isPulled: false,
+                    isCollected: false,
+                    isRead: true,
+                    isWishlisted: false,
+                  ),
+              ],
             ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-class _SeriesProgressBar extends ConsumerWidget {
-  final int seriesId;
-  final int total;
-  final int? categoryCount;
-  final int? ownedCount;
-
-  const _SeriesProgressBar({
-    required this.seriesId,
-    required this.total,
-    this.categoryCount,
-    this.ownedCount,
-  });
+class _SubscribedChip extends StatelessWidget {
+  const _SubscribedChip();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (categoryCount != null) {
-      final count = categoryCount!;
-      if (count == 0) return const SizedBox(height: 4);
-      final percent = (count / total).clamp(0.0, 1.0);
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0.0, end: percent),
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, animPercent, _) {
-                    return LinearProgressIndicator(
-                      value: animPercent.clamp(0.0, 1.0),
-                      minHeight: 6,
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
-                    );
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              "$count/$total",
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (ownedCount != null) {
-      final owned = ownedCount!;
-      if (owned <= 0) return const SizedBox(height: 4);
-      final percent = (owned / total).clamp(0.0, 1.0);
-      return _buildProgress(context, owned, percent);
-    }
-
-    final ownedAsync = ref.watch(seriesOwnedCountProvider(seriesId));
-
-    return ownedAsync.when(
-      loading: () => const SizedBox(height: 4),
-      error: (_, _) => const SizedBox(height: 4),
-      data: (owned) {
-        if (owned == 0) return const SizedBox(height: 4);
-        final percent = (owned / total).clamp(0.0, 1.0);
-        return _buildProgress(context, owned, percent);
-      },
-    );
-  }
-
-  Widget _buildProgress(BuildContext context, int owned, double percent) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
+    final color = theme.colorScheme.onSecondaryContainer;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+      ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
         children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.0, end: percent),
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOutCubic,
-                builder: (context, animPercent, _) {
-                  return LinearProgressIndicator(
-                    value: animPercent.clamp(0.0, 1.0),
-                    minHeight: 6,
-                    color: theme.colorScheme.primary,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  );
-                },
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
+          Icon(Icons.notifications_active, size: 14, color: color),
           Text(
-            "$owned/$total",
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
+            "Subscribed",
+            style: theme.textTheme.labelMedium?.copyWith(color: color),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SeriesProgress extends ConsumerWidget {
+  const _SeriesProgress({
+    required this.seriesId,
+    required this.total,
+    required this.count,
+  });
+
+  final int seriesId;
+  final int total;
+
+  /// How many of the issues the list is about. Counts the owned ones if null.
+  final int? count;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final done =
+        count ?? ref.watch(seriesOwnedCountProvider(seriesId)).value ?? 0;
+    if (done <= 0) return const SizedBox(height: 4);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: WavyProgress(value: done / total),
     );
   }
 }

@@ -1,55 +1,18 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_my_details_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_share_util.dart";
 import "package:takion/src/presentation/features/issues/issue_status_editor.dart";
-import "package:takion/src/presentation/features/issues/series_subscription_toggle.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_series_resolver.dart";
 import "package:takion/src/presentation/features/issues/providers/scrobble_issue_provider.dart";
+import "package:takion/src/presentation/features/issues/series_subscription_toggle.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/add_to_local_reading_list_bottom_sheet.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/core/logging/app_logger.dart";
-
-class _ScrobbleActionIcon extends StatelessWidget {
-  const _ScrobbleActionIcon({
-    required this.icon,
-    required this.label,
-    required this.color,
-    this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: Icon(icon),
-          iconSize: 36,
-          color: color,
-          onPressed: onPressed,
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-}
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 Future<void> showScrobbleSheet({
   required BuildContext context,
@@ -128,46 +91,60 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
                 ?.isActive ??
             false);
 
-    Color toggleColor(bool enabled) => enabled
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.outline;
+    final colors = Theme.of(context).colorScheme;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _ScrobbleActionIcon(
-              icon: isCollected
-                  ? Icons.inventory_2
-                  : Icons.inventory_2_outlined,
-              label: "Collected",
-              color: toggleColor(isCollected),
-              onPressed: () => setCollected(!isCollected),
-            ),
-            const SizedBox(width: 32),
-            _ScrobbleActionIcon(
-              icon: isRead
-                  ? Icons.bookmark_added
-                  : Icons.bookmark_added_outlined,
-              label: "Read",
-              color: toggleColor(isRead),
-              onPressed: () => setRead(!isRead),
-            ),
-            const SizedBox(width: 32),
-            _ScrobbleActionIcon(
-              icon: isWishlisted ? Icons.turned_in : Icons.turned_in_not,
-              label: "Wishlist",
-              color: toggleColor(isWishlisted),
-              onPressed: () => setWishlisted(!isWishlisted),
-            ),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 3,
+            children: [
+              Expanded(
+                child: ConnectedToggle(
+                  label: "Collected",
+                  icon: isCollected
+                      ? Icons.inventory_2
+                      : Icons.inventory_2_outlined,
+                  isOn: isCollected,
+                  isFirst: true,
+                  isLast: false,
+                  stacked: true,
+                  onTap: () => setCollected(!isCollected),
+                ),
+              ),
+              Expanded(
+                child: ConnectedToggle(
+                  label: "Read",
+                  icon: isRead
+                      ? Icons.bookmark_added
+                      : Icons.bookmark_added_outlined,
+                  isOn: isRead,
+                  isFirst: false,
+                  isLast: false,
+                  stacked: true,
+                  onTap: () => setRead(!isRead),
+                ),
+              ),
+              Expanded(
+                child: ConnectedToggle(
+                  label: "Wishlist",
+                  icon: isWishlisted ? Icons.turned_in : Icons.turned_in_not,
+                  isOn: isWishlisted,
+                  isFirst: false,
+                  isLast: true,
+                  stacked: true,
+                  onColor: colors.tertiaryContainer,
+                  onForeground: colors.onTertiaryContainer,
+                  onTap: () => setWishlisted(!isWishlisted),
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-        const Divider(),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Center(
           child: RatingPicker(
             selectedRating: rating,
@@ -177,8 +154,6 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
           ),
         ),
         const SizedBox(height: 12),
-        const Divider(),
-        const SizedBox(height: 8),
         if (effectiveSeriesId != null)
           _SubscribeTile(
             seriesId: effectiveSeriesId,
@@ -211,11 +186,7 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
           ),
         ListTile(
           leading: _isSharing
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(width: 24, height: 24, child: StarLoader())
               : const Icon(Icons.share),
           title: const Text("Share"),
           trailing: const Icon(Icons.chevron_right),
@@ -318,11 +289,7 @@ class _SubscribeTileState extends ConsumerState<_SubscribeTile> {
     return ListTile(
       enabled: !_isUpdating,
       leading: _isUpdating
-          ? const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? const SizedBox(width: 24, height: 24, child: StarLoader())
           : Icon(
               subscribed
                   ? Icons.notifications_active

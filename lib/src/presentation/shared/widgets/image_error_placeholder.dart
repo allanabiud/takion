@@ -13,7 +13,7 @@ Widget imageErrorPlaceholder(
   final theme = Theme.of(context);
   return Container(
     color: label != null && label.isNotEmpty
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.8)
+        ? theme.colorScheme.secondaryContainer
         : theme.colorScheme.surfaceContainerHighest,
     child: Center(
       child: label != null && label.isNotEmpty
@@ -22,7 +22,7 @@ Widget imageErrorPlaceholder(
               child: Text(
                 label,
                 style: TextStyle(
-                  color: theme.colorScheme.primary,
+                  color: theme.colorScheme.onSecondaryContainer,
                   fontSize: iconSize ?? 24,
                   fontWeight: FontWeight.bold,
                 ),

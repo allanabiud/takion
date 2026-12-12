@@ -1,13 +1,14 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/presentation/providers/providers.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/search_utils.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_list_details_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class AddLocalReadingListItemsBottomSheet extends ConsumerStatefulWidget {
   final LocalReadingList list;
@@ -20,7 +21,9 @@ class AddLocalReadingListItemsBottomSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
       ),
       builder: (context) => AddLocalReadingListItemsBottomSheet(list: list),
     );
@@ -215,7 +218,7 @@ class _AddLocalReadingListItemsBottomSheetState
                     );
                   },
                 ),
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: StarLoader()),
                 error: (e, _) => Center(
                   child: Text(
                     TakionAlerts.cleanError(e, fallback: "Failed to add items"),
@@ -279,7 +282,7 @@ class _AddLocalReadingListItemsBottomSheetState
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.cover),
                         border: Border.all(
                           color: Theme.of(context).dividerColor,
                         ),
@@ -395,10 +398,7 @@ class _AddLocalReadingListItemsBottomSheetState
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
+                      child: StarLoader(color: Colors.white),
                     )
                   : const Text("Add to List"),
             ),

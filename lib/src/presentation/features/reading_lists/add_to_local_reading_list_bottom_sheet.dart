@@ -1,13 +1,13 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/reading_lists/create_or_import_local_reading_list_sheet.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class AddToLocalReadingListBottomSheet extends ConsumerStatefulWidget {
   final String targetId;
@@ -131,10 +131,8 @@ class _AddToLocalReadingListBottomSheetState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         readingListsAsync.when(
-          loading: () => const SizedBox(
-            height: 200,
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () =>
+              const SizedBox(height: 200, child: Center(child: StarLoader())),
           error: (err, stack) => Text(
             TakionAlerts.cleanError(
               err,
@@ -274,7 +272,7 @@ class _AddToLocalReadingListBottomSheetState
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: StarLoader(),
                           )
                         : const Text("Add"),
                   ),

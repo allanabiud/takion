@@ -1,8 +1,9 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/domain/common/string_extensions.dart";
 
 Future<List<IssueList>?> showIssuePickerSheet(
   BuildContext context,
@@ -13,7 +14,7 @@ Future<List<IssueList>?> showIssuePickerSheet(
     isScrollControlled: true,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),
     builder: (context) {
       final selectedIds = <int>{};
@@ -148,7 +149,9 @@ Future<List<IssueList>?> showIssuePickerSheet(
                                   });
                                 },
                           secondary: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.inner,
+                            ),
                             child: SizedBox(
                               width: 42,
                               height: 63,

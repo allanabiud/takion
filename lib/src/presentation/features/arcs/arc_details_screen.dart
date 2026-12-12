@@ -1,18 +1,18 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/arcs/providers/arc_details_provider.dart";
 import "package:takion/src/presentation/features/arcs/providers/arc_issue_list_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
-import "package:uuid/uuid.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:uuid/uuid.dart";
 
 @RoutePage()
 class ArcDetailsScreen extends ConsumerStatefulWidget {
@@ -133,10 +133,7 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
       style: style,
       onPressed: _isLoadingImport ? null : _import,
       icon: _isLoadingImport
-          ? const SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? const SizedBox.square(dimension: 20, child: StarLoader())
           : const Icon(Icons.add),
       label: const Text("Add to Library"),
     );

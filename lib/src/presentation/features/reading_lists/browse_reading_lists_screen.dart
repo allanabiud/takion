@@ -1,9 +1,10 @@
 import "dart:async";
 
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
@@ -100,7 +101,7 @@ class _BrowseReadingListsScreenState
                 height: 48,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                 ),
                 child: Row(
                   children: [
@@ -158,7 +159,7 @@ class _BrowseReadingListsScreenState
                       alignment: Alignment.centerLeft,
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.cover),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String?>(
@@ -187,7 +188,7 @@ class _BrowseReadingListsScreenState
                       alignment: Alignment.centerLeft,
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.cover),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String?>(

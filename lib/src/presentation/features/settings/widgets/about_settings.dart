@@ -1,14 +1,15 @@
 import "package:cached_network_image/cached_network_image.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
-import "package:url_launcher/url_launcher.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/settings/providers/debug_mode_provider.dart";
+import "package:takion/src/presentation/features/settings/widgets/licenses_viewer.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/features/settings/widgets/licenses_viewer.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:url_launcher/url_launcher.dart";
 
 Future<void> launchGitHubRepo(BuildContext context) async {
   final url = Uri.parse("https://github.com/allanabiud/takion");
@@ -91,7 +92,9 @@ class _AboutBody extends ConsumerWidget {
                           onTap: snapshot.hasData
                               ? () => showChangelogSheet(context)
                               : null,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.smallCover,
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -119,7 +122,9 @@ class _AboutBody extends ConsumerWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.tertiaryContainer,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.inner,
+                                    ),
                                   ),
                                   child: Text(
                                     "DEBUG",
@@ -127,7 +132,7 @@ class _AboutBody extends ConsumerWidget {
                                       color:
                                           theme.colorScheme.onTertiaryContainer,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 9,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ),
@@ -244,9 +249,9 @@ class _DeveloperAction extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
       color: colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.cover),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.cover),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),

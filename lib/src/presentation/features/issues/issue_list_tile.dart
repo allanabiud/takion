@@ -1,16 +1,17 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
-import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
-import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
-import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_details_provider.dart";
+import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class IssueListTile extends ConsumerWidget {
   final IssueList issue;
@@ -22,13 +23,11 @@ class IssueListTile extends ConsumerWidget {
   final bool? isRead;
   final int? rating;
   final String? syncStatus;
-  final bool useCardBackground;
+  final bool selected;
   final double horizontalPadding;
   final ItemRole? role;
   final bool allowRemoteHydration;
   final Widget? trailing;
-  final String? heroTag;
-  final String? scope;
 
   const IssueListTile({
     super.key,
@@ -41,19 +40,17 @@ class IssueListTile extends ConsumerWidget {
     this.isRead,
     this.rating,
     this.syncStatus,
-    this.useCardBackground = false,
-    this.horizontalPadding = 12,
+    this.selected = false,
+    this.horizontalPadding = 16,
     this.role,
     this.allowRemoteHydration = true,
     this.trailing,
-    this.heroTag,
-    this.scope,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const double imageHeight = 98;
-    const double imageWidth = 67;
+    const double imageHeight = 90;
+    const double imageWidth = 60;
 
     // Hydrate if data is incomplete
     final isHydrationNeeded =
@@ -148,7 +145,6 @@ class IssueListTile extends ConsumerWidget {
             releaseDate: effectiveStoreDate,
           )),
         );
-    final hasStoreDate = effectiveStoreDate != null;
     final showRoleBadge = role != null && role != ItemRole.standard;
     final isFavorite =
         effectiveIssue.id != null &&
@@ -159,208 +155,109 @@ class IssueListTile extends ConsumerWidget {
                 .contains(effectiveIssue.id!) ==
             true;
 
-    final Widget coverWidget = isHydrating
-        ? Container(
+    if (isHydrating) {
+      return CoverRow(
+        isFirst: isFirst,
+        isLast: isLast,
+        horizontalMargin: horizontalPadding,
+        alignTop: true,
+        cover: const SkeletonBox(
+          width: imageWidth,
+          height: imageHeight,
+          borderRadius: AppRadius.smallCover,
+        ),
+        title: "",
+        children: const [SkeletonBox(height: 14, width: 140, borderRadius: 4)],
+      );
+    }
+
+    return CoverHero(
+      tag: effectiveIssue.id == null
+          ? null
+          : "issue-cover-${effectiveIssue.id}",
+      imageUrl: effectiveIssue.image,
+      onTap: effectiveOnTap,
+      builder: (context, hero, onTap) => CoverRow(
+        isFirst: isFirst,
+        isLast: isLast,
+        selected: selected,
+        horizontalMargin: horizontalPadding,
+        alignTop: true,
+        onTap: onTap,
+        onLongPress: effectiveOnLongPress,
+        cover: hero(
+          EntityCover(
+            imageUrl: effectiveIssue.image,
+            placeholderLabel: initials(issueTitle),
             width: imageWidth,
             height: imageHeight,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Center(
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-          )
-        : RepaintBoundary(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: EntityCover(
-                imageUrl: effectiveIssue.image,
-                placeholderLabel: initials(issueTitle),
-                width: imageWidth,
-                height: imageHeight,
-                borderRadius: 0,
-                aspectRatio: imageWidth / imageHeight,
-                cacheWidth: 120,
-                cacheHeight: 180,
-                iconSize: 22,
-                isFavorite: isFavorite,
-                syncStatus: effectiveSyncStatus,
-              ),
-            ),
-          );
-
-    final effectiveHeroTag = heroTag;
-
-    final Widget leading = effectiveHeroTag != null
-        ? Hero(tag: effectiveHeroTag, child: coverWidget)
-        : coverWidget;
-
-    final tileContent = Padding(
-      padding: const EdgeInsets.all(8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+            borderRadius: AppRadius.smallCover,
+            aspectRatio: imageWidth / imageHeight,
+            cacheWidth: 180,
+            iconSize: 22,
+            isFavorite: isFavorite,
+            syncStatus: effectiveSyncStatus,
+          ),
+        ),
+        title: issueTitle,
+        subtitle: effectiveStoreDate == null
+            ? null
+            : DateFormatter.comicDate(effectiveStoreDate),
+        trailing: trailing,
         children: [
-          leading,
-          const SizedBox(width: 12),
-          Expanded(
-            child: isHydrating
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        height: 16,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 14,
-                        width: 120,
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        effectiveIssue.name.contains(
-                                  "#${effectiveIssue.number}",
-                                ) ||
-                                effectiveIssue.number.isEmpty
-                            ? effectiveIssue.name
-                            : "${effectiveIssue.name} #${effectiveIssue.number}",
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (hasStoreDate || showRoleBadge)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4.0),
-                          child: Row(
-                            children: [
-                              if (hasStoreDate)
-                                Expanded(
-                                  child: Text(
-                                    DateFormatter.comicDate(effectiveStoreDate),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              if (showRoleBadge) ...[
-                                if (hasStoreDate) const SizedBox(width: 8),
-                                RoleBadge(role: role!),
-                              ],
-                            ],
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6.0),
-                        child: Row(
-                          children: [
-                            StatusIndicatorIcons(
-                              isCollected: effectiveIsCollected,
-                              isRead: effectiveIsRead,
-                              isPulled: isPulled,
-                              isWishlisted: effectiveIsWishlisted,
-                              iconSize: 16,
-                              spacing: 8,
-                            ),
-                            const Spacer(),
-                            if ((effectiveRating ?? 0) > 0)
-                              ...List.generate(5, (index) {
-                                final value = (effectiveRating ?? 0).clamp(
-                                  0,
-                                  5,
-                                );
-                                return Icon(
-                                  index < value
-                                      ? Icons.star
-                                      : Icons.star_border,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.primary,
-                                );
-                              }),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-        ],
-      ),
-    );
-
-    Widget wrappedTile;
-    if (useCardBackground) {
-      const radius = 24.0;
-      wrappedTile = Card(
-        margin: EdgeInsets.only(
-          left: horizontalPadding,
-          right: horizontalPadding,
-          bottom: isLast ? 12 : 2,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: isFirst ? const Radius.circular(radius) : Radius.zero,
-            bottom: isLast ? const Radius.circular(radius) : Radius.zero,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: effectiveOnTap,
-          onLongPress: effectiveOnLongPress,
-          child: tileContent,
-        ),
-      );
-    } else {
-      wrappedTile = RepaintBoundary(
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: horizontalPadding,
-            right: horizontalPadding,
-            top: isFirst ? 12 : 2,
-            bottom: isLast ? 12 : 0,
-          ),
-          child: Column(
+          const SizedBox(height: 8),
+          Row(
             children: [
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: effectiveOnTap,
-                  onLongPress: effectiveOnLongPress,
-                  child: tileContent,
+              StatusIndicatorIcons(
+                isCollected: effectiveIsCollected,
+                isRead: effectiveIsRead,
+                isPulled: isPulled,
+                isWishlisted: effectiveIsWishlisted,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: showRoleBadge
+                      ? RoleBadge(role: role!)
+                      : (effectiveRating ?? 0) > 0
+                      ? _Stars(rating: effectiveRating!, selected: selected)
+                      : null,
                 ),
               ),
             ],
           ),
-        ),
-      );
-    }
+        ],
+      ),
+    );
+  }
+}
 
-    return wrappedTile;
+class _Stars extends StatelessWidget {
+  const _Stars({required this.rating, required this.selected});
+
+  final int rating;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: "Rated $rating of 5",
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 5; i++)
+              Icon(
+                i < rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                size: 17,
+                color: selected ? colors.onPrimaryContainer : colors.primary,
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

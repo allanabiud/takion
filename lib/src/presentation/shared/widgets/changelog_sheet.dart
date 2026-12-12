@@ -1,8 +1,10 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_markdown_plus/flutter_markdown_plus.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:markdown/markdown.dart" as md;
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:url_launcher/url_launcher.dart";
 
 const _collapsedSize = 0.6;
@@ -72,7 +74,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+                top: Radius.circular(AppRadius.card),
               ),
             ),
             child: Stack(
@@ -143,9 +145,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                                 child: SizedBox(
                                   width: 24,
                                   height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
+                                  child: StarLoader(),
                                 ),
                               ),
                             );
@@ -312,7 +312,9 @@ class _ViewOnGithubButton extends StatelessWidget {
     return Material(
       color: theme.colorScheme.primaryContainer,
       elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.smallCover),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,

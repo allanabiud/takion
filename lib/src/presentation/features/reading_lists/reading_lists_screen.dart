@@ -1,14 +1,14 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/create_or_import_local_reading_list_sheet.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 
 enum _MyListsFilter { all, custom, followed }
 
@@ -165,28 +165,20 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<_MyListsFilter>(
-                  segments: const [
-                    ButtonSegment(
-                      value: _MyListsFilter.all,
-                      label: Text("All"),
-                    ),
-                    ButtonSegment(
-                      value: _MyListsFilter.custom,
-                      label: Text("Custom"),
-                    ),
-                    ButtonSegment(
-                      value: _MyListsFilter.followed,
-                      label: Text("Followed"),
-                    ),
-                  ],
-                  selected: {_myListsFilter},
-                  onSelectionChanged: (v) {
-                    setState(() => _myListsFilter = v.first);
-                  },
-                ),
+              child: ConnectedButtonGroup(
+                buttons: const [
+                  ConnectedButton(value: _MyListsFilter.all, label: "All"),
+                  ConnectedButton(
+                    value: _MyListsFilter.custom,
+                    label: "Custom",
+                  ),
+                  ConnectedButton(
+                    value: _MyListsFilter.followed,
+                    label: "Followed",
+                  ),
+                ],
+                selected: _myListsFilter,
+                onSelected: (v) => setState(() => _myListsFilter = v),
               ),
             ),
             Expanded(child: content),
@@ -227,7 +219,7 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
                         color: Theme.of(
                           context,
                         ).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadius.group),
                       ),
                     ),
                   ),
@@ -282,7 +274,9 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.smallCover,
+                                  ),
                                 ),
                               ),
                             ),

@@ -13,9 +13,9 @@ class IssueCardSkeleton extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SkeletonBox(width: width, height: coverHeight, borderRadius: 8),
+          SkeletonBox(width: width, height: coverHeight, borderRadius: 14),
           const SizedBox(height: 6),
           SkeletonBox(width: width * .7, height: 12, borderRadius: 4),
           const SizedBox(height: 8),

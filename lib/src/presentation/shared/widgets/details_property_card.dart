@@ -1,5 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";
 
@@ -144,7 +145,7 @@ class _PropertyRow extends StatelessWidget {
           ] else if (item.copyableValue != null) ...[
             const SizedBox(width: 6),
             InkWell(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.inner),
               onTap: () {
                 Clipboard.setData(ClipboardData(text: item.copyableValue!));
                 TakionAlerts.copiedToClipboard(context, item.label);
@@ -167,7 +168,7 @@ class _PropertyRow extends StatelessWidget {
 
     if (item.onTap != null) {
       return InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
         onTap: item.onTap,
         child: content,
       );
@@ -212,7 +213,7 @@ class PublicationStatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.group),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -269,13 +270,13 @@ class ContentRatingBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
         border: Border.all(color: color.withValues(alpha: 0.4), width: 1),
       ),
       child: Text(
         rating,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           color: color,
           letterSpacing: 0.3,
@@ -299,7 +300,7 @@ class FormatBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Text(
         format,

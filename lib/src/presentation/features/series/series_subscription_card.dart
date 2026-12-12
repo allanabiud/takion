@@ -1,8 +1,9 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
@@ -36,7 +37,7 @@ class SeriesSubscriptionCard extends ConsumerWidget {
     final isFailedSync = sub?.syncStatus == "failed";
 
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.cover),
       onTap: effectiveOnTap,
       child: Card(
         margin: EdgeInsets.zero,
@@ -165,7 +166,7 @@ class _NextReleaseBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withValues(alpha: 0.94),
         border: Border.all(color: borderColor, width: 1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.smallCover),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -176,7 +177,7 @@ class _NextReleaseBadge extends StatelessWidget {
               "NEXT",
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface,
-                fontSize: 8,
+                fontSize: 12,
                 letterSpacing: 0.6,
               ),
             ),
@@ -191,7 +192,7 @@ class _NextReleaseBadge extends StatelessWidget {
                   DateFormatter.monthAbbrev(date).toUpperCase(),
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.bold,
-                    fontSize: 9,
+                    fontSize: 12,
                   ),
                 ),
                 Text(

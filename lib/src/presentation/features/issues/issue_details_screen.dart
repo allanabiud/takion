@@ -3,28 +3,27 @@ import "dart:ui";
 
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_details_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/add_to_local_reading_list_bottom_sheet.dart";
-import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_details_sheet.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_details_skeleton.dart";
 import "package:takion/src/presentation/features/issues/issue_details/providers/issue_series_navigation_provider.dart";
 import "package:takion/src/presentation/features/issues/issue_details/widgets/issue_cover_carousel.dart";
 import "package:takion/src/presentation/features/issues/issue_share_util.dart";
-import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_details_provider.dart";
 import "package:takion/src/presentation/features/issues/series_subscription_toggle.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/add_to_local_reading_list_bottom_sheet.dart";
+import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
@@ -76,12 +75,35 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
   String? _currentCoverUrl;
   IssueDetails? _lastLoadedIssue;
   bool? _optimisticFavorite;
+  Animation<double>? _routeAnimation;
+  bool _isArriving = false;
 
   @override
   void initState() {
     super.initState();
     _currentIssueId = widget.issueId;
     _currentCoverUrl = widget.initialImageUrl;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == _routeAnimation) return;
+    _routeAnimation?.removeStatusListener(_onRouteStatus);
+    _routeAnimation = animation?..addStatusListener(_onRouteStatus);
+    _isArriving = animation != null && !animation.isCompleted;
+  }
+
+  void _onRouteStatus(AnimationStatus status) {
+    if (!_isArriving || status == AnimationStatus.forward) return;
+    setState(() => _isArriving = false);
+  }
+
+  @override
+  void dispose() {
+    _routeAnimation?.removeStatusListener(_onRouteStatus);
+    super.dispose();
   }
 
   void _navigateToIssue(
@@ -304,10 +326,12 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
     final previousImageUrl = navResult?.previousImageUrl;
     final nextImageUrl = navResult?.nextImageUrl;
 
-    if (displayIssue == null) {
+    // The full page waits for the cover to land, then takes its place.
+    if (displayIssue == null || _isArriving) {
       return Scaffold(
         body: issueAsync.when(
           loading: () => IssueDetailsSkeleton(
+            issueId: _currentIssueId,
             imageUrl: _currentCoverUrl ?? widget.initialImageUrl,
           ),
           error: (error, stack) => Scaffold(
@@ -319,7 +343,10 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
               },
             ),
           ),
-          data: (_) => const SizedBox.shrink(),
+          data: (_) => IssueDetailsSkeleton(
+            issueId: _currentIssueId,
+            imageUrl: _currentCoverUrl ?? widget.initialImageUrl,
+          ),
         ),
       );
     }
@@ -542,7 +569,7 @@ class _RefreshStatus extends StatelessWidget {
                       .withValues(alpha: 0.85),
             ),
             child: isRefreshing
-                ? const CircularProgressIndicator(strokeWidth: 2)
+                ? const StarLoader()
                 : Icon(
                     Icons.cloud_off_outlined,
                     size: 14,

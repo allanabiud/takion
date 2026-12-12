@@ -3,11 +3,12 @@ import "dart:io";
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:dio/dio.dart";
-import "package:material_ui/material_ui.dart";
 import "package:gal/gal.dart";
+import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 import "package:permission_handler/permission_handler.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 @RoutePage()
 class ImagePreviewScreen extends StatefulWidget {
@@ -143,10 +144,7 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
+                    child: StarLoader(color: Colors.white),
                   )
                 : const Icon(Icons.download_outlined),
           ),

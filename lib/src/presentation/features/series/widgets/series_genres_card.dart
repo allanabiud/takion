@@ -11,7 +11,7 @@ class SeriesGenresCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: "GENRES"),
+        const SectionHeader(title: "Genres"),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,

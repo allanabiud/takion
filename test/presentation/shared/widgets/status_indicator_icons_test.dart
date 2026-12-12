@@ -1,73 +1,59 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/status_indicator_icons.dart";
 
 void main() {
-  group("StatusIndicatorIcons", () {
-    testWidgets("renders active status icons for collected and read", (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: StatusIndicatorIcons(
-              isCollected: true,
-              isRead: true,
-              isPulled: false,
-              isWishlisted: false,
-            ),
+  Future<void> pump(
+    WidgetTester tester, {
+    bool pulled = false,
+    bool collected = false,
+    bool read = false,
+    bool wishlisted = false,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: StatusIndicatorIcons(
+            isPulled: pulled,
+            isCollected: collected,
+            isRead: read,
+            isWishlisted: wishlisted,
           ),
         ),
-      );
+      ),
+    ),
+  );
 
-      expect(find.byIcon(Icons.inventory_2), findsOneWidget);
-      expect(find.byIcon(Icons.bookmark_added), findsOneWidget);
-      expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.turned_in_not), findsOneWidget);
-      expect(find.byIcon(Icons.cloud_upload_outlined), findsNothing);
-      expect(find.byIcon(Icons.sync_problem_outlined), findsNothing);
-    });
+  testWidgets("only shows statuses that are on, in a fixed order", (
+    tester,
+  ) async {
+    await pump(tester, pulled: true, collected: true, read: true);
 
-    testWidgets("renders active status icons for pulled and wishlisted", (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: StatusIndicatorIcons(
-              isCollected: false,
-              isRead: false,
-              isPulled: true,
-              isWishlisted: true,
-            ),
-          ),
-        ),
-      );
+    final icons = tester.widgetList<Icon>(find.byType(Icon)).map((i) => i.icon);
+    expect(icons, [
+      Icons.shopping_bag,
+      Icons.inventory_2,
+      Icons.bookmark_added,
+    ]);
+    expect(find.bySemanticsLabel("Wishlisted"), findsNothing);
+    expect(find.bySemanticsLabel("Read"), findsOneWidget);
+  });
 
-      expect(find.byIcon(Icons.shopping_bag), findsOneWidget);
-      expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.bookmark_added_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.turned_in), findsOneWidget);
-    });
+  testWidgets("keeps its height when a status comes and goes", (tester) async {
+    await pump(tester);
+    final height = tester.getSize(find.byType(StatusIndicatorIcons)).height;
 
-    testWidgets("renders tooltips for all status icons", (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: StatusIndicatorIcons(
-              isCollected: true,
-              isRead: true,
-              isPulled: true,
-              isWishlisted: true,
-            ),
-          ),
-        ),
-      );
+    await pump(tester, collected: true);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.byIcon(Icons.inventory_2), findsOneWidget);
+    expect(tester.getSize(find.byType(StatusIndicatorIcons)).height, height);
+    await tester.pumpAndSettle();
 
-      expect(find.byTooltip("Pulled"), findsOneWidget);
-      expect(find.byTooltip("In collection"), findsOneWidget);
-      expect(find.byTooltip("Read"), findsOneWidget);
-      expect(find.byTooltip("Wishlisted"), findsOneWidget);
-    });
+    await pump(tester);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.byIcon(Icons.inventory_2), findsOneWidget, reason: "leaving");
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.inventory_2), findsNothing);
+    expect(tester.getSize(find.byType(StatusIndicatorIcons)).height, height);
   });
 }

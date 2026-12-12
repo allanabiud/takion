@@ -1,12 +1,14 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 final onboardingOwnedCountProvider = StreamProvider.autoDispose<int>((ref) {
   final db = ref.watch(driftDatabaseProvider);
@@ -89,16 +91,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
       canPop: false,
       child: OnboardingPageScaffold(
         icon: isSyncing
-            ? SizedBox(
-                width: 56,
-                height: 56,
-                child: CircularProgressIndicator(
-                  strokeWidth: 4,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    theme.colorScheme.primary,
-                  ),
-                ),
-              )
+            ? const SizedBox(width: 56, height: 56, child: StarLoader())
             : TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0.0, end: 1.0),
                 duration: const Duration(milliseconds: 900),
@@ -138,7 +131,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
                     color: theme.colorScheme.surfaceContainerHighest.withValues(
                       alpha: 0.5,
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.group),
                     border: Border.all(
                       color: theme.colorScheme.outlineVariant.withValues(
                         alpha: 0.5,
@@ -229,11 +222,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isActive) ...[
-              const SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              const SizedBox(width: 12, height: 12, child: StarLoader()),
               const SizedBox(width: 8),
             ] else if (isDone) ...[
               Icon(

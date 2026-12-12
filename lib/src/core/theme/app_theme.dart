@@ -2,6 +2,7 @@ import "package:flex_color_scheme/flex_color_scheme.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/accent_colors.dart";
 import "package:takion/src/core/theme/app_accent.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 /// Builds the app's themes from an accent's colors.
 abstract final class AppThemes {
@@ -44,7 +45,7 @@ abstract final class AppThemes {
         inputDecoratorBackgroundAlpha: 30,
         inputDecoratorBorderSchemeColor: SchemeColor.primary,
         inputDecoratorBorderType: FlexInputBorderType.outline,
-        inputDecoratorRadius: 10.0,
+        inputDecoratorRadius: AppRadius.cover,
         inputDecoratorUnfocusedBorderIsColored: true,
         inputDecoratorBorderWidth: 1.0,
         inputDecoratorFocusedBorderWidth: 2.0,
@@ -52,16 +53,31 @@ abstract final class AppThemes {
         inputDecoratorSuffixIconSchemeColor: SchemeColor.primary,
         listTileIconSchemeColor: SchemeColor.primary,
         alignedDropdown: true,
-        appBarCenterTitle: true,
+        appBarCenterTitle: false,
         navigationBarLabelTextStyle: TextStyle(fontSize: 14),
         navigationBarUnselectedIconSize: 26,
         navigationBarSelectedIconSize: 26,
+        navigationBarIndicatorSchemeColor: SchemeColor.primaryContainer,
+        navigationBarSelectedIconSchemeColor: SchemeColor.onPrimaryContainer,
+        navigationBarBackgroundSchemeColor: SchemeColor.surfaceContainer,
+        chipSchemeColor: SchemeColor.surfaceContainerHigh,
+        chipSelectedSchemeColor: SchemeColor.primary,
+        chipRadius: AppRadius.cover,
+        cardRadius: AppRadius.group,
+        dialogRadius: AppRadius.card,
+        bottomSheetRadius: AppRadius.card,
+        snackBarRadius: AppRadius.cover,
+        popupMenuRadius: AppRadius.cover,
       ),
       visualDensity: FlexColorScheme.comfortablePlatformDensity,
     ).toTheme;
 
     return base.copyWith(
       colorScheme: scheme,
+      textTheme: base.textTheme.copyWith(
+        // The smallest text in the app.
+        labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
+      ),
       filledButtonTheme: const FilledButtonThemeData(
         variant: StyleVariant.material3Expressive,
         style: _buttonStyle,
@@ -81,8 +97,8 @@ abstract final class AppThemes {
       appBarTheme: base.appBarTheme.copyWith(
         iconTheme: const IconThemeData(size: 28),
         titleTextStyle: TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
           fontFamily: "Rubik",
           color: scheme.onSurface,
         ),

@@ -1,7 +1,7 @@
 import "dart:math" as math;
 
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -127,7 +127,7 @@ class SmartEntityImage extends ConsumerWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.8),
+        color: theme.colorScheme.secondaryContainer,
         shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: isCircle ? null : BorderRadius.circular(borderRadius),
       ),

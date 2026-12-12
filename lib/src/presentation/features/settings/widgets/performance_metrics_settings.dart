@@ -1,14 +1,15 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/dio_client.dart";
 import "package:takion/src/core/network/rate_limit_interceptor.dart";
 import "package:takion/src/core/performance/performance_metrics.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// One-shot outbox queue health (count + oldest pending age) for the
 /// diagnostics sheet.
@@ -117,7 +118,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                           backgroundColor: Theme.of(
                             context,
                           ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadius.inner),
                         ),
                       ],
                     ),

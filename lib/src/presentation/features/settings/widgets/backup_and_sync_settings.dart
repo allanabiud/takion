@@ -1,17 +1,17 @@
 import "package:file_picker/file_picker.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
 import "package:takion/src/data/common/services/drive_rest_client.dart";
 import "package:takion/src/data/common/services/local_backup_service.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// Says what went wrong with Google Drive where the user can act on it.
 String googleDriveErrorMessage(Object error) {
@@ -78,11 +78,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: _isBackingUp
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              )
+            ? const SizedBox(width: 24, height: 24, child: StarLoader())
             : Icon(Icons.save_outlined, color: theme.colorScheme.primary),
         title: Text(
           _isBackingUp ? "Creating Backup..." : "Create Local Backup",
@@ -98,11 +94,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: _isRestoring
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              )
+            ? const SizedBox(width: 24, height: 24, child: StarLoader())
             : Icon(
                 Icons.folder_open_outlined,
                 color: theme.colorScheme.primary,
@@ -168,11 +160,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: _isCloudBackingUp
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                )
+              ? const SizedBox(width: 24, height: 24, child: StarLoader())
               : Icon(
                   Icons.cloud_upload_outlined,
                   color: theme.colorScheme.primary,
@@ -189,11 +177,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: _isCloudRestoring
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                )
+              ? const SizedBox(width: 24, height: 24, child: StarLoader())
               : Icon(
                   Icons.cloud_download_outlined,
                   color: theme.colorScheme.primary,
@@ -230,11 +214,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
           contentPadding: EdgeInsets.zero,
           enabled: !_isDeletingBackup,
           leading: _isDeletingBackup
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(width: 24, height: 24, child: StarLoader())
               : Icon(Icons.delete_outline, color: theme.colorScheme.error),
           title: Text(
             _isDeletingBackup

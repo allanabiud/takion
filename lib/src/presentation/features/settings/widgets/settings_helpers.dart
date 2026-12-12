@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 Widget buildSettingsGroup(
   BuildContext context,
@@ -20,7 +21,7 @@ Widget buildSettingsGroup(
       const SizedBox(height: 8),
       Material(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.group),
         child: Padding(
           padding: padding ?? const EdgeInsets.all(16),
           child: Column(children: children),

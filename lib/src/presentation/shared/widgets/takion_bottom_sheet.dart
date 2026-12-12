@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 class TakionBottomSheet extends StatelessWidget {
   final String title;
@@ -88,7 +89,9 @@ class TakionBottomSheet extends StatelessWidget {
       isScrollControlled: isScrollControlled,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
       ),
       builder: (context) => TakionBottomSheet(
         title: title,

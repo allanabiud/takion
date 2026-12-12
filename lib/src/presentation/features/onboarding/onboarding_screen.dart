@@ -1,8 +1,8 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
+import "package:file_picker/file_picker.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:file_picker/file_picker.dart";
+import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/logging/app_logger.dart";
@@ -18,9 +18,10 @@ import "package:takion/src/presentation/features/onboarding/widgets/onboarding_p
 import "package:takion/src/presentation/features/onboarding/widgets/restore_backup_page.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/welcome_page.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:takion/src/presentation/utils/shortcut_handler.dart";
 
 @RoutePage()
@@ -230,7 +231,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isCheckingFirstLaunch) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: StarLoader()));
     }
 
     final theme = Theme.of(context);

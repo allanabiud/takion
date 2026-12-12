@@ -1,5 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 ButtonStyle detailHeaderIconButtonStyle(ThemeData theme) {
   return IconButton.styleFrom(
@@ -125,7 +126,7 @@ class FavoriteToggleButton extends StatelessWidget {
             padding: EdgeInsets.zero,
             iconSize: 22,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.cover),
             ),
           ),
           onPressed: onToggleFavorite == null

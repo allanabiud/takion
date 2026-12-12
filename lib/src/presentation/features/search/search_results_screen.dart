@@ -1,27 +1,27 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
-import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/publishers/providers/publisher_search_provider.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/common/search_utils.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/arcs/providers/arc_search_provider.dart";
 import "package:takion/src/presentation/features/characters/providers/character_search_provider.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/features/creators/providers/creator_search_provider.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_search_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
-import "package:takion/src/presentation/features/universes/providers/universe_search_provider.dart";
 import "package:takion/src/presentation/features/imprints/providers/imprint_search_provider.dart";
-import "package:takion/src/presentation/features/teams/providers/team_search_provider.dart";
-import "package:takion/src/domain/common/content_sorting.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
-import "package:takion/src/presentation/features/series/series_list_tile.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_search_provider.dart";
+import "package:takion/src/presentation/features/publishers/providers/publisher_search_provider.dart";
 import "package:takion/src/presentation/features/search/providers/search_state_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
+import "package:takion/src/presentation/features/series/series_list_tile.dart";
+import "package:takion/src/presentation/features/teams/providers/team_search_provider.dart";
+import "package:takion/src/presentation/features/universes/providers/universe_search_provider.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class SearchResultsScreen extends ConsumerStatefulWidget {
@@ -276,7 +276,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastPublisherPage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortPublishers(
       _applyPublisherFilter(pageData.results),
@@ -328,7 +328,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastArcPage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortArcs(_applyArcFilter(pageData.results), sortOption);
     return PagedSearchSection<ArcList>(
@@ -373,7 +373,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastUniversePage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortUniverses(
       _applyUniverseFilter(pageData.results),
@@ -422,7 +422,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastImprintPage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortImprints(
       _applyImprintFilter(pageData.results),
@@ -470,7 +470,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastTeamPage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortTeams(
       _applyTeamFilter(pageData.results),
@@ -518,7 +518,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastCreatorPage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortCreators(
       _applyCreatorFilter(pageData.results),
@@ -564,7 +564,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastCharacterPage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortCharacters(
       _applyCharacterFilter(pageData.results),
@@ -610,7 +610,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastSeriesPage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortSeries(
       _applySeriesFilter(pageData.results),
@@ -641,12 +641,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       isLoading: async.isLoading,
       emptyIcon: Icons.collections_bookmark_outlined,
       emptyMessage: "No series found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => SeriesListTile(
-        series: item,
-        heroTag: "series-cover-${item.id}",
-        isFirst: isFirst,
-        isLast: isLast,
-      ),
+      itemBuilder: (context, index, item, isFirst, isLast) =>
+          SeriesListTile(series: item, isFirst: isFirst, isLast: isLast),
     );
   }
 
@@ -660,7 +656,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
     final pageData = async.asData?.value ?? _lastIssuePage;
     if (pageData == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: StarLoader());
     }
     final sortedItems = sortIssues(_applyFilter(pageData.results), sortOption);
     return PagedSearchSection<IssueList>(

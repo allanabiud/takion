@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/app_failure.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 class AsyncStatePanel extends StatelessWidget {
   final bool _isLoading;
@@ -181,11 +182,7 @@ class AsyncStatePanel extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            const SizedBox(width: 18, height: 18, child: StarLoader()),
             if (message != null) ...[
               const SizedBox(width: 12),
               Text(message!, style: theme.textTheme.bodySmall),
@@ -219,7 +216,7 @@ class AsyncStatePanel extends StatelessWidget {
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const CircularProgressIndicator(),
+                  const StarLoader(),
                   if (message != null) ...[
                     const SizedBox(height: 12),
                     Text(

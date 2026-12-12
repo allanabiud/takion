@@ -1,10 +1,11 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
-import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class ReadingListCover extends ConsumerWidget {
@@ -65,7 +66,7 @@ class ReadingListCover extends ConsumerWidget {
               height: height,
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.smallCover),
                 border: Border.all(
                   color: primaryColor.withValues(alpha: 0.5),
                   width: 1.5,
@@ -94,7 +95,7 @@ class ReadingListCover extends ConsumerWidget {
                           color: theme.colorScheme.surface.withValues(
                             alpha: 0.92,
                           ),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadius.inner),
                           border: Border.all(
                             color: theme.colorScheme.outlineVariant.withValues(
                               alpha: 0.5,
@@ -119,7 +120,7 @@ class ReadingListCover extends ConsumerWidget {
                           color: theme.colorScheme.errorContainer.withValues(
                             alpha: 0.95,
                           ),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadius.inner),
                           border: Border.all(
                             color: theme.colorScheme.error.withValues(
                               alpha: 0.6,
@@ -154,7 +155,7 @@ class ReadingListCover extends ConsumerWidget {
       height: height * 0.9,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
         border: Border.all(color: Theme.of(context).dividerColor, width: 1),
       ),
       child: _buildCoverImage(context, ref, item, listInitials),
@@ -236,7 +237,7 @@ class ReadingListCover extends ConsumerWidget {
 
   Widget _buildCachedImage(BuildContext context, String imageUrl) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.inner),
       child: EntityCover(
         imageUrl: imageUrl,
         placeholderLabel: null,
@@ -247,8 +248,7 @@ class ReadingListCover extends ConsumerWidget {
         iconSize: width * 0.4,
         fadeInDuration: Duration.zero,
         fadeOutDuration: Duration.zero,
-        placeholder: (context, url) =>
-            const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        placeholder: (context, url) => const Center(child: StarLoader()),
         errorBuilder: (context, url, error) => _buildItemIcon(context, ""),
       ),
     );
@@ -262,7 +262,7 @@ class ReadingListCover extends ConsumerWidget {
         color: Theme.of(
           context,
         ).colorScheme.primaryContainer.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
         border: Border.all(color: Theme.of(context).dividerColor, width: 1),
       ),
       child: Center(

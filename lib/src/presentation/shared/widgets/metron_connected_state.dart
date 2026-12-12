@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 String maskMetronToken(String token) {
@@ -54,7 +55,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.group),
         border: Border.all(
           color: theme.colorScheme.secondaryContainer,
           width: 1,
@@ -121,7 +122,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                   ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
                   ),
                   child: Text(
                     isConnected ? widget.maskedToken : "-",

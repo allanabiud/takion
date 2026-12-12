@@ -1,10 +1,9 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class PagedIssueListScaffold extends StatefulWidget {

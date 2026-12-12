@@ -1,14 +1,14 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_model.dart";
 import "package:takion/src/presentation/features/library/providers/collection_status_cache_provider.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 enum BulkAction {
   subscribeToSeries,
@@ -163,10 +163,7 @@ Future<void> showBulkScanActionsSheet(
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
+                          child: StarLoader(color: Colors.white),
                         )
                       : const Icon(Icons.check),
                   label: Text(isApplying ? "Applying..." : "APPLY"),

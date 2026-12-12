@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class ExpandableDescription extends StatefulWidget {
@@ -44,7 +45,7 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
             : 1.0;
 
         return InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.cover),
           onTap: isOverflowing
               ? () => setState(() => _isExpanded = !_isExpanded)
               : null,
@@ -55,7 +56,7 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionHeader(title: "SUMMARY"),
+                const SectionHeader(title: "Summary"),
                 const SizedBox(height: 8),
                 ClipRect(
                   child: AnimatedAlign(

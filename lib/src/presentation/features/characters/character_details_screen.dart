@@ -1,19 +1,20 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
-import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/characters/providers/character_details_provider.dart";
 import "package:takion/src/presentation/features/characters/providers/character_issue_list_provider.dart";
 import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
-import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
+import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 String _monthYear(DateTime date) {
   return "${DateFormatter.monthAbbrev(date)} ${date.year}";
@@ -293,7 +294,7 @@ class _CharacterStatsCard extends StatelessWidget {
             color: theme.colorScheme.surfaceContainerHighest.withValues(
               alpha: 0.5,
             ),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.cover),
           ),
           child: child,
         ),
@@ -389,7 +390,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
     final displayDate = issue.storeDate ?? issue.coverDate;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.cover),
       onTap: () => context.pushRoute(
         IssueDetailsRoute(issueId: issue.id!, initialImageUrl: issue.image),
       ),
@@ -397,12 +398,12 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: theme.colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.cover),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.smallCover),
               child: SizedBox(
                 width: 60,
                 height: 90,
@@ -432,7 +433,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(AppRadius.inner),
                     ),
                     child: Text(
                       "FIRST APPEARANCE",

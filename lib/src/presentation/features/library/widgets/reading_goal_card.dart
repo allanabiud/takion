@@ -1,5 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/collection/entities/collection_analytics.dart";
 import "package:takion/src/presentation/features/settings/providers/reading_goal_provider.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
@@ -43,7 +44,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.group),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,23 +75,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0.0, end: percent),
-                    duration: const Duration(milliseconds: 350),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, animPercent, _) {
-                      return LinearProgressIndicator(
-                        value: animPercent.clamp(0.0, 1.0),
-                        minHeight: 12,
-                        backgroundColor: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHighest,
-                      );
-                    },
-                  ),
-                ),
+                WavyProgress(value: percent),
                 const SizedBox(height: 8),
                 Text(
                   "$progress / $target issues (${goal.period})",
@@ -161,15 +146,13 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
                   },
                 ),
                 const SizedBox(height: 16),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: "monthly", label: Text("Monthly")),
-                    ButtonSegment(value: "yearly", label: Text("Yearly")),
+                ConnectedButtonGroup(
+                  buttons: const [
+                    ConnectedButton(value: "monthly", label: "Monthly"),
+                    ConnectedButton(value: "yearly", label: "Yearly"),
                   ],
-                  selected: {period},
-                  onSelectionChanged: (selected) {
-                    setModalState(() => period = selected.first);
-                  },
+                  selected: period,
+                  onSelected: (v) => setModalState(() => period = v),
                 ),
                 const SizedBox(height: 24),
                 Align(

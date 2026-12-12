@@ -1,12 +1,13 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
-import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class IssueCard extends ConsumerWidget {
   final int? issueId;
@@ -27,8 +28,6 @@ class IssueCard extends ConsumerWidget {
   final DateTime? releaseDate;
   final String? seriesName;
   final String? issueNumber;
-  final String? heroTag;
-  final String? scope;
 
   const IssueCard({
     super.key,
@@ -48,8 +47,6 @@ class IssueCard extends ConsumerWidget {
     this.seriesId,
     this.seriesName,
     this.issueNumber,
-    this.heroTag,
-    this.scope,
   });
 
   @override
@@ -103,87 +100,55 @@ class IssueCard extends ConsumerWidget {
               }
             : null);
 
-    final effectiveHeroTag = heroTag;
-
-    Widget cardContent = Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          EntityCover(
-            imageUrl: imageUrl,
-            placeholderLabel: initials(title),
-            isFavorite: isFavorite,
-            isRead: effectiveIsRead,
-            role: role,
-            syncStatus: effectiveSyncStatus,
-            cacheWidth: cacheWidth,
-          ),
-          Padding(
-            padding: EdgeInsets.all(compact ? 4 : 6),
-            child: compact
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: StatusIndicatorIcons(
-                      isCollected: effectiveIsCollected,
-                      isRead: effectiveIsRead,
-                      isPulled: isPulled,
-                      isWishlisted: effectiveIsWishlisted,
-                      iconSize: 14,
-                      spacing: 4,
-                    ),
-                  )
-                : StatusIndicatorIcons(
-                    isCollected: effectiveIsCollected,
-                    isRead: effectiveIsRead,
-                    isPulled: isPulled,
-                    isWishlisted: effectiveIsWishlisted,
-                    iconSize: 16,
-                    spacing: 8,
-                  ),
-          ),
-        ],
-      ),
-    );
-
-    if (effectiveHeroTag != null) {
-      cardContent = Hero(tag: effectiveHeroTag, child: cardContent);
-    }
-
-    final tileContent = RepaintBoundary(
+    return RepaintBoundary(
       child: SizedBox(
         width: width,
-        child: InkWell(
+        child: CoverHero(
+          tag: id == null ? null : "issue-cover-$id",
+          imageUrl: imageUrl,
           onTap: onTap,
-          onLongPress: effectiveOnLongPress,
-          borderRadius: BorderRadius.circular(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              cardContent,
-              SizedBox(height: compact ? 4 : 8),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: compact
-                    ? theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      )
-                    : theme.textTheme.labelLarge?.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+          builder: (context, hero, onTap) => InkWell(
+            onTap: onTap,
+            onLongPress: effectiveOnLongPress,
+            borderRadius: BorderRadius.circular(AppRadius.cover),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                hero(
+                  EntityCover(
+                    imageUrl: imageUrl,
+                    placeholderLabel: initials(title),
+                    isFavorite: isFavorite,
+                    isRead: effectiveIsRead,
+                    role: role,
+                    syncStatus: effectiveSyncStatus,
+                    cacheWidth: cacheWidth,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: compact ? 12 : 13,
+                    height: 1.25,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                StatusIndicatorIcons(
+                  isCollected: effectiveIsCollected,
+                  isRead: effectiveIsRead,
+                  isPulled: isPulled,
+                  isWishlisted: effectiveIsWishlisted,
+                  size: compact ? 20 : 22,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
-
-    return tileContent;
   }
 }

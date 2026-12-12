@@ -1,5 +1,6 @@
 import "package:fl_chart/fl_chart.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/library/providers/stats_trends.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
 
@@ -79,7 +80,7 @@ class TrendBarChart extends StatelessWidget {
                         meta: meta,
                         child: Text(
                           data[index].label,
-                          style: labelStyle?.copyWith(fontSize: 10),
+                          style: labelStyle?.copyWith(fontSize: 12),
                         ),
                       );
                     },
@@ -119,7 +120,7 @@ class TrendBarChart extends StatelessWidget {
                         width: barWidth,
                         color: colorScheme.primary,
                         borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
+                          top: Radius.circular(AppRadius.inner),
                         ),
                       ),
                     ],
@@ -187,7 +188,7 @@ class StatBarTable extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadius.inner),
                   child: SizedBox(
                     height: 18,
                     child: Stack(

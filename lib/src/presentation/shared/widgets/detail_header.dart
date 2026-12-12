@@ -1,11 +1,12 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 /// Measurements every details screen shares.
 abstract final class DetailLayout {
   static const double sheetSize = 0.60;
   static const double sheetMaxSize = 0.9;
   static const BorderRadius sheetRadius = BorderRadius.vertical(
-    top: Radius.circular(28),
+    top: Radius.circular(AppRadius.card),
   );
   static const double margin = 16;
 
@@ -149,7 +150,7 @@ class DetailLink extends StatelessWidget {
     final color = theme.colorScheme.primary;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.smallCover),
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 32),
@@ -191,7 +192,9 @@ ButtonStyle detailActionButtonStyle(ThemeData theme) {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     textStyle: theme.textTheme.titleMedium,
     iconSize: 22,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.cover),
+    ),
   );
 }
 

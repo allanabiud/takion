@@ -1,19 +1,21 @@
 import "dart:io";
 
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:path_provider/path_provider.dart";
 import "package:share_plus/share_plus.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/logging/talker_setup.dart";
 import "package:takion/src/core/sync/sync_diagnostics.dart";
-import "package:takion/src/presentation/providers/providers.dart";
-import "package:talker/talker.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
+import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
+import "package:talker/talker.dart";
 
 void showDeviceLogs(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
@@ -210,10 +212,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
                   ? SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.colorScheme.primary,
-                      ),
+                      child: StarLoader(color: theme.colorScheme.primary),
                     )
                   : Icon(
                       Icons.chevron_right,
@@ -242,10 +241,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
                   ? SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.colorScheme.primary,
-                      ),
+                      child: StarLoader(color: theme.colorScheme.primary),
                     )
                   : Icon(
                       Icons.chevron_right,
@@ -398,14 +394,14 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.smallCover),
       ),
       child: SingleChildScrollView(
         child: Text(
           text,
           style: theme.textTheme.bodySmall?.copyWith(
             fontFamily: "monospace",
-            fontSize: 11,
+            fontSize: 12,
             height: 1.4,
           ),
         ),
@@ -456,11 +452,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
         return const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),
           child: Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            child: SizedBox(width: 20, height: 20, child: StarLoader()),
           ),
         );
     }

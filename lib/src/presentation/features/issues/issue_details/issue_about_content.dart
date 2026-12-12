@@ -2,6 +2,7 @@ import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -68,7 +69,7 @@ class IssueAboutContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: "STORIES"),
+        const SectionHeader(title: "Stories"),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -103,7 +104,7 @@ class IssueAboutContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: isCollected ? "REPRINTS" : "REPRINTED IN"),
+        SectionHeader(title: isCollected ? "Reprints" : "Reprinted in"),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -121,7 +122,7 @@ class IssueAboutContent extends StatelessWidget {
                   color: Theme.of(
                     context,
                   ).colorScheme.primaryContainer.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.smallCover),
                   border: Border.all(
                     color: Theme.of(
                       context,
@@ -132,7 +133,7 @@ class IssueAboutContent extends StatelessWidget {
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
                     onTap: () {
                       context.pushRoute(IssueDetailsRoute(issueId: reprint.id));
                     },
@@ -337,7 +338,7 @@ class IssueAboutContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: "IMPRINT"),
+        const SectionHeader(title: "Imprint"),
         const SizedBox(height: 12),
         ImprintCard(imprintId: imprint.id, name: imprint.name),
       ],
@@ -350,7 +351,7 @@ class IssueAboutContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: "GENRES"),
+        const SectionHeader(title: "Genres"),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,

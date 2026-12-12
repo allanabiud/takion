@@ -1,5 +1,6 @@
 import "package:cached_network_image/cached_network_image.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/shared/widgets/image_error_placeholder.dart";
@@ -38,7 +39,7 @@ class EntityCover extends StatelessWidget {
     this.isRead = false,
     this.role,
     this.syncStatus,
-    this.borderRadius = 8,
+    this.borderRadius = AppRadius.cover,
     this.aspectRatio = 2 / 3,
     this.width,
     this.height,
@@ -48,8 +49,8 @@ class EntityCover extends StatelessWidget {
     this.cacheHeight,
     this.alignment = Alignment.center,
     this.overlay,
-    this.fadeInDuration = const Duration(milliseconds: 400),
-    this.fadeOutDuration = const Duration(milliseconds: 400),
+    this.fadeInDuration = const Duration(milliseconds: 200),
+    this.fadeOutDuration = const Duration(milliseconds: 200),
     this.circular = false,
     this.errorBuilder,
     this.placeholder,
@@ -85,9 +86,6 @@ class EntityCover extends StatelessWidget {
                           placeholder ??
                           (context, url) => Container(
                             color: theme.colorScheme.surfaceContainerHighest,
-                            child: const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
                           ),
                       errorWidget:
                           errorBuilder ??
@@ -104,9 +102,7 @@ class EntityCover extends StatelessWidget {
                       color:
                           placeholderLabel != null &&
                               placeholderLabel!.isNotEmpty
-                          ? theme.colorScheme.primaryContainer.withValues(
-                              alpha: 0.8,
-                            )
+                          ? theme.colorScheme.secondaryContainer
                           : theme.colorScheme.surfaceContainerHighest,
                       child:
                           placeholderLabel != null &&
@@ -117,7 +113,8 @@ class EntityCover extends StatelessWidget {
                                 child: Text(
                                   placeholderLabel!,
                                   style: TextStyle(
-                                    color: theme.colorScheme.primary,
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
                                     fontSize: iconSize,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -143,94 +140,25 @@ class EntityCover extends StatelessWidget {
                           (hasPendingSync || hasFailedSync || hasConflictSync))
                         const SizedBox(height: 3),
                       if (hasPendingSync)
-                        Tooltip(
-                          message: "Changes queued to sync",
-                          child: Container(
-                            padding: const EdgeInsets.all(3.5),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surface.withValues(
-                                alpha: 0.92,
-                              ),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: theme.colorScheme.outlineVariant
-                                    .withValues(alpha: 0.5),
-                                width: 0.5,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.2),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.cloud_upload_outlined,
-                              size: 13,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
+                        _CoverBadge(
+                          message: "Waiting to be sent",
+                          icon: Icons.cloud_upload_outlined,
+                          fill: theme.colorScheme.surface,
+                          color: theme.colorScheme.primary,
                         )
                       else if (hasFailedSync)
-                        Tooltip(
-                          message: "Sync failed - will retry",
-                          child: Container(
-                            padding: const EdgeInsets.all(3.5),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.errorContainer
-                                  .withValues(alpha: 0.95),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: theme.colorScheme.error.withValues(
-                                  alpha: 0.6,
-                                ),
-                                width: 0.5,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.25),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.sync_problem_outlined,
-                              size: 13,
-                              color: theme.colorScheme.onErrorContainer,
-                            ),
-                          ),
+                        _CoverBadge(
+                          message: "Not sent yet, will try again",
+                          icon: Icons.sync_problem_outlined,
+                          fill: theme.colorScheme.errorContainer,
+                          color: theme.colorScheme.onErrorContainer,
                         )
                       else if (hasConflictSync)
-                        Tooltip(
-                          message: "Sync conflict detected",
-                          child: Container(
-                            padding: const EdgeInsets.all(3.5),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.tertiaryContainer
-                                  .withValues(alpha: 0.95),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: theme.colorScheme.tertiary.withValues(
-                                  alpha: 0.6,
-                                ),
-                                width: 0.5,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.25),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.warning_amber_rounded,
-                              size: 13,
-                              color: theme.colorScheme.onTertiaryContainer,
-                            ),
-                          ),
+                        _CoverBadge(
+                          message: "Changed here and on Metron",
+                          icon: Icons.warning_amber_rounded,
+                          fill: theme.colorScheme.tertiaryContainer,
+                          color: theme.colorScheme.onTertiaryContainer,
                         ),
                     ],
                   ),
@@ -239,30 +167,11 @@ class EntityCover extends StatelessWidget {
                 Positioned(
                   top: 4,
                   right: 4,
-                  child: Container(
-                    padding: const EdgeInsets.all(3.5),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer.withValues(
-                        alpha: 0.95,
-                      ),
-                      borderRadius: BorderRadius.circular(5),
-                      border: Border.all(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.3),
-                        width: 0.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 3,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.favorite,
-                      size: 13,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
+                  child: _CoverBadge(
+                    message: "Favorite",
+                    icon: Icons.favorite,
+                    fill: theme.colorScheme.primaryContainer,
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
               IgnorePointer(
@@ -296,5 +205,41 @@ class EntityCover extends StatelessWidget {
     }
 
     return cover;
+  }
+}
+
+class _CoverBadge extends StatelessWidget {
+  const _CoverBadge({
+    required this.message,
+    required this.icon,
+    required this.fill,
+    required this.color,
+  });
+
+  final String message;
+  final IconData icon;
+  final Color fill;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: message,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(AppRadius.inner),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 3,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Icon(icon, size: 13, color: color),
+      ),
+    );
   }
 }

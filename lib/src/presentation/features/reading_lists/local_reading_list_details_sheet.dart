@@ -103,13 +103,7 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        LinearProgressIndicator(
-          value: progress,
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(6),
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          color: progress == 1 ? Colors.green : theme.colorScheme.primary,
-        ),
+        WavyProgress(value: progress),
       ],
     );
   }

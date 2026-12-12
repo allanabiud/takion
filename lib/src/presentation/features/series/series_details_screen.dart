@@ -1,8 +1,8 @@
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
@@ -340,10 +340,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
             ? null
             : () => _setSeriesSubscription(!isSubscribed),
         icon: _isUpdatingSubscription
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+            ? const SizedBox.square(dimension: 20, child: StarLoader())
             : Icon(
                 isSubscribed
                     ? Icons.notifications_active

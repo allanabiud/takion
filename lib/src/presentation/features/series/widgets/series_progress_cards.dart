@@ -1,5 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
 import "package:takion/src/presentation/shared/widgets/shimmer_widget.dart";
 import "package:takion/src/presentation/shared/widgets/skeleton.dart";
@@ -84,7 +85,7 @@ class ProgressStatCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.cover),
       ),
       child: Row(
         children: [
@@ -127,7 +128,7 @@ class ProgressStatCard extends StatelessWidget {
                         text: " · $percent%",
                         style: theme.textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w600,
-                          fontSize: 11,
+                          fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -141,7 +142,7 @@ class ProgressStatCard extends StatelessWidget {
                   label,
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    fontSize: 9,
+                    fontSize: 12,
                     letterSpacing: 0.6,
                   ),
                   maxLines: 1,

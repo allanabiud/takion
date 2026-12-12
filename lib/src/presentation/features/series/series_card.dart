@@ -1,5 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
@@ -45,74 +46,65 @@ class SeriesCard extends ConsumerWidget {
             ? ref.watch(seriesCoverImageProvider(series.id)).asData?.value
             : null);
 
-    const cacheWidth = 300;
-    const cacheHeight = 450;
-
     return SizedBox(
       width: width,
-      child: InkWell(
+      child: CoverHero(
+        tag: series.id > 0 ? "series-${series.id}" : null,
+        imageUrl: coverImage,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  EntityCover(
-                    imageUrl: coverImage,
-                    placeholderLabel: initials(series.name),
-                    isFavorite: isFavorite,
-                    isRead: isRead ?? false,
-                    role: role,
-                    placeholderIcon: Icons.collections_bookmark_outlined,
-                    cacheWidth: cacheWidth,
-                    cacheHeight: cacheHeight,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isSubscribed
-                                ? Icons.notifications_active
-                                : Icons.notifications_none_outlined,
-                            size: 16,
-                            color: isSubscribed
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.outline,
-                          ),
-                          if (isRead == true) ...[
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.bookmark_added,
-                              size: 16,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ],
-                        ],
+        builder: (context, hero, onTap) => InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.cover),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              hero(
+                EntityCover(
+                  imageUrl: coverImage,
+                  placeholderLabel: initials(series.name),
+                  isFavorite: isFavorite,
+                  isRead: isRead ?? false,
+                  role: role,
+                  placeholderIcon: Icons.collections_bookmark_outlined,
+                  cacheWidth: 300,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                series.name,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                height: 20,
+                child: Row(
+                  children: [
+                    if (isSubscribed)
+                      Icon(
+                        Icons.notifications_active,
+                        size: 16,
+                        semanticLabel: "Subscribed",
+                        color: theme.colorScheme.primary,
                       ),
+                    if (isSubscribed && isRead == true)
+                      const SizedBox(width: 6),
+                    StatusIndicatorIcons(
+                      isPulled: false,
+                      isCollected: false,
+                      isRead: isRead ?? false,
+                      isWishlisted: false,
+                      size: 20,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              series.name,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

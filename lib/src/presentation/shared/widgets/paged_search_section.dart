@@ -1,8 +1,7 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 
 class PagedSearchSection<T> extends ConsumerStatefulWidget {
   const PagedSearchSection({

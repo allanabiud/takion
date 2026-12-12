@@ -1,13 +1,9 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 
+/// A row that opens a page, with an icon and an optional count.
 class CompactListTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? value;
-  final VoidCallback? onTap;
-  final bool isFirst;
-  final bool isLast;
-
   const CompactListTile({
     super.key,
     required this.icon,
@@ -18,44 +14,56 @@ class CompactListTile extends StatelessWidget {
     this.isLast = false,
   });
 
+  final IconData icon;
+  final String label;
+  final String? value;
+  final VoidCallback? onTap;
+  final bool isFirst;
+  final bool isLast;
+
   @override
   Widget build(BuildContext context) {
-    const double radius = 24.0;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
-    return Card(
-      margin: EdgeInsets.only(left: 12, right: 12, bottom: isLast ? 12 : 2),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: isFirst ? const Radius.circular(radius) : Radius.zero,
-          bottom: isLast ? const Radius.circular(radius) : Radius.zero,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        onTap: onTap,
-        dense: true,
-        leading: Icon(
-          icon,
-          color: Theme.of(context).colorScheme.primary,
-          size: 20,
-        ),
-        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+    return GroupedSurface(
+      isFirst: isFirst,
+      isLast: isLast,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+        child: Row(
           children: [
-            if (value != null)
-              Text(
-                value!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.outline,
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: colors.secondaryContainer,
+                borderRadius: BorderRadius.circular(AppRadius.cover),
+              ),
+              child: Icon(icon, size: 22, color: colors.onSecondaryContainer),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.chevron_right,
-              size: 16,
-              color: Theme.of(context).colorScheme.outlineVariant,
             ),
+            if (value != null) ...[
+              const SizedBox(width: 8),
+              Text(
+                value!,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colors.primary,
+                ),
+              ),
+            ],
+            const SizedBox(width: 12),
+            Icon(Icons.chevron_right, size: 20, color: colors.onSurfaceVariant),
           ],
         ),
       ),

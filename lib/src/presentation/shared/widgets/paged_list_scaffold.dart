@@ -2,6 +2,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/widgets/pinned_list_header.dart";
 import "package:takion/src/presentation/shared/widgets/scroll_to_top_fab.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 class PagedListScaffold extends StatefulWidget {
   const PagedListScaffold({
@@ -264,11 +265,7 @@ class _LoadingEmptyState extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Center(
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(strokeWidth: 3),
-              ),
+              child: SizedBox(width: 28, height: 28, child: StarLoader()),
             ),
           ),
         ),

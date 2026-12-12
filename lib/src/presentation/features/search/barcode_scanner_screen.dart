@@ -1,19 +1,21 @@
 import "dart:async";
+
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:mobile_scanner/mobile_scanner.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/search/providers/barcode_scan_providers.dart";
 import "package:takion/src/presentation/features/search/widgets/bulk_scan_actions_sheet.dart";
 import "package:takion/src/presentation/features/search/widgets/issue_picker_sheet.dart";
 import "package:takion/src/presentation/features/search/widgets/manual_upc_dialog.dart";
-import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
-import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 const _barcodeFormats = [
   BarcodeFormat.upcA,
@@ -295,10 +297,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                         SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: theme.colorScheme.primary,
-                          ),
+                          child: StarLoader(color: theme.colorScheme.primary),
                         ),
                         const SizedBox(width: 12),
                         Text(

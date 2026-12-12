@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";
 
@@ -15,7 +16,7 @@ class SeriesAssociatedCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: "ASSOCIATED SERIES"),
+        const SectionHeader(title: "Associated series"),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -29,7 +30,7 @@ class SeriesAssociatedCard extends StatelessWidget {
                   color: theme.colorScheme.primaryContainer.withValues(
                     alpha: 0.25,
                   ),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.smallCover),
                   border: Border.all(
                     color: theme.colorScheme.primary.withValues(alpha: 0.5),
                     width: 1,
@@ -38,7 +39,7 @@ class SeriesAssociatedCard extends StatelessWidget {
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
                     onTap: () {
                       context.pushRoute(SeriesDetailsRoute(seriesId: entry.id));
                     },

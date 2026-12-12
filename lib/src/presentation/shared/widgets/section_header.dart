@@ -1,4 +1,6 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
@@ -19,53 +21,41 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final titleText = Text(
-      (count != null ? "$title ($count)" : title).toUpperCase(),
-      style: theme.textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: theme.colorScheme.primary,
-      ),
-    );
-
     final row = Row(
       children: [
-        titleText,
-        if (badge != null) ...[
-          const SizedBox(width: 4),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+        if (count != null || badge != null) ...[
+          const SizedBox(width: 8),
           Text(
-            badge!,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
+            badge ?? "$count",
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
-        const SizedBox(width: 12),
-        Expanded(
-          child: Divider(
-            height: 1,
-            color: theme.colorScheme.primary.withValues(alpha: 0.3),
-          ),
-        ),
         if (onViewAll != null) ...[
+          const Spacer(),
           const SizedBox(width: 8),
-          if (isExpanded == null)
-            Icon(
-              Icons.chevron_right,
-              size: 28,
+          AnimatedRotation(
+            turns: isExpanded ?? false ? 0.5 : 0,
+            duration: AppMotion.of(context, AppMotion.standardDuration),
+            curve: AppMotion.standard,
+            child: Icon(
+              isExpanded == null ? Icons.chevron_right : Icons.expand_more,
               color: theme.colorScheme.primary,
-            )
-          else
-            AnimatedRotation(
-              turns: isExpanded! ? 0.5 : 0.0,
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              child: Icon(
-                Icons.expand_more,
-                size: 28,
-                color: theme.colorScheme.primary,
-              ),
             ),
+          ),
         ],
       ],
     );
@@ -73,8 +63,11 @@ class SectionHeader extends StatelessWidget {
     if (onViewAll != null) {
       return InkWell(
         onTap: onViewAll,
-        borderRadius: BorderRadius.circular(4),
-        child: row,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: row,
+        ),
       );
     }
 

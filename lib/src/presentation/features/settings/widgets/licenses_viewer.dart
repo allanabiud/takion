@@ -1,6 +1,8 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 void showLicensesSheet(BuildContext context) {
   showModalBottomSheet(
@@ -8,7 +10,7 @@ void showLicensesSheet(BuildContext context) {
     isScrollControlled: true,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),
     builder: (_) => const _LicensesSheet(),
   );
@@ -58,7 +60,9 @@ class _LicensesSheetState extends State<_LicensesSheet> {
       expand: false,
       builder: (context, scrollController) {
         return ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.card),
+          ),
           child: Container(
             color: theme.colorScheme.surface,
             child: CustomScrollView(
@@ -114,9 +118,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                   ),
                 ),
                 if (_licenses == null)
-                  const SliverFillRemaining(
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+                  const SliverFillRemaining(child: Center(child: StarLoader()))
                 else
                   SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {

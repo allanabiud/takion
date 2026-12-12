@@ -1,8 +1,9 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:intl/intl.dart" show DateFormat;
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/library/providers/period_stats_provider.dart";
 import "package:takion/src/presentation/features/library/widgets/day_read_history_sheet.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
@@ -68,7 +69,7 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SectionHeader(title: "READING ACTIVITY"),
+              const SectionHeader(title: "Reading activity"),
               const SizedBox(height: 12),
               _buildHeader(theme, currentMonth, earliestMonth),
               const SizedBox(height: 8),
@@ -211,7 +212,7 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
   }) {
     final isToday = date.isAtSameMomentAs(today);
     final isActive = count > 0;
-    final radius = BorderRadius.circular(6);
+    final radius = BorderRadius.circular(AppRadius.inner);
 
     final Color background;
     final Color foreground;

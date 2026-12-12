@@ -3,11 +3,12 @@ import "dart:ui" show ImageFilter;
 
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sharing/reading_list_sharing_service.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
@@ -27,7 +28,6 @@ import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:url_launcher/url_launcher.dart";
 import "package:uuid/uuid.dart";
 
@@ -312,10 +312,7 @@ class _ReadingListDetailsScreenState
     MetronReadingListDetailData? metronData,
   }) {
     final style = detailActionButtonStyle(Theme.of(context));
-    const spinner = SizedBox.square(
-      dimension: 20,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    );
+    const spinner = SizedBox.square(dimension: 20, child: StarLoader());
 
     if (localList == null && metronData != null) {
       return DetailActionRow(
@@ -426,9 +423,9 @@ class _ReadingListDetailsScreenState
       ),
       child: Material(
         color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.group),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.group),
           onTap: () => _openItemDetails(nextItem!),
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -436,7 +433,7 @@ class _ReadingListDetailsScreenState
               children: [
                 if (coverUrl != null && coverUrl.isNotEmpty)
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
                     child: CachedNetworkImage(
                       imageUrl: coverUrl,
                       width: 48,
@@ -452,7 +449,7 @@ class _ReadingListDetailsScreenState
                     height: 72,
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.smallCover),
                     ),
                     child: Center(
                       child: Text(
@@ -661,7 +658,7 @@ class _ReadingListDetailsScreenState
             right: 0,
             child: Center(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.cover),
                 child: ReadingListCover(
                   list: list,
                   width: 140,
@@ -925,7 +922,7 @@ class _ReadingListDetailsScreenState
                   width: 140,
                   height: 210,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.cover),
                     child: Stack(
                       children: List.generate(
                         3,

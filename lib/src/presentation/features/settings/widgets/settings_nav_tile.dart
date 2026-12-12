@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 class SettingsNavTile extends StatelessWidget {
   const SettingsNavTile({
@@ -23,7 +24,7 @@ class SettingsNavTile extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.smallCover),
         ),
         child: Icon(icon, color: theme.colorScheme.primary, size: 20),
       ),

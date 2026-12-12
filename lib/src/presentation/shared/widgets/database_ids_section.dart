@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";
 
 class DatabaseIdsSection extends StatelessWidget {
@@ -28,7 +29,7 @@ class DatabaseIdsSection extends StatelessWidget {
             color: theme.colorScheme.surfaceContainerHighest.withValues(
               alpha: 0.4,
             ),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppRadius.inner),
             border: Border.all(
               color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
             ),
@@ -56,7 +57,7 @@ class DatabaseIdsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: "DATABASE IDS"),
+        const SectionHeader(title: "Database IDs"),
         const SizedBox(height: 12),
         Wrap(spacing: 6, runSpacing: 6, children: entries),
         if (formattedDate != null) ...[

@@ -3,11 +3,12 @@ import "dart:ui";
 
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -103,6 +104,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
         effectiveLoadingImage != null && effectiveLoadingImage.isNotEmpty;
     final screenHeight = MediaQuery.sizeOf(context).height;
     final sheetTop = screenHeight * (1.0 - DetailLayout.sheetSize);
+    final heroSize = _heroSize(context);
     final effectiveLoadingHeight = math.max(_headerHeight, sheetTop + 48);
 
     return Scaffold(
@@ -138,6 +140,29 @@ class DetailScreenShell<T> extends ConsumerWidget {
                   ),
                 ] else
                   ColoredBox(color: scaffoldBg),
+                // The cover from the list lands here while the page loads.
+                if (showHero && hasImage && entityId != null)
+                  Positioned(
+                    top: MediaQuery.paddingOf(context).top + 8.0,
+                    bottom: (effectiveLoadingHeight - sheetTop) + 6.0,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Hero(
+                        tag: entityType == "series"
+                            ? "series-$entityId"
+                            : "$entityType-image-$entityId",
+                        transitionOnUserGestures: true,
+                        child: _buildHeroClip(
+                          context,
+                          imageUrl: effectiveLoadingImage,
+                          title: "",
+                          width: heroSize.$1,
+                          height: heroSize.$2,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -248,26 +273,11 @@ class DetailScreenShell<T> extends ConsumerWidget {
     final title = toTitle(data);
     final hasImage = imageUrl != null && imageUrl.isNotEmpty;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final screenWidth = MediaQuery.sizeOf(context).width;
     final topPadding = MediaQuery.paddingOf(context).top;
     final sheetTop = screenHeight * (1.0 - DetailLayout.sheetSize);
     final effectiveHeaderHeight = math.max(_headerHeight, sheetTop + 48);
-    final availableHeroHeight = sheetTop - topPadding - 14.0;
 
-    final double effectiveHeroWidth;
-    final double effectiveHeroHeight;
-
-    if (circular) {
-      final maxCircularSize = math.max(120.0, availableHeroHeight - 10.0);
-      final size = math.min(math.min(heroWidth, heroHeight), maxCircularSize);
-      effectiveHeroWidth = size;
-      effectiveHeroHeight = size;
-    } else {
-      final maxHeight = math.max(120.0, availableHeroHeight - 10.0);
-      final maxWidth = math.max(120.0, screenWidth - 40.0);
-      effectiveHeroWidth = math.min(heroWidth, maxWidth);
-      effectiveHeroHeight = math.min(heroHeight, maxHeight);
-    }
+    final (effectiveHeroWidth, effectiveHeroHeight) = _heroSize(context);
 
     return Scaffold(
       body: Stack(
@@ -340,21 +350,21 @@ class DetailScreenShell<T> extends ConsumerWidget {
                                 ),
                                 child: _buildHeroClip(
                                   context,
-                                  data,
-                                  title,
-                                  hasImage,
-                                  effectiveHeroWidth,
-                                  effectiveHeroHeight,
+                                  imageUrl: imageUrl,
+                                  fallbackImageUrl: fallbackImageUrl,
+                                  title: title,
+                                  width: effectiveHeroWidth,
+                                  height: effectiveHeroHeight,
                                 ),
                               ),
                             )
                           : _buildHeroClip(
                               context,
-                              data,
-                              title,
-                              hasImage,
-                              effectiveHeroWidth,
-                              effectiveHeroHeight,
+                              imageUrl: imageUrl,
+                              fallbackImageUrl: fallbackImageUrl,
+                              title: title,
+                              width: effectiveHeroWidth,
+                              height: effectiveHeroHeight,
                             ),
                     ),
                   ),
@@ -384,7 +394,9 @@ class DetailScreenShell<T> extends ConsumerWidget {
                               decoration: BoxDecoration(
                                 color: theme.colorScheme.surfaceContainerHigh
                                     .withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.group,
+                                ),
                                 border: Border.all(
                                   color: theme.colorScheme.primary.withValues(
                                     alpha: 0.3,
@@ -397,8 +409,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                                   SizedBox(
                                     width: 12,
                                     height: 12,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                                    child: StarLoader(
                                       color: theme.colorScheme.primary,
                                     ),
                                   ),
@@ -427,7 +438,9 @@ class DetailScreenShell<T> extends ConsumerWidget {
                               decoration: BoxDecoration(
                                 color: theme.colorScheme.errorContainer
                                     .withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.group,
+                                ),
                                 border: Border.all(
                                   color: theme.colorScheme.error.withValues(
                                     alpha: 0.3,
@@ -520,16 +533,31 @@ class DetailScreenShell<T> extends ConsumerWidget {
     );
   }
 
+  /// The picture's size, kept clear of the sheet below it.
+  (double, double) _heroSize(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final sheetTop = screen.height * (1.0 - DetailLayout.sheetSize);
+    final available = sheetTop - MediaQuery.paddingOf(context).top - 24.0;
+    final maxHeight = math.max(120.0, available);
+    if (circular) {
+      final size = math.min(math.min(heroWidth, heroHeight), maxHeight);
+      return (size, size);
+    }
+    return (
+      math.min(heroWidth, math.max(120.0, screen.width - 40.0)),
+      math.min(heroHeight, maxHeight),
+    );
+  }
+
   Widget _buildHeroClip(
-    BuildContext context,
-    T data,
-    String title,
-    bool hasImage,
-    double width,
-    double height,
-  ) {
-    final imageUrl = hasImage ? toImageUrl(data) : null;
-    final fallbackImageUrl = toFallbackImageUrl?.call(data);
+    BuildContext context, {
+    required String? imageUrl,
+    String? fallbackImageUrl,
+    required String title,
+    required double width,
+    required double height,
+  }) {
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
     final effectiveAlignment = heroFit == BoxFit.contain
         ? Alignment.center
         : heroImageAlignment;
@@ -539,7 +567,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
       height: height,
       child: hasImage
           ? _CachedImageWithFallback(
-              imageUrl: imageUrl!,
+              imageUrl: imageUrl,
               fallbackImageUrl: fallbackImageUrl,
               fit: heroFit,
               alignment: effectiveAlignment,
@@ -578,14 +606,12 @@ class DetailScreenShell<T> extends ConsumerWidget {
 
   static Widget bannerPlaceholder(BuildContext context, String name) {
     return Container(
-      color: Theme.of(
-        context,
-      ).colorScheme.primaryContainer.withValues(alpha: 0.8),
+      color: Theme.of(context).colorScheme.secondaryContainer,
       child: Center(
         child: Text(
           initials(name),
           style: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
+            color: Theme.of(context).colorScheme.onSecondaryContainer,
             fontSize: 36,
             fontWeight: FontWeight.w700,
           ),

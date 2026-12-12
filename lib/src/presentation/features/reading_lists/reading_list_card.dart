@@ -1,10 +1,11 @@
-import "package:material_ui/material_ui.dart";
-import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_cover.dart";
-
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/reading_list_cover.dart";
+import "package:takion/src/presentation/shared/widgets/wavy_progress.dart";
 
 class ReadingListCard extends ConsumerWidget {
   final LocalReadingList list;
@@ -109,7 +110,9 @@ class ReadingListCard extends ConsumerWidget {
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.secondaryContainer,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.inner,
+                                    ),
                                   ),
                                   child: Text(
                                     "Added",
@@ -117,7 +120,7 @@ class ReadingListCard extends ConsumerWidget {
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.onSecondaryContainer,
-                                      fontSize: 10,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -133,7 +136,9 @@ class ReadingListCard extends ConsumerWidget {
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(5),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.inner,
+                                    ),
                                   ),
                                   child: Icon(
                                     Icons.favorite,
@@ -184,7 +189,9 @@ class ReadingListCard extends ConsumerWidget {
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.tertiaryContainer,
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.inner,
+                                  ),
                                 ),
                                 child: Text(
                                   attributionSource,
@@ -194,7 +201,7 @@ class ReadingListCard extends ConsumerWidget {
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.onTertiaryContainer,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -233,7 +240,9 @@ class ReadingListCard extends ConsumerWidget {
                               color: Theme.of(
                                 context,
                               ).colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.inner,
+                              ),
                             ),
                             child: Text(
                               "Completed",
@@ -249,16 +258,7 @@ class ReadingListCard extends ConsumerWidget {
                         else
                           Column(
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(2),
-                                child: LinearProgressIndicator(
-                                  value: progress,
-                                  minHeight: 6,
-                                  backgroundColor: Theme.of(
-                                    context,
-                                  ).colorScheme.surfaceContainerHighest,
-                                ),
-                              ),
+                              WavyProgress(value: progress),
                               const SizedBox(height: 4),
                               Align(
                                 alignment: Alignment.centerRight,
@@ -298,7 +298,7 @@ class ReadingListCard extends ConsumerWidget {
     if (flat) {
       return Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.cover),
           border: isSelected == true
               ? Border.all(
                   color: Theme.of(context).colorScheme.primary,
@@ -317,7 +317,7 @@ class ReadingListCard extends ConsumerWidget {
           : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.cover),
         side: isSelected == true
             ? BorderSide(color: Theme.of(context).colorScheme.primary, width: 2)
             : BorderSide.none,

@@ -1,17 +1,18 @@
 import "dart:async";
 
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/features/series/providers/subscription_cards_hydrater.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
-import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/presentation/features/series/series_subscription_card.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/series/series_subscription_card.dart";
 
 @RoutePage()
 class SubscriptionsScreen extends ConsumerStatefulWidget {
@@ -234,7 +235,7 @@ class _SubscriptionSkeletonContent extends StatelessWidget {
       itemCount: 6,
       itemBuilder: (context, index) {
         return ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.cover),
           child: const Stack(
             fit: StackFit.expand,
             children: [

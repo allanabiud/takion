@@ -1,7 +1,7 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
@@ -242,7 +242,7 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
     );
 
     return issuesPageAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: StarLoader()),
       error: (e, _) => AsyncStatePanel.error(
         errorMessage: "Failed to load issues",
         onRetry: () => ref.invalidate(seriesIssueListProvider),
@@ -279,7 +279,7 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
     );
 
     return allItemsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: StarLoader()),
       error: (e, _) => AsyncStatePanel.error(
         errorMessage: "Failed to load issues",
         onRetry: () {},
@@ -357,7 +357,7 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
     );
 
     return missingAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: StarLoader()),
       error: (e, _) => AsyncStatePanel.error(
         errorMessage: "Failed to load missing issues",
         onRetry: () => ref.invalidate(

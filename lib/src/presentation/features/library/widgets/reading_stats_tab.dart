@@ -2,6 +2,7 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
@@ -274,9 +275,9 @@ class _ReadingHistoryTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Material(
         color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.group),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.group),
           onTap: () => context.pushRoute(const ReadingHistoryRoute()),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

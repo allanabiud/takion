@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 
 class RoleBadge extends StatelessWidget {
@@ -47,7 +48,7 @@ class RoleBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.3),
@@ -60,7 +61,7 @@ class RoleBadge extends StatelessWidget {
         _getRoleLabel(role).toUpperCase(),
         style: TextStyle(
           color: isLight ? Colors.black : Colors.white,
-          fontSize: 9,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
         ),

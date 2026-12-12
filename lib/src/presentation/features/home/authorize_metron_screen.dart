@@ -1,16 +1,17 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter/gestures.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/core/notifications/notification_service.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/presentation/shared/widgets/metron_connected_state.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:url_launcher/url_launcher.dart";
 
 @RoutePage()
@@ -370,10 +371,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                       ? const SizedBox(
                           height: 24,
                           width: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            color: Colors.white,
-                          ),
+                          child: StarLoader(color: Colors.white),
                         )
                       : Text(isConnected ? "Continue" : "Connect Metron"),
                 ),

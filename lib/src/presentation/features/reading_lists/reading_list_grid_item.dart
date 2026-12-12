@@ -1,15 +1,14 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/series/series_card.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-
-import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
-
-import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 
 class ReadingListGridItem extends ConsumerWidget {
   final LocalReadingListItem item;
@@ -65,7 +64,7 @@ class ReadingListGridItem extends ConsumerWidget {
               padding: isSelected ? const EdgeInsets.all(4) : EdgeInsets.zero,
               decoration: BoxDecoration(
                 color: Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.group),
                 border: isSelected
                     ? Border.all(color: theme.colorScheme.primary, width: 1.5)
                     : null,

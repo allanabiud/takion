@@ -2,6 +2,8 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_my_details_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_status_editor.dart";
@@ -175,44 +177,55 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+            spacing: 3,
             children: [
-              _StatusToggle(
-                label: "Collected",
-                icon: showCollected
-                    ? Icons.inventory_2
-                    : Icons.inventory_2_outlined,
-                isOn: showCollected,
-                onColor: colors.primaryContainer,
-                onForeground: colors.onPrimaryContainer,
-                onTap: enabled ? () => setCollected(!isCollected) : null,
+              Expanded(
+                child: ConnectedToggle(
+                  stacked: true,
+                  isFirst: true,
+                  isLast: false,
+                  label: "Collected",
+                  icon: showCollected
+                      ? Icons.inventory_2
+                      : Icons.inventory_2_outlined,
+                  isOn: showCollected,
+                  onTap: enabled ? () => setCollected(!isCollected) : null,
+                ),
               ),
-              _StatusToggle(
-                label: "Read",
-                icon: showRead
-                    ? Icons.bookmark_added
-                    : Icons.bookmark_added_outlined,
-                isOn: showRead,
-                onColor: colors.primaryContainer,
-                onForeground: colors.onPrimaryContainer,
-                onTap: enabled ? () => setRead(!isRead) : null,
+              Expanded(
+                child: ConnectedToggle(
+                  stacked: true,
+                  isFirst: false,
+                  isLast: false,
+                  label: "Read",
+                  icon: showRead
+                      ? Icons.bookmark_added
+                      : Icons.bookmark_added_outlined,
+                  isOn: showRead,
+                  onTap: enabled ? () => setRead(!isRead) : null,
+                ),
               ),
-              _StatusToggle(
-                label: "Wishlist",
-                icon: enabled && isWishlisted
-                    ? Icons.turned_in
-                    : Icons.turned_in_not,
-                isOn: enabled && isWishlisted,
-                onColor: colors.tertiaryContainer,
-                onForeground: colors.onTertiaryContainer,
-                onTap: enabled ? _toggleWishlist : null,
+              Expanded(
+                child: ConnectedToggle(
+                  stacked: true,
+                  isFirst: false,
+                  isLast: true,
+                  label: "Wishlist",
+                  icon: enabled && isWishlisted
+                      ? Icons.turned_in
+                      : Icons.turned_in_not,
+                  isOn: enabled && isWishlisted,
+                  onColor: colors.tertiaryContainer,
+                  onForeground: colors.onTertiaryContainer,
+                  onTap: enabled ? _toggleWishlist : null,
+                ),
               ),
             ],
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
+          duration: AppMotion.of(context, AppMotion.standardDuration),
+          curve: AppMotion.standard,
           alignment: Alignment.topCenter,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -272,7 +285,7 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
     final isOwned = item?.ownershipStatus == LibraryOwnershipStatus.owned;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.cover),
       onTap: () => showEditMyDetailsSheet(context, ref, issueId),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
@@ -316,73 +329,5 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
       if (item.pricePaid case final price?) "\$${price.toStringAsFixed(2)}",
       if (grade.isNotEmpty) "Grade $grade",
     ].join(" · ");
-  }
-}
-
-class _StatusToggle extends StatelessWidget {
-  const _StatusToggle({
-    required this.label,
-    required this.icon,
-    required this.isOn,
-    required this.onColor,
-    required this.onForeground,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool isOn;
-  final Color onColor;
-  final Color onForeground;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final foreground = onTap == null
-        ? colors.onSurface.withValues(alpha: 0.38)
-        : isOn
-        ? onForeground
-        : colors.onSurfaceVariant;
-    final shape = BorderRadius.circular(12);
-
-    return Expanded(
-      child: Semantics(
-        button: true,
-        toggled: isOn,
-        enabled: onTap != null,
-        child: Material(
-          color: isOn ? onColor : colors.surfaceContainerHigh,
-          borderRadius: shape,
-          animationDuration: const Duration(milliseconds: 200),
-          child: InkWell(
-            borderRadius: shape,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 24, color: foreground),
-                  const SizedBox(height: 4),
-                  // Shrinks rather than cutting off at large text sizes.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: foreground,
-                        fontWeight: isOn ? FontWeight.bold : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

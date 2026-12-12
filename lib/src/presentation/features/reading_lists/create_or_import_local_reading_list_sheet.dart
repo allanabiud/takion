@@ -1,10 +1,10 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/sharing/reading_list_sharing_service.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:uuid/uuid.dart";
 
 enum _CreateOrImportMode { create, import }
@@ -122,22 +122,19 @@ class _CreateOrImportLocalReadingListSheetState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showToggle) ...[
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<_CreateOrImportMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: _CreateOrImportMode.create,
-                    label: Text("Create"),
-                  ),
-                  ButtonSegment(
-                    value: _CreateOrImportMode.import,
-                    label: Text("Import"),
-                  ),
-                ],
-                selected: {_mode},
-                onSelectionChanged: (v) => setState(() => _mode = v.first),
-              ),
+            ConnectedButtonGroup(
+              buttons: const [
+                ConnectedButton(
+                  value: _CreateOrImportMode.create,
+                  label: "Create",
+                ),
+                ConnectedButton(
+                  value: _CreateOrImportMode.import,
+                  label: "Import",
+                ),
+              ],
+              selected: _mode,
+              onSelected: (v) => setState(() => _mode = v),
             ),
             const SizedBox(height: 24),
           ],
@@ -178,23 +175,13 @@ class _CreateOrImportLocalReadingListSheetState
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<ListContentType>(
-              segments: const [
-                ButtonSegment(
-                  value: ListContentType.issue,
-                  label: Text("ISSUES"),
-                ),
-                ButtonSegment(
-                  value: ListContentType.series,
-                  label: Text("SERIES"),
-                ),
-              ],
-              selected: {_contentType},
-              onSelectionChanged: (newSelection) =>
-                  setState(() => _contentType = newSelection.first),
-            ),
+          ConnectedButtonGroup(
+            buttons: const [
+              ConnectedButton(value: ListContentType.issue, label: "Issues"),
+              ConnectedButton(value: ListContentType.series, label: "Series"),
+            ],
+            selected: _contentType,
+            onSelected: (v) => setState(() => _contentType = v),
           ),
           const SizedBox(height: 16),
           SwitchListTile(

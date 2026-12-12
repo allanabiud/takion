@@ -1,16 +1,18 @@
 import "dart:ui";
+
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/providers/bulk_scrobble_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_list_details_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_grid_item.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_timeline_tile.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/issues/providers/bulk_scrobble_provider.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 
 @RoutePage()
 class LocalReadingListEditScreen extends ConsumerStatefulWidget {
@@ -303,8 +305,7 @@ class _LocalReadingListEditScreenState
     final theme = Theme.of(context);
 
     return listValue.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: Center(child: StarLoader())),
       error: (e, _) => Scaffold(
         body: Center(
           child: Text(
@@ -430,7 +431,7 @@ class _LocalReadingListEditScreenState
                 if (_isUpdating)
                   Container(
                     color: Colors.black.withValues(alpha: 0.3),
-                    child: const Center(child: CircularProgressIndicator()),
+                    child: const Center(child: StarLoader()),
                   ),
               ],
             ),
@@ -455,7 +456,9 @@ class _LocalReadingListEditScreenState
                           style: TextButton.styleFrom(
                             backgroundColor: theme.colorScheme.errorContainer,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.group,
+                              ),
                             ),
                           ),
                         ),
@@ -473,7 +476,9 @@ class _LocalReadingListEditScreenState
                           style: TextButton.styleFrom(
                             backgroundColor: theme.colorScheme.primaryContainer,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.group,
+                              ),
                             ),
                           ),
                         ),
@@ -548,7 +553,7 @@ class _LocalReadingListEditScreenState
               child: Material(
                 elevation: elevation,
                 color: Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.cover),
                 child: child,
               ),
             );

@@ -1,8 +1,10 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/shared/widgets/cover_hero.dart";
 import "package:takion/src/presentation/shared/widgets/smart_entity_image.dart";
 
 class PersonCard extends ConsumerWidget {
@@ -63,74 +65,81 @@ class PersonCard extends ConsumerWidget {
                   context.pushRoute(CreatorDetailsRoute(creatorId: creatorId!))
             : null);
 
-    Widget card = InkWell(
-      borderRadius: BorderRadius.circular(10),
+    Widget card = CoverHero(
+      tag: entityId == null ? null : "$entityType-image-$entityId",
+      imageUrl: imageUrl,
+      circular: true,
       onTap: effectiveOnTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Stack(
-              children: [
-                SmartEntityImage(
-                  entityType: entityType,
-                  entityId: entityId,
-                  name: name,
-                  imageUrl: imageUrl,
-                  width: 80,
-                  height: 80,
-                  isCircle: true,
-                ),
-                if (isFav)
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: theme.colorScheme.surface,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.favorite,
-                        size: 13,
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
+      builder: (context, hero, onTap) => InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.cover),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Stack(
+                children: [
+                  hero(
+                    SmartEntityImage(
+                      entityType: entityType,
+                      entityId: entityId,
+                      name: name,
+                      imageUrl: imageUrl,
+                      width: 80,
+                      height: 80,
+                      isCircle: true,
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (hasSubtitle) ...[
-              Text(
-                subtitle!,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  if (isFav)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: theme.colorScheme.surface,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.favorite,
+                          size: 13,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (hasSubtitle) ...[
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                 ),
-                maxLines: 1,
+                const SizedBox(height: 2),
+              ],
+              Text(
+                name,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 2),
             ],
-            Text(
-              name,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ],
+          ),
         ),
       ),
     );

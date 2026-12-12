@@ -1,19 +1,18 @@
 import "dart:async";
 
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/library/activity_log_view.dart";
 import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
 import "package:takion/src/presentation/features/library/providers/wishlist_sync_status_provider.dart";
-import "package:takion/src/presentation/features/library/activity_log_view.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class WishlistScreen extends ConsumerStatefulWidget {
