@@ -10,7 +10,28 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     String? status,
     int limit = 100,
     int offset = 0,
-  }) async {
+  }) {
+    return _entriesQuery(
+      fromDate: fromDate,
+      toDate: toDate,
+      status: status,
+      limit: limit,
+      offset: offset,
+    ).get();
+  }
+
+  Stream<List<PullListEntry>> watchEntries({
+    required DateTime fromDate,
+    required DateTime toDate,
+  }) => _entriesQuery(fromDate: fromDate, toDate: toDate).watch();
+
+  SimpleSelectStatement<$PullListEntriesTable, PullListEntry> _entriesQuery({
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? status,
+    int? limit,
+    int offset = 0,
+  }) {
     final query = select(attachedDatabase.pullListEntries);
     if (fromDate != null) {
       final from = DateTime(fromDate.year, fromDate.month, fromDate.day);
@@ -32,8 +53,8 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
       (t) => OrderingTerm(expression: t.releaseDate, mode: OrderingMode.asc),
       (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
     ]);
-    query.limit(limit, offset: offset);
-    return query.get();
+    if (limit != null) query.limit(limit, offset: offset);
+    return query;
   }
 
   /// How many issues the user is pulling in the week (Sunday to Saturday) that
@@ -135,10 +156,17 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     )..where((t) => t.releaseDate.isBiggerThan(Constant(now)))).watch();
   }
 
-  Stream<PullListEntry?> watchByIssueId(int metronIssueId) {
-    return (select(
-      attachedDatabase.pullListEntries,
-    )..where((t) => t.metronIssueId.equals(metronIssueId))).watchSingleOrNull();
+  /// The status of every entry, by Metron issue ID.
+  Stream<Map<int, String>> watchStatusByIssueId() {
+    final entries = attachedDatabase.pullListEntries;
+    return (selectOnly(
+      entries,
+    )..addColumns([entries.metronIssueId, entries.entryStatus])).watch().map(
+      (rows) => {
+        for (final row in rows)
+          row.read(entries.metronIssueId)!: row.read(entries.entryStatus)!,
+      },
+    );
   }
 
   Future<PullListEntry?> getByIssueId(int metronIssueId) async {

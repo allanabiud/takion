@@ -398,12 +398,6 @@ Future<void> _applyBulkActions(
     ref.invalidate(pullListEntriesForWeekProvider);
     ref.invalidate(pullsIssuesForWeekProvider);
 
-    if (actions[BulkAction.subscribeToSeries]?.selected == true) {
-      for (final issueId in issueIds) {
-        ref.invalidate(issuePullListEntryProvider(issueId));
-      }
-    }
-
     if (cacheUpdates.isNotEmpty) {
       ref.invalidate(collectionStatusCacheProvider);
     }

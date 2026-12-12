@@ -76,13 +76,6 @@ class LocalPullListRepository implements PullListRepository {
   }
 
   @override
-  Stream<PullListEntry?> watchEntryByIssueId(int metronIssueId) {
-    return _database.pullListDao
-        .watchByIssueId(metronIssueId)
-        .map((row) => row == null ? null : _toDomain(row));
-  }
-
-  @override
   Future<List<PullListEntry>> listEntries({
     DateTime? fromDate,
     DateTime? toDate,

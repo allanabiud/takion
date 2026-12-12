@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Every details page now shares one layout: the title with what it belongs to under it, the favorite button beside it, then the main actions, and sections in the same order with the same spacing.
-- A comic's page lists its series right under the title, then the release date and publisher. Adding it to a reading list is in the menu at the top.
+- A comic's page lists its series right under the title, then the publisher on the left and the release date on the right. Adding it to a reading list is in the menu at the top.
 - On a series page, bulk actions have their own button, and adding the series to a reading list is in the menu at the top.
 - The publisher of an imprint or universe, and the imprint of a series, now open when tapped.
 - Reading History opens and closes its sections smoothly, also with hundreds of comics in one.
@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Back issues and skipped issues of a series you follow no longer show as pulled.
+- Your pulls for the week now update as soon as your pull list changes.
 - Fixed summaries being cut off in the middle of a line, and card names not fitting, with larger text sizes.
 - Fixed a publisher's page showing nothing when its series could not be loaded.
 - Fixed series in your library showing as a number, such as "Series 15367", instead of their name.

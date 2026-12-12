@@ -4,8 +4,6 @@ import "package:takion/src/core/network/remote_page.dart";
 import "package:takion/src/domain/entities.dart";
 
 abstract class PullListRepository {
-  Stream<PullListEntry?> watchEntryByIssueId(int metronIssueId);
-
   Future<List<PullListEntry>> listEntries({
     DateTime? fromDate,
     DateTime? toDate,

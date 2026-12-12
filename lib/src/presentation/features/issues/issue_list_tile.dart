@@ -130,25 +130,24 @@ class IssueListTile extends ConsumerWidget {
     final providerStatus = ref.watch(
       issueCollectionStatusProvider(effectiveIssue.id ?? 0),
     );
-    final pullEntryAsync = effectiveIssue.id == null
-        ? null
-        : ref.watch(issuePullListEntryProvider(effectiveIssue.id!));
-    final seriesId = effectiveIssue.series?.id;
-    final subAsync = seriesId != null
-        ? ref.watch(seriesSubscriptionProvider(seriesId))
-        : null;
-    final isSubscribed = subAsync?.asData?.value?.isActive == true;
 
     final effectiveIsCollected =
         providerStatus?.isCollected ?? isCollected ?? false;
     final effectiveIsWishlisted = providerStatus?.isWishlisted ?? false;
     final effectiveIsRead = providerStatus?.isRead ?? isRead ?? false;
-    final effectiveIsPulled =
-        (pullEntryAsync?.asData?.value != null) || isSubscribed;
     final effectiveRating = providerStatus?.rating ?? rating;
     final effectiveSyncStatus = providerStatus?.syncStatus ?? syncStatus;
     final effectiveStoreDate =
         effectiveIssue.storeDate ?? effectiveIssue.coverDate;
+    final isPulled =
+        effectiveIssue.id != null &&
+        ref.watch(
+          issueIsPulledProvider((
+            issueId: effectiveIssue.id!,
+            seriesId: effectiveIssue.series?.id,
+            releaseDate: effectiveStoreDate,
+          )),
+        );
     final hasStoreDate = effectiveStoreDate != null;
     final showRoleBadge = role != null && role != ItemRole.standard;
     final isFavorite =
@@ -283,7 +282,7 @@ class IssueListTile extends ConsumerWidget {
                             StatusIndicatorIcons(
                               isCollected: effectiveIsCollected,
                               isRead: effectiveIsRead,
-                              isPulled: effectiveIsPulled,
+                              isPulled: isPulled,
                               isWishlisted: effectiveIsWishlisted,
                               iconSize: 16,
                               spacing: 8,

@@ -8,7 +8,6 @@ import "package:takion/src/presentation/features/library/providers/pulls_provide
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/issues/issue_card.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 
 @RoutePage()
 class ReleasesScreen extends ConsumerWidget {
@@ -23,7 +22,9 @@ class ReleasesScreen extends ConsumerWidget {
     final subscriptionsCount = ref.watch(activeSubscriptionsCountProvider);
 
     return Scaffold(
-      appBar: currentIssuesAsync.isLoading || pullsAsync.isLoading
+      appBar:
+          (currentIssuesAsync.isLoading && !currentIssuesAsync.hasValue) ||
+              (pullsAsync.isLoading && !pullsAsync.hasValue)
           ? AppBar(
               toolbarHeight: 0,
               bottom: const PreferredSize(
@@ -41,45 +42,51 @@ class ReleasesScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8.0),
               child: Row(
                 children: [
-                  ActionCard(
-                    icon: Icons.new_releases_outlined,
-                    value: currentIssuesAsync.when(
-                      data: (issues) => issues.length.toString(),
-                      loading: () => "--",
-                      error: (_, _) => "!",
+                  Expanded(
+                    child: ActionCard(
+                      icon: Icons.new_releases_outlined,
+                      value: currentIssuesAsync.when(
+                        data: (issues) => issues.length.toString(),
+                        loading: () => "--",
+                        error: (_, _) => "!",
+                      ),
+                      label: "This Week",
+                      onTap: () {
+                        ref
+                            .read(selectedWeekProvider.notifier)
+                            .setDate(DateTime.now());
+                        context.pushRoute(const WeeklyReleasesRoute());
+                      },
                     ),
-                    label: "This Week",
-                    onTap: () {
-                      ref
-                          .read(selectedWeekProvider.notifier)
-                          .setDate(DateTime.now());
-                      context.pushRoute(const WeeklyReleasesRoute());
-                    },
                   ),
                   const SizedBox(width: 4),
-                  ActionCard(
-                    icon: Icons.notifications_outlined,
-                    value: subscriptionsAsync.isLoading
-                        ? "--"
-                        : subscriptionsCount.toString(),
-                    label: "Subscriptions",
-                    onTap: () {
-                      context.pushRoute(const SubscriptionsRoute());
-                    },
+                  Expanded(
+                    child: ActionCard(
+                      icon: Icons.notifications_outlined,
+                      value: subscriptionsAsync.isLoading
+                          ? "--"
+                          : subscriptionsCount.toString(),
+                      label: "Subscriptions",
+                      onTap: () {
+                        context.pushRoute(const SubscriptionsRoute());
+                      },
+                    ),
                   ),
                   const SizedBox(width: 4),
-                  ActionCard(
-                    icon: Icons.shopping_bag_outlined,
-                    value: pullsAsync.isLoading
-                        ? "--"
-                        : pullsCountAsync.toString(),
-                    label: "Pulls",
-                    onTap: () {
-                      ref
-                          .read(selectedWeekProvider.notifier)
-                          .setDate(DateTime.now());
-                      context.pushRoute(const MyPullsRoute());
-                    },
+                  Expanded(
+                    child: ActionCard(
+                      icon: Icons.shopping_bag_outlined,
+                      value: pullsAsync.isLoading && !pullsAsync.hasValue
+                          ? "--"
+                          : pullsCountAsync.toString(),
+                      label: "Pulls",
+                      onTap: () {
+                        ref
+                            .read(selectedWeekProvider.notifier)
+                            .setDate(DateTime.now());
+                        context.pushRoute(const MyPullsRoute());
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -112,6 +119,8 @@ class ReleasesScreen extends ConsumerWidget {
             ),
             if (pullsCountAsync > 0)
               pullsAsync.when(
+                // Keeps the strip in place while it updates.
+                skipLoadingOnReload: true,
                 data: (issues) {
                   if (issues.isEmpty) {
                     return const SizedBox.shrink();
@@ -160,21 +169,6 @@ class ReleasesScreen extends ConsumerWidget {
                           itemBuilder: (context, index) {
                             final issue = previewIssues[index];
                             final issueId = issue.id;
-                            final collectionStatus = issueId != null
-                                ? ref.watch(
-                                    issueCollectionStatusProvider(issueId),
-                                  )
-                                : null;
-                            final pullEntryAsync = issueId != null
-                                ? ref.watch(issuePullListEntryProvider(issueId))
-                                : null;
-                            final isCollected =
-                                collectionStatus?.isCollected ?? false;
-                            final isWishlisted =
-                                collectionStatus?.isWishlisted ?? false;
-                            final isRead = collectionStatus?.isRead ?? false;
-                            final isPulled =
-                                pullEntryAsync?.asData?.value != null;
 
                             return IssueCard(
                               issueId: issueId,
@@ -183,10 +177,7 @@ class ReleasesScreen extends ConsumerWidget {
                               seriesId: issue.series?.id,
                               seriesName: issue.series?.name,
                               issueNumber: issue.number,
-                              isCollected: isCollected,
-                              isWishlisted: isWishlisted,
-                              isRead: isRead,
-                              isPulled: isPulled,
+                              releaseDate: issue.storeDate ?? issue.coverDate,
                               onTap: issueId == null
                                   ? null
                                   : () {

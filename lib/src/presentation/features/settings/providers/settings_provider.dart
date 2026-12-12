@@ -81,7 +81,6 @@ void invalidateCacheBackedProvidersForAutoSync(
     invalidate(allLibraryItemsProvider);
     invalidate(remoteCollectionStatsProvider);
     invalidate(collectionStatsProvider);
-    invalidate(issuePullListEntryProvider);
     invalidate(issueDetailsProvider);
     invalidate(pullListEntriesForWeekProvider);
     invalidate(pullsIssuesForWeekProvider);
@@ -149,7 +148,6 @@ void _invalidateBatch(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(subscribedSeriesListProvider);
   invalidate(subscribedSeriesPageProvider);
   invalidate(seriesSubscriptionProvider);
-  invalidate(issuePullListEntryProvider);
   invalidate(pullListEntriesForWeekProvider);
   invalidate(pullsIssuesForWeekProvider);
   invalidate(currentWeekPullsProvider);

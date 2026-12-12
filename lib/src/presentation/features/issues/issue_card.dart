@@ -18,11 +18,13 @@ class IssueCard extends ConsumerWidget {
   final bool? isCollected;
   final bool? isWishlisted;
   final bool? isRead;
-  final bool? isPulled;
   final String? syncStatus;
   final ItemRole? role;
   final bool compact;
   final int? seriesId;
+
+  /// Needed to tell an upcoming issue of a subscribed series from a back issue.
+  final DateTime? releaseDate;
   final String? seriesName;
   final String? issueNumber;
   final String? heroTag;
@@ -39,7 +41,7 @@ class IssueCard extends ConsumerWidget {
     this.isCollected,
     this.isWishlisted,
     this.isRead,
-    this.isPulled,
+    this.releaseDate,
     this.syncStatus,
     this.role,
     this.compact = false,
@@ -61,23 +63,21 @@ class IssueCard extends ConsumerWidget {
     final providerStatus = id == null
         ? null
         : ref.watch(issueCollectionStatusProvider(id));
-    final pullEntryAsync = id == null
-        ? null
-        : ref.watch(issuePullListEntryProvider(id));
-    final subAsync = seriesId != null
-        ? ref.watch(seriesSubscriptionProvider(seriesId!))
-        : null;
-    final isSubscribed = subAsync?.asData?.value?.isActive == true;
+    final isPulled =
+        id != null &&
+        ref.watch(
+          issueIsPulledProvider((
+            issueId: id,
+            seriesId: seriesId,
+            releaseDate: releaseDate,
+          )),
+        );
 
     final effectiveIsCollected =
         providerStatus?.isCollected ?? isCollected ?? false;
     final effectiveIsWishlisted =
         providerStatus?.isWishlisted ?? isWishlisted ?? false;
     final effectiveIsRead = providerStatus?.isRead ?? isRead ?? false;
-    final effectiveIsPulled =
-        isPulled == true ||
-        (pullEntryAsync?.asData?.value != null) ||
-        isSubscribed;
     final effectiveSyncStatus = providerStatus?.syncStatus ?? syncStatus;
 
     final devicePixelRatio = MediaQuery.of(context).devicePixelRatio;
@@ -128,7 +128,7 @@ class IssueCard extends ConsumerWidget {
                     child: StatusIndicatorIcons(
                       isCollected: effectiveIsCollected,
                       isRead: effectiveIsRead,
-                      isPulled: effectiveIsPulled,
+                      isPulled: isPulled,
                       isWishlisted: effectiveIsWishlisted,
                       iconSize: 14,
                       spacing: 4,
@@ -137,7 +137,7 @@ class IssueCard extends ConsumerWidget {
                 : StatusIndicatorIcons(
                     isCollected: effectiveIsCollected,
                     isRead: effectiveIsRead,
-                    isPulled: effectiveIsPulled,
+                    isPulled: isPulled,
                     isWishlisted: effectiveIsWishlisted,
                     iconSize: 16,
                     spacing: 8,

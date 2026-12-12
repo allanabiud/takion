@@ -9,10 +9,8 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/home/main_screen.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/features/home/providers/home_trending_provider.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
-import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/features/issues/issue_card.dart";
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -127,12 +125,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           itemBuilder: (context, index) {
             final issue = previewIssues[index];
             final issueId = issue.id;
-            final collectionStatus = issueId == null
-                ? null
-                : ref.watch(issueCollectionStatusProvider(issueId));
-            final pullEntry = issueId == null
-                ? null
-                : ref.watch(issuePullListEntryProvider(issueId));
 
             return IssueCard(
               issueId: issueId,
@@ -141,10 +133,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               seriesId: issue.series?.id,
               seriesName: issue.series?.name,
               issueNumber: issue.number,
-              isCollected: collectionStatus?.isCollected ?? false,
-              isWishlisted: collectionStatus?.isWishlisted ?? false,
-              isRead: collectionStatus?.isRead ?? false,
-              isPulled: pullEntry?.asData?.value != null,
+              releaseDate: issue.storeDate ?? issue.coverDate,
               onTap: issueId == null
                   ? null
                   : () => context.pushRoute(
@@ -186,6 +175,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         const SizedBox(height: 8),
         issuesAsync.when(
+          skipLoadingOnReload: true,
           data: buildSectionContent,
           loading: () => SizedBox(
             height: 250,
@@ -281,6 +271,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: 20),
             suggestionsAsync.when(
+              skipLoadingOnReload: true,
               data: (suggestions) {
                 _syncTrendingAutoScroll(suggestions.length);
                 if (suggestions.isEmpty) {
@@ -602,6 +593,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: 20),
             continueReadingAsync.when(
+              skipLoadingOnReload: true,
               data: (items) {
                 if (items.isEmpty) return const SizedBox.shrink();
 
@@ -643,14 +635,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           final item = items[index];
                           final issue = item.issue;
                           final issueId = issue.id;
-                          final collectionStatus = issueId == null
-                              ? null
-                              : ref.watch(
-                                  issueCollectionStatusProvider(issueId),
-                                );
-                          final pullEntry = issueId == null
-                              ? null
-                              : ref.watch(issuePullListEntryProvider(issueId));
 
                           return IssueCard(
                             issueId: issueId,
@@ -660,11 +644,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             seriesId: issue.series?.id,
                             seriesName: issue.series?.name,
                             issueNumber: issue.number,
-                            isCollected: collectionStatus?.isCollected ?? false,
-                            isWishlisted:
-                                collectionStatus?.isWishlisted ?? false,
-                            isRead: collectionStatus?.isRead ?? false,
-                            isPulled: pullEntry?.asData?.value != null,
+                            releaseDate: issue.storeDate ?? issue.coverDate,
                             onTap: issueId == null
                                 ? null
                                 : () => context.pushRoute(

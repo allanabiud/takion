@@ -55,6 +55,8 @@ class _PagedIssueListScaffoldState extends State<PagedIssueListScaffold> {
   @override
   Widget build(BuildContext context) {
     Widget content = widget.issuesAsync.when(
+      // Keeps the list in place while it updates.
+      skipLoadingOnReload: true,
       loading: () => const SizedBox.shrink(),
       error: (error, _) => AsyncStatePanel.fromFailure(
         failure: ErrorMapper.fromException(error),
@@ -120,7 +122,7 @@ class _PagedIssueListScaffoldState extends State<PagedIssueListScaffold> {
       appBar: AppBar(
         title: Text(widget.title),
         actions: widget.appBarActions,
-        bottom: widget.issuesAsync.isLoading
+        bottom: widget.issuesAsync.isLoading && !widget.issuesAsync.hasValue
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(4),
                 child: LinearProgressIndicator(),

@@ -82,6 +82,7 @@ class IssuesPreviewStrip extends StatelessWidget {
               : seriesName ?? "Issue",
           seriesId: series?.id ?? issue.series?.id,
           seriesName: seriesName,
+          releaseDate: issue.storeDate ?? issue.coverDate,
           issueNumber: issue.number,
           onTap: issueId == null
               ? null
