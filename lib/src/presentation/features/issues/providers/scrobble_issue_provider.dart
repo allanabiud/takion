@@ -54,6 +54,8 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     }
   }
 
+  /// Saves the sheet's state. A [rating] of 0 clears the rating, while null
+  /// leaves it as it is.
   Future<void> scrobble({
     DateTime? dateRead,
     int? rating,
@@ -192,6 +194,11 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
                     return remaining.first.readAt;
                   })(),
             format: existing?.format ?? _resolveDefaultFormat(),
+            // The sheet does not edit these, so carry them over.
+            quantityOwned: existing?.quantityOwned ?? 1,
+            purchaseDate: existing?.purchaseDate,
+            conditionGrade: existing?.conditionGrade,
+            notes: existing?.notes,
             acquiredOn:
                 existing?.acquiredOn ?? dateRead ?? DateTime.now().toUtc(),
           );
