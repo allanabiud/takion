@@ -1,5 +1,5 @@
 import "package:material_ui/material_ui.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 String maskMetronToken(String token) {
   if (token.length <= 8) {

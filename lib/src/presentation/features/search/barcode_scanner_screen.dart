@@ -11,7 +11,7 @@ import "package:takion/src/presentation/features/search/providers/barcode_scan_p
 import "package:takion/src/presentation/features/search/widgets/bulk_scan_actions_sheet.dart";
 import "package:takion/src/presentation/features/search/widgets/issue_picker_sheet.dart";
 import "package:takion/src/presentation/features/search/widgets/manual_upc_dialog.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 

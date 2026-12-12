@@ -1,5 +1,5 @@
 import "package:material_ui/material_ui.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 
 class RestoreBackupPage extends StatelessWidget {

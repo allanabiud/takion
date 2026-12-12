@@ -1,7 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/presentation/features/settings/providers/debug_mode_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/device_logs_settings.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";

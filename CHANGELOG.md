@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Syncing makes far fewer requests to Metron. Sending a change no longer downloads all your lists again, and automatic syncs skip lists that were fetched in the last 15 minutes. Syncing manually still checks everything.
 - Changes you make while a sync is running are now sent right after it, instead of waiting for the next sync.
+- Reduced the download size by removing unused fonts and images.
 
 ### Fixed
 

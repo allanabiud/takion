@@ -1,7 +1,7 @@
 import "package:flutter/gestures.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";

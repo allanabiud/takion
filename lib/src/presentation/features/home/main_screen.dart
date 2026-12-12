@@ -13,7 +13,7 @@ import "package:takion/src/presentation/providers/rate_limit_status_provider.dar
 import "package:takion/src/presentation/shared/widgets/animated_app_bar_title.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 @RoutePage()
 class MainScreen extends ConsumerStatefulWidget {

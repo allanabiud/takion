@@ -16,7 +16,7 @@ import "package:takion/src/presentation/features/library/providers/pulls_provide
 import "package:takion/src/presentation/features/issues/issue_card.dart";
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 @RoutePage()
 class HomeScreen extends ConsumerStatefulWidget {
