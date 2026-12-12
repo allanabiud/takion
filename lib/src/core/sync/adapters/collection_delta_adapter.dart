@@ -29,6 +29,7 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
   final SyncCursorDao _cursorDao;
   final Duration overlap;
   static const _uuid = Uuid();
+  static const _fullScanKey = "isFullScan";
 
   @override
   Future<SyncAdapterResult> sync({
@@ -42,22 +43,28 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
 
     // If an in-progress scan exists with a valid nextUrl, resume from it.
     // Otherwise start fresh.
-    final bool isResuming = cursor.nextUrl != null && cursor.scanId != null;
+    // A forced full sync cannot continue a partial one, which has only
+    // looked at recent changes.
+    final bool wasFullScan =
+        cursor.extra[_fullScanKey] as bool? ?? cursor.watermark == null;
+    final bool isResuming =
+        cursor.canResume(now) && (wasFullScan || !forceFullSync);
     final String scanId = isResuming ? cursor.scanId! : _uuid.v4();
     final DateTime scanStartedAt = isResuming
         ? (cursor.scanStartedAt ?? now)
         : now;
 
     // Full sync is triggered when forceFullSync is true, or if we have never synced (no watermark).
-    final bool isFullSync =
-        forceFullSync || (cursor.watermark == null && !isResuming);
+    final bool isFullSync = isResuming
+        ? wasFullScan
+        : forceFullSync || cursor.watermark == null;
 
     DateTime? queryModifiedAfter;
     if (!isFullSync && cursor.watermark != null) {
       queryModifiedAfter = cursor.watermark!.subtract(overlap);
     }
 
-    Uri? nextUrl = cursor.nextUrl;
+    Uri? nextUrl = isResuming ? cursor.nextUrl : null;
     var totalFetched = 0;
     var totalUpdated = 0;
 
@@ -91,6 +98,7 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
             scanStartedAt: scanStartedAt,
             nextUrl: page.next,
             clearNextUrl: page.next == null,
+            extra: {_fullScanKey: isFullSync},
           );
 
           await _cursorDao.saveCursor(
@@ -184,7 +192,13 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           userId: Value(accountId),
           metronIssueId: Value(item.issueId),
           metronSeriesId: Value(item.seriesId),
-          ownershipStatus: const Value("owned"),
+          // Reading an issue adds it to the Metron collection, so an item
+          // the user only read here is not evidence that they own it.
+          ownershipStatus: Value(
+            existing != null && existing.metronCollectionId == item.id
+                ? existing.ownershipStatus
+                : "owned",
+          ),
           isRead: Value(item.isRead),
           metronCollectionId: Value(item.id),
           syncStatus: const Value("synced"),

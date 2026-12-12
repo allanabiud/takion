@@ -20,6 +20,7 @@ class OutboxDrainResult {
     this.blockedCount = 0,
     this.conflictCount = 0,
     this.stoppedDueToRateLimit = false,
+    this.completedEntityTypes = const {},
   });
 
   final int completedCount;
@@ -27,6 +28,7 @@ class OutboxDrainResult {
   final int blockedCount;
   final int conflictCount;
   final bool stoppedDueToRateLimit;
+  final Set<String> completedEntityTypes;
 
   bool get hasWorkPending => retryCount > 0 || blockedCount > 0;
 }
@@ -71,6 +73,11 @@ class OutboxExecutor {
     var blocked = 0;
     var conflicts = 0;
     var stoppedRateLimit = false;
+    final completedEntityTypes = <String>{};
+
+    // The sync lease guarantees nothing else is draining, so anything still
+    // marked running was cut off when the app or worker was killed.
+    await _outboxDao.requeueInterrupted(accountId);
 
     while (DateTime.now().toUtc().isBefore(deadline)) {
       final op = await _outboxDao.claimNextReady(
@@ -83,29 +90,19 @@ class OutboxExecutor {
       try {
         final result = await _dispatcher.execute(op);
 
-        await _db.transaction(() async {
-          await _projectionApplier.applyCanonicalWriteResult(op, result);
-          await _outboxDao.markDone(op.id);
-          if (result.remoteId != null) {
-            await _outboxDao.releaseDependents(op.id, result.remoteId!);
-          }
-        });
+        await _complete(op, result);
 
         completed++;
+        completedEntityTypes.add(op.entityType);
       } catch (e, st) {
         if (e is DioException) {
           final statusCode = e.response?.statusCode;
 
           // 404 on delete is idempotent success: already deleted remotely
           if (statusCode == 404 && op.operation == OutboxOperationType.delete) {
-            await _db.transaction(() async {
-              await _projectionApplier.applyCanonicalWriteResult(
-                op,
-                const OutboxActionResult(),
-              );
-              await _outboxDao.markDone(op.id);
-            });
+            await _complete(op, const OutboxActionResult());
             completed++;
+            completedEntityTypes.add(op.entityType);
             continue;
           }
 
@@ -217,7 +214,38 @@ class OutboxExecutor {
       blockedCount: blocked,
       conflictCount: conflicts,
       stoppedDueToRateLimit: stoppedRateLimit,
+      completedEntityTypes: completedEntityTypes,
     );
+  }
+
+  Future<void> _complete(OutboxOperation op, OutboxActionResult result) {
+    return _db.transaction(() async {
+      await _outboxDao.markDone(op.id);
+      await _outboxDao.releaseDependents(
+        op.id,
+        // The old remote ID is gone once the item has been deleted.
+        op.operation == OutboxOperationType.delete ? null : result.remoteId,
+      );
+
+      final followUp = result.followUpPatch;
+      if (followUp != null &&
+          await _outboxDao.getActiveByCoalesceKey(
+                accountId: op.accountId,
+                coalesceKey: op.coalesceKey,
+              ) ==
+              null) {
+        await _outboxDao.coalescePatch(
+          accountId: op.accountId,
+          entityType: op.entityType,
+          entityLocalId: op.entityLocalId,
+          entityRemoteId: result.remoteId,
+          coalesceKey: op.coalesceKey,
+          payload: followUp,
+        );
+      }
+
+      await _projectionApplier.applyCanonicalWriteResult(op, result);
+    });
   }
 
   Duration _calculateBackoff(int attemptCount) {

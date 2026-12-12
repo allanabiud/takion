@@ -101,7 +101,11 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
                           t.notBefore.isSmallerOrEqualValue(reference)) &
                       t.dependsOnId.isNull(),
                 )
-                ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+                ..orderBy([
+                  (t) => OrderingTerm.asc(t.createdAt),
+                  // Timestamps are stored in whole seconds.
+                  (t) => OrderingTerm.asc(t.rowId),
+                ])
                 ..limit(1))
               .get();
 
@@ -360,7 +364,67 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
         ),
       );
 
-  Future<void> releaseDependents(String parentId, int remoteId) async {
+  /// Puts operations that were cut off mid-request back in the queue. Only
+  /// call this while holding the sync lease.
+  Future<int> requeueInterrupted(String accountId) =>
+      (update(attachedDatabase.outboxOperations)..where(
+            (t) =>
+                t.accountId.equals(accountId) &
+                t.state.equals(OutboxState.running),
+          ))
+          .write(
+            const OutboxOperationsCompanion(state: Value(OutboxState.pending)),
+          );
+
+  Future<bool> hasUnfinishedForKey({
+    required String accountId,
+    required String coalesceKey,
+  }) async {
+    final rows =
+        await (select(attachedDatabase.outboxOperations)
+              ..where(
+                (t) =>
+                    t.accountId.equals(accountId) &
+                    t.coalesceKey.equals(coalesceKey) &
+                    t.state.isIn(OutboxState.unfinished),
+              )
+              ..limit(1))
+            .get();
+    return rows.isNotEmpty;
+  }
+
+  /// Whether a collection change or read for [issueId] has yet to be sent.
+  Future<bool> hasUnfinishedForIssue(int issueId) async {
+    final rows =
+        await (select(attachedDatabase.outboxOperations)
+              ..where(
+                (t) =>
+                    t.entityLocalId.isIn([
+                      "lib-$issueId",
+                      "scrobble-$issueId",
+                    ]) &
+                    t.state.isIn(OutboxState.unfinished),
+              )
+              ..limit(1))
+            .get();
+    return rows.isNotEmpty;
+  }
+
+  /// Drops an unsent read, for when the issue is marked unread or removed.
+  Future<void> cancelScrobble({
+    required String accountId,
+    required int issueId,
+  }) async {
+    final active = await getActiveByCoalesceKey(
+      accountId: accountId,
+      coalesceKey: "scrobble:$issueId",
+    );
+    if (active != null) await deleteById(active.id);
+  }
+
+  /// Releases operations waiting on [parentId], pointing them at [remoteId]
+  /// or, when it is null, at no remote item.
+  Future<void> releaseDependents(String parentId, int? remoteId) async {
     final now = DateTime.now().toUtc();
     final dependents = await (select(
       attachedDatabase.outboxOperations,
@@ -593,8 +657,13 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     final payload = <String, dynamic>{
       "issue": issueId,
       if (rating != null && rating > 0) "rating": rating,
-      "date_read": (dateRead ?? now).toIso8601String().split("T").first,
+      "date_read": (dateRead ?? now).toUtc().toIso8601String(),
     };
+
+    // The read carries the rating, so it need not be sent on its own.
+    if (payload.containsKey("rating")) {
+      await _dropQueuedRating(accountId, "collection:lib-$issueId");
+    }
 
     final active = await getActiveByCoalesceKey(
       accountId: accountId,
@@ -634,6 +703,26 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     );
     await upsert(op.toCompanion(true));
     return op;
+  }
+
+  Future<void> _dropQueuedRating(String accountId, String coalesceKey) async {
+    final active = await getActiveByCoalesceKey(
+      accountId: accountId,
+      coalesceKey: coalesceKey,
+    );
+    if (active == null) return;
+
+    if (active.operation == OutboxOperationType.patch &&
+        active.entityRemoteId != null) {
+      await deleteById(active.id);
+    } else if (active.operation == OutboxOperationType.create) {
+      final payload = Map<String, dynamic>.from(
+        jsonDecode(active.payloadJson) as Map,
+      )..remove("rating");
+      await upsert(
+        active.copyWith(payloadJson: jsonEncode(payload)).toCompanion(true),
+      );
+    }
   }
 
   /// Coalesces a wishlist acquire into the outbox.

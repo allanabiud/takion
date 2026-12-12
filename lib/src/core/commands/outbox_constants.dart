@@ -6,6 +6,10 @@ abstract final class OutboxEntityType {
   static const String scrobble = "scrobble";
 }
 
+/// Reads the Metron ID out of an outbox local ID such as `wish-123`.
+int? metronIdFromLocalId(String localId) =>
+    int.tryParse(localId.substring(localId.lastIndexOf("-") + 1));
+
 abstract final class OutboxOperationType {
   static const String create = "create";
   static const String patch = "patch";
@@ -21,6 +25,15 @@ abstract final class OutboxState {
   static const String blocked = "blocked";
   static const String conflict = "conflict";
   static const String done = "done";
+
+  /// States of operations whose change has not reached Metron yet.
+  static const List<String> unfinished = [
+    pending,
+    running,
+    retry,
+    blocked,
+    conflict,
+  ];
 }
 
 abstract final class ProjectionSyncState {

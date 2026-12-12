@@ -43,6 +43,10 @@ class SyncAdapterResult {
   final String? errorMessage;
 }
 
+/// How long an interrupted scan can be resumed. Beyond this, items may have
+/// moved between pages, so finishing it could miss some of them.
+const maxScanAge = Duration(hours: 1);
+
 abstract interface class RemoteSyncAdapter {
   String get resource;
 

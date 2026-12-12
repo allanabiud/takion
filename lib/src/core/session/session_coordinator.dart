@@ -87,7 +87,10 @@ class SessionCoordinator {
 
     try {
       final syncManager = _ref.read(metronSyncManagerProvider);
-      final result = await syncManager.syncAll(forceFullSync: forceFullSync);
+      final result = await syncManager.syncAll(
+        forceFullSync: forceFullSync,
+        automatic: true,
+      );
       return result.isSuccess;
     } catch (error) {
       AppLogger.warning("Metron synchronization failed", error: error);

@@ -130,7 +130,7 @@ void main() {
             jsonDecode(ready.first.payloadJson) as Map<String, dynamic>;
         expect(payload["issue"], 2001);
         expect(payload["rating"], 4);
-        expect(payload["date_read"], "2026-10-26");
+        expect(payload["date_read"], "2026-10-26T00:00:00.000Z");
       },
     );
   });

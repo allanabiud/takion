@@ -73,7 +73,7 @@ class PullListCommandService {
 
       if (existing.metronPullListId == null) {
         // Created locally and never reached remote: delete directly and cancel outbox
-        await _database.subscriptionDao.deleteById(localId);
+        await _database.subscriptionDao.deleteById(existing.id);
         await _database.outboxDao.coalesceDelete(
           accountId: effectiveAccount,
           entityType: OutboxEntityType.subscription,
@@ -82,7 +82,7 @@ class PullListCommandService {
         );
       } else {
         // Exists on remote: mark soft deleted locally and queue remote delete
-        await _database.subscriptionDao.applyOptimisticDelete(localId);
+        await _database.subscriptionDao.applyOptimisticDelete(existing.id);
         await _database.outboxDao.coalesceDelete(
           accountId: effectiveAccount,
           entityType: OutboxEntityType.subscription,
@@ -101,7 +101,6 @@ class PullListCommandService {
     required bool enabled,
     String? accountId,
   }) async {
-    final localId = idForSeries(seriesId);
     return _database.transaction(() async {
       final existing = await _database.subscriptionDao.getBySeriesId(seriesId);
       if (existing == null) {
@@ -113,7 +112,7 @@ class PullListCommandService {
       }
 
       await _database.subscriptionDao.applyOptimisticPatch(
-        localId,
+        existing.id,
         autoAddPull: Value(enabled),
       );
 

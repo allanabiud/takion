@@ -64,6 +64,7 @@ void callbackDispatcher() {
 
 Future<bool> _handleMetronSync() async {
   AppDatabase? db;
+  SyncEngine? syncEngine;
   try {
     final database = AppDatabase();
     db = database;
@@ -141,18 +142,20 @@ Future<bool> _handleMetronSync() async {
       ),
     ];
 
-    final syncEngine = SyncEngine(
+    syncEngine = SyncEngine(
       leaseDao: database.syncLeaseDao,
       jobDao: database.syncJobDao,
       outboxDao: database.outboxDao,
       outboxExecutor: outboxExecutor,
       adapters: adapters,
       scheduler: rateLimiter.scheduler,
+      cursorDao: database.syncCursorDao,
       runnerId: "workmanager-isolate",
     );
 
     final result = await syncEngine.runDueWork(
       trigger: "workmanager_background",
+      pull: SyncPull.ifStale,
     );
 
     await NotificationService.instance.cancelMetronSyncNotification();
@@ -179,6 +182,7 @@ Future<bool> _handleMetronSync() async {
     } catch (_) {}
     return false;
   } finally {
+    syncEngine?.dispose();
     try {
       await db?.close();
     } catch (closeError) {

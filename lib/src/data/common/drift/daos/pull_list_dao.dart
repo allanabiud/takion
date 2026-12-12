@@ -111,6 +111,16 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     )..where((t) => t.metronIssueId.equals(metronIssueId))).getSingleOrNull();
   }
 
+  Future<Map<int, PullListEntry>> getByIssueIds(
+    List<int> metronIssueIds,
+  ) async {
+    if (metronIssueIds.isEmpty) return {};
+    final rows = await (select(
+      attachedDatabase.pullListEntries,
+    )..where((t) => t.metronIssueId.isIn(metronIssueIds))).get();
+    return {for (final row in rows) row.metronIssueId: row};
+  }
+
   Future<void> upsert(PullListEntriesCompanion entry) async {
     await transaction(() async {
       await into(

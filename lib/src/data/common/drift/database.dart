@@ -877,7 +877,7 @@ class AppDatabase extends _$AppDatabase {
   late final SyncConflictDao syncConflictDao = SyncConflictDao(this);
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration {
@@ -1023,6 +1023,9 @@ class AppDatabase extends _$AppDatabase {
           await _backfillV20LocalIdentifiers();
           await _backfillV20OutboxAndCursors();
         }
+        if (from < 21) {
+          await _requeueMisaddressedOperations();
+        }
       },
     );
   }
@@ -1040,6 +1043,43 @@ class AppDatabase extends _$AppDatabase {
         ReadingListItemsCompanion(createdAt: Value(ts), updatedAt: Value(ts)),
       );
     }
+  }
+
+  /// Versions up to 2.2.2 sent reads, wishlist additions and subscription
+  /// changes without a usable ID, so Metron rejected them. Sends them again
+  /// where they still match what the user has.
+  Future<void> _requeueMisaddressedOperations() async {
+    const requeue =
+        "UPDATE outbox_operations SET state = 'pending', attempt_count = 0, "
+        "not_before = NULL, last_error_code = NULL, last_error_message = NULL ";
+    const blocked = "state IN ('blocked', 'conflict')";
+
+    await customStatement(
+      "$requeue WHERE entity_type = 'scrobble' AND $blocked AND EXISTS ("
+      "SELECT 1 FROM library_items li WHERE li.is_read = 1 "
+      "AND li.deleted_at IS NULL "
+      "AND 'scrobble-' || li.metron_issue_id = entity_local_id)",
+    );
+    await customStatement(
+      "$requeue WHERE entity_type = 'wishlist' AND operation = 'create' "
+      "AND $blocked AND EXISTS ("
+      "SELECT 1 FROM wishlist_items w WHERE w.deleted_at IS NULL "
+      "AND 'wish-' || w.issue_id = entity_local_id)",
+    );
+    await customStatement(
+      "$requeue WHERE entity_type = 'subscription' AND operation = 'create' "
+      "AND $blocked AND EXISTS ("
+      "SELECT 1 FROM series_subscriptions s WHERE s.is_active = 1 "
+      "AND 'sub-' || s.metron_series_id = entity_local_id)",
+    );
+    // Metron's "not found" was taken to mean the series was already removed.
+    await customStatement(
+      "$requeue WHERE entity_type = 'subscription' AND operation = 'delete' "
+      "AND state IN ('done', 'blocked', 'conflict') AND EXISTS ("
+      "SELECT 1 FROM series_subscriptions s WHERE s.is_active = 0 "
+      "AND s.sync_status <> 'synced' "
+      "AND 'sub-' || s.metron_series_id = entity_local_id)",
+    );
   }
 
   Future<void> _migrateWishlistFromLibraryItems() async {

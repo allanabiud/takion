@@ -93,7 +93,11 @@ class MetronSyncManager {
     String reason = "scheduled",
   }) {
     if (_syncEngine != null) {
-      _syncEngine.scheduleSync(debounce: debounce, reason: reason);
+      _syncEngine.scheduleSync(
+        debounce: debounce,
+        reason: reason,
+        pull: SyncPull.ifStale,
+      );
       return;
     }
     _debounceTimer?.cancel();
@@ -103,11 +107,17 @@ class MetronSyncManager {
     });
   }
 
-  Future<MetronSyncState> syncAll({bool forceFullSync = false}) async {
+  /// Set [automatic] when the user did not ask for the sync, so lists that
+  /// were just fetched are not fetched again.
+  Future<MetronSyncState> syncAll({
+    bool forceFullSync = false,
+    bool automatic = false,
+  }) async {
     if (_syncEngine != null) {
       await _syncEngine.requestSync(
-        reason: "manual",
+        reason: automatic ? "automatic" : "manual",
         forceFullSync: forceFullSync,
+        pull: automatic && !forceFullSync ? SyncPull.ifStale : SyncPull.always,
       );
       return _syncEngine.currentState;
     }

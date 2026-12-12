@@ -1,4 +1,6 @@
 import "dart:convert";
+
+import "package:dio/dio.dart";
 import "package:takion/src/core/commands/outbox_constants.dart";
 import "package:takion/src/core/sync/outbox/outbox_action_result.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source.dart";
@@ -39,59 +41,81 @@ class OutboxRemoteDispatcher {
     }
   }
 
+  /// Commands queue the ID under [name]; the offline queue used `<name>_id`.
+  int _requireId(
+    OutboxOperation op,
+    Map<String, dynamic> payload,
+    String name,
+  ) {
+    final id =
+        (payload["${name}_id"] as num?)?.toInt() ??
+        (payload[name] as num?)?.toInt() ??
+        metronIdFromLocalId(op.entityLocalId);
+    if (id == null || id <= 0) {
+      throw StateError("Outbox op ${op.id} has no $name ID");
+    }
+    return id;
+  }
+
+  Future<OutboxActionResult> _createCollectionItem(
+    OutboxOperation op,
+    Map<String, dynamic> payload,
+  ) async {
+    final res = await _collectionRemote.addToCollection(
+      issueId: _requireId(op, payload, "issue"),
+      quantity: (payload["quantity"] as num?)?.toInt() ?? 1,
+      bookFormat: payload["book_format"] as String? ?? "PRINT",
+      grade: (payload["grade"] as num?)?.toDouble(),
+      gradingCompany: payload["grading_company"] as String?,
+      purchaseDate: payload["purchase_date"] != null
+          ? DateTime.tryParse(payload["purchase_date"] as String)
+          : null,
+      purchasePrice: (payload["purchase_price"] as num?)?.toDouble(),
+      purchasePriceCurrency:
+          payload["purchase_price_currency"] as String? ?? "USD",
+      purchaseStore: payload["purchase_store"] as String?,
+      storageLocation: payload["storage_location"] as String?,
+      notes: payload["notes"] as String?,
+    );
+    final rating = (payload["rating"] as num?)?.toInt();
+    return OutboxActionResult(
+      remoteId: res.id,
+      remoteModified: res.modified,
+      // The add endpoint does not accept a rating.
+      followUpPatch: rating != null && rating > 0 ? {"rating": rating} : null,
+    );
+  }
+
   Future<OutboxActionResult> _executeCollection(
     OutboxOperation op,
     Map<String, dynamic> payload,
   ) async {
     switch (op.operation) {
       case OutboxOperationType.create:
-        final issueId =
-            (payload["issue_id"] as num?)?.toInt() ??
-            (payload["issue"] as num?)?.toInt() ??
-            0;
-        final res = await _collectionRemote.addToCollection(
-          issueId: issueId,
-          quantity: (payload["quantity"] as num?)?.toInt() ?? 1,
-          bookFormat: payload["book_format"] as String? ?? "PRINT",
-          grade: (payload["grade"] as num?)?.toDouble(),
-          gradingCompany: payload["grading_company"] as String?,
-          purchaseDate: payload["purchase_date"] != null
-              ? DateTime.tryParse(payload["purchase_date"] as String)
-              : null,
-          purchasePrice: (payload["purchase_price"] as num?)?.toDouble(),
-          purchasePriceCurrency:
-              payload["purchase_price_currency"] as String? ?? "USD",
-          purchaseStore: payload["purchase_store"] as String?,
-          storageLocation: payload["storage_location"] as String?,
-          notes: payload["notes"] as String?,
-        );
-        return OutboxActionResult(
-          remoteId: res.id,
-          remoteModified: res.modified,
-        );
+        return _createCollectionItem(op, payload);
 
       case OutboxOperationType.patch:
         final remoteId = op.entityRemoteId ?? (payload["id"] as num?)?.toInt();
-        if (remoteId == null) {
-          throw StateError(
-            "Cannot patch collection item without entityRemoteId (op: ${op.id})",
+        if (remoteId == null) return _createCollectionItem(op, payload);
+
+        // Metron only lets clients change the rating of an existing item.
+        if (!payload.containsKey("rating")) {
+          return OutboxActionResult(remoteId: remoteId);
+        }
+        final rating = (payload["rating"] as num?)?.toInt();
+        try {
+          final res = await _collectionRemote.updateCollectionItem(remoteId, {
+            "rating": rating != null && rating > 0 ? rating : null,
+          });
+          return OutboxActionResult(
+            remoteId: res.id,
+            remoteModified: res.modified,
           );
+        } on DioException catch (e) {
+          // Deleted on Metron since the last sync, but still wanted here.
+          if (e.response?.statusCode != 404) rethrow;
+          return _createCollectionItem(op, payload);
         }
-        final cleanPayload = Map<String, dynamic>.from(payload);
-        if (cleanPayload.containsKey("rating")) {
-          final r = cleanPayload["rating"];
-          if (r == null || (r is num && r <= 0)) {
-            cleanPayload["rating"] = null;
-          }
-        }
-        final res = await _collectionRemote.updateCollectionItem(
-          remoteId,
-          cleanPayload,
-        );
-        return OutboxActionResult(
-          remoteId: res.id,
-          remoteModified: res.modified,
-        );
 
       case OutboxOperationType.delete:
         final remoteId = op.entityRemoteId ?? (payload["id"] as num?)?.toInt();
@@ -101,19 +125,21 @@ class OutboxRemoteDispatcher {
         return OutboxActionResult(remoteId: remoteId);
 
       case OutboxOperationType.scrobble:
-        final issueId = (payload["issue_id"] as num?)?.toInt() ?? 0;
         final rawRating = (payload["rating"] as num?)?.toInt();
         final sanitizedRating = (rawRating != null && rawRating > 0)
             ? rawRating
             : null;
         final res = await _collectionRemote.scrobble(
           ScrobbleRequestDto(
-            issueId: issueId,
+            issueId: _requireId(op, payload, "issue"),
             dateRead: payload["date_read"] as String?,
             rating: sanitizedRating,
           ),
         );
-        return OutboxActionResult(remoteId: res.id);
+        return OutboxActionResult(
+          remoteId: res.id,
+          remoteModified: res.modified,
+        );
 
       default:
         throw UnsupportedError(
@@ -126,10 +152,7 @@ class OutboxRemoteDispatcher {
     OutboxOperation op,
     Map<String, dynamic> payload,
   ) async {
-    final seriesId =
-        (payload["series_id"] as num?)?.toInt() ??
-        int.tryParse(op.entityLocalId) ??
-        0;
+    final seriesId = _requireId(op, payload, "series");
 
     switch (op.operation) {
       case OutboxOperationType.create:
@@ -153,9 +176,8 @@ class OutboxRemoteDispatcher {
   ) async {
     switch (op.operation) {
       case OutboxOperationType.create:
-        final issueId = (payload["issue_id"] as num?)?.toInt() ?? 0;
         final item = WishListAddItemDto(
-          issueId: issueId,
+          issueId: _requireId(op, payload, "issue"),
           priority: (payload["priority"] as num?)?.toInt() ?? 3,
           desiredGrade: (payload["desired_grade"] as num?)?.toDouble(),
           maxPrice: (payload["max_price"] as num?)?.toDouble(),
@@ -166,20 +188,14 @@ class OutboxRemoteDispatcher {
         return OutboxActionResult(remoteId: res.id);
 
       case OutboxOperationType.delete:
-        final remoteId =
-            op.entityRemoteId ??
-            (payload["id"] as num?)?.toInt() ??
-            int.tryParse(op.entityLocalId);
+        final remoteId = op.entityRemoteId ?? (payload["id"] as num?)?.toInt();
         if (remoteId != null) {
           await _wishlistRemote.removeFromWishList(remoteId);
         }
         return OutboxActionResult(remoteId: remoteId);
 
       case OutboxOperationType.acquire:
-        final remoteId =
-            op.entityRemoteId ??
-            (payload["id"] as num?)?.toInt() ??
-            int.tryParse(op.entityLocalId);
+        final remoteId = op.entityRemoteId ?? (payload["id"] as num?)?.toInt();
         if (remoteId == null) {
           throw StateError(
             "Cannot acquire wishlist item without remoteId (op: ${op.id})",

@@ -38,13 +38,13 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
     final now = DateTime.now().toUtc();
     var cursor = await _cursorDao.loadCursor(accountId, resource);
 
-    final bool isResuming = cursor.nextUrl != null && cursor.scanId != null;
+    final bool isResuming = cursor.canResume(now);
     final String scanId = isResuming ? cursor.scanId! : _uuid.v4();
     final DateTime scanStartedAt = isResuming
         ? (cursor.scanStartedAt ?? now)
         : now;
 
-    Uri? nextUrl = cursor.nextUrl;
+    Uri? nextUrl = isResuming ? cursor.nextUrl : null;
     var totalFetched = 0;
     var totalUpdated = 0;
 
@@ -139,9 +139,15 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
   }) async {
     final nowIso = DateTime.now().toUtc().toIso8601String();
     var count = 0;
+    final existingByIssue = {
+      for (final row in await _wishlistDao.getByIssueIds([
+        for (final item in items) item.issueId,
+      ], includeDeleted: true))
+        row.issueId: row,
+    };
 
     for (final item in items) {
-      final existing = await _wishlistDao.getByIssueId(item.issueId);
+      final existing = existingByIssue[item.issueId];
 
       // Preserve local uncommitted modifications
       if (existing != null && existing.syncStatus != "synced") {

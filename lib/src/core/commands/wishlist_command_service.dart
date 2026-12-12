@@ -39,8 +39,18 @@ class WishlistCommandService {
       // Mutual exclusivity: if item was owned in collection, delete it
       final libItem = await _database.libraryItemDao.getByIssueId(issueId);
       if (libItem != null && libItem.ownershipStatus == "owned") {
-        await _database.libraryItemDao.deleteByIssueId(issueId);
-        if (libItem.metronCollectionId != null) {
+        if (libItem.metronCollectionId == null) {
+          await _database.libraryItemDao.deleteByIssueId(issueId);
+          await _database.outboxDao.coalesceDelete(
+            accountId: effectiveAccount,
+            entityType: OutboxEntityType.collection,
+            entityLocalId: libItem.id,
+            coalesceKey: "collection:${libItem.id}",
+          );
+        } else {
+          // Keep a tombstone, or a pull that runs before the removal is sent
+          // would bring the item back.
+          await _database.libraryItemDao.applyOptimisticDelete(libItem.id);
           await _database.outboxDao.coalesceDelete(
             accountId: effectiveAccount,
             entityType: OutboxEntityType.collection,

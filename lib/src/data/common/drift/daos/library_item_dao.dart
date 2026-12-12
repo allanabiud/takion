@@ -127,7 +127,8 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     }
 
     query.where(
-      attachedDatabase.libraryItems.metronSeriesId.isBiggerThanValue(0),
+      attachedDatabase.libraryItems.metronSeriesId.isBiggerThanValue(0) &
+          attachedDatabase.libraryItems.deletedAt.isNull(),
     );
     query.groupBy([attachedDatabase.libraryItems.metronSeriesId]);
 
@@ -204,7 +205,8 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     }
 
     query.where(
-      attachedDatabase.libraryItems.metronSeriesId.isBiggerThanValue(0),
+      attachedDatabase.libraryItems.metronSeriesId.isBiggerThanValue(0) &
+          attachedDatabase.libraryItems.deletedAt.isNull(),
     );
     query.groupBy([attachedDatabase.libraryItems.metronSeriesId]);
 
@@ -240,7 +242,8 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     int limit = 50,
     int offset = 0,
   }) async {
-    final query = select(attachedDatabase.libraryItems);
+    final query = select(attachedDatabase.libraryItems)
+      ..where((t) => t.deletedAt.isNull());
     if (ownershipStatus != null) {
       query.where((t) => t.ownershipStatus.equals(ownershipStatus));
     }
@@ -261,7 +264,8 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     required String cursorId,
     int limit = 50,
   }) async {
-    final query = select(attachedDatabase.libraryItems);
+    final query = select(attachedDatabase.libraryItems)
+      ..where((t) => t.deletedAt.isNull());
     if (ownershipStatus != null) {
       query.where((t) => t.ownershipStatus.equals(ownershipStatus));
     }
@@ -283,15 +287,17 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   }
 
   Stream<List<LibraryItem>> watchByOwnershipStatus(String ownershipStatus) {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.ownershipStatus.equals(ownershipStatus))).watch();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) =>
+              t.ownershipStatus.equals(ownershipStatus) & t.deletedAt.isNull(),
+        ))
+        .watch();
   }
 
   Stream<List<LibraryItem>> watchByIsRead(bool isRead) {
     return (select(
       attachedDatabase.libraryItems,
-    )..where((t) => t.isRead.equals(isRead))).watch();
+    )..where((t) => t.isRead.equals(isRead) & t.deletedAt.isNull())).watch();
   }
 
   Stream<List<HydratedLibraryItemRow>> watchHydratedItems({
@@ -312,7 +318,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
           attachedDatabase.libraryItems.metronSeriesId,
         ),
       ),
-    ]);
+    ])..where(attachedDatabase.libraryItems.deletedAt.isNull());
 
     if (ownershipStatus != null) {
       query.where(
@@ -371,7 +377,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
           attachedDatabase.libraryItems.metronSeriesId,
         ),
       ),
-    ]);
+    ])..where(attachedDatabase.libraryItems.deletedAt.isNull());
 
     if (ownershipStatus != null) {
       query.where(
@@ -470,7 +476,8 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
 
   Future<int> getItemCount({String? ownershipStatus}) async {
     final query = selectOnly(attachedDatabase.libraryItems)
-      ..addColumns([countAll()]);
+      ..addColumns([countAll()])
+      ..where(attachedDatabase.libraryItems.deletedAt.isNull());
     if (ownershipStatus != null) {
       query.where(
         attachedDatabase.libraryItems.ownershipStatus.equals(ownershipStatus),
@@ -485,7 +492,8 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       ..addColumns([countAll()])
       ..where(
         attachedDatabase.libraryItems.metronSeriesId.equals(metronSeriesId) &
-            attachedDatabase.libraryItems.ownershipStatus.equals("owned"),
+            attachedDatabase.libraryItems.ownershipStatus.equals("owned") &
+            attachedDatabase.libraryItems.deletedAt.isNull(),
       );
     final result = await query.getSingle();
     return result.read(countAll()) as int;
@@ -497,7 +505,8 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       ..addColumns([attachedDatabase.libraryItems.metronSeriesId, countAll()])
       ..where(
         attachedDatabase.libraryItems.metronSeriesId.isIn(seriesIds) &
-            attachedDatabase.libraryItems.ownershipStatus.equals("owned"),
+            attachedDatabase.libraryItems.ownershipStatus.equals("owned") &
+            attachedDatabase.libraryItems.deletedAt.isNull(),
       )
       ..groupBy([attachedDatabase.libraryItems.metronSeriesId]);
     final rows = await query.get();
@@ -513,7 +522,9 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   }
 
   Stream<List<LibraryItem>> watchAll() {
-    return select(attachedDatabase.libraryItems).watch();
+    return (select(
+      attachedDatabase.libraryItems,
+    )..where((t) => t.deletedAt.isNull())).watch();
   }
 
   Future<Map<String, LibraryItem>> getItemsByIds(List<String> ids) async {
@@ -528,15 +539,17 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     if (metronIssueIds.isEmpty) {
       return const Stream.empty();
     }
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.metronIssueId.isIn(metronIssueIds))).watch();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) => t.metronIssueId.isIn(metronIssueIds) & t.deletedAt.isNull(),
+        ))
+        .watch();
   }
 
   Stream<List<LibraryItem>> watchByIssueId(int metronIssueId) {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.metronIssueId.equals(metronIssueId))).watch();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) => t.metronIssueId.equals(metronIssueId) & t.deletedAt.isNull(),
+        ))
+        .watch();
   }
 
   Future<LibraryItem?> getById(String id) => (select(
@@ -601,10 +614,13 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     );
   }
 
+  /// Items removed here but not yet on Metron are treated as gone. Use
+  /// [getByIssueIds] to include them.
   Future<LibraryItem?> getByIssueId(int metronIssueId) async {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.metronIssueId.equals(metronIssueId))).getSingleOrNull();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) => t.metronIssueId.equals(metronIssueId) & t.deletedAt.isNull(),
+        ))
+        .getSingleOrNull();
   }
 
   Future<void> upsert(LibraryItemsCompanion entry) async {
@@ -631,7 +647,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   }
 
   Future<void> deleteByIssueId(int metronIssueId) async {
-    final item = await getByIssueId(metronIssueId);
+    final item = (await getByIssueIds([metronIssueId]))[metronIssueId];
     if (item != null) {
       await deleteById(item.id);
     }
@@ -657,35 +673,43 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   }
 
   Stream<List<LibraryItem>> watchCollected() {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.ownershipStatus.equals("owned"))).watch();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) => t.ownershipStatus.equals("owned") & t.deletedAt.isNull(),
+        ))
+        .watch();
   }
 
   Stream<List<LibraryItem>> watchWishlist() {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.ownershipStatus.equals("wishlist"))).watch();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) => t.ownershipStatus.equals("wishlist") & t.deletedAt.isNull(),
+        ))
+        .watch();
   }
 
   Future<List<int>> getOwnedIssueIds() async {
-    final rows = await (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.ownershipStatus.equals("owned"))).get();
+    final rows =
+        await (select(attachedDatabase.libraryItems)..where(
+              (t) => t.ownershipStatus.equals("owned") & t.deletedAt.isNull(),
+            ))
+            .get();
     return rows.map((r) => r.metronIssueId).toList();
   }
 
   Future<List<int>> getWishlistedIssueIds() async {
-    final rows = await (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.ownershipStatus.equals("wishlist"))).get();
+    final rows =
+        await (select(attachedDatabase.libraryItems)..where(
+              (t) =>
+                  t.ownershipStatus.equals("wishlist") & t.deletedAt.isNull(),
+            ))
+            .get();
     return rows.map((r) => r.metronIssueId).toList();
   }
 
   Future<List<LibraryItem>> getBySeriesId(int metronSeriesId) async {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.metronSeriesId.equals(metronSeriesId))).get();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) => t.metronSeriesId.equals(metronSeriesId) & t.deletedAt.isNull(),
+        ))
+        .get();
   }
 
   Future<Map<int, LibraryItem>> getByIssueIds(List<int> metronIssueIds) async {
@@ -735,9 +759,10 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   }
 
   Stream<List<LibraryItem>> watchBySeriesId(int metronSeriesId) {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.metronSeriesId.equals(metronSeriesId))).watch();
+    return (select(attachedDatabase.libraryItems)..where(
+          (t) => t.metronSeriesId.equals(metronSeriesId) & t.deletedAt.isNull(),
+        ))
+        .watch();
   }
 
   Future<void> batchUpsert(List<LibraryItemsCompanion> entries) async {
@@ -775,7 +800,9 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
 
   Future<void> batchDeleteBySeriesId(int metronSeriesId) async {
     await transaction(() async {
-      final items = await getBySeriesId(metronSeriesId);
+      final items = await (select(
+        attachedDatabase.libraryItems,
+      )..where((t) => t.metronSeriesId.equals(metronSeriesId))).get();
       if (items.isEmpty) return;
       final ids = items.map((item) => item.id).toList();
       final now = DateTime.now().toUtc().toIso8601String();
@@ -859,7 +886,9 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
 
   Stream<int> watchOwnedCount() {
     final col = countAll(
-      filter: attachedDatabase.libraryItems.ownershipStatus.equals("owned"),
+      filter:
+          attachedDatabase.libraryItems.ownershipStatus.equals("owned") &
+          attachedDatabase.libraryItems.deletedAt.isNull(),
     );
     return (selectOnly(attachedDatabase.libraryItems)..addColumns([col]))
         .watch()
@@ -868,7 +897,9 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
 
   Stream<int> watchOwnedQuantitySum() {
     final col = attachedDatabase.libraryItems.quantityOwned.sum(
-      filter: attachedDatabase.libraryItems.ownershipStatus.equals("owned"),
+      filter:
+          attachedDatabase.libraryItems.ownershipStatus.equals("owned") &
+          attachedDatabase.libraryItems.deletedAt.isNull(),
     );
     return (selectOnly(attachedDatabase.libraryItems)..addColumns([col]))
         .watch()
@@ -879,7 +910,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     if (startDate != null) {
       return customSelect(
         "SELECT COUNT(*) AS cnt FROM library_items "
-        "WHERE is_read = 1 AND first_read_at >= ?",
+        "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at >= ?",
         variables: [Variable.withString(startDate)],
         readsFrom: {attachedDatabase.libraryItems},
       ).watch().map(
@@ -887,7 +918,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       );
     }
     return customSelect(
-      "SELECT COUNT(*) AS cnt FROM library_items WHERE is_read = 1",
+      "SELECT COUNT(*) AS cnt FROM library_items WHERE deleted_at IS NULL AND is_read = 1",
       readsFrom: {attachedDatabase.libraryItems},
     ).watch().map((rows) => rows.isNotEmpty ? rows.first.read<int>("cnt") : 0);
   }
@@ -895,7 +926,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   Stream<double> watchAverageRating() {
     return customSelect(
       "SELECT AVG(rating) AS avg_rating FROM library_items "
-      "WHERE rating IS NOT NULL AND rating > 0 AND is_read = 1",
+      "WHERE deleted_at IS NULL AND rating IS NOT NULL AND rating > 0 AND is_read = 1",
       readsFrom: {attachedDatabase.libraryItems},
     ).watch().map((rows) {
       if (rows.isEmpty) return 0.0;
@@ -908,7 +939,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       "SELECT ms.name, ms.year_began, COUNT(*) AS cnt "
       "FROM library_items li "
       "INNER JOIN metron_series ms ON ms.id = li.metron_series_id "
-      "WHERE li.is_read = 1 AND li.metron_series_id > 0 "
+      "WHERE li.deleted_at IS NULL AND li.is_read = 1 AND li.metron_series_id > 0 "
       "GROUP BY li.metron_series_id "
       "ORDER BY cnt DESC LIMIT 1",
       readsFrom: {attachedDatabase.libraryItems, attachedDatabase.metronSeries},
@@ -927,7 +958,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     return customSelect(
       "SELECT substr(first_read_at, 1, 10) AS day, COUNT(*) AS cnt "
       "FROM library_items "
-      "WHERE is_read = 1 AND first_read_at IS NOT NULL "
+      "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL "
       "AND first_read_at >= ? AND first_read_at < ? "
       "GROUP BY day ORDER BY day",
       variables: [Variable.withString(startDate), Variable.withString(endDate)],
@@ -951,7 +982,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     return customSelect(
       "SELECT substr(first_read_at, 1, 7) AS month, COUNT(*) AS cnt "
       "FROM library_items "
-      "WHERE is_read = 1 AND first_read_at IS NOT NULL "
+      "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL "
       "AND first_read_at >= ? AND first_read_at < ? "
       "GROUP BY month ORDER BY month",
       variables: [Variable.withString(start), Variable.withString(end)],
@@ -979,7 +1010,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     return customSelect(
       "SELECT substr(first_read_at, 1, 7) AS month, COUNT(*) AS cnt "
       "FROM library_items "
-      "WHERE is_read = 1 AND first_read_at IS NOT NULL "
+      "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL "
       "AND first_read_at >= ? AND first_read_at < ? "
       "GROUP BY month ORDER BY month",
       variables: [Variable.withString(startStr), Variable.withString(endStr)],
@@ -998,7 +1029,12 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
 
   Stream<List<LibraryItem>> watchRecentlyRead({int limit = 5}) {
     return (select(attachedDatabase.libraryItems)
-          ..where((t) => t.isRead.equals(true) & t.firstReadAt.isNotNull())
+          ..where(
+            (t) =>
+                t.isRead.equals(true) &
+                t.firstReadAt.isNotNull() &
+                t.deletedAt.isNull(),
+          )
           ..orderBy([
             (t) => OrderingTerm(
               expression: t.firstReadAt,
@@ -1012,7 +1048,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   Stream<List<DateTime>> watchAllReadDates() {
     return customSelect(
       "SELECT first_read_at FROM library_items "
-      "WHERE is_read = 1 AND first_read_at IS NOT NULL",
+      "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL",
       readsFrom: {attachedDatabase.libraryItems},
     ).watch().map((rows) {
       return rows
@@ -1025,7 +1061,10 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     final col = attachedDatabase.libraryItems.id.count();
     return (selectOnly(attachedDatabase.libraryItems)
           ..addColumns([attachedDatabase.libraryItems.format, col])
-          ..where(attachedDatabase.libraryItems.ownershipStatus.equals("owned"))
+          ..where(
+            attachedDatabase.libraryItems.ownershipStatus.equals("owned") &
+                attachedDatabase.libraryItems.deletedAt.isNull(),
+          )
           ..groupBy([attachedDatabase.libraryItems.format]))
         .watch()
         .map((rows) {
@@ -1042,7 +1081,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   }
 
   Stream<double> watchTotalSpending({String? startDate, String? endDate}) {
-    final conditions = <String>["price_paid IS NOT NULL"];
+    final conditions = <String>["deleted_at IS NULL", "price_paid IS NOT NULL"];
     final vars = <Variable>[];
     if (startDate != null) {
       conditions.add("first_read_at >= ?");
@@ -1070,7 +1109,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       "SELECT substr(first_read_at, 1, 10) AS day, "
       "COALESCE(SUM(price_paid * quantity_owned), 0.0) AS amount "
       "FROM library_items "
-      "WHERE price_paid IS NOT NULL "
+      "WHERE deleted_at IS NULL AND price_paid IS NOT NULL "
       "AND first_read_at >= ? AND first_read_at < ? "
       "GROUP BY day ORDER BY day",
       variables: [Variable.withString(startDate), Variable.withString(endDate)],
@@ -1101,7 +1140,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       "SELECT substr(first_read_at, 1, 7) AS month, "
       "COALESCE(SUM(price_paid * quantity_owned), 0.0) AS amount "
       "FROM library_items "
-      "WHERE price_paid IS NOT NULL "
+      "WHERE deleted_at IS NULL AND price_paid IS NOT NULL "
       "AND first_read_at >= ? AND first_read_at < ? "
       "GROUP BY month ORDER BY month",
       variables: [Variable.withString(start), Variable.withString(end)],

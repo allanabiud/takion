@@ -303,6 +303,7 @@ final connectivityMonitorProvider = Provider<ConnectivityMonitor>((ref) {
       syncEngine.scheduleSync(
         debounce: Duration(seconds: jitterSeconds),
         reason: "reconnect",
+        pull: SyncPull.ifStale,
       );
     },
   );
@@ -416,6 +417,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
       ref.watch(pullIssuesWindowAdapterProvider),
     ],
     scheduler: ref.watch(rateLimitInterceptorProvider).scheduler,
+    cursorDao: ref.watch(syncCursorDaoProvider),
     runnerId: "foreground-isolate",
   );
   ref.onDispose(engine.dispose);

@@ -58,16 +58,22 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
     return results.isEmpty ? null : results.first;
   }
 
-  Future<List<WishlistItem>> getByIssueIds(List<int> issueIds) {
+  /// Set [includeDeleted] to also get items whose removal has not been sent.
+  Future<List<WishlistItem>> getByIssueIds(
+    List<int> issueIds, {
+    bool includeDeleted = false,
+  }) {
     if (issueIds.isEmpty) return Future.value([]);
-    return (select(
-      wishlistItems,
-    )..where((t) => t.issueId.isIn(issueIds) & t.deletedAt.isNull())).get();
+    final query = select(wishlistItems)..where((t) => t.issueId.isIn(issueIds));
+    if (!includeDeleted) query.where((t) => t.deletedAt.isNull());
+    return query.get();
   }
 
   Future<int> getItemCount() async {
     final countExp = wishlistItems.id.count();
-    final query = selectOnly(wishlistItems)..addColumns([countExp]);
+    final query = selectOnly(wishlistItems)
+      ..addColumns([countExp])
+      ..where(wishlistItems.deletedAt.isNull());
     final result = await query.map((row) => row.read(countExp)).getSingle();
     return result ?? 0;
   }
@@ -204,7 +210,10 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
         ),
       ]);
 
-    query.where(attachedDatabase.wishlistItems.seriesId.isBiggerThanValue(0));
+    query.where(
+      attachedDatabase.wishlistItems.seriesId.isBiggerThanValue(0) &
+          attachedDatabase.wishlistItems.deletedAt.isNull(),
+    );
     query.groupBy([attachedDatabase.wishlistItems.seriesId]);
 
     final rows = await query.get();

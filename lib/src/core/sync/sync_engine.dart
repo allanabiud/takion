@@ -5,10 +5,24 @@ import "package:takion/src/core/performance/performance_metrics.dart";
 import "package:takion/src/core/sync/adapters/remote_sync_adapter.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
 import "package:takion/src/core/sync/outbox/outbox_executor.dart";
+import "package:takion/src/core/commands/outbox_constants.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
+import "package:takion/src/data/common/drift/daos/sync_cursor_dao.dart";
 import "package:takion/src/data/common/drift/daos/sync_job_dao.dart";
 import "package:takion/src/data/common/drift/daos/sync_lease_dao.dart";
 import "package:uuid/uuid.dart";
+
+/// What a sync run does after sending queued changes.
+enum SyncPull {
+  /// Fetch nothing, except what the sent changes affect.
+  none,
+
+  /// Fetch changes, skipping lists that were fetched recently.
+  ifStale,
+
+  /// Fetch everything that may have changed.
+  always,
+}
 
 enum SyncEngineStatus { success, alreadyRunning, yieldedRateLimit, failed }
 
@@ -43,6 +57,7 @@ class SyncEngine {
     required OutboxExecutor outboxExecutor,
     required List<RemoteSyncAdapter> adapters,
     MetronRequestScheduler? scheduler,
+    SyncCursorDao? cursorDao,
     String? runnerId,
   }) : _leaseDao = leaseDao,
        _jobDao = jobDao,
@@ -50,6 +65,7 @@ class SyncEngine {
        _outboxExecutor = outboxExecutor,
        _adapters = {for (final a in adapters) a.resource: a},
        _scheduler = scheduler,
+       _cursorDao = cursorDao,
        _runnerId = runnerId ?? "runner-${const Uuid().v4().substring(0, 8)}" {
     _initQueueWatch();
   }
@@ -60,6 +76,7 @@ class SyncEngine {
   final OutboxExecutor _outboxExecutor;
   final Map<String, RemoteSyncAdapter> _adapters;
   final MetronRequestScheduler? _scheduler;
+  final SyncCursorDao? _cursorDao;
   final String _runnerId;
 
   /// Fallback retry delay used when a rate-limit yield happens without a
@@ -70,8 +87,23 @@ class SyncEngine {
       StreamController<MetronSyncState>.broadcast();
   MetronSyncState _currentState = const MetronSyncState();
 
+  /// Collection changes are not listed: asking only for what changed since
+  /// last time costs a single request.
+  static const _snapshotResources = {"pull_series", "wishlist", "pull_issues"};
+  static const _snapshotMaxAge = Duration(minutes: 15);
+
   StreamSubscription<int>? _outboxSub;
   Timer? _debounceTimer;
+  SyncPull _scheduledPull = SyncPull.none;
+  bool _isDisposed = false;
+
+  ({
+    Future<SyncEngineRunResult> future,
+    SyncPull pull,
+    String? resource,
+    bool full,
+  })?
+  _activeRun;
 
   MetronSyncState get currentState => _currentState;
   Stream<MetronSyncState> get stateStream => _stateController.stream;
@@ -96,11 +128,17 @@ class SyncEngine {
   void scheduleSync({
     Duration debounce = const Duration(seconds: 3),
     String reason = "outbox_pending",
+    SyncPull pull = SyncPull.none,
   }) {
+    if (_isDisposed) return;
+    // Replacing a scheduled run must not lose the pull it was going to do.
+    if (pull.index > _scheduledPull.index) _scheduledPull = pull;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(debounce, () {
+      final scheduledPull = _scheduledPull;
+      _scheduledPull = SyncPull.none;
       AppLogger.info("Executing debounced sync job: $reason");
-      requestSync(reason: reason);
+      requestSync(reason: reason, pull: scheduledPull);
     });
   }
 
@@ -109,6 +147,7 @@ class SyncEngine {
     required String reason,
     String? resource,
     bool forceFullSync = false,
+    SyncPull pull = SyncPull.always,
     int priority = 0,
     String accountId = "local-user",
   }) async {
@@ -123,6 +162,7 @@ class SyncEngine {
       trigger: reason,
       resource: resource,
       forceFullSync: forceFullSync,
+      pull: pull,
       accountId: accountId,
       jobId: jobId,
     );
@@ -130,12 +170,84 @@ class SyncEngine {
 
   /// Runs due work if the database lease can be acquired.
   /// Guarantees that only one isolate (foreground or Workmanager) runs at a time.
+  ///
+  /// Runs within this engine never overlap either: a request that the current
+  /// run already covers shares its result, and any other waits its turn.
   Future<SyncEngineRunResult> runDueWork({
     required String trigger,
     String? resource,
     bool forceFullSync = false,
+    SyncPull pull = SyncPull.always,
     String accountId = "local-user",
     String? jobId,
+  }) async {
+    while (_activeRun != null) {
+      final active = _activeRun!;
+      final isCovered =
+          pull != SyncPull.none &&
+          active.pull.index >= pull.index &&
+          (active.resource == null || active.resource == resource) &&
+          (active.full || !forceFullSync);
+      final result = await active.future;
+      if (isCovered) {
+        if (jobId != null) await _jobDao.completeJob(jobId);
+        return result;
+      }
+    }
+
+    final future = _run(
+      resource: resource,
+      forceFullSync: forceFullSync,
+      pull: pull,
+      accountId: accountId,
+      jobId: jobId,
+    );
+    var leaseWasTaken = false;
+    _activeRun = (
+      future: future,
+      pull: pull,
+      resource: resource,
+      full: forceFullSync,
+    );
+    try {
+      final result = await future;
+      leaseWasTaken = result.wasAlreadyRunning;
+      return result;
+    } finally {
+      _activeRun = null;
+      await _sendUnsentChanges(
+        accountId,
+        // The other isolate may need a while to finish.
+        delay: Duration(seconds: leaseWasTaken ? 30 : 3),
+      );
+    }
+  }
+
+  /// Edits made while syncing do not start a run of their own.
+  Future<void> _sendUnsentChanges(
+    String accountId, {
+    required Duration delay,
+  }) async {
+    if (_isDisposed || _scheduler?.rateLimitedUntil != null) return;
+    final ready = await _outboxDao.getReady(accountId: accountId, limit: 1);
+    if (ready.isNotEmpty && _activeRun == null) scheduleSync(debounce: delay);
+  }
+
+  /// Whether [adapter] can be skipped because its list was just fetched.
+  Future<bool> _isFresh(RemoteSyncAdapter adapter, String accountId) async {
+    if (!_snapshotResources.contains(adapter.resource)) return false;
+    final cursor = await _cursorDao?.get(accountId, adapter.resource);
+    if (cursor == null || !cursor.isComplete) return false;
+    final age = DateTime.now().difference(cursor.updatedAt);
+    return !age.isNegative && age < _snapshotMaxAge;
+  }
+
+  Future<SyncEngineRunResult> _run({
+    required String? resource,
+    required bool forceFullSync,
+    required SyncPull pull,
+    required String accountId,
+    required String? jobId,
   }) async {
     // Phase 5 Step 1: never fire into a known rate-limit blackout. Yield
     // immediately and reschedule the durable job at the reset time instead
@@ -213,7 +325,21 @@ class SyncEngine {
           ? [_adapters[resource]].whereType<RemoteSyncAdapter>().toList()
           : _adapters.values.toList();
 
+      // New subscriptions bring new issues to the pull list, which only
+      // Metron can work out.
+      final pullListChanged = drainResult.completedEntityTypes.contains(
+        OutboxEntityType.subscription,
+      );
+
       for (final adapter in targetAdapters) {
+        final isAffected = adapter.resource == "pull_issues" && pullListChanged;
+        if (!isAffected &&
+            (pull == SyncPull.none ||
+                (pull == SyncPull.ifStale &&
+                    await _isFresh(adapter, accountId)))) {
+          continue;
+        }
+
         if (!budget.canMakeAnotherRequest) {
           AppLogger.info(
             "SyncEngine: Budget reached during adapter run (${adapter.resource})",
@@ -358,6 +484,7 @@ class SyncEngine {
   }
 
   void dispose() {
+    _isDisposed = true;
     _debounceTimer?.cancel();
     _outboxSub?.cancel();
     _stateController.close();

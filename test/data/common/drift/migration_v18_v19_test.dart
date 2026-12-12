@@ -137,7 +137,7 @@ void main() {
     // ---- Reopen: onUpgrade(18 → 20) runs ----
     final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
 
-    expect(await userVersion(migrated), 20);
+    expect(await userVersion(migrated), 21);
 
     // New normalized paged-cache schema exists.
     final tables = await tableNames(migrated);

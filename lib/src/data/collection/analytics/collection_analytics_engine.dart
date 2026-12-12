@@ -43,7 +43,7 @@ class CollectionAnalyticsEngine {
     WITH days AS (
       SELECT DISTINCT substr(first_read_at, 1, 10) AS day
       FROM library_items
-      WHERE is_read = 1 AND first_read_at IS NOT NULL
+      WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL
     ),
     grouped AS (
       SELECT day,
@@ -90,7 +90,7 @@ class CollectionAnalyticsEngine {
   static const String _velocitySql = """
     SELECT COUNT(*) AS total, MIN(first_read_at) AS first_read
     FROM library_items
-    WHERE is_read = 1 AND first_read_at IS NOT NULL
+    WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL
   """;
 
   /// Average issues finished per week over the span since the first read,
@@ -144,7 +144,7 @@ class CollectionAnalyticsEngine {
         .customSelect(
           "SELECT substr(first_read_at, 1, 7) AS month, COUNT(*) AS cnt "
           "FROM library_items "
-          "WHERE is_read = 1 AND first_read_at IS NOT NULL "
+          "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL "
           "AND first_read_at >= ? AND first_read_at < ? "
           "GROUP BY month",
           variables: [
@@ -229,7 +229,7 @@ class CollectionAnalyticsEngine {
       ON ms.id = COALESCE(NULLIF(li.metron_series_id, 0), mi.series_id)
     JOIN metron_publishers mp
       ON mp.id = COALESCE(mi.publisher_id, ms.publisher_id)
-    WHERE $_rankedIssueFilter
+    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
     GROUP BY mp.id, mp.name
     ORDER BY cnt DESC, mp.name ASC
     LIMIT ?
@@ -265,7 +265,7 @@ class CollectionAnalyticsEngine {
     JOIN metron_issues mi ON mi.id = li.metron_issue_id
     JOIN metron_series ms
       ON ms.id = COALESCE(NULLIF(li.metron_series_id, 0), mi.series_id)
-    WHERE $_rankedIssueFilter
+    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
     GROUP BY ms.id, ms.name
     ORDER BY cnt DESC, ms.name ASC
     LIMIT ?
@@ -290,7 +290,7 @@ class CollectionAnalyticsEngine {
     FROM library_items li
     JOIN issue_creators ic ON ic.issue_id = li.metron_issue_id
     JOIN metron_creators mc ON mc.id = ic.creator_id
-    WHERE $_rankedIssueFilter
+    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
     GROUP BY mc.id, mc.name
     ORDER BY cnt DESC, mc.name ASC
     LIMIT ?
@@ -315,7 +315,7 @@ class CollectionAnalyticsEngine {
     FROM library_items li
     JOIN issue_characters ic ON ic.issue_id = li.metron_issue_id
     JOIN metron_characters mch ON mch.id = ic.character_id
-    WHERE $_rankedIssueFilter
+    WHERE li.deleted_at IS NULL AND $_rankedIssueFilter
     GROUP BY mch.id, mch.name
     ORDER BY cnt DESC, mch.name ASC
     LIMIT ?
@@ -365,7 +365,7 @@ class CollectionAnalyticsEngine {
           "SELECT substr($_spendDateExpr, 1, $patternLength) AS bucket, "
           "COALESCE(SUM(price_paid * quantity_owned), 0.0) AS amount "
           "FROM library_items "
-          "WHERE price_paid IS NOT NULL "
+          "WHERE deleted_at IS NULL AND price_paid IS NOT NULL "
           "AND $_spendDateExpr >= ? AND $_spendDateExpr < ? "
           "GROUP BY bucket",
           variables: [
@@ -429,7 +429,7 @@ class CollectionAnalyticsEngine {
 
   static const String _goalCountSql =
       "SELECT COUNT(*) AS cnt FROM library_items "
-      "WHERE is_read = 1 AND first_read_at >= ? AND first_read_at < ?";
+      "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at >= ? AND first_read_at < ?";
 
   Selectable<QueryRow> _goalCountQuery(String period, DateTime now) {
     final window = _goalWindow(period, now);

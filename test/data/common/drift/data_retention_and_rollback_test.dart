@@ -183,7 +183,8 @@ void main() {
           ),
         );
 
-        final row = await db.libraryItemDao.getByIssueId(777);
+        expect(await db.libraryItemDao.getByIssueId(777), isNull);
+        final row = (await db.libraryItemDao.getByIssueIds([777]))[777];
         expect(row, isNotNull);
         expect(row!.deletedAt, deleteTimestamp);
         expect(row.syncStatus, "pending_delete");
