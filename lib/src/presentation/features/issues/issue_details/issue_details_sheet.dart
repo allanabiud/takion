@@ -34,13 +34,10 @@ class IssueDetailsSheet extends StatelessWidget {
   final bool isFavorite;
   final VoidCallback? onToggleFavorite;
 
-  /// What the comic belongs to first, then when and by whom it was published.
   List<Widget> _buildMeta(BuildContext context) {
     final theme = Theme.of(context);
     final series = issue.series;
     final year = series?.yearBegan;
-    final publisher = issue.publisher;
-    final date = issue.storeDate ?? issue.coverDate;
 
     return [
       if (series != null)
@@ -60,26 +57,30 @@ class IssueDetailsSheet extends StatelessWidget {
                 )
               : null,
         ),
-      if (date != null || publisher != null)
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (date != null)
-              DetailMetaText(
-                publisher == null
-                    ? DateFormatter.comicDate(date)
-                    : "${DateFormatter.comicDate(date)}  ·  ",
-              ),
-            if (publisher != null)
-              DetailLink(
-                label: publisher.name,
-                onTap: () => context.pushRoute(
-                  PublisherDetailsRoute(publisherId: publisher.id),
-                ),
-              ),
-          ],
-        ),
     ];
+  }
+
+  /// The publisher and the release date, at opposite ends of one line.
+  Widget? _buildRelease(BuildContext context) {
+    final publisher = issue.publisher;
+    final date = issue.storeDate ?? issue.coverDate;
+    if (publisher == null && date == null) return null;
+
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 16,
+      children: [
+        if (publisher != null)
+          DetailLink(
+            label: publisher.name,
+            onTap: () => context.pushRoute(
+              PublisherDetailsRoute(publisherId: publisher.id),
+            ),
+          ),
+        if (date != null) DetailMetaText(DateFormatter.comicDate(date)),
+      ],
+    );
   }
 
   @override
@@ -95,6 +96,7 @@ class IssueDetailsSheet extends StatelessWidget {
             child: DetailSheetHeader(
               title: displayTitle,
               meta: _buildMeta(context),
+              footer: _buildRelease(context),
               favorite: FavoriteToggleButton(
                 isFavorite: isFavorite,
                 onToggleFavorite: onToggleFavorite,

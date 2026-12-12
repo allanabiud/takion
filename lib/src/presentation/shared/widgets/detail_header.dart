@@ -44,6 +44,7 @@ class DetailSheetHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.meta = const [],
+    this.footer,
     this.favorite,
     this.actions,
   });
@@ -52,6 +53,9 @@ class DetailSheetHeader extends StatelessWidget {
 
   /// Lines under the title, from the most to the least specific.
   final List<Widget> meta;
+
+  /// A last line that uses the full width, below the favorite button.
+  final Widget? footer;
 
   /// A compact [FavoriteToggleButton].
   final Widget? favorite;
@@ -94,6 +98,7 @@ class DetailSheetHeader extends StatelessWidget {
               ],
             ],
           ),
+          ?footer,
           if (actions case final actions?) ...[
             const SizedBox(height: 12),
             actions,
