@@ -43,6 +43,12 @@ android {
         }
     }
 
+    lint {
+        // The release lint in this AGP version crashes on Java 17 (it calls a
+        // Java 21 method). Drop this once builds run on Java 21.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
