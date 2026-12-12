@@ -2,17 +2,9 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class DetailScreenSkeleton extends StatelessWidget {
-  const DetailScreenSkeleton({
-    super.key,
-    required this.header,
-    this.initialChildSize = 0.60,
-    this.headerRadius = 20,
-    this.body,
-  });
+  const DetailScreenSkeleton({super.key, required this.header, this.body});
 
   final Widget header;
-  final double initialChildSize;
-  final double headerRadius;
   final Widget? body;
 
   @override
@@ -26,40 +18,26 @@ class DetailScreenSkeleton extends StatelessWidget {
             child: Stack(fit: StackFit.expand, children: [header]),
           ),
           DraggableScrollableSheet(
-            initialChildSize: initialChildSize,
-            minChildSize: initialChildSize,
-            maxChildSize: 0.9,
+            initialChildSize: DetailLayout.sheetSize,
+            minChildSize: DetailLayout.sheetSize,
+            maxChildSize: DetailLayout.sheetMaxSize,
             snap: true,
-            snapSizes: [initialChildSize, 0.9],
+            snapSizes: const [
+              DetailLayout.sheetSize,
+              DetailLayout.sheetMaxSize,
+            ],
             builder: (context, scrollController) => DecoratedBox(
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(headerRadius),
-                ),
+                borderRadius: DetailLayout.sheetRadius,
               ),
               child: CustomScrollView(
                 controller: scrollController,
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 12, bottom: 8),
-                        child: Container(
-                          width: 32,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.onSurfaceVariant
-                                .withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const SliverToBoxAdapter(child: DetailDragHandle()),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child:
                           body ??
                           ShimmerWidget(

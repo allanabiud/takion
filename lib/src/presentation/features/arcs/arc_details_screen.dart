@@ -10,8 +10,7 @@ import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
 import "package:uuid/uuid.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
@@ -111,47 +110,35 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
     }
   }
 
-  Widget _buildActionRow(LocalReadingList? localList) {
+  Widget _buildAction(LocalReadingList? localList) {
     final theme = Theme.of(context);
+    final style = detailActionButtonStyle(theme);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: localList != null
-          ? FilledButton.icon(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                textStyle: theme.textTheme.titleMedium,
-                backgroundColor: theme.colorScheme.errorContainer,
-                foregroundColor: theme.colorScheme.onErrorContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () => _removeFromLibrary(localList),
-              icon: const Icon(Icons.delete_outline, size: 22),
-              label: const Text("Remove from Library"),
+    if (localList != null) {
+      return FilledButton.icon(
+        style: style.copyWith(
+          backgroundColor: WidgetStatePropertyAll(
+            theme.colorScheme.errorContainer,
+          ),
+          foregroundColor: WidgetStatePropertyAll(
+            theme.colorScheme.onErrorContainer,
+          ),
+        ),
+        onPressed: () => _removeFromLibrary(localList),
+        icon: const Icon(Icons.delete_outline),
+        label: const Text("Remove from Library"),
+      );
+    }
+    return FilledButton.icon(
+      style: style,
+      onPressed: _isLoadingImport ? null : _import,
+      icon: _isLoadingImport
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : FilledButton.icon(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                textStyle: theme.textTheme.titleMedium,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _isLoadingImport ? null : _import,
-              icon: _isLoadingImport
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.add, size: 22),
-              label: const Text("Add to Library"),
-            ),
+          : const Icon(Icons.add),
+      label: const Text("Add to Library"),
     );
   }
 
@@ -199,6 +186,7 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
       toImageUrl: (d) => d.image,
       toHeroTag: (d) => "arc-image-${d.id}",
       toTitle: (d) => d.name,
+      toActions: (_) => _buildAction(localList),
       onRefresh: (_) => refreshDetails(context),
       onRetry: () => refreshDetails(context),
       onShare: (d) => shareResourceUrl(context, d),
@@ -206,9 +194,8 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
       heroWidth: 160,
       heroHeight: 240,
       heroFit: BoxFit.cover,
-      initialChildSize: 0.60,
       sheetContentBuilder: (context, d, ref) =>
-          _buildArcSheetSlivers(d, context, ref, localList),
+          _buildArcSheetSlivers(d, context, ref),
     );
   }
 
@@ -216,122 +203,34 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
     ArcDetails details,
     BuildContext context,
     WidgetRef ref,
-    LocalReadingList? localList,
   ) sync* {
-    yield SliverToBoxAdapter(child: _buildActionRow(localList));
-    final description = details.desc?.trim();
-    final hasDescription = description != null && description.isNotEmpty;
-    if (hasDescription) {
-      yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-      yield SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ExpandableDescription(description: description),
+    final issuesAsync = ref.watch(arcDetailsIssuesProvider(widget.arcId));
+
+    if (details.desc?.trim() case final description?
+        when description.isNotEmpty) {
+      yield DetailSection(
+        child: ExpandableDescription(description: description),
+      );
+    }
+    if (issuesAsync.value?.results.isNotEmpty ?? true) {
+      yield DetailSection(
+        fullWidth: true,
+        child: IssuesPreviewStrip(
+          issues: issuesAsync.whenData((page) => page.results),
+          count: issuesAsync.value?.count,
+          onViewAll: () =>
+              context.pushRoute(ArcIssuesRoute(arcId: widget.arcId)),
+          onRetry: () => ref.invalidate(arcDetailsIssuesProvider(widget.arcId)),
         ),
       );
     }
-    yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-    yield SliverToBoxAdapter(child: _ArcIssuesSection(arcId: details.id));
-    yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-    yield SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: DatabaseIdsSection(
-          metronId: details.id,
-          comicVineId: details.cvId,
-          gcdId: details.gcdId,
-          modifiedAt: details.modified,
-        ),
+    yield DetailSection(
+      child: DatabaseIdsSection(
+        metronId: details.id,
+        comicVineId: details.cvId,
+        gcdId: details.gcdId,
+        modifiedAt: details.modified,
       ),
-    );
-  }
-}
-
-class _ArcIssuesSection extends ConsumerWidget {
-  const _ArcIssuesSection({required this.arcId});
-
-  final int arcId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final issuesAsync = ref.watch(arcDetailsIssuesProvider(arcId));
-    return issuesAsync.when(
-      loading: () => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SectionHeader(title: "Issues"),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 256,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: 4,
-                itemBuilder: (context, index) => const Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: ShimmerWidget(child: IssueCardSkeleton(width: 140)),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      error: (error, _) => SizedBox(
-        height: 220,
-        child: AsyncStatePanel.error(
-          errorMessage: "Failed to load issues",
-          onRetry: () => ref.invalidate(arcDetailsIssuesProvider(arcId)),
-        ),
-      ),
-      data: (page) {
-        if (page.results.isEmpty) return const SizedBox.shrink();
-        final totalIssueCount = page.count;
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionHeader(
-                title:
-                    '$totalIssueCount Issue${totalIssueCount == 1 ? '' : 's'}',
-                onViewAll: () =>
-                    context.pushRoute(ArcIssuesRoute(arcId: arcId)),
-              ),
-              const SizedBox(height: 12),
-              HorizontalPreviewSection(
-                title: "",
-                onViewAll: null,
-                itemCount: page.results.length,
-                height: 256,
-                emptyText: "No issues available.",
-                itemBuilder: (context, index) {
-                  final issue = page.results[index];
-                  final issueId = issue.id;
-                  return IssueCard(
-                    issueId: issueId,
-                    imageUrl: issue.image,
-                    title:
-                        "${issue.series?.name ?? issue.name} #${issue.number}",
-                    seriesId: issue.series?.id,
-                    seriesName: issue.series?.name,
-                    issueNumber: issue.number,
-                    compact: true,
-                    onTap: issueId == null
-                        ? null
-                        : () => context.pushRoute(
-                            IssueDetailsRoute(
-                              issueId: issueId,
-                              initialImageUrl: issue.image,
-                            ),
-                          ),
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

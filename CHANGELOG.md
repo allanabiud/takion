@@ -17,7 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The favorite button on a comic's page moved beside its title, and adding it to a reading list is in the menu at the top.
+- Every details page now shares one layout: the title with what it belongs to under it, the favorite button beside it, then the main actions, and sections in the same order with the same spacing.
+- A comic's page lists its series right under the title, then the release date and publisher. Adding it to a reading list is in the menu at the top.
+- On a series page, bulk actions have their own button, and adding the series to a reading list is in the menu at the top.
+- The publisher of an imprint or universe, and the imprint of a series, now open when tapped.
 - Reading History opens and closes its sections smoothly, also with hundreds of comics in one.
 - The button for a series you follow now says Subscribed instead of Unsubscribe.
 - The scanner's pull list action now subscribes to the series, because Metron pulls whole series.
@@ -35,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed summaries being cut off in the middle of a line, and card names not fitting, with larger text sizes.
+- Fixed a publisher's page showing nothing when its series could not be loaded.
 - Fixed series in your library showing as a number, such as "Series 15367", instead of their name.
 - Fixed Reading History listing removed comics as "Unknown Series", and placing some comics on the wrong day.
 - Fixed the previous and next buttons missing on some comics, such as newly released ones.

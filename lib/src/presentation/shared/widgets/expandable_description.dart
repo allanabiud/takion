@@ -25,12 +25,14 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
         final fullPainter = TextPainter(
           text: TextSpan(text: description, style: textStyle),
           textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
         )..layout(maxWidth: constraints.maxWidth);
 
         final collapsedPainter = TextPainter(
           text: TextSpan(text: description, style: textStyle),
           maxLines: _descriptionMaxLines,
           textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
         )..layout(maxWidth: constraints.maxWidth);
 
         final isOverflowing = collapsedPainter.didExceedMaxLines;

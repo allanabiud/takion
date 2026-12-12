@@ -9,8 +9,7 @@ import "package:takion/src/presentation/features/teams/providers/team_issue_list
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
@@ -75,7 +74,6 @@ class _TeamDetailsScreenState extends ConsumerState<TeamDetailsScreen>
       heroWidth: 160,
       heroHeight: 240,
       heroFit: BoxFit.cover,
-      initialChildSize: 0.60,
       sheetContentBuilder: (context, d, ref) =>
           _buildTeamSheetSlivers(d, context, ref),
     );
@@ -86,204 +84,72 @@ class _TeamDetailsScreenState extends ConsumerState<TeamDetailsScreen>
     BuildContext context,
     WidgetRef ref,
   ) sync* {
-    final description = details.desc?.trim();
-    final hasDescription = description != null && description.isNotEmpty;
-    final hasCreators = details.creators.isNotEmpty;
-    final hasUniverses = details.universes.isNotEmpty;
+    final issuesAsync = ref.watch(teamDetailsIssuesProvider(widget.teamId));
 
-    final issuesPreviewAsync = ref.watch(
-      teamDetailsIssuesProvider(widget.teamId),
-    );
-    final isIssuesLoading = issuesPreviewAsync.isLoading;
-    final issuesPreview = issuesPreviewAsync.asData != null
-        ? selectRecentDistinctSeriesIssues(
-            issuesPreviewAsync.asData!.value.results,
-            targetCount: 10,
-          )
-        : <IssueList>[];
-    final totalIssueCount = issuesPreviewAsync.asData?.value.count ?? 0;
-
-    if (hasDescription) {
-      yield const SliverToBoxAdapter(child: SizedBox(height: 16));
-      yield SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ExpandableDescription(description: description),
+    if (details.desc?.trim() case final description?
+        when description.isNotEmpty) {
+      yield DetailSection(
+        child: ExpandableDescription(description: description),
+      );
+    }
+    if (issuesAsync.value?.results.isNotEmpty ?? true) {
+      yield DetailSection(
+        fullWidth: true,
+        child: IssuesPreviewStrip(
+          issues: issuesAsync.whenData(
+            (page) =>
+                selectRecentDistinctSeriesIssues(page.results, targetCount: 10),
+          ),
+          count: issuesAsync.value?.count,
+          onViewAll: () =>
+              context.pushRoute(TeamIssuesRoute(teamId: widget.teamId)),
+          onRetry: () =>
+              ref.invalidate(teamDetailsIssuesProvider(widget.teamId)),
         ),
       );
     }
-    if (hasCreators) {
-      yield const SliverToBoxAdapter(child: SizedBox(height: 16));
-      yield SliverToBoxAdapter(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: SectionHeader(title: "CREATORS"),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 122,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: details.creators.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final creator = details.creators[index];
-                  return PersonCard(
-                    creatorId: creator.id,
-                    name: creator.name,
-                    width: 95,
-                  );
-                },
-              ),
-            ),
-          ],
+    if (details.creators.isNotEmpty) {
+      yield DetailSection(
+        fullWidth: true,
+        child: DetailCardStrip(
+          title: "Creators",
+          height: 126,
+          itemCount: details.creators.length,
+          itemBuilder: (context, index) {
+            final creator = details.creators[index];
+            return PersonCard(
+              creatorId: creator.id,
+              name: creator.name.trim().isEmpty
+                  ? "Unknown Creator"
+                  : creator.name.trim(),
+              width: 95,
+            );
+          },
         ),
       );
     }
-    if (hasUniverses) {
-      yield const SliverToBoxAdapter(child: SizedBox(height: 12));
-      yield SliverToBoxAdapter(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: SectionHeader(title: "UNIVERSES"),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 168,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: details.universes.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final universe = details.universes[index];
-                  return EntityCard(
-                    entityType: "universe",
-                    entityId: universe.id,
-                    name: universe.name,
-                    width: 95,
-                    imageWidth: 84,
-                    imageHeight: 126,
-                    fit: BoxFit.cover,
-                    onTap: () => context.pushRoute(
-                      UniverseDetailsRoute(universeId: universe.id),
-                    ),
-                  );
-                },
-              ),
-            ),
+    if (details.universes.isNotEmpty) {
+      yield DetailSection(
+        fullWidth: true,
+        child: DetailEntityStrip(
+          title: "Universes",
+          entityType: "universe",
+          items: [
+            for (final item in details.universes)
+              (id: item.id, name: item.name),
           ],
+          onOpen: (id) =>
+              context.pushRoute(UniverseDetailsRoute(universeId: id)),
         ),
       );
     }
-    yield const SliverToBoxAdapter(child: SizedBox(height: 16));
-    yield SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SectionHeader(
-              title: (isIssuesLoading || issuesPreviewAsync.hasError)
-                  ? "Issues"
-                  : '$totalIssueCount Issue${totalIssueCount == 1 ? '' : 's'}',
-              onViewAll: (isIssuesLoading || issuesPreviewAsync.hasError)
-                  ? null
-                  : () => context.pushRoute(
-                      TeamIssuesRoute(teamId: widget.teamId),
-                    ),
-            ),
-            const SizedBox(height: 12),
-            if (isIssuesLoading)
-              SizedBox(
-                height: 256,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.zero,
-                  itemCount: 6,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, _) =>
-                      const ShimmerWidget(child: IssueCardSkeleton()),
-                ),
-              )
-            else if (issuesPreviewAsync.hasError)
-              SizedBox(
-                height: 220,
-                child: AsyncStatePanel.error(
-                  errorMessage: "Failed to load issues",
-                  onRetry: () =>
-                      ref.invalidate(teamDetailsIssuesProvider(widget.teamId)),
-                ),
-              )
-            else
-              HorizontalPreviewSection(
-                title: "",
-                onViewAll: null,
-                itemCount: issuesPreview.length,
-                height: 256,
-                emptyText: "No issues available.",
-                itemBuilder: (context, index) {
-                  final issue = issuesPreview[index];
-                  final issueId = issue.id;
-                  return IssueCard(
-                    issueId: issueId,
-                    imageUrl: issue.image,
-                    title:
-                        "${issue.series?.name ?? issue.name} #${issue.number}",
-                    seriesId: issue.series?.id,
-                    seriesName: issue.series?.name,
-                    issueNumber: issue.number,
-                    onTap: issueId == null
-                        ? null
-                        : () {
-                            context.pushRoute(
-                              IssueDetailsRoute(
-                                issueId: issueId,
-                                initialImageUrl: issue.image,
-                              ),
-                            );
-                          },
-                  );
-                },
-              ),
-          ],
-        ),
+    yield DetailSection(
+      child: DatabaseIdsSection(
+        metronId: details.id,
+        comicVineId: details.cvId,
+        gcdId: details.gcdId,
+        modifiedAt: details.modified,
       ),
-    );
-    yield const SliverToBoxAdapter(child: SizedBox(height: 16));
-    yield SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: _TeamInfoSection(details: details),
-      ),
-    );
-  }
-}
-
-class _TeamInfoSection extends StatelessWidget {
-  const _TeamInfoSection({required this.details});
-
-  final TeamDetails details;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DatabaseIdsSection(
-          metronId: details.id,
-          comicVineId: details.cvId,
-          gcdId: details.gcdId,
-          modifiedAt: details.modified,
-        ),
-      ],
     );
   }
 }

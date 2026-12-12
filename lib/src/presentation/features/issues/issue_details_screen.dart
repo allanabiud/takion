@@ -326,7 +326,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
 
     final screenHeight = MediaQuery.sizeOf(context).height;
     final topPadding = MediaQuery.paddingOf(context).top;
-    final sheetTop = screenHeight * (1.0 - 0.60);
+    final sheetTop = screenHeight * (1.0 - DetailLayout.sheetSize);
     final headerBackdropHeight = math.max(350.0, sheetTop + 48);
 
     return Scaffold(
@@ -473,11 +473,14 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
             ),
           ),
           DraggableScrollableSheet(
-            initialChildSize: 0.60,
-            minChildSize: 0.60,
-            maxChildSize: 0.9,
+            initialChildSize: DetailLayout.sheetSize,
+            minChildSize: DetailLayout.sheetSize,
+            maxChildSize: DetailLayout.sheetMaxSize,
             snap: true,
-            snapSizes: const [0.60, 0.9],
+            snapSizes: const [
+              DetailLayout.sheetSize,
+              DetailLayout.sheetMaxSize,
+            ],
             builder: (context, scrollController) {
               return AnimatedSwitcher(
                 duration: const Duration(milliseconds: 250),

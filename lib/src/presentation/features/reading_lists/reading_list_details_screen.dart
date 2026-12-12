@@ -5,6 +5,7 @@ import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sharing/reading_list_sharing_service.dart";
 import "package:takion/src/domain/entities.dart";
@@ -24,6 +25,7 @@ import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:url_launcher/url_launcher.dart";
@@ -294,164 +296,77 @@ class _ReadingListDetailsScreenState
     }
   }
 
+  /// Null for a Metron list that is not in the library, which has no favorite.
+  Widget? _buildFavorite(LocalReadingList? localList) {
+    if (localList == null) return null;
+    return FavoriteToggleButton(
+      isFavorite:
+          ref.watch(isReadingListFavoriteProvider(localList.id)).value ?? false,
+      onToggleFavorite: () => _toggleFavorite(context, ref, localList),
+    );
+  }
+
   Widget _buildActionRow({
     required LocalReadingList list,
     LocalReadingList? localList,
     MetronReadingListDetailData? metronData,
   }) {
-    final theme = Theme.of(context);
-    final isMetron = list.isMetronImported || metronData != null;
-    final isLocal = localList != null || !isMetron;
+    final style = detailActionButtonStyle(Theme.of(context));
+    const spinner = SizedBox.square(
+      dimension: 20,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    );
 
-    if (!isLocal && metronData != null) {
-      return Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                textStyle: theme.textTheme.titleMedium,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _isLoadingFollow
-                  ? null
-                  : () => _followMetronList(metronData),
-              icon: _isLoadingFollow
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.bookmark_add_outlined, size: 22),
-              label: const Text("Follow List"),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 2,
-            child: FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: _isAddingMissingToWishlist
-                  ? null
-                  : () => _addMissingIssuesToWishlist(list.items),
-              icon: _isAddingMissingToWishlist
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.playlist_add_check, size: 20),
-              label: const Text("Wishlist Missing"),
-            ),
+    if (localList == null && metronData != null) {
+      return DetailActionRow(
+        primary: FilledButton.icon(
+          style: style,
+          onPressed: _isLoadingFollow
+              ? null
+              : () => _followMetronList(metronData),
+          icon: _isLoadingFollow
+              ? spinner
+              : const Icon(Icons.bookmark_add_outlined),
+          label: const Text("Follow List"),
+        ),
+        secondary: [
+          DetailIconAction(
+            icon: Icons.playlist_add_check,
+            tooltip: "Add missing issues to wishlist",
+            onPressed: _isAddingMissingToWishlist
+                ? null
+                : () => _addMissingIssuesToWishlist(list.items),
           ),
         ],
       );
     }
 
-    final isFavoriteAsync = ref.watch(isReadingListFavoriteProvider(list.id));
-    final isFavorite = isFavoriteAsync.value ?? false;
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: list.isMetronImported
-                  ? FilledButton.tonalIcon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        textStyle: theme.textTheme.titleMedium,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: _isAddingMissingToWishlist
-                          ? null
-                          : () => _addMissingIssuesToWishlist(list.items),
-                      icon: _isAddingMissingToWishlist
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.playlist_add_check, size: 20),
-                      label: const Text("Wishlist Missing"),
-                    )
-                  : FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        textStyle: theme.textTheme.titleMedium,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () => AddLocalReadingListItemsBottomSheet.show(
-                        context,
-                        list,
-                      ),
-                      icon: const Icon(Icons.add, size: 22),
-                      label: const Text("Add Items"),
-                    ),
+    return DetailActionRow(
+      primary: list.isMetronImported
+          ? FilledButton.tonalIcon(
+              style: style,
+              onPressed: _isAddingMissingToWishlist
+                  ? null
+                  : () => _addMissingIssuesToWishlist(list.items),
+              icon: _isAddingMissingToWishlist
+                  ? spinner
+                  : const Icon(Icons.playlist_add_check),
+              label: const Text("Wishlist Missing"),
+            )
+          : FilledButton.icon(
+              style: style,
+              onPressed: () =>
+                  AddLocalReadingListItemsBottomSheet.show(context, list),
+              icon: const Icon(Icons.add),
+              label: const Text("Add Items"),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 1,
-              child: isFavorite
-                  ? FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        foregroundColor: theme.colorScheme.onPrimaryContainer,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        iconSize: 26,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () => _toggleFavorite(context, ref, list),
-                      child: const Icon(Icons.favorite),
-                    )
-                  : FilledButton.tonal(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        iconSize: 26,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () => _toggleFavorite(context, ref, list),
-                      child: const Icon(Icons.favorite_border),
-                    ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 1,
-              child: FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  iconSize: 26,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () => ref
-                    .read(readingListSharingServiceProvider)
-                    .shareReadingList(list),
-                child: const Icon(Icons.share),
-              ),
-            ),
-          ],
+      secondary: [
+        DetailIconAction(
+          icon: Icons.share,
+          tooltip: "Share",
+          onPressed: () => ref
+              .read(readingListSharingServiceProvider)
+              .shareReadingList(list),
         ),
       ],
     );
@@ -503,7 +418,12 @@ class _ReadingListDetailsScreenState
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(
+        DetailLayout.margin,
+        DetailLayout.sectionGap,
+        DetailLayout.margin,
+        0,
+      ),
       child: Material(
         color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(16),
@@ -558,12 +478,14 @@ class _ReadingListDetailsScreenState
                             color: theme.colorScheme.primary,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            "UP NEXT (#$nextIndex)",
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
+                          Flexible(
+                            child: Text(
+                              "UP NEXT (#$nextIndex)",
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ],
@@ -588,16 +510,8 @@ class _ReadingListDetailsScreenState
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
+                IconButton.filledTonal(
+                  tooltip: "Mark read",
                   onPressed: () {
                     if (issueId > 0) {
                       showScrobbleSheet(
@@ -607,8 +521,7 @@ class _ReadingListDetailsScreenState
                       );
                     }
                   },
-                  icon: const Icon(Icons.check, size: 16),
-                  label: const Text("Mark Read"),
+                  icon: const Icon(Icons.check),
                 ),
               ],
             ),
@@ -623,7 +536,7 @@ class _ReadingListDetailsScreenState
     final String? firstCoverUrl = list.metronImageUrl ?? detail?.image;
 
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final sheetTop = screenHeight * (1.0 - 0.65);
+    final sheetTop = screenHeight * (1.0 - DetailLayout.sheetSize);
     final headerBackdropHeight = math.max(350.0, sheetTop + 48);
 
     return SizedBox(
@@ -742,25 +655,20 @@ class _ReadingListDetailsScreenState
             ),
           ),
           Positioned(
-            top: 56,
+            top: MediaQuery.paddingOf(context).top + 8,
+            bottom: headerBackdropHeight - sheetTop + 6,
             left: 0,
             right: 0,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: ReadingListCover(
-                      list: list,
-                      width: 140,
-                      height: 210,
-                      peekOffset: 35,
-                      allowRemoteCoverFetch: false,
-                    ),
-                  ),
-                ],
+            child: Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: ReadingListCover(
+                  list: list,
+                  width: 140,
+                  height: 210,
+                  peekOffset: 35,
+                  allowRemoteCoverFetch: false,
+                ),
               ),
             ),
           ),
@@ -791,6 +699,7 @@ class _ReadingListDetailsScreenState
             progress: progress,
             readCount: readCount,
             totalCount: totalCount,
+            favorite: _buildFavorite(localList),
             actions: _buildActionRow(
               list: list,
               localList: localList,
@@ -804,7 +713,12 @@ class _ReadingListDetailsScreenState
           ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+            padding: const EdgeInsets.fromLTRB(
+              DetailLayout.margin,
+              DetailLayout.sectionGap,
+              DetailLayout.margin,
+              12,
+            ),
             child: SectionHeader(
               title: list.contentType == ListContentType.series
                   ? "SERIES"
@@ -861,6 +775,7 @@ class _ReadingListDetailsScreenState
             progress: progress,
             readCount: readCount,
             totalCount: totalCount,
+            favorite: _buildFavorite(localList),
             actions: _buildActionRow(
               list: list,
               localList: localList,
@@ -938,19 +853,19 @@ class _ReadingListDetailsScreenState
           children: [
             _buildHeader(localList, null),
             DraggableScrollableSheet(
-              initialChildSize: 0.65,
-              minChildSize: 0.65,
-              maxChildSize: 0.9,
+              initialChildSize: DetailLayout.sheetSize,
+              minChildSize: DetailLayout.sheetSize,
+              maxChildSize: DetailLayout.sheetMaxSize,
               snap: true,
-              snapSizes: const [0.65, 0.9],
+              snapSizes: const [
+                DetailLayout.sheetSize,
+                DetailLayout.sheetMaxSize,
+              ],
               builder: (context, scrollController) {
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(20),
-                    ),
-                  ),
+                return Material(
+                  color: theme.colorScheme.surface,
+                  borderRadius: DetailLayout.sheetRadius,
+                  clipBehavior: Clip.antiAlias,
                   child: localList!.isOrdered
                       ? _buildOrderedSheet(
                           context: context,
@@ -982,8 +897,12 @@ class _ReadingListDetailsScreenState
 
     final metronId = _resolvedMetronId;
     if (metronId == null) {
-      return const Scaffold(
-        body: Center(child: Text("Reading list not found")),
+      return Scaffold(
+        appBar: AppBar(),
+        body: const AsyncStatePanel.empty(
+          icon: Icons.search_off_outlined,
+          message: "Reading list not found",
+        ),
       );
     }
 
@@ -991,7 +910,6 @@ class _ReadingListDetailsScreenState
 
     return metronAsync.when(
       loading: () => DetailScreenSkeleton(
-        initialChildSize: 0.65,
         header: Stack(
           fit: StackFit.expand,
           children: [
@@ -1110,13 +1028,10 @@ class _ReadingListDetailsScreenState
       ),
       error: (error, _) => Scaffold(
         appBar: AppBar(),
-        body: Center(
-          child: Text(
-            TakionAlerts.cleanError(
-              error,
-              fallback: "Failed to load reading list",
-            ),
-          ),
+        body: AsyncStatePanel.fromFailure(
+          failure: ErrorMapper.fromException(error),
+          onRetry: () =>
+              ref.invalidate(metronReadingListDetailProvider(metronId)),
         ),
       ),
       data: (data) {
@@ -1168,19 +1083,19 @@ class _ReadingListDetailsScreenState
             children: [
               _buildHeader(syntheticList, detail),
               DraggableScrollableSheet(
-                initialChildSize: 0.65,
-                minChildSize: 0.65,
-                maxChildSize: 0.9,
+                initialChildSize: DetailLayout.sheetSize,
+                minChildSize: DetailLayout.sheetSize,
+                maxChildSize: DetailLayout.sheetMaxSize,
                 snap: true,
-                snapSizes: const [0.65, 0.9],
+                snapSizes: const [
+                  DetailLayout.sheetSize,
+                  DetailLayout.sheetMaxSize,
+                ],
                 builder: (context, scrollController) {
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                    ),
+                  return Material(
+                    color: theme.colorScheme.surface,
+                    borderRadius: DetailLayout.sheetRadius,
+                    clipBehavior: Clip.antiAlias,
                     child: _buildOrderedSheet(
                       context: context,
                       list: syntheticList,

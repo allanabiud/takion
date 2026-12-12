@@ -93,62 +93,50 @@ enum _EntityMenuAction {
   toggleSubscription,
 }
 
+/// The favorite button of a details page, beside its title.
 class FavoriteToggleButton extends StatelessWidget {
   const FavoriteToggleButton({
     super.key,
     required this.isFavorite,
     required this.onToggleFavorite,
-    this.compact = false,
   });
 
   final bool isFavorite;
-  final VoidCallback onToggleFavorite;
-  final bool compact;
+
+  /// Null while the page is loading.
+  final VoidCallback? onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final padding = compact
-        ? EdgeInsets.zero
-        : const EdgeInsets.symmetric(vertical: 14);
 
-    final button = isFavorite
-        ? FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.primaryContainer,
-              foregroundColor: theme.colorScheme.onPrimaryContainer,
-              padding: padding,
-              iconSize: compact ? 22 : 28,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+    return Tooltip(
+      message: isFavorite ? "Remove from favorites" : "Add to favorites",
+      child: SizedBox.square(
+        dimension: 44,
+        child: FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: isFavorite
+                ? theme.colorScheme.primaryContainer
+                : theme.colorScheme.surfaceContainerHigh,
+            foregroundColor: isFavorite
+                ? theme.colorScheme.onPrimaryContainer
+                : theme.colorScheme.onSurfaceVariant,
+            padding: EdgeInsets.zero,
+            iconSize: 22,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
             ),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              onToggleFavorite();
-            },
-            child: const Icon(Icons.favorite),
-          )
-        : FilledButton.tonal(
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.surfaceContainerHigh,
-              foregroundColor: theme.colorScheme.onSurfaceVariant,
-              padding: padding,
-              iconSize: compact ? 22 : 28,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              onToggleFavorite();
-            },
-            child: const Icon(Icons.favorite_border),
-          );
-
-    if (compact) {
-      return SizedBox(width: 44, height: 44, child: button);
-    }
-    return button;
+          ),
+          onPressed: onToggleFavorite == null
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  onToggleFavorite!();
+                },
+          child: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+        ),
+      ),
+    );
   }
 }

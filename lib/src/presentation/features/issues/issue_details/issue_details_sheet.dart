@@ -4,9 +4,9 @@ import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_action_panel.dart";
-import "package:takion/src/presentation/features/issues/issue_details/issue_series_row.dart";
 import "package:takion/src/presentation/features/issues/providers/scrobble_issue_provider.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_about_content.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class IssueDetailsSheet extends StatelessWidget {
   const IssueDetailsSheet({
@@ -34,162 +34,91 @@ class IssueDetailsSheet extends StatelessWidget {
   final bool isFavorite;
   final VoidCallback? onToggleFavorite;
 
-  Widget _buildTitleSubtitle(BuildContext context) {
+  /// What the comic belongs to first, then when and by whom it was published.
+  List<Widget> _buildMeta(BuildContext context) {
     final theme = Theme.of(context);
+    final series = issue.series;
+    final year = series?.yearBegan;
     final publisher = issue.publisher;
-    final dateToShow = issue.storeDate ?? issue.coverDate;
-    final formattedDate = dateToShow != null
-        ? DateFormatter.comicDate(dateToShow)
-        : null;
+    final date = issue.storeDate ?? issue.coverDate;
 
-    return Row(
-      children: [
-        if (publisher != null)
-          GestureDetector(
-            onTap: () => context.pushRoute(
-              PublisherDetailsRoute(publisherId: publisher.id),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  publisher.name,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+    return [
+      if (series != null)
+        DetailLink(
+          label: year == null || year <= 0
+              ? series.name
+              : "${series.name} ($year)",
+          onTap: onNavigateToSeries,
+          trailing: isSubscribed
+              ? Tooltip(
+                  message: "Subscribed",
+                  child: Icon(
+                    Icons.notifications_active,
+                    size: 16,
                     color: theme.colorScheme.primary,
                   ),
+                )
+              : null,
+        ),
+      if (date != null || publisher != null)
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (date != null)
+              DetailMetaText(
+                publisher == null
+                    ? DateFormatter.comicDate(date)
+                    : "${DateFormatter.comicDate(date)}  ·  ",
+              ),
+            if (publisher != null)
+              DetailLink(
+                label: publisher.name,
+                onTap: () => context.pushRoute(
+                  PublisherDetailsRoute(publisherId: publisher.id),
                 ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-              ],
-            ),
-          ),
-        const Spacer(),
-        if (formattedDate != null)
-          Text(
-            formattedDate,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-      ],
-    );
+              ),
+          ],
+        ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        child: CustomScrollView(
-          controller: scrollController,
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 8),
-                    Center(
-                      child: Container(
-                        width: 32,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.4,
-                          ),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            // Lines up the first line with the button.
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                              displayTitle,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Transform.translate(
-                          // Puts the heart itself on the right margin.
-                          offset: const Offset(12, 0),
-                          child: IconButton(
-                            tooltip: isFavorite
-                                ? "Remove from favorites"
-                                : "Add to favorites",
-                            onPressed: onToggleFavorite,
-                            color: isFavorite
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
-                            icon: Icon(
-                              isFavorite
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    _buildTitleSubtitle(context),
-                    if (issue.series case final series?)
-                      IssueSeriesRow(
-                        series: series,
-                        isSubscribed: isSubscribed,
-                        onOpen: onNavigateToSeries,
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: DetailLayout.sheetRadius,
+      clipBehavior: Clip.antiAlias,
+      child: CustomScrollView(
+        controller: scrollController,
+        slivers: [
+          SliverToBoxAdapter(
+            child: DetailSheetHeader(
+              title: displayTitle,
+              meta: _buildMeta(context),
+              favorite: FavoriteToggleButton(
+                isFavorite: isFavorite,
+                onToggleFavorite: onToggleFavorite,
+              ),
+              actions: IssueActionPanel(
+                key: ValueKey("actions-$issueId"),
+                issueId: issueId,
+                enabled: isLoaded,
+                issueContext: isLoaded
+                    ? ScrobbleIssueContext(
+                        seriesId: issue.series?.id,
+                        seriesName: issue.series?.name,
+                        issueNumber: issue.number,
+                        imageUrl: issue.image,
                       )
-                    else
-                      const SizedBox(height: 12),
-                    const SizedBox(height: 4),
-                    IssueActionPanel(
-                      key: ValueKey("actions-$issueId"),
-                      issueId: issueId,
-                      enabled: isLoaded,
-                      issueContext: isLoaded
-                          ? ScrobbleIssueContext(
-                              seriesId: issue.series?.id,
-                              seriesName: issue.series?.name,
-                              issueNumber: issue.number,
-                              imageUrl: issue.image,
-                            )
-                          : const ScrobbleIssueContext(),
-                    ),
-                  ],
-                ),
+                    : const ScrobbleIssueContext(),
               ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: IssueAboutContent(issue: issue, issueId: issueId),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: MediaQuery.of(context).padding.bottom + 24,
-              ),
-            ),
-          ],
-        ),
+          ),
+          IssueAboutContent(issue: issue),
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
+          ),
+        ],
       ),
     );
   }

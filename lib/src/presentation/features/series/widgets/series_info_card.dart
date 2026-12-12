@@ -1,4 +1,6 @@
+import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/details_property_card.dart";
 
@@ -45,6 +47,9 @@ class SeriesInfoCard extends StatelessWidget {
         DetailPropertyItem(
           label: "Imprint",
           value: details.imprint!.name.trim(),
+          onTap: () => context.pushRoute(
+            ImprintDetailsRoute(imprintId: details.imprint!.id),
+          ),
         ),
     ];
 

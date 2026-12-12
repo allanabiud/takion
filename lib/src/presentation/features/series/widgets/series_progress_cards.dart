@@ -25,43 +25,37 @@ class SeriesProgressCards extends ConsumerWidget {
       if (ownedAsync.hasError || readAsync.hasError) {
         return const SizedBox.shrink();
       }
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4),
-        child: ShimmerWidget(
-          child: Row(
-            children: [
-              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
-              SizedBox(width: 12),
-              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
-            ],
-          ),
+      return const ShimmerWidget(
+        child: Row(
+          children: [
+            Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+            SizedBox(width: 12),
+            Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+          ],
         ),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: ProgressStatCard(
-              value: owned,
-              total: total,
-              label: "COLLECTED",
-              icon: Icons.inventory_2,
-            ),
+    return Row(
+      children: [
+        Expanded(
+          child: ProgressStatCard(
+            value: owned,
+            total: total,
+            label: "COLLECTED",
+            icon: Icons.inventory_2,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ProgressStatCard(
-              value: read,
-              total: total,
-              label: "READ",
-              icon: Icons.bookmark_added,
-            ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: ProgressStatCard(
+            value: read,
+            total: total,
+            label: "READ",
+            icon: Icons.bookmark_added,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

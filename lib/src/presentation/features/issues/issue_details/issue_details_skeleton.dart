@@ -12,7 +12,6 @@ class IssueDetailsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DetailScreenSkeleton(
-      headerRadius: 16,
       body: _buildShimmerBody(),
       header: Stack(
         fit: StackFit.expand,
@@ -75,16 +74,26 @@ class IssueDetailsSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SkeletonBox(height: 22, width: 240, borderRadius: 4),
-              SkeletonBox(height: 24, width: 24, borderRadius: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 3),
+                    SkeletonBox(height: 22, width: 220, borderRadius: 4),
+                    SizedBox(height: 11),
+                    SkeletonBox(height: 16, width: 180, borderRadius: 4),
+                    SizedBox(height: 16),
+                    SkeletonBox(height: 16, width: 200, borderRadius: 4),
+                    SizedBox(height: 8),
+                  ],
+                ),
+              ),
+              SizedBox(width: 12),
+              SkeletonBox(height: 44, width: 44, borderRadius: 12),
             ],
           ),
-          const SizedBox(height: 12),
-          const SkeletonBox(height: 16, width: 120, borderRadius: 4),
-          const SizedBox(height: 16),
-          const SkeletonBox(height: 16, width: 200, borderRadius: 4),
           const SizedBox(height: 12),
           const Row(
             spacing: 8,

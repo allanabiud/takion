@@ -73,6 +73,7 @@ Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `
 - Providers that fetch should cancel their `CancelToken` in `ref.onDispose`. See `weekly_releases_provider.dart`.
 - Keep rebuilds narrow: watch or `select` only what a widget needs. Broad invalidation has caused visible flicker before.
 - Metron has no series images, so covers come from a series' issues. Use `SeriesList.coverImage` where the list query already provides it, and `seriesCoverImageProvider` otherwise. Do not request covers per tile directly; `SeriesCoverFetcher` limits and cancels them.
+- Details screens share one layout. Use `DetailSheetHeader` for the title, meta lines, `FavoriteToggleButton` and actions, `DetailSection` for each section below it, and `DetailLayout` for sizes. `DetailScreenShell` does this for catalog screens. Section order: summary, issues or series, people and groups, details, database IDs. Do not repeat the title or meta lines in the details card.
 - Compute totals and filters in SQL, not by loading whole tables into Dart. `test/benchmark/library_performance_benchmark_test.dart` guards this with a 5,000-comic library.
 - Stats for a chosen period come from `PeriodStatsEngine`. Anything that counts reading must use `readsCte` (`reads_sql.dart`), which merges sessions with first-read dates, counts a comic once a day and uses local days. Keep fixed totals out of the period sections.
 - Routes live in `core/router/app_router.dart` (AutoRoute). Screens that need a Metron account take `guards: [authGuard]`.

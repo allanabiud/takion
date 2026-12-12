@@ -20,19 +20,18 @@ class DetailScreenShell<T> extends ConsumerWidget {
     this.entityId,
     this.loadingImageUrl,
     required this.entityType,
-    this.initialChildSize = 0.60,
     required this.toImageUrl,
     this.toFallbackImageUrl,
     required this.toHeroTag,
     required this.toTitle,
-    this.toSubtitle,
-    this.toHeaderExtra,
-    this.toTrailingHeaderAction,
+    this.toMeta,
+    this.toFavorite,
+    this.toActions,
     this.onRefresh,
     this.onRetry,
     this.onShare,
     this.onOpenInBrowser,
-    this.appBarTrailingAction,
+    this.onAddToReadingList,
     required this.sheetContentBuilder,
     this.heroWidth = 220,
     this.heroHeight = 220,
@@ -40,7 +39,6 @@ class DetailScreenShell<T> extends ConsumerWidget {
     this.heroBorderRadius = 12,
     this.heroImageAlignment = Alignment.topCenter,
     this.circular = false,
-    this.headerHeight = 350,
     this.showHero = true,
     this.headerBackground,
     this.imageHeaders,
@@ -50,19 +48,20 @@ class DetailScreenShell<T> extends ConsumerWidget {
   final int? entityId;
   final String? loadingImageUrl;
   final String entityType;
-  final double initialChildSize;
   final String? Function(T data) toImageUrl;
   final String? Function(T data)? toFallbackImageUrl;
   final String Function(T data) toHeroTag;
   final String Function(T data) toTitle;
-  final String? Function(T data)? toSubtitle;
-  final Widget? Function(T data)? toHeaderExtra;
-  final Widget? Function(T data)? toTrailingHeaderAction;
+
+  /// The lines, button and actions of the [DetailSheetHeader].
+  final List<Widget> Function(T data)? toMeta;
+  final Widget Function(T data)? toFavorite;
+  final Widget Function(T data)? toActions;
   final void Function(T data)? onRefresh;
   final VoidCallback? onRetry;
   final void Function(T data)? onShare;
   final void Function(T data)? onOpenInBrowser;
-  final Widget Function(T data)? appBarTrailingAction;
+  final VoidCallback? onAddToReadingList;
   final Iterable<Widget> Function(BuildContext context, T data, WidgetRef ref)
   sheetContentBuilder;
   final double heroWidth;
@@ -71,11 +70,12 @@ class DetailScreenShell<T> extends ConsumerWidget {
   final double heroBorderRadius;
   final Alignment heroImageAlignment;
   final bool circular;
-  final double headerHeight;
   final bool showHero;
   final Iterable<Widget> Function(BuildContext context, T data)?
   headerBackground;
   final Map<String, String>? imageHeaders;
+
+  static const _headerHeight = 350.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,8 +102,8 @@ class DetailScreenShell<T> extends ConsumerWidget {
     final hasImage =
         effectiveLoadingImage != null && effectiveLoadingImage.isNotEmpty;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final sheetTop = screenHeight * (1.0 - initialChildSize);
-    final effectiveLoadingHeight = math.max(headerHeight, sheetTop + 48);
+    final sheetTop = screenHeight * (1.0 - DetailLayout.sheetSize);
+    final effectiveLoadingHeight = math.max(_headerHeight, sheetTop + 48);
 
     return Scaffold(
       body: Stack(
@@ -142,41 +142,29 @@ class DetailScreenShell<T> extends ConsumerWidget {
             ),
           ),
           DraggableScrollableSheet(
-            initialChildSize: initialChildSize,
-            minChildSize: initialChildSize,
-            maxChildSize: 0.9,
+            initialChildSize: DetailLayout.sheetSize,
+            minChildSize: DetailLayout.sheetSize,
+            maxChildSize: DetailLayout.sheetMaxSize,
             snap: true,
-            snapSizes: [initialChildSize, 0.9],
+            snapSizes: const [
+              DetailLayout.sheetSize,
+              DetailLayout.sheetMaxSize,
+            ],
             builder: (context, scrollController) => DecoratedBox(
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
-                ),
+                borderRadius: DetailLayout.sheetRadius,
               ),
               child: CustomScrollView(
                 controller: scrollController,
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 12, bottom: 8),
-                        child: Container(
-                          width: 32,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.onSurfaceVariant
-                                .withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const SliverToBoxAdapter(child: DetailDragHandle()),
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: DetailLayout.margin,
+                      ),
                       child: _buildLoadingBody(context),
                     ),
                   ),
@@ -194,8 +182,9 @@ class DetailScreenShell<T> extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SizedBox(height: 8),
           const SkeletonBox(height: 22, width: 200, borderRadius: 4),
-          const SizedBox(height: 24),
+          const SizedBox(height: 36),
           const SkeletonBox(
             height: 14,
             width: double.infinity,
@@ -257,15 +246,12 @@ class DetailScreenShell<T> extends ConsumerWidget {
               : cachedDbImage);
     final heroTag = toHeroTag(data);
     final title = toTitle(data);
-    final subtitle = toSubtitle?.call(data);
-    final headerExtra = toHeaderExtra?.call(data);
-    final trailingHeaderAction = toTrailingHeaderAction?.call(data);
     final hasImage = imageUrl != null && imageUrl.isNotEmpty;
     final screenHeight = MediaQuery.sizeOf(context).height;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final topPadding = MediaQuery.paddingOf(context).top;
-    final sheetTop = screenHeight * (1.0 - initialChildSize);
-    final effectiveHeaderHeight = math.max(headerHeight, sheetTop + 48);
+    final sheetTop = screenHeight * (1.0 - DetailLayout.sheetSize);
+    final effectiveHeaderHeight = math.max(_headerHeight, sheetTop + 48);
     final availableHeroHeight = sheetTop - topPadding - 14.0;
 
     final double effectiveHeroWidth;
@@ -472,20 +458,19 @@ class DetailScreenShell<T> extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: Center(
-                          child: appBarTrailingAction != null
-                              ? appBarTrailingAction!(data)
-                              : EntityDetailActions(
-                                  style: detailHeaderIconButtonStyle(theme),
-                                  onRefresh: onRefresh != null
-                                      ? () => onRefresh!(data)
-                                      : null,
-                                  onShare: onShare != null
-                                      ? () => onShare!(data)
-                                      : null,
-                                  onOpenInBrowser: onOpenInBrowser != null
-                                      ? () => onOpenInBrowser!(data)
-                                      : null,
-                                ),
+                          child: EntityDetailActions(
+                            style: detailHeaderIconButtonStyle(theme),
+                            onAddToReadingList: onAddToReadingList,
+                            onRefresh: onRefresh != null
+                                ? () => onRefresh!(data)
+                                : null,
+                            onShare: onShare != null
+                                ? () => onShare!(data)
+                                : null,
+                            onOpenInBrowser: onOpenInBrowser != null
+                                ? () => onOpenInBrowser!(data)
+                                : null,
+                          ),
                         ),
                       ),
                     ],
@@ -495,92 +480,37 @@ class DetailScreenShell<T> extends ConsumerWidget {
             ),
           ),
           DraggableScrollableSheet(
-            initialChildSize: initialChildSize,
-            minChildSize: initialChildSize,
-            maxChildSize: 0.9,
+            initialChildSize: DetailLayout.sheetSize,
+            minChildSize: DetailLayout.sheetSize,
+            maxChildSize: DetailLayout.sheetMaxSize,
             snap: true,
-            snapSizes: [initialChildSize, 0.9],
+            snapSizes: const [
+              DetailLayout.sheetSize,
+              DetailLayout.sheetMaxSize,
+            ],
             builder: (context, scrollController) {
-              return ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
-                ),
-                child: Container(
-                  color: theme.colorScheme.surface,
-                  child: CustomScrollView(
-                    controller: scrollController,
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 8),
-                              Center(
-                                child: Container(
-                                  width: 32,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.onSurfaceVariant
-                                        .withValues(alpha: 0.4),
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          title,
-                                          style: theme.textTheme.titleLarge
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                        ),
-                                        if (subtitle != null) ...[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            subtitle,
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                                  color: theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                  if (trailingHeaderAction != null) ...[
-                                    const SizedBox(width: 16),
-                                    trailingHeaderAction,
-                                  ],
-                                ],
-                              ),
-                              if (headerExtra != null) ...[
-                                const SizedBox(height: 12),
-                                headerExtra,
-                              ],
-                            ],
-                          ),
-                        ),
+              return Material(
+                color: theme.colorScheme.surface,
+                borderRadius: DetailLayout.sheetRadius,
+                clipBehavior: Clip.antiAlias,
+                child: CustomScrollView(
+                  controller: scrollController,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: DetailSheetHeader(
+                        title: title,
+                        meta: toMeta?.call(data) ?? const [],
+                        favorite: toFavorite?.call(data),
+                        actions: toActions?.call(data),
                       ),
-                      ...sheetContentBuilder(context, data, ref),
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: MediaQuery.of(context).padding.bottom + 24,
-                        ),
+                    ),
+                    ...sheetContentBuilder(context, data, ref),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: MediaQuery.of(context).padding.bottom + 24,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
