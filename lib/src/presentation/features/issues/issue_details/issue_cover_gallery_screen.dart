@@ -212,16 +212,23 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
                   memCacheWidth: 720,
                 );
 
-                final padded = Padding(
+                return Padding(
                   padding: const EdgeInsets.all(16),
-                  child: image,
+                  child: widget.heroTag == null
+                      ? image
+                      // Whichever cover is showing flies back to the header.
+                      : HeroMode(
+                          enabled: index == _currentIndex,
+                          child: Hero(
+                            tag: widget.heroTag!,
+                            transitionOnUserGestures: true,
+                            // The header's card is cropped to fit, which would
+                            // look zoomed in when stretched to this size.
+                            flightShuttleBuilder: (_, _, _, _, _) => image,
+                            child: image,
+                          ),
+                        ),
                 );
-
-                if (index == 0 && widget.heroTag != null) {
-                  return Hero(tag: widget.heroTag!, child: padded);
-                }
-
-                return padded;
               },
             ),
           ),

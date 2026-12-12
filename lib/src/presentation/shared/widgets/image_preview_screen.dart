@@ -154,7 +154,11 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
       ),
       body: Center(
         child: widget.heroTag != null
-            ? Hero(tag: widget.heroTag!, child: image)
+            ? Hero(
+                tag: widget.heroTag!,
+                transitionOnUserGestures: true,
+                child: image,
+              )
             : image,
       ),
     );

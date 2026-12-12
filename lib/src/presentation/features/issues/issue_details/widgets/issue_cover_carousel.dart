@@ -319,7 +319,12 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
 
     return GestureDetector(
       onTap: widget.onTapCover,
-      child: Hero(tag: "issue-cover-$issueId", child: card),
+      child: Hero(
+        tag: "issue-cover-$issueId",
+        // Without this on both ends, the Android back gesture skips the hero.
+        transitionOnUserGestures: true,
+        child: card,
+      ),
     );
   }
 

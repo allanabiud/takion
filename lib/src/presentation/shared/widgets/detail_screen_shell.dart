@@ -343,6 +343,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                       child: hasImage
                           ? Hero(
                               tag: heroTag,
+                              transitionOnUserGestures: true,
                               child: GestureDetector(
                                 onTap: () => context.pushRoute(
                                   ImagePreviewRoute(
