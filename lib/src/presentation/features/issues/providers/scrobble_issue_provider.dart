@@ -122,6 +122,18 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         final metadata = await _resolveIssueMetadata();
         final db = ref.read(driftDatabaseProvider);
 
+        Future<void> deleteFirstRead() async {
+          final firstReadAt = existing?.firstReadAt?.toUtc();
+          if (!wasRead || firstReadAt == null) return;
+          for (final log in readLogs) {
+            if (log.readAt.toUtc().isAtSameMomentAs(firstReadAt)) {
+              await libraryRepository.deleteReadLogById(log.id);
+              AppLogger.info("Scrobble: deleted read log for issue #$_issueId");
+              return;
+            }
+          }
+        }
+
         Future<void> save() async {
           // Enforce strict mutual exclusivity across collection and wishlist
           if (targetIsCollected) {
@@ -145,6 +157,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
 
           if (!targetIsCollected && !targetIsRead && !targetIsWishlisted) {
             if (existing != null) {
+              await deleteFirstRead();
               await libraryRepository.deleteItemByIssueId(_issueId);
             }
             await ref
@@ -218,21 +231,8 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
             AppLogger.info(
               "Scrobble: created read log for issue #$_issueId at $readAt",
             );
-          } else if (!targetIsRead &&
-              wasRead &&
-              existing?.firstReadAt != null) {
-            final firstLog = readLogs
-                .where(
-                  (log) =>
-                      log.readAt.toUtc().toIso8601String() ==
-                      existing!.firstReadAt!.toUtc().toIso8601String(),
-                )
-                .cast()
-                .toList();
-            if (firstLog.isNotEmpty) {
-              await libraryRepository.deleteReadLogById(firstLog.first.id);
-              AppLogger.info("Scrobble: deleted read log for issue #$_issueId");
-            }
+          } else if (!targetIsRead) {
+            await deleteFirstRead();
           }
           await _recordActivityEvents(
             seriesId: seriesId,

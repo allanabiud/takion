@@ -154,5 +154,62 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       },
     );
+
+    testWidgets("a long group shows every comic, also after expanding all", (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(400, 4000);
+      addTearDown(tester.view.reset);
+      final entries = [
+        ...testEntries,
+        for (var i = 20; i < 40; i++)
+          ReadingHistoryEntry(
+            id: "log-$i",
+            issueId: i,
+            seriesId: 10,
+            seriesName: "Saga",
+            issueNumber: "$i",
+            readAt: DateTime(2026, 11, 1),
+          ),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            readingHistoryProvider.overrideWith((ref) => Stream.value(entries)),
+          ],
+          child: const MaterialApp(home: ReadingHistoryScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.text("Saga #39"), findsOneWidget);
+
+      await tester.tap(find.byTooltip("Expand all"));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text("Saga #39"), findsOneWidget);
+      expect(find.text("Batman #3"), findsOneWidget);
+
+      final november = find.textContaining("NOVEMBER 2026");
+      await tester.tap(november);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining("Saga #"), findsNothing);
+
+      await tester.tap(november);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text("Saga #20"), findsOneWidget);
+      expect(find.text("Saga #39"), findsNothing);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(find.text("Saga #39"), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
   });
 }
