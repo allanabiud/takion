@@ -8,6 +8,7 @@ import "package:takion/src/core/network/metron_dio_factory.dart";
 import "package:takion/src/core/network/rate_limit_interceptor.dart";
 import "package:takion/src/core/network/rate_limit_state_store.dart";
 import "package:takion/src/core/notifications/notification_service.dart";
+import "package:takion/src/core/notifications/weekly_pull_reminders.dart";
 import "package:takion/src/core/sync/adapters/adapters.dart";
 import "package:takion/src/core/sync/outbox/outbox_executor.dart";
 import "package:takion/src/core/sync/outbox/outbox_projection_applier.dart";
@@ -167,6 +168,13 @@ Future<bool> _handleMetronSync() async {
       return true;
     }
 
+    try {
+      await initLocalTimeZone();
+      await scheduleWeeklyPullReminders(database);
+    } catch (e) {
+      AppLogger.warning("Could not update pull reminders", error: e);
+    }
+
     AppLogger.info(
       "Metron background sync completed with success=${result.isSuccess}",
     );
@@ -201,7 +209,12 @@ Future<bool> _handleDriveSync() async {
       defaultValue: false,
     );
 
-    if (!enabled) {
+    final automatic = await db.settingsDao.getBool(
+      SettingsKeys.driveAutoBackupOnRestart,
+      defaultValue: true,
+    );
+
+    if (!enabled || !automatic) {
       AppLogger.info("Workmanager periodic sync skipped: sync is disabled");
       return true;
     }
@@ -269,17 +282,24 @@ class PeriodicSyncManager {
     }
   }
 
-  Future<void> schedulePeriodicSync(SyncInterval interval) async {
+  /// Keeps the schedule that is already running unless [changed], because
+  /// registering again on every launch would restart the wait each time.
+  Future<void> schedulePeriodicSync(
+    SyncInterval interval, {
+    bool changed = false,
+  }) async {
     if (!_initialized) {
       await init();
     }
     try {
-      await cancelPeriodicSync();
       await Workmanager().registerPeriodicTask(
         periodicSyncTaskName,
         periodicSyncTaskName,
         frequency: interval.duration,
-        existingWorkPolicy: ExistingPeriodicWorkPolicy.replace,
+        initialDelay: interval.duration,
+        existingWorkPolicy: changed
+            ? ExistingPeriodicWorkPolicy.update
+            : ExistingPeriodicWorkPolicy.keep,
         constraints: Constraints(networkType: NetworkType.connected),
       );
       AppLogger.info(

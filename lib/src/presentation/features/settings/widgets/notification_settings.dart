@@ -2,6 +2,7 @@ import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/notifications/notification_service.dart";
 import "package:takion/src/core/notifications/notification_settings_provider.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 
@@ -37,7 +38,16 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
                           if (v) {
                             final granted = await NotificationService.instance
                                 .requestPermissions();
-                            if (!granted) return;
+                            if (!granted) {
+                              if (context.mounted) {
+                                TakionAlerts.info(
+                                  context,
+                                  "Allow notifications for Takion in your "
+                                  "phone's settings first",
+                                );
+                              }
+                              return;
+                            }
                             await NotificationService.instance
                                 .requestExactAlarmPermission();
                           }

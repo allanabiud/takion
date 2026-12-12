@@ -36,6 +36,42 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     return query.get();
   }
 
+  /// How many issues the user is pulling in the week (Sunday to Saturday) that
+  /// [day] falls in: pull list entries, and stored issues of series they
+  /// follow that are not on the list yet.
+  Future<int> countPullsInWeekOf(DateTime day) async {
+    final sunday = DateTime(day.year, day.month, day.day - day.weekday % 7);
+    final nextSunday = DateTime(sunday.year, sunday.month, sunday.day + 7);
+    String date(DateTime d) => d.toIso8601String().substring(0, 10);
+
+    final row = await customSelect(
+      """
+      SELECT COUNT(*) AS pulls FROM (
+        SELECT metron_issue_id FROM pull_list_entries
+        WHERE entry_status = 'upcoming'
+          AND release_date >= ?1 AND release_date < ?2
+        UNION
+        SELECT i.id FROM metron_issues i
+        JOIN series_subscriptions s ON s.metron_series_id = i.series_id
+          AND s.is_active = 1 AND s.deleted_at IS NULL
+        WHERE substr(i.store_date, 1, 10) >= ?3
+          AND substr(i.store_date, 1, 10) < ?4
+          AND i.id NOT IN (
+            SELECT metron_issue_id FROM pull_list_entries
+            WHERE entry_status = 'skipped'
+          )
+      )
+      """,
+      variables: [
+        Variable.withDateTime(sunday),
+        Variable.withDateTime(nextSunday),
+        Variable.withString(date(sunday)),
+        Variable.withString(date(nextSunday)),
+      ],
+    ).getSingle();
+    return row.read<int>("pulls");
+  }
+
   Future<void> batchUpsert(List<PullListEntriesCompanion> entries) async {
     if (entries.isEmpty) return;
     await batch((b) {

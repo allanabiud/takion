@@ -24,5 +24,9 @@ abstract class SettingsKeys {
   static const String searchTarget = "search_target";
   static const String readingGoalTarget = "reading_goal_target";
   static const String readingGoalPeriod = "reading_goal_period";
+  static const String weeklyPullNotificationsEnabled =
+      "weekly_pull_notifications_enabled";
+  static const String weeklyPullNotificationDay =
+      "weekly_pull_notification_day";
   static const String lastSeenChangelogVersion = "last_seen_changelog_version";
 }
