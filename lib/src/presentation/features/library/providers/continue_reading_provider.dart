@@ -185,7 +185,7 @@ Future<IssueList?> _findNextUnreadIssueForSeries(
 
 Future<List<ContinueReadingSuggestion>> _computeContinueReadingSuggestions(
   Ref ref, {
-  int? maxSeriesCount,
+  int? limit,
 }) async {
   final libraryItems = await ref.watch(allLibraryItemsProvider.future);
   if (libraryItems.isEmpty) return const [];
@@ -222,10 +222,6 @@ Future<List<ContinueReadingSuggestion>> _computeContinueReadingSuggestions(
       );
   final recentSeriesIds = (filtered["recentSeriesIds"] as List).cast<int>();
 
-  final seriesIdsToResolve = maxSeriesCount == null
-      ? recentSeriesIds
-      : recentSeriesIds.take(maxSeriesCount).toList();
-
   final readPerSeries = <int, Set<int>>{};
   for (final item in libraryItems) {
     if (!item.isRead) continue;
@@ -236,45 +232,62 @@ Future<List<ContinueReadingSuggestion>> _computeContinueReadingSuggestions(
   final db = ref.read(driftDatabaseProvider);
   final seriesRows = await (db.select(
     db.metronSeries,
-  )..where((t) => t.id.isIn(seriesIdsToResolve))).get();
+  )..where((t) => t.id.isIn(recentSeriesIds))).get();
   final issueCounts = {for (final row in seriesRows) row.id: row.issueCount};
 
-  final suggestionResults = await Future.wait(
-    seriesIdsToResolve.map((seriesId) async {
-      final lastReadIssueId = latestReadIssueIdBySeries[seriesId];
-      if (lastReadIssueId == null) return null;
-      final nextIssue = await _findNextUnreadIssueForSeries(
-        ref,
-        seriesId: seriesId,
-        lastReadIssueId: lastReadIssueId,
-        readIssueIds: allReadIssueIds,
-      );
-      if (nextIssue == null) return null;
-      return ContinueReadingSuggestion(
-        seriesId: seriesId,
-        issue: nextIssue,
-        lastReadAt: latestReadAtBySeries[seriesId]!,
-        readCount: readPerSeries[seriesId]?.length ?? 0,
-        issueCount: issueCounts[seriesId],
-      );
-    }),
-  );
+  Future<ContinueReadingSuggestion?> resolve(int seriesId) async {
+    final lastReadIssueId = latestReadIssueIdBySeries[seriesId];
+    if (lastReadIssueId == null) return null;
+    final nextIssue = await _findNextUnreadIssueForSeries(
+      ref,
+      seriesId: seriesId,
+      lastReadIssueId: lastReadIssueId,
+      readIssueIds: allReadIssueIds,
+    );
+    if (nextIssue == null) return null;
+    return ContinueReadingSuggestion(
+      seriesId: seriesId,
+      issue: nextIssue,
+      lastReadAt: latestReadAtBySeries[seriesId]!,
+      readCount: readPerSeries[seriesId]?.length ?? 0,
+      issueCount: issueCounts[seriesId],
+    );
+  }
 
-  return suggestionResults.whereType<ContinueReadingSuggestion>().toList();
+  if (limit == null) {
+    final resolved = await Future.wait(recentSeriesIds.map(resolve));
+    return resolved.nonNulls.toList();
+  }
+
+  // One after the other, because a series can need a request to Metron and the
+  // first few are usually enough.
+  final suggestions = <ContinueReadingSuggestion>[];
+  for (final seriesId in recentSeriesIds) {
+    if (suggestions.length >= limit || !ref.mounted) break;
+    if (await resolve(seriesId) case final suggestion?) {
+      suggestions.add(suggestion);
+    }
+  }
+  return suggestions;
 }
 
+Future<List<ContinueReadingSuggestion>> _suggestions(
+  Ref ref, {
+  int? limit,
+}) async {
+  try {
+    return await _computeContinueReadingSuggestions(ref, limit: limit);
+  } catch (e) {
+    AppLogger.error("Failed to compute continue reading", error: e);
+    return const [];
+  }
+}
+
+/// The few shown on Home.
 final continueReadingSuggestionsProvider =
-    FutureProvider<List<ContinueReadingSuggestion>>((ref) async {
-      final all = await ref.watch(continueReadingAllSuggestionsProvider.future);
-      return all.take(_homeContinueReadingPreviewLimit).toList(growable: false);
-    });
+    FutureProvider<List<ContinueReadingSuggestion>>(
+      (ref) => _suggestions(ref, limit: _homeContinueReadingPreviewLimit),
+    );
 
 final continueReadingAllSuggestionsProvider =
-    FutureProvider.autoDispose<List<ContinueReadingSuggestion>>((ref) async {
-      try {
-        return await _computeContinueReadingSuggestions(ref);
-      } catch (e) {
-        AppLogger.error("Failed to compute continue reading", error: e);
-        return const [];
-      }
-    });
+    FutureProvider.autoDispose<List<ContinueReadingSuggestion>>(_suggestions);

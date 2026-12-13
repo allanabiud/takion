@@ -174,23 +174,24 @@ class MainScreenState extends ConsumerState<MainScreen>
               ],
             ),
             body: child,
-            bottomNavigationBar: NavigationBar(
+            extendBody: true,
+            bottomNavigationBar: FloatingNavBar(
               selectedIndex: tabsRouter.activeIndex,
-              onDestinationSelected: tabsRouter.setActiveIndex,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
+              onSelected: tabsRouter.setActiveIndex,
+              items: const [
+                (
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home,
                   label: "Home",
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.new_releases_outlined),
-                  selectedIcon: Icon(Icons.new_releases),
+                (
+                  icon: Icons.new_releases_outlined,
+                  selectedIcon: Icons.new_releases,
                   label: "Releases",
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.collections_bookmark_outlined),
-                  selectedIcon: Icon(Icons.collections_bookmark),
+                (
+                  icon: Icons.collections_bookmark_outlined,
+                  selectedIcon: Icons.collections_bookmark,
                   label: "Library",
                 ),
               ],

@@ -130,7 +130,9 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
         final dates = allIssues.map(issueDate).where((d) => d != null).toList();
         dates.sort();
         final dateRange = dates.isNotEmpty
-            ? "${dates.first!.year} – ${dates.last!.year}"
+            ? dates.first!.year == dates.last!.year
+                  ? "${dates.first!.year}"
+                  : "${dates.first!.year} to ${dates.last!.year}"
             : null;
 
         final distinctSeries = allIssues
@@ -162,21 +164,14 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
             DetailSection(
               child: isIssuesLoading
                   ? const ShimmerWidget(
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            flex: 2,
-                            child: SkeletonBox(borderRadius: 12, height: 70),
-                          ),
-                          SizedBox(width: 6),
-                          Expanded(
-                            flex: 2,
-                            child: SkeletonBox(borderRadius: 12, height: 70),
-                          ),
-                          SizedBox(width: 6),
-                          Expanded(
-                            flex: 4,
-                            child: SkeletonBox(borderRadius: 12, height: 70),
+                          SkeletonBox(height: 20, width: 130),
+                          SizedBox(height: 16),
+                          SkeletonBox(
+                            borderRadius: AppRadius.group,
+                            height: 124,
                           ),
                         ],
                       ),
@@ -282,97 +277,27 @@ class _CharacterStatsCard extends StatelessWidget {
   final String? dateRange;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    Widget statCard({required Widget child, int flex = 1}) {
-      return Expanded(
-        flex: flex,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withValues(
-              alpha: 0.5,
-            ),
-            borderRadius: BorderRadius.circular(AppRadius.cover),
-          ),
-          child: child,
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        statCard(
-          flex: 2,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "$issueCount",
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                "Issues",
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        statCard(
-          flex: 2,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "$seriesCount",
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                "Series",
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (dateRange != null) ...[
-          const SizedBox(width: 6),
-          statCard(
-            flex: 4,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    dateRange!,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    "Date range",
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
+  Widget build(BuildContext context) => DetailsPropertyCard(
+    title: "Appearances",
+    items: [
+      DetailPropertyItem(
+        label: "Issues",
+        value: "$issueCount",
+        icon: Icons.layers_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Series",
+        value: "$seriesCount",
+        icon: Icons.collections_bookmark_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Years",
+        value: dateRange,
+        icon: Icons.calendar_today_outlined,
+        isWide: true,
+      ),
+    ],
+  );
 }
 
 class _CharacterFirstAppearanceCard extends StatelessWidget {
@@ -390,7 +315,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
     final displayDate = issue.storeDate ?? issue.coverDate;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.cover),
+      borderRadius: BorderRadius.circular(AppRadius.group),
       onTap: () => context.pushRoute(
         IssueDetailsRoute(issueId: issue.id!, initialImageUrl: issue.image),
       ),
@@ -398,7 +323,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: theme.colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(AppRadius.cover),
+          borderRadius: BorderRadius.circular(AppRadius.group),
         ),
         child: Row(
           children: [

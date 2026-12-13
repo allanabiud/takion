@@ -79,18 +79,20 @@ class DetailScreenShell<T> extends ConsumerWidget {
   static const _headerHeight = 350.0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (asyncValue.hasValue) {
-      return _buildData(context, ref, asyncValue.requireValue);
-    }
-    return asyncValue.when(
-      loading: () => _buildLoading(context, ref),
-      error: (error, _) => _buildError(context, error),
-      data: (data) => _buildData(context, ref, data),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => RouteArrival(
+    isReady: asyncValue.hasValue,
+    builder: (context, showContent, coverKey) {
+      if (asyncValue.hasValue && showContent) {
+        return _buildData(context, ref, asyncValue.requireValue, coverKey);
+      }
+      if (asyncValue.hasError && !asyncValue.isLoading) {
+        return _buildError(context, asyncValue.error!);
+      }
+      return _buildLoading(context, ref, coverKey);
+    },
+  );
 
-  Widget _buildLoading(BuildContext context, WidgetRef ref) {
+  Widget _buildLoading(BuildContext context, WidgetRef ref, Key coverKey) {
     final theme = Theme.of(context);
     final scaffoldBg = theme.colorScheme.surface;
     final fallbackLoadingImage = entityId != null
@@ -149,16 +151,19 @@ class DetailScreenShell<T> extends ConsumerWidget {
                     right: 0,
                     child: Center(
                       child: Hero(
+                        key: coverKey,
                         tag: entityType == "series"
                             ? "series-$entityId"
                             : "$entityType-image-$entityId",
                         transitionOnUserGestures: true,
-                        child: _buildHeroClip(
-                          context,
-                          imageUrl: effectiveLoadingImage,
-                          title: "",
-                          width: heroSize.$1,
-                          height: heroSize.$2,
+                        child: GestureDetector(
+                          child: _buildHeroClip(
+                            context,
+                            imageUrl: effectiveLoadingImage,
+                            title: "",
+                            width: heroSize.$1,
+                            height: heroSize.$2,
+                          ),
                         ),
                       ),
                     ),
@@ -253,7 +258,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
     );
   }
 
-  Widget _buildData(BuildContext context, WidgetRef ref, T data) {
+  Widget _buildData(BuildContext context, WidgetRef ref, T data, Key coverKey) {
     final theme = Theme.of(context);
     final scaffoldBg = theme.colorScheme.surface;
     final isRevalidating =
@@ -292,7 +297,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                 else ...[
                   if (hasImage)
                     ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                      imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                       child: _CachedImageWithFallback(
                         imageUrl: imageUrl,
                         fallbackImageUrl: fallbackImageUrl,
@@ -320,11 +325,11 @@ class DetailScreenShell<T> extends ConsumerWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withValues(alpha: 0.55),
+                          scaffoldBg.withValues(alpha: 0.75),
                           Colors.transparent,
-                          scaffoldBg,
+                          scaffoldBg.withValues(alpha: 0.75),
                         ],
-                        stops: const [0.0, 0.3, 1.0],
+                        stops: const [0.0, 0.5, 1.0],
                       ),
                     ),
                   ),
@@ -338,6 +343,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                     child: Center(
                       child: hasImage
                           ? Hero(
+                              key: coverKey,
                               tag: heroTag,
                               transitionOnUserGestures: true,
                               child: GestureDetector(
@@ -506,24 +512,26 @@ class DetailScreenShell<T> extends ConsumerWidget {
                 color: theme.colorScheme.surface,
                 borderRadius: DetailLayout.sheetRadius,
                 clipBehavior: Clip.antiAlias,
-                child: CustomScrollView(
-                  controller: scrollController,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: DetailSheetHeader(
-                        title: title,
-                        meta: toMeta?.call(data) ?? const [],
-                        favorite: toFavorite?.call(data),
-                        actions: toActions?.call(data),
+                child: FadeInOnce(
+                  child: CustomScrollView(
+                    controller: scrollController,
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: DetailSheetHeader(
+                          title: title,
+                          meta: toMeta?.call(data) ?? const [],
+                          favorite: toFavorite?.call(data),
+                          actions: toActions?.call(data),
+                        ),
                       ),
-                    ),
-                    ...sheetContentBuilder(context, data, ref),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: MediaQuery.of(context).padding.bottom + 24,
+                      ...sheetContentBuilder(context, data, ref),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: MediaQuery.of(context).padding.bottom + 24,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },

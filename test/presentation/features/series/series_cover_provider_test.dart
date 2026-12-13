@@ -48,6 +48,19 @@ void main() {
       expect(started, [1]);
     });
 
+    test("fetch completes when the series has been fetched", () async {
+      var isDone = false;
+      unawaited(fetcher.fetch(1).then((_) => isDone = true));
+      await pumpEventQueue();
+      expect(isDone, isFalse);
+
+      pending[1]!.complete();
+      await pumpEventQueue();
+      expect(isDone, isTrue);
+      await fetcher.fetch(1);
+      expect(started, [1]);
+    });
+
     test("retries a failure a limited number of times", () {
       fakeAsync((async) {
         fetcher.request(1);
@@ -148,5 +161,47 @@ void main() {
       final rows = await db.libraryItemDao.getSeriesSummariesByCategory();
       expect(rows.single.computedCoverUrl, "one.jpg");
     });
+  });
+
+  test("a comic without a cover gets it from its series", () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    // As a first sync leaves it.
+    await db
+        .into(db.metronIssues)
+        .insert(
+          MetronIssuesCompanion.insert(
+            id: const Value(7),
+            number: "7",
+            seriesId: const Value(1),
+          ),
+        );
+    final asked = <int>[];
+    final container = ProviderContainer(
+      overrides: [
+        driftDatabaseProvider.overrideWithValue(db),
+        seriesCoverFetcherProvider.overrideWithValue(
+          SeriesCoverFetcher((id) async {
+            asked.add(id);
+            await (db.update(
+              db.metronIssues,
+            )..where((t) => t.id.equals(7))).write(
+              const MetronIssuesCompanion(imageUrl: Value("https://x/7.jpg")),
+            );
+          }),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final covers = <String?>[];
+    container.listen(
+      issueCoverImageProvider((issueId: 7, seriesId: 1)),
+      (_, next) => covers.add(next.value),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(covers.last, "https://x/7.jpg");
+    expect(asked, [1]);
   });
 }

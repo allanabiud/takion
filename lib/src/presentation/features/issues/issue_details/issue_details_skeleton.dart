@@ -6,10 +6,18 @@ import "package:takion/src/presentation/features/issues/issue_details/widgets/is
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class IssueDetailsSkeleton extends StatelessWidget {
-  const IssueDetailsSkeleton({super.key, required this.issueId, this.imageUrl});
+  const IssueDetailsSkeleton({
+    super.key,
+    required this.issueId,
+    this.imageUrl,
+    this.coverKey,
+  });
 
   final int issueId;
   final String? imageUrl;
+
+  /// Keeps the cover in place when the page takes over. See [RouteArrival].
+  final Key? coverKey;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +65,7 @@ class IssueDetailsSkeleton extends StatelessWidget {
             right: 0,
             child: Center(
               child: IssueCoverCarousel(
+                key: coverKey,
                 currentIssueId: issueId,
                 currentImageUrl: imageUrl,
                 slideDirection: 0,

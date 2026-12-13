@@ -48,3 +48,6 @@ export "summary_card.dart";
 export "paging.dart";
 export "selection_toolbar.dart";
 export "zoomable_image.dart";
+export "route_arrival.dart";
+export "floating_nav_bar.dart";
+export "two_line_title.dart";

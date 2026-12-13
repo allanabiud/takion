@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Search shows matches from your own library first, and lets you change the words or the type without leaving the results.
 - A series' list of comics shows how many you own and have read, and can be shown as covers.
 - Pinch or double-tap a cover to zoom in.
+- The tabs are in a floating bar, and the open one shows its name.
+- Trending comics on Home move on by themselves and go round without an end. Touching them pauses it.
 - A Wallpaper color that follows your phone's wallpaper, on Android 12 and later.
 - New stats for My Comics and Read that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before. My Comics shows comics and value added, new series and pulls. Read shows comics read, reading days, average rating, best streak, series and re-reads.
 - Collected, Read and Wishlist can now be switched with one tap on a comic's page. Your rating, read date and copy details appear there once they apply.
@@ -26,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The details of a comic, series, character, publisher or creator are now easy-to-scan tiles. Tap a barcode, SKU or database ID to copy it.
+- The number of comics in a section stands out more, and the status icons under covers line up.
+- Opening a comic you have just seen shows its whole page at once.
 - Moving to another week or page keeps the current comics in view until the new ones are ready.
 - Changing many comics of a series at once can now be undone.
 - Comics that are waiting to be sent to Metron no longer carry a badge on their cover. The sync label shows them instead.
@@ -55,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed Continue reading showing comics without covers after setting up the app. It also makes far fewer requests to Metron.
+- Fixed covers showing twice for a moment while a comic's page opened.
 - Back issues and skipped issues of a series you follow no longer show as pulled.
 - Your pulls for the week now update as soon as your pull list changes.
 - Fixed summaries being cut off in the middle of a line, and card names not fitting, with larger text sizes.

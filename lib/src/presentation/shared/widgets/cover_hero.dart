@@ -68,8 +68,8 @@ class _CoverHeroState extends State<CoverHero> {
   );
 
   Widget _buildHero(Widget cover) {
-    if (!_isTapped || !_hasCover) return cover;
-    return Hero(
+    if (!_hasCover) return cover;
+    final hero = Hero(
       tag: widget.tag!,
       transitionOnUserGestures: true,
       // Both ways, show this small cover until the large one has loaded.
@@ -97,5 +97,8 @@ class _CoverHeroState extends State<CoverHero> {
       },
       child: cover,
     );
+    // Always in the tree, so tapping does not rebuild the cover and make its
+    // picture load again just as it starts to move.
+    return HeroMode(enabled: _isTapped, child: hero);
   }
 }

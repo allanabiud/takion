@@ -1,14 +1,13 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/imprints/providers/imprint_details_provider.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class ImprintDetailsScreen extends ConsumerStatefulWidget {
@@ -103,7 +102,13 @@ class _ImprintDetailsScreenState extends ConsumerState<ImprintDetailsScreen>
     if (details.founded case final founded?) {
       yield DetailSection(
         child: DetailsPropertyCard(
-          items: [DetailPropertyItem(label: "Founded", value: "$founded")],
+          items: [
+            DetailPropertyItem(
+              label: "Founded",
+              value: "$founded",
+              icon: Icons.calendar_today_outlined,
+            ),
+          ],
         ),
       );
     }

@@ -75,35 +75,12 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
   String? _currentCoverUrl;
   IssueDetails? _lastLoadedIssue;
   bool? _optimisticFavorite;
-  Animation<double>? _routeAnimation;
-  bool _isArriving = false;
 
   @override
   void initState() {
     super.initState();
     _currentIssueId = widget.issueId;
     _currentCoverUrl = widget.initialImageUrl;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final animation = ModalRoute.of(context)?.animation;
-    if (animation == _routeAnimation) return;
-    _routeAnimation?.removeStatusListener(_onRouteStatus);
-    _routeAnimation = animation?..addStatusListener(_onRouteStatus);
-    _isArriving = animation != null && !animation.isCompleted;
-  }
-
-  void _onRouteStatus(AnimationStatus status) {
-    if (!_isArriving || status == AnimationStatus.forward) return;
-    setState(() => _isArriving = false);
-  }
-
-  @override
-  void dispose() {
-    _routeAnimation?.removeStatusListener(_onRouteStatus);
-    super.dispose();
   }
 
   void _navigateToIssue(
@@ -285,7 +262,18 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RouteArrival(
+    isReady:
+        _lastLoadedIssue != null ||
+        ref.watch(issueDetailsProvider(_currentIssueId)).hasValue,
+    builder: _buildPage,
+  );
+
+  Widget _buildPage(
+    BuildContext context,
+    bool showContent,
+    GlobalKey coverKey,
+  ) {
     final theme = Theme.of(context);
     final issueAsync = ref.watch(issueDetailsProvider(_currentIssueId));
     final dbFavorite =
@@ -326,11 +314,11 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
     final previousImageUrl = navResult?.previousImageUrl;
     final nextImageUrl = navResult?.nextImageUrl;
 
-    // The full page waits for the cover to land, then takes its place.
-    if (displayIssue == null || _isArriving) {
+    if (displayIssue == null || !showContent) {
       return Scaffold(
         body: issueAsync.when(
           loading: () => IssueDetailsSkeleton(
+            coverKey: coverKey,
             issueId: _currentIssueId,
             imageUrl: _currentCoverUrl ?? widget.initialImageUrl,
           ),
@@ -344,6 +332,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
             ),
           ),
           data: (_) => IssueDetailsSkeleton(
+            coverKey: coverKey,
             issueId: _currentIssueId,
             imageUrl: _currentCoverUrl ?? widget.initialImageUrl,
           ),
@@ -412,6 +401,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                   right: 0,
                   child: Center(
                     child: IssueCoverCarousel(
+                      key: coverKey,
                       currentIssueId: _currentIssueId,
                       currentImageUrl:
                           _currentCoverUrl ??

@@ -51,7 +51,6 @@ class IssueCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final isFavorite =
         issueId != null &&
         ref.watch(favoriteIssueIdsProvider).asData?.value.contains(issueId!) ==
@@ -126,16 +125,7 @@ class IssueCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: compact ? 12 : 13,
-                    height: 1.25,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                TwoLineTitle(title, fontSize: compact ? 12 : 13),
                 const SizedBox(height: 4),
                 StatusIndicatorIcons(
                   isCollected: effectiveIsCollected,

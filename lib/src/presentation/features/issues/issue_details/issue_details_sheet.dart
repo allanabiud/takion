@@ -3,9 +3,9 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issue_details/issue_about_content.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_action_panel.dart";
 import "package:takion/src/presentation/features/issues/providers/scrobble_issue_provider.dart";
-import "package:takion/src/presentation/features/issues/issue_details/issue_about_content.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class IssueDetailsSheet extends StatelessWidget {
@@ -89,38 +89,42 @@ class IssueDetailsSheet extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       borderRadius: DetailLayout.sheetRadius,
       clipBehavior: Clip.antiAlias,
-      child: CustomScrollView(
-        controller: scrollController,
-        slivers: [
-          SliverToBoxAdapter(
-            child: DetailSheetHeader(
-              title: displayTitle,
-              meta: _buildMeta(context),
-              footer: _buildRelease(context),
-              favorite: FavoriteToggleButton(
-                isFavorite: isFavorite,
-                onToggleFavorite: onToggleFavorite,
-              ),
-              actions: IssueActionPanel(
-                key: ValueKey("actions-$issueId"),
-                issueId: issueId,
-                enabled: isLoaded,
-                issueContext: isLoaded
-                    ? ScrobbleIssueContext(
-                        seriesId: issue.series?.id,
-                        seriesName: issue.series?.name,
-                        issueNumber: issue.number,
-                        imageUrl: issue.image,
-                      )
-                    : const ScrobbleIssueContext(),
+      child: FadeInOnce(
+        child: CustomScrollView(
+          controller: scrollController,
+          slivers: [
+            SliverToBoxAdapter(
+              child: DetailSheetHeader(
+                title: displayTitle,
+                meta: _buildMeta(context),
+                footer: _buildRelease(context),
+                favorite: FavoriteToggleButton(
+                  isFavorite: isFavorite,
+                  onToggleFavorite: onToggleFavorite,
+                ),
+                actions: IssueActionPanel(
+                  key: ValueKey("actions-$issueId"),
+                  issueId: issueId,
+                  enabled: isLoaded,
+                  issueContext: isLoaded
+                      ? ScrobbleIssueContext(
+                          seriesId: issue.series?.id,
+                          seriesName: issue.series?.name,
+                          issueNumber: issue.number,
+                          imageUrl: issue.image,
+                        )
+                      : const ScrobbleIssueContext(),
+                ),
               ),
             ),
-          ),
-          IssueAboutContent(issue: issue),
-          SliverToBoxAdapter(
-            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24),
-          ),
-        ],
+            IssueAboutContent(issue: issue),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: MediaQuery.paddingOf(context).bottom + 24,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

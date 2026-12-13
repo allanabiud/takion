@@ -7,6 +7,7 @@ import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// The next comic of each series being read, with how far along it is.
@@ -52,16 +53,32 @@ class _ContinueReadingCard extends ConsumerWidget {
     final colors = theme.colorScheme;
     final issue = suggestion.issue;
     final id = issue.id;
-    final total = suggestion.issueCount ?? 0;
+    final storedImage = issue.image?.trim() ?? "";
+    final image = storedImage.isNotEmpty || id == null
+        ? storedImage
+        : ref
+                  .watch(
+                    issueCoverImageProvider((
+                      issueId: id,
+                      seriesId: suggestion.seriesId,
+                    )),
+                  )
+                  .value ??
+              "";
+    // The request for a missing cover also brings in the number of issues.
+    final total =
+        suggestion.issueCount ??
+        ref.watch(cachedSeriesIssueCountProvider(suggestion.seriesId)).value ??
+        0;
     final hasTotal = total > 0 && total >= suggestion.readCount;
 
     return CoverHero(
       tag: id == null ? null : "issue-cover-$id",
-      imageUrl: issue.image,
+      imageUrl: image,
       onTap: id == null
           ? null
           : () => context.pushRoute(
-              IssueDetailsRoute(issueId: id, initialImageUrl: issue.image),
+              IssueDetailsRoute(issueId: id, initialImageUrl: image),
             ),
       builder: (context, hero, onTap) => Material(
         color: colors.surfaceContainer,
@@ -81,7 +98,7 @@ class _ContinueReadingCard extends ConsumerWidget {
                     seriesId: issue.series?.id,
                     seriesName: issue.series?.name,
                     issueNumber: issue.number,
-                    imageUrl: issue.image,
+                    imageUrl: image,
                     releaseDate: issue.storeDate ?? issue.coverDate,
                   );
                 },
@@ -91,7 +108,7 @@ class _ContinueReadingCard extends ConsumerWidget {
               children: [
                 hero(
                   EntityCover(
-                    imageUrl: issue.image,
+                    imageUrl: image,
                     placeholderLabel: initials(issue.displayTitle),
                     width: 72,
                     height: 108,

@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:flash/flash.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
@@ -16,6 +18,9 @@ class TakionFlash {
   }) {
     FlashController<dynamic>? shown;
     var isClosed = false;
+    // Clear of the floating navigation bar, where the page has one.
+    final media = MediaQuery.of(context);
+    final bar = math.max(0.0, media.padding.bottom - media.viewPadding.bottom);
     showFlash<dynamic>(
       context: context,
       duration: duration ?? Duration(seconds: onAction != null ? 5 : 2),
@@ -26,7 +31,7 @@ class TakionFlash {
           controller: controller,
           behavior: FlashBehavior.floating,
           position: FlashPosition.bottom,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          margin: EdgeInsets.fromLTRB(16, 0, 16, bar + (bar > 0 ? 4 : 16)),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.group),

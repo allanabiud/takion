@@ -29,7 +29,7 @@ class IssuesPreviewStrip extends StatelessWidget {
   final ({int id, String name})? series;
 
   static const _title = "Issues";
-  static const double _height = 256;
+  static const double _height = 246;
 
   @override
   Widget build(BuildContext context) {

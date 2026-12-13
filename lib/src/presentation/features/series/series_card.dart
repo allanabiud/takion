@@ -70,15 +70,7 @@ class SeriesCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
-                series.name,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              TwoLineTitle(series.name),
               const SizedBox(height: 4),
               SizedBox(
                 height: 20,

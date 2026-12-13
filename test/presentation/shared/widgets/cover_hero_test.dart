@@ -46,11 +46,14 @@ void main() {
         ),
       );
 
+  Finder travelling() =>
+      find.byWidgetPredicate((widget) => widget is HeroMode && widget.enabled);
+
   testWidgets("the tapped cover travels, also when it is on the page twice", (
     tester,
   ) async {
     await pump(tester);
-    expect(find.byType(Hero), findsNothing);
+    expect(travelling(), findsNothing);
 
     for (final name in ["first", "second"]) {
       await tester.tap(find.text(name));
@@ -66,7 +69,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
-      expect(find.byType(Hero), findsOneWidget);
+      expect(travelling(), findsOneWidget);
     }
   });
 
@@ -81,6 +84,6 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(Hero), findsNothing);
+    expect(travelling(), findsNothing);
   });
 }

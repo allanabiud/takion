@@ -54,12 +54,7 @@ class SectionHeader extends StatelessWidget {
               ),
               if (count != null || badge != null) ...[
                 const SizedBox(width: 8),
-                Text(
-                  badge ?? "$count",
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                _Count(badge ?? "$count"),
               ],
             ],
           ),
@@ -91,5 +86,37 @@ class SectionHeader extends StatelessWidget {
     }
 
     return row;
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: colors.secondaryContainer,
+        shape: const StadiumBorder(),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 30),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.onSecondaryContainer,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

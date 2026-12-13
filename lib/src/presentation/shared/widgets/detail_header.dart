@@ -142,6 +142,8 @@ class DetailLink extends StatelessWidget {
 
   final String label;
   final VoidCallback? onTap;
+
+  /// Shown right after the name.
   final Widget? trailing;
 
   @override
@@ -163,18 +165,18 @@ class DetailLink extends StatelessWidget {
               text: "$label ",
               children: [
                 // Inline, so they follow the last word of a wrapped name.
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Icon(Icons.chevron_right, size: 18, color: color),
-                ),
                 if (trailing case final trailing?)
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 4),
+                      padding: const EdgeInsets.only(left: 2, right: 2),
                       child: trailing,
                     ),
                   ),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Icon(Icons.chevron_right, size: 18, color: color),
+                ),
               ],
             ),
             style: theme.textTheme.bodyMedium?.copyWith(color: color),

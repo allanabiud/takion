@@ -47,8 +47,8 @@ class DetailCardStrip extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final double spacing;
 
-  /// The height of a card's two lines of text.
-  static const double _textHeight = 40;
+  /// The height of the text on the tallest card.
+  static const double _textHeight = 48;
 
   @override
   Widget build(BuildContext context) {

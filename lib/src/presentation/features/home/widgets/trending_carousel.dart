@@ -1,4 +1,7 @@
+import "dart:async";
+
 import "package:auto_route/auto_route.dart";
+import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
@@ -10,8 +13,9 @@ import "package:takion/src/presentation/features/home/providers/home_trending_pr
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
-/// Trending covers, one large and the next ones peeking in. It only moves when
-/// swiped, and the name is below so that the cover stays clear.
+/// Trending covers, one large and the next ones peeking in. It goes round and
+/// round, moving on by itself until it is touched. The name is below so that
+/// the cover stays clear.
 class TrendingCarousel extends ConsumerStatefulWidget {
   const TrendingCarousel({
     super.key,
@@ -29,7 +33,83 @@ class TrendingCarousel extends ConsumerStatefulWidget {
 class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
   static const _weights = [6, 2, 1];
 
+  static const _coverWidth = 720;
+  static const _pause = Duration(seconds: 5);
+
+  final _controller = CarouselController();
+  Timer? _timer;
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _preloadAfter(_index);
+  }
+
+  @override
+  void didUpdateWidget(TrendingCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.entries != oldWidget.entries) _preloadAfter(_index);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(_pause, (_) => _showNext());
+  }
+
+  void _showNext() {
+    final count = widget.entries?.length ?? 0;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final media = MediaQuery.of(context);
+    if (count < 2 ||
+        !_controller.hasClients ||
+        media.disableAnimations ||
+        media.accessibleNavigation ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed) ||
+        // Under another page or tab.
+        !(ModalRoute.isCurrentOf(context) ?? true) ||
+        !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
+    _controller.animateToItem(
+      (_controller.leadingItem + 1) % count,
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeInOutCubicEmphasized,
+    );
+  }
+
+  /// Loads the cover that comes in next, so its edge is never blank.
+  void _preloadAfter(int index) {
+    final entries = widget.entries;
+    if (entries == null || entries.length <= _weights.length) return;
+    final url = entries[(index + _weights.length) % entries.length].issue.image;
+    if (url == null || url.trim().isEmpty) return;
+    unawaited(
+      precacheImage(
+        ResizeImage.resizeIfNeeded(
+          _coverWidth,
+          null,
+          CachedNetworkImageProvider(url),
+        ),
+        context,
+        // The cover itself shows that it could not be loaded.
+        onError: (_, _) {},
+      ),
+    );
+  }
 
   void _openStatus(IssueList issue) => showScrobbleSheet(
     context: context,
@@ -95,16 +175,26 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
           height: height,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: CarouselView.weighted(
-              flexWeights: _weights,
-              itemSnapping: true,
-              enableSplash: false,
-              backgroundColor: Colors.transparent,
-              shape: shape,
-              onIndexChanged: (index) => setState(() => _index = index),
-              children: [
-                for (final entry in entries) _cover(context, entry.issue),
-              ],
+            child: Listener(
+              onPointerDown: (_) => _timer?.cancel(),
+              onPointerUp: (_) => _startTimer(),
+              onPointerCancel: (_) => _startTimer(),
+              child: CarouselView.weighted(
+                controller: _controller,
+                flexWeights: entries.length > 1 ? _weights : const [1],
+                infinite: entries.length > 1,
+                itemSnapping: true,
+                enableSplash: false,
+                backgroundColor: Colors.transparent,
+                shape: shape,
+                onIndexChanged: (index) {
+                  setState(() => _index = index % entries.length);
+                  _preloadAfter(_index);
+                },
+                children: [
+                  for (final entry in entries) _cover(context, entry.issue),
+                ],
+              ),
             ),
           ),
         ),
@@ -171,7 +261,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
                 width: double.infinity,
                 height: double.infinity,
                 borderRadius: 0,
-                cacheWidth: 720,
+                cacheWidth: _coverWidth,
               ),
             ),
           ),

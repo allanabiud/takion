@@ -16,43 +16,56 @@ class SeriesInfoCard extends StatelessWidget {
     final years = (start == null && end == null)
         ? null
         : (start != null && end != null)
-        ? "$start – $end"
+        ? "$start to $end"
         : (start != null)
-        ? "$start – Present"
+        ? "$start to now"
         : "Until $end";
 
-    final contentItems = <DetailPropertyItem>[
-      if (details.status != null && details.status!.trim().isNotEmpty)
+    final status = details.status?.trim();
+    final lowerStatus = status?.toLowerCase() ?? "";
+
+    return DetailsPropertyCard(
+      items: [
         DetailPropertyItem(
           label: "Status",
-          badge: PublicationStatusBadge(status: details.status!.trim()),
+          value: status,
+          icon: Icons.flag_outlined,
+          tone: lowerStatus.contains("cancel")
+              ? DetailTone.warning
+              : lowerStatus.contains("ongoing") ||
+                    lowerStatus.contains("active")
+              ? DetailTone.good
+              : DetailTone.plain,
         ),
-      if (details.seriesType?.name != null &&
-          details.seriesType!.name.trim().isNotEmpty)
         DetailPropertyItem(
           label: "Type",
-          badge: FormatBadge(format: details.seriesType!.name.trim()),
+          value: details.seriesType?.name,
+          icon: Icons.menu_book_outlined,
         ),
-      if (details.volume != null)
-        DetailPropertyItem(label: "Volume", value: "Vol. ${details.volume}"),
-      if (years != null)
-        DetailPropertyItem(label: "Publication run", value: years),
-      if (details.issueCount != null)
         DetailPropertyItem(
-          label: "Total issues",
-          value: "${details.issueCount} issues",
+          label: "Published",
+          value: years,
+          icon: Icons.calendar_today_outlined,
         ),
-      if (details.imprint?.name != null &&
-          details.imprint!.name.trim().isNotEmpty)
         DetailPropertyItem(
-          label: "Imprint",
-          value: details.imprint!.name.trim(),
-          onTap: () => context.pushRoute(
-            ImprintDetailsRoute(imprintId: details.imprint!.id),
+          label: "Issues",
+          value: details.issueCount?.toString(),
+          icon: Icons.layers_outlined,
+        ),
+        DetailPropertyItem(
+          label: "Volume",
+          value: details.volume?.toString(),
+          icon: Icons.collections_bookmark_outlined,
+        ),
+        if (details.imprint case final imprint?)
+          DetailPropertyItem(
+            label: "Imprint",
+            value: imprint.name,
+            icon: Icons.local_offer_outlined,
+            onTap: () =>
+                context.pushRoute(ImprintDetailsRoute(imprintId: imprint.id)),
           ),
-        ),
-    ];
-
-    return DetailsPropertyCard(title: "Details", items: contentItems);
+      ],
+    );
   }
 }

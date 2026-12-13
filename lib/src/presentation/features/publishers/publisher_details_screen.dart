@@ -1,16 +1,16 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_details_provider.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_series_list_provider.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/series/series_card.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class PublisherDetailsScreen extends ConsumerStatefulWidget {
@@ -113,8 +113,13 @@ class _PublisherDetailsScreenState extends ConsumerState<PublisherDetailsScreen>
             DetailPropertyItem(
               label: "Founded",
               value: details.founded?.toString(),
+              icon: Icons.calendar_today_outlined,
             ),
-            DetailPropertyItem(label: "Country", value: details.country),
+            DetailPropertyItem(
+              label: "Country",
+              value: details.country,
+              icon: Icons.language,
+            ),
           ],
         ),
       );
@@ -142,7 +147,7 @@ class _PublisherSeriesSection extends ConsumerWidget {
     return seriesAsync.when(
       loading: () => DetailCardStrip(
         title: "Series",
-        height: 256,
+        height: 246,
         spacing: 12,
         itemCount: 4,
         itemBuilder: (_, _) => const ShimmerWidget(child: IssueCardSkeleton()),
@@ -168,7 +173,7 @@ class _PublisherSeriesSection extends ConsumerWidget {
           count: page.count,
           onViewAll: () =>
               context.pushRoute(PublisherSeriesRoute(publisherId: publisherId)),
-          height: 256,
+          height: 246,
           spacing: 12,
           itemCount: page.results.length.clamp(0, 5),
           itemBuilder: (context, index) {

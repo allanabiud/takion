@@ -31,49 +31,57 @@ class ListHeader extends StatelessWidget {
     // The bar has a fixed height, so large text shrinks to fit it.
     return Padding(
       padding: padding,
-      child: Row(
-        children: [
-          Flexible(
-            flex: 2,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (trailing != null)
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            // Takes all the room that is left, which puts the rest at the end.
             Expanded(
-              flex: 3,
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: trailing,
-              ),
-            )
-          else if (onSortTap != null && sortLabel != null)
-            Expanded(
-              flex: 3,
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.only(left: 12, right: 4),
-                    ),
-                    onPressed: enabled ? onSortTap : null,
-                    icon: const Icon(Icons.swap_vert),
-                    label: Text(sortLabel),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ),
-        ],
+            if (trailing != null || (onSortTap != null && sortLabel != null))
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.6,
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child:
+                      trailing ??
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsetsDirectional.only(
+                              start: 12,
+                              end: 14,
+                            ),
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHigh,
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.primary,
+                          ),
+                          onPressed: enabled ? onSortTap : null,
+                          icon: const Icon(Icons.swap_vert, size: 20),
+                          label: Text(sortLabel!),
+                        ),
+                      ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 int _creditPriority(IssueDetailsCredit credit) {
   const primary = [
@@ -237,15 +238,6 @@ class IssueAboutContent extends StatelessWidget {
     final distributorSku = issue.sku?.trim();
     final upc = issue.upc?.trim();
     final isbn = issue.isbn?.trim();
-    final upcIsbn =
-        (upc != null && upc.isNotEmpty && isbn != null && isbn.isNotEmpty)
-        ? "$upc / $isbn"
-        : (upc != null && upc.isNotEmpty)
-        ? upc
-        : (isbn != null && isbn.isNotEmpty)
-        ? isbn
-        : null;
-
     String? currencySymbol(String? code) {
       switch (code?.toUpperCase()) {
         case "USD":
@@ -272,60 +264,79 @@ class IssueAboutContent extends StatelessWidget {
         ? "${currencySymbol(currency)}$priceValue"
         : null;
 
-    final allItems = <DetailPropertyItem>[
-      // Format / Rating / Price / Pages / Volume
-      if (seriesType != null)
-        DetailPropertyItem(
-          label: "Format",
-          badge: FormatBadge(format: seriesType),
-        ),
-      if (rating != null && rating.isNotEmpty)
-        DetailPropertyItem(
-          label: "Rating",
-          badge: ContentRatingBadge(rating: rating),
-        ),
-      if (price != null) DetailPropertyItem(label: "Cover price", value: price),
-      if (pages != null)
-        DetailPropertyItem(label: "Page count", value: "$pages pages"),
-      if (issue.series?.volume != null)
-        DetailPropertyItem(
-          label: "Volume",
-          value: "Vol. ${issue.series!.volume}",
-        ),
-      if (issue.altNumber != null && issue.altNumber!.trim().isNotEmpty)
-        DetailPropertyItem(label: "Alt issue number", value: issue.altNumber!),
-      // Dates
-      if (issue.storeDate != null)
-        DetailPropertyItem(
-          label: "In-Store date",
-          value: formatDate(issue.storeDate)!,
-        ),
-      if (issue.coverDate != null)
-        DetailPropertyItem(
-          label: "Cover date",
-          value: formatDate(issue.coverDate)!,
-        ),
-      if (issue.focDate != null)
-        DetailPropertyItem(
-          label: "FOC date",
-          value: formatDate(issue.focDate)!,
-        ),
-      // Product codes
-      if (distributorSku != null && distributorSku.isNotEmpty)
-        DetailPropertyItem(
-          label: "Distributor SKU",
-          value: distributorSku,
-          copyableValue: distributorSku,
-        ),
-      if (upcIsbn != null)
-        DetailPropertyItem(
-          label: "UPC / ISBN",
-          value: upcIsbn,
-          copyableValue: upcIsbn,
-        ),
-    ];
+    final isMature =
+        rating != null &&
+        RegExp(r"mature|18\+|explicit").hasMatch(rating.toLowerCase());
 
-    if (allItems.isEmpty) return const SizedBox.shrink();
+    final allItems = <DetailPropertyItem>[
+      DetailPropertyItem(
+        label: "Format",
+        value: seriesType,
+        icon: Icons.menu_book_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Rating",
+        value: rating,
+        icon: Icons.shield_outlined,
+        tone: isMature ? DetailTone.warning : DetailTone.plain,
+      ),
+      DetailPropertyItem(
+        label: "Cover price",
+        value: price,
+        icon: Icons.sell_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Pages",
+        value: pages?.toString(),
+        icon: Icons.description_outlined,
+      ),
+      DetailPropertyItem(
+        label: "In stores",
+        value: formatDate(issue.storeDate),
+        icon: Icons.storefront_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Cover date",
+        value: formatDate(issue.coverDate),
+        icon: Icons.calendar_today_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Final order cutoff",
+        value: formatDate(issue.focDate),
+        icon: Icons.event_busy_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Volume",
+        value: issue.series?.volume?.toString(),
+        icon: Icons.collections_bookmark_outlined,
+      ),
+      DetailPropertyItem(
+        label: "Other number",
+        value: issue.altNumber,
+        icon: Icons.tag,
+      ),
+      DetailPropertyItem(
+        label: "Distributor SKU",
+        value: distributorSku,
+        icon: Icons.inventory_2_outlined,
+        isCopyable: true,
+        isWide: true,
+      ),
+      DetailPropertyItem(
+        label: "UPC",
+        value: upc,
+        icon: LucideIcons.scanBarcode,
+        isCopyable: true,
+        isWide: true,
+      ),
+      DetailPropertyItem(
+        label: "ISBN",
+        value: isbn,
+        icon: LucideIcons.scanBarcode,
+        isCopyable: true,
+        isWide: true,
+      ),
+    ];
 
     return DetailsPropertyCard(title: "Details", items: allItems);
   }

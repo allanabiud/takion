@@ -114,12 +114,14 @@ class _CreatorDetailsScreenState extends ConsumerState<CreatorDetailsScreen>
           items: [
             if (details.birth case final birth?)
               DetailPropertyItem(
-                label: "Birth date",
+                label: "Born",
+                icon: Icons.cake_outlined,
                 value: DateFormatter.comicDate(birth),
               ),
             if (details.death case final death?)
               DetailPropertyItem(
-                label: "Date of passing",
+                label: "Died",
+                icon: Icons.calendar_today_outlined,
                 value: DateFormatter.comicDate(death),
               ),
           ],

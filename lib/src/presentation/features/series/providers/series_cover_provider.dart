@@ -24,6 +24,7 @@ class SeriesCoverFetcher {
   final _finished = <int>{};
   final _attempts = <int, int>{};
   final _retries = <int, Timer>{};
+  final _finishing = <int, Completer<void>>{};
   bool _isDisposed = false;
 
   void request(int seriesId) {
@@ -36,6 +37,19 @@ class SeriesCoverFetcher {
     }
     _waiting.add(seriesId);
     _startNext();
+  }
+
+  /// Like [request], and completes once the series has been fetched or given up.
+  Future<void> fetch(int seriesId) async {
+    if (_isDisposed || seriesId <= 0 || _finished.contains(seriesId)) return;
+    final finishing = _finishing.putIfAbsent(seriesId, Completer<void>.new);
+    request(seriesId);
+    await finishing.future;
+  }
+
+  void _finish(int seriesId) {
+    _finished.add(seriesId);
+    _finishing.remove(seriesId)?.complete();
   }
 
   /// Drops [seriesId] unless it has already started.
@@ -59,13 +73,13 @@ class SeriesCoverFetcher {
         () => _fetch(seriesId),
         zoneValues: {backgroundZoneKey: true},
       );
-      _finished.add(seriesId);
+      _finish(seriesId);
     } catch (e) {
       AppLogger.debug("Could not fetch a cover for series $seriesId", error: e);
       final attempts = (_attempts[seriesId] ?? 0) + 1;
       _attempts[seriesId] = attempts;
       if (attempts >= _maxAttempts) {
-        _finished.add(seriesId);
+        _finish(seriesId);
       } else if (!_isDisposed) {
         _retries[seriesId] = Timer(_retryDelay, () {
           _retries.remove(seriesId);
@@ -85,6 +99,7 @@ class SeriesCoverFetcher {
       timer.cancel();
     }
     _retries.clear();
+    _finishing.clear();
   }
 }
 
@@ -139,3 +154,44 @@ final cachedSeriesIssueCountProvider = StreamProvider.autoDispose
         }),
       ),
     );
+
+typedef IssueCoverKey = ({int issueId, int seriesId});
+
+/// The stored cover of one comic. A collection that was just synced has none,
+/// so the series' first page is fetched while it is missing, which also
+/// supplies the covers of the comics around it.
+final issueCoverImageProvider = StreamProvider.autoDispose
+    .family<String?, IssueCoverKey>((ref, key) {
+      ref.keepAliveFor(const Duration(minutes: 2));
+      final fetcher = ref.watch(seriesCoverFetcherProvider);
+      final repository = ref.watch(metronRepositoryProvider);
+      var hasAsked = false;
+      String? cover;
+
+      Future<void> fetchMissing() async {
+        hasAsked = true;
+        await fetcher.fetch(key.seriesId);
+        // Long series have comics that are not on the first page.
+        await Future<void>.delayed(const Duration(seconds: 1));
+        if (!ref.mounted || cover != null) return;
+        try {
+          await repository.getIssueDetails(key.issueId);
+        } catch (e) {
+          AppLogger.debug(
+            "Could not fetch a cover for issue ${key.issueId}",
+            error: e,
+          );
+        }
+      }
+
+      return ref
+          .watch(metronEntityDaoProvider)
+          .watchIssue(key.issueId)
+          .map((issue) => issue?.imageUrl)
+          .distinct()
+          .map((url) {
+            cover = url == null || url.isEmpty ? null : url;
+            if (cover == null && !hasAsked) unawaited(fetchMissing());
+            return cover;
+          });
+    });
