@@ -11,10 +11,25 @@ import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// A subscribed series: its newest cover, and when the next issue is out.
 class SeriesSubscriptionCard extends ConsumerWidget {
-  const SeriesSubscriptionCard({super.key, required this.series, this.onTap});
+  const SeriesSubscriptionCard({
+    super.key,
+    required this.series,
+    this.isEnded = false,
+    this.onTap,
+  });
 
   final SeriesList series;
+
+  /// Shows the years it ran instead of only the first.
+  final bool isEnded;
   final VoidCallback? onTap;
+
+  String? get _years {
+    final (began, end) = (series.yearBegan, series.yearEnd);
+    return isEnded && began != null && end != null && end > began
+        ? "$began\u2013$end"
+        : began?.toString();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,9 +66,7 @@ class SeriesSubscriptionCard extends ConsumerWidget {
           ),
         ),
         caption: CoverCaption(
-          label: nextDate == null
-              ? series.yearBegan?.toString()
-              : DateFormat.MMMd().format(nextDate),
+          label: nextDate == null ? _years : DateFormat.MMMd().format(nextDate),
           name: name,
           status: nextDate == null
               ? null

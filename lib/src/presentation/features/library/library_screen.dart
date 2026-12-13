@@ -3,7 +3,6 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_motion.dart";
-import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_suggestions_provider.dart";
@@ -25,15 +24,15 @@ class LibraryScreen extends ConsumerWidget {
     final stats = ref.watch(collectionStatsProvider).value;
     final readingLists = ref.watch(localReadingListsProvider).value;
     final readingList = ref.watch(randomReadingListProvider);
-    List<String> covers(Shelf shelf) =>
-        ref.watch(shelfCoversProvider(shelf)).value ?? const [];
-
-    final hasNoWishesOrRatings =
-        stats != null && stats.wishlistCount == 0 && stats.unratedCount == 0;
-    final hasNoFavoritesOrLists =
-        ref.watch(shelfCoversProvider(Shelf.favorites)).value?.isEmpty ==
-            true &&
-        readingLists?.isEmpty == true;
+    final listCovers = readingLists == null
+        ? null
+        : [
+            for (final list in readingLists.take(3))
+              if (list.items.firstOrNull case final first?)
+                ?readingListItemCover(ref, first),
+          ];
+    List<String>? covers(Shelf shelf) =>
+        ref.watch(shelfCoversProvider(shelf)).value;
 
     void open(PageRouteInfo route) => context.pushRoute(route);
 
@@ -50,21 +49,23 @@ class LibraryScreen extends ConsumerWidget {
               rows: [
                 [
                   (corners) => ShelfTile(
-                    icon: Icons.inventory_2_outlined,
-                    label: "My comics",
-                    count: stats?.totalQuantity,
-                    covers: covers(Shelf.collected),
-                    places: stats?.totalQuantity == 0 ? 0 : 5,
+                    entry: ShelfEntry(
+                      icon: Icons.inventory_2_outlined,
+                      label: "My comics",
+                      count: stats?.totalQuantity,
+                      covers: covers(Shelf.collected),
+                      onTap: () => open(const MyComicsRoute()),
+                    ),
+                    isWide: true,
                     corners: corners,
-                    onTap: () => open(const MyComicsRoute()),
                   ),
                 ],
                 [
                   (corners) => ReadSplit(
                     read: stats?.readCount ?? 0,
                     unread: stats?.unreadCount ?? 0,
-                    readCover: covers(Shelf.read).firstOrNull,
-                    unreadCover: covers(Shelf.unread).firstOrNull,
+                    readCovers: covers(Shelf.read) ?? const [],
+                    unreadCovers: covers(Shelf.unread) ?? const [],
                     corners: corners,
                     onRead: () => open(const ReadRoute()),
                     onUnread: () => open(const UnreadRoute()),
@@ -74,44 +75,35 @@ class LibraryScreen extends ConsumerWidget {
             ),
             const VGap(16),
             TileGroup(
-              rows: [
-                [
-                  (corners) => ShelfTile(
-                    icon: Icons.turned_in_not,
-                    label: "Wishlist",
-                    count: stats?.wishlistCount,
-                    covers: covers(Shelf.wishlist),
-                    places: hasNoWishesOrRatings ? 0 : 3,
-                    corners: corners,
-                    onTap: () => open(const WishlistRoute()),
-                  ),
-                  (corners) => ShelfTile(
-                    icon: Icons.star_border_rounded,
-                    label: "Unrated",
-                    count: stats?.unratedCount,
-                    covers: covers(Shelf.unrated),
-                    places: hasNoWishesOrRatings ? 0 : 3,
-                    corners: corners,
-                    onTap: () => open(const UnratedRoute()),
-                  ),
-                ],
-                [
-                  (corners) => ShelfTile(
-                    icon: Icons.favorite_border,
-                    label: "Favorites",
-                    covers: covers(Shelf.favorites),
-                    places: hasNoFavoritesOrLists ? 0 : 3,
-                    corners: corners,
-                    onTap: () => open(const FavoritesRoute()),
-                  ),
-                  (corners) => _ReadingListsTile(
-                    lists: readingLists,
-                    places: hasNoFavoritesOrLists ? 0 : 3,
-                    corners: corners,
-                    onTap: () => open(const ReadingListsRoute()),
-                  ),
-                ],
-              ],
+              rows: ShelfTile.arrange(context, [
+                ShelfEntry(
+                  icon: Icons.turned_in_not,
+                  label: "Wishlist",
+                  count: stats?.wishlistCount,
+                  covers: covers(Shelf.wishlist),
+                  onTap: () => open(const WishlistRoute()),
+                ),
+                ShelfEntry(
+                  icon: Icons.star_border_rounded,
+                  label: "Unrated",
+                  count: stats?.unratedCount,
+                  covers: covers(Shelf.unrated),
+                  onTap: () => open(const UnratedRoute()),
+                ),
+                ShelfEntry(
+                  icon: Icons.favorite_border,
+                  label: "Favorites",
+                  covers: covers(Shelf.favorites),
+                  onTap: () => open(const FavoritesRoute()),
+                ),
+                ShelfEntry(
+                  icon: Icons.list_alt_outlined,
+                  label: "Lists",
+                  count: readingLists?.length,
+                  covers: listCovers,
+                  onTap: () => open(const ReadingListsRoute()),
+                ),
+              ]),
             ),
             const VGap(16),
             TileGroup(
@@ -161,38 +153,6 @@ class LibraryScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Shows the covers of the first lists.
-class _ReadingListsTile extends ConsumerWidget {
-  const _ReadingListsTile({
-    required this.lists,
-    required this.places,
-    required this.corners,
-    required this.onTap,
-  });
-
-  final List<LocalReadingList>? lists;
-  final int places;
-  final BorderRadius corners;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final firstItems = [
-      for (final list in lists ?? const <LocalReadingList>[])
-        ?list.items.firstOrNull,
-    ].take(3);
-    return ShelfTile(
-      icon: Icons.list_alt_outlined,
-      label: "Lists",
-      places: places,
-      count: lists?.length,
-      covers: [for (final item in firstItems) ?readingListItemCover(ref, item)],
-      corners: corners,
-      onTap: onTap,
     );
   }
 }

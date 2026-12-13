@@ -1,6 +1,18 @@
 import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
 
+/// [lastDate] is when the newest known comic comes out, or came out.
+typedef SubscribedSeriesRow = ({
+  int id,
+  String? name,
+  int? volume,
+  int? yearBegan,
+  int? yearEnd,
+  int? issueCount,
+  String? status,
+  DateTime? lastDate,
+});
+
 class SubscriptionDao extends DatabaseAccessor<AppDatabase> {
   SubscriptionDao(super.db);
 
@@ -34,6 +46,44 @@ class SubscriptionDao extends DatabaseAccessor<AppDatabase> {
     return (select(
       attachedDatabase.seriesSubscriptions,
     )..where((t) => t.isActive.equals(true))).watch();
+  }
+
+  /// The series the user is subscribed to, with what is stored about them.
+  Stream<List<SubscribedSeriesRow>> watchSubscribedSeries() {
+    final db = attachedDatabase;
+    return db
+        .customSelect(
+          """
+          SELECT s.metron_series_id AS id, m.name, m.volume, m.year_began,
+            m.year_end, m.issue_count, m.status,
+            (SELECT MAX(COALESCE(i.store_date, i.cover_date))
+             FROM metron_issues i
+             WHERE i.series_id = s.metron_series_id) AS last_date
+          FROM series_subscriptions s
+          LEFT JOIN metron_series m ON m.id = s.metron_series_id
+          WHERE s.is_active AND s.deleted_at IS NULL
+          ORDER BY s.subscribed_at DESC
+          """,
+          readsFrom: {db.seriesSubscriptions, db.metronSeries, db.metronIssues},
+        )
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              (
+                id: row.read<int>("id"),
+                name: row.readNullable<String>("name"),
+                volume: row.readNullable<int>("volume"),
+                yearBegan: row.readNullable<int>("year_began"),
+                yearEnd: row.readNullable<int>("year_end"),
+                issueCount: row.readNullable<int>("issue_count"),
+                status: row.readNullable<String>("status"),
+                lastDate: DateTime.tryParse(
+                  row.readNullable<String>("last_date") ?? "",
+                ),
+              ),
+          ],
+        );
   }
 
   Stream<SeriesSubscription?> watchBySeriesId(int metronSeriesId) {

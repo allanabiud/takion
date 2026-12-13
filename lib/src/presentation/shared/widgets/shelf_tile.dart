@@ -1,22 +1,21 @@
+import "dart:math" as math;
+
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
-import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
+import "package:takion/src/presentation/shared/widgets/cover_fan.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 
-/// A place to go, shown by what is in it: its name, how many comics there are,
-/// and a few of their covers.
-class ShelfTile extends StatelessWidget {
-  const ShelfTile({
-    super.key,
+/// A place to go, with what is in it.
+class ShelfEntry {
+  const ShelfEntry({
     required this.icon,
     required this.label,
     required this.covers,
     required this.onTap,
     this.count,
-    this.places = 3,
-    this.corners,
   });
 
   final IconData icon;
@@ -24,23 +23,69 @@ class ShelfTile extends StatelessWidget {
 
   /// Not shown until it is known.
   final int? count;
-  final List<String?> covers;
 
-  /// How many covers fit. Places without one stay empty. Set it to 0 where a
-  /// whole row of tiles has none, so that no room is kept for them.
-  final int places;
-  final BorderRadius? corners;
+  /// Null until they are known, and empty when there is nothing to show.
+  final List<String>? covers;
   final VoidCallback onTap;
+
+  bool get isPlain => covers?.isEmpty ?? false;
+}
+
+/// A [ShelfEntry] as a tile: its name, how many comics there are, and a few of
+/// their covers. Without covers it is only as high as its name.
+class ShelfTile extends StatelessWidget {
+  const ShelfTile({
+    super.key,
+    required this.entry,
+    this.isWide = false,
+    this.corners,
+  });
+
+  final ShelfEntry entry;
+
+  /// Whether it has a row to itself, with the covers beside the name.
+  final bool isWide;
+  final BorderRadius? corners;
+
+  /// The rows for a [TileGroup]: entries with covers first, two to a row, then
+  /// those without.
+  static List<List<Widget Function(BorderRadius corners)>> arrange(
+    BuildContext context,
+    List<ShelfEntry> entries,
+  ) {
+    final columns = TileGroup.isLargeText(context) ? 1 : 2;
+    return [
+      for (final isPlain in [false, true])
+        for (final row in _split([
+          for (final entry in entries)
+            if (entry.isPlain == isPlain) entry,
+        ], columns))
+          [
+            for (final entry in row)
+              (corners) => ShelfTile(
+                key: ValueKey(entry.label),
+                entry: entry,
+                isWide: row.length == 1,
+                corners: corners,
+              ),
+          ],
+    ];
+  }
+
+  static List<List<ShelfEntry>> _split(List<ShelfEntry> entries, int size) => [
+    for (var i = 0; i < entries.length; i += size)
+      entries.sublist(i, math.min(i + size, entries.length)),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
+    final count = entry.count;
     return Semantics(
       button: true,
-      label: count == null ? label : "$label, $count",
+      label: count == null ? entry.label : "${entry.label}, $count",
       excludeSemantics: true,
-      onTap: onTap,
+      onTap: entry.onTap,
       child: Material(
         color: colors.surfaceContainer,
         borderRadius: corners ?? BorderRadius.circular(AppRadius.group),
@@ -48,75 +93,116 @@ class ShelfTile extends StatelessWidget {
         child: InkWell(
           onTap: () {
             HapticFeedback.selectionClick();
-            onTap();
+            entry.onTap();
           },
-          child: SpacedPadding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              spacing: 12,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 32),
-                  child: Row(
-                    spacing: 8,
+          child: entry.isPlain
+              ? SpacedPadding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isWide ? 16 : 12,
+                    vertical: 12,
+                  ),
+                  child: _buildName(context, count: count),
+                )
+              : isWide
+              ? _buildWide(context)
+              : SpacedPadding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    spacing: AppSpacing.of(context).size(10),
                     children: [
-                      Icon(icon, size: 22, color: colors.primary),
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            height: 1.15,
-                          ),
-                        ),
+                      _buildName(context, count: count),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _buildFan(context, places: 3, cardWidth: 54),
                       ),
-                      if (count case final count?)
-                        AnimatedCounterText(
-                          value: count,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                     ],
                   ),
                 ),
-                if (places > 0)
-                  Row(
-                    spacing: 4,
-                    children: [
-                      for (var i = 0; i < places; i++)
-                        Expanded(
-                          child: i < covers.length
-                              ? EntityCover(
-                                  key: ValueKey(covers[i]),
-                                  imageUrl: covers[i],
-                                  borderRadius: AppRadius.smallCover,
-                                  cacheWidth: 200,
-                                )
-                              : AspectRatio(
-                                  aspectRatio: 2 / 3,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: colors.surfaceContainerHigh
-                                          .withValues(alpha: 0.6),
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.smallCover,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildWide(BuildContext context) => SpacedPadding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (entry.count case final count?)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedCounterText(
+                    value: count,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              _buildName(context),
+            ],
+          ),
+        ),
+        _buildFan(context, places: 5, cardWidth: 54),
+      ],
+    ),
+  );
+
+  Widget _buildName(BuildContext context, {int? count}) {
+    final theme = Theme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 32),
+      child: Row(
+        spacing: 8,
+        children: [
+          Icon(entry.icon, size: 22, color: theme.colorScheme.primary),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                entry.label,
+                maxLines: 1,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          if (count != null)
+            AnimatedCounterText(
+              value: count,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFan(
+    BuildContext context, {
+    required int places,
+    required double cardWidth,
+  }) {
+    final covers = entry.covers;
+    return CoverFan.urls(
+      // It opens once the covers are there.
+      key: ValueKey(covers == null),
+      urls: covers == null
+          ? List.filled(places, null)
+          : covers.take(places).toList(),
+      cardWidth: AppSpacing.of(context).cover(cardWidth),
+      degrees: places > 3 ? 6 : 9,
+      step: places > 3 ? 0.46 : 0.55,
+      edgeColor: Theme.of(context).colorScheme.surfaceContainer,
+      opens: covers != null,
     );
   }
 }
@@ -189,10 +275,12 @@ class TileGroup extends StatelessWidget {
 
   final List<List<Widget Function(BorderRadius corners)>> rows;
 
+  static bool isLargeText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
+
   @override
   Widget build(BuildContext context) {
-    final isLarge = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.4;
-    final rows = isLarge
+    final rows = isLargeText(context)
         ? [
             for (final row in this.rows)
               for (final tile in row) [tile],

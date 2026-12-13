@@ -171,12 +171,6 @@ class MainScreenState extends ConsumerState<MainScreen>
                 const SyncPill(),
                 const SizedBox(width: 4),
                 IconButton(
-                  tooltip: "Scan barcode",
-                  icon: const Icon(LucideIcons.scanBarcode, size: 26),
-                  onPressed: () =>
-                      context.pushRoute(const BarcodeScannerRoute()),
-                ),
-                IconButton(
                   tooltip: "Settings",
                   icon: const Icon(Icons.settings_outlined),
                   onPressed: () => context.pushRoute(const SettingsRoute()),

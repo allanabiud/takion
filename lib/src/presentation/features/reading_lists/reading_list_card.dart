@@ -83,107 +83,94 @@ class ReadingListCard extends ConsumerWidget {
       onTap: onTap,
       child: Opacity(
         opacity: isPicker ? 0.6 : 1,
-        child: Stack(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                ReadingListCover.widthFor() + spacing.size(14),
-                spacing.size(12),
-                spacing.size(14),
-                spacing.size(12),
+        child: SpacedPadding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+          child: Row(
+            children: [
+              ReadingListCover(
+                list: list,
+                cardWidth: spacing.cover(54),
+                edgeColor: isSelected
+                    ? colors.primaryContainer
+                    : colors.surfaceContainer,
+                fetchesAll: !isPreview,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 90),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        spacing: 6,
-                        children: [
-                          Text(
-                            list.title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: ink,
-                              fontWeight: FontWeight.w600,
-                              height: 1.25,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (isPreview && start.isNotEmpty)
-                            Text(
-                              "Starts with $start",
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: meta,
-                            ),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+              const HGap(14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      list.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (isPreview && start.isNotEmpty)
+                      Text(
+                        "Starts with $start",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: meta,
+                      ),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (!isPreview && status.totalCount == 0)
+                          Text("Empty", style: meta),
+                        if (isPreview && type.isNotEmpty)
+                          Text(_sentenceCase(type), style: meta),
+                        if (source.isNotEmpty) Text(source, style: meta),
+                        if (isPreview && rating > 0)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
                             children: [
-                              if (!isPreview && status.totalCount == 0)
-                                Text("Empty", style: meta),
-                              if (isPreview && type.isNotEmpty)
-                                Text(_sentenceCase(type), style: meta),
-                              if (source.isNotEmpty) Text(source, style: meta),
-                              if (isPreview && rating > 0)
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: 4,
-                                  children: [
-                                    Icon(
-                                      Icons.star,
-                                      size: 16,
-                                      color: colors.primary,
-                                    ),
-                                    Text(
-                                      "${rating.toStringAsFixed(1)}"
-                                      "${(ratingCount ?? 0) > 0 ? " ($ratingCount)" : ""}",
-                                      style: meta,
-                                    ),
-                                  ],
-                                ),
-                              if (alreadyExists) const _Tag("Added"),
-                              if (isFavorite)
-                                Icon(
-                                  Icons.favorite,
-                                  size: 18,
-                                  color: ink ?? colors.primary,
-                                  semanticLabel: "Favorite",
-                                ),
+                              Icon(Icons.star, size: 16, color: colors.primary),
+                              Text(
+                                "${rating.toStringAsFixed(1)}"
+                                "${(ratingCount ?? 0) > 0 ? " ($ratingCount)" : ""}",
+                                style: meta,
+                              ),
                             ],
                           ),
-                          if (!isPreview && status.totalCount > 0)
-                            SpinesWithCount(
-                              total: status.totalCount,
-                              read: status.readCount,
-                            ),
-                        ],
+                        if (alreadyExists) const _Tag("Added"),
+                        if (isFavorite)
+                          Icon(
+                            Icons.favorite,
+                            size: 18,
+                            color: ink ?? colors.primary,
+                            semanticLabel: "Favorite",
+                          ),
+                      ],
+                    ),
+                    if (!isPreview && status.totalCount > 0)
+                      SpinesWithCount(
+                        total: status.totalCount,
+                        read: status.readCount,
                       ),
-                    ),
-                  ),
-                  if (isSelected || isPicker) ...[
-                    const HGap(12),
-                    Icon(
-                      Icons.check_circle,
-                      color: isSelected
-                          ? colors.onPrimaryContainer
-                          : colors.outline,
-                    ),
                   ],
-                ],
+                ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: ReadingListCover(list: list),
-            ),
-          ],
+              if (isSelected || isPicker) ...[
+                const HGap(12),
+                Icon(
+                  Icons.check_circle,
+                  color: isSelected
+                      ? colors.onPrimaryContainer
+                      : colors.outline,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

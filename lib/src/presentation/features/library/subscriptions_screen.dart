@@ -4,7 +4,6 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
-import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
@@ -25,55 +24,38 @@ class SubscriptionsScreen extends ConsumerStatefulWidget {
 }
 
 class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
-  int _page = 1;
-  SeriesListPage? _lastPage;
   bool _isSearching = false;
-  final TextEditingController _searchController = TextEditingController();
-
-  Future<void> _refreshPage() async {
-    ref.invalidate(subscribedSeriesPageProvider(_page));
-  }
+  final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final page = ref.read(subscribedSeriesPageProvider(_page)).value;
-      if (page == null) return;
-      final hydrater = ref.read(subscriptionCardsHydraterProvider);
-      unawaited(
-        hydrater.hydrate(page.results.map((s) => s.id).toList(growable: false)),
-      );
-    });
+    unawaited(_fetchMissing());
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Fetches names, covers and whether a series has ended, where they are not
+  /// known. The page updates as they arrive.
+  Future<void> _fetchMissing() async {
+    final hydrater = ref.read(subscriptionCardsHydraterProvider);
+    final subscribed = await ref.read(subscribedSeriesProvider.future);
+    await hydrater.hydrate([for (final item in subscribed) item.series.id]);
+    await hydrater.refreshStatuses([
+      for (final item in subscribed)
+        if (item.isQuiet) item.series.id,
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    final sortOption = ref.watch(
-      sortPreferenceForContextProvider(SortPreferenceContext.subscriptions),
-    );
-    final pageAsync = ref.watch(subscribedSeriesPageProvider(_page));
-    final query = _searchController.text.toLowerCase().trim();
-
-    ref.listen(subscribedSeriesPageProvider(_page), (previous, next) {
-      final page = next.value;
-      if (page == null) return;
-      final seriesIds = page.results.map((s) => s.id).toList(growable: false);
-      final hydrater = ref.read(subscriptionCardsHydraterProvider);
-      unawaited(hydrater.hydrate(seriesIds));
-    });
-
-    if (pageAsync.hasValue) {
-      _lastPage = pageAsync.value;
-    }
-
+    final subscribed = ref.watch(subscribedSeriesProvider);
     return Scaffold(
       appBar: AppBar(
         titleSpacing: _isSearching ? 0 : null,
@@ -111,110 +93,120 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                   icon: const Icon(Icons.search),
                 ),
               ],
-        bottom: AppBarLoadingLine(
-          isLoading: pageAsync.isLoading && _lastPage != null,
-        ),
       ),
-      body: pageAsync.when(
-        loading: () {
-          if (_lastPage != null) {
-            return _buildContent(_lastPage!, sortOption, isLoading: true);
-          }
-          return _buildSkeletonList();
-        },
+      floatingActionButton: ScrollToTopFab(controller: _scrollController),
+      body: subscribed.when(
+        loading: () =>
+            const ShimmerWidget(child: _SubscriptionSkeletonContent()),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load subscriptions",
         ),
-        data: (pageData) {
-          final filtered = _filteredPage(pageData, query);
-          return _buildContent(filtered, sortOption, isLoading: false);
-        },
+        data: _buildContent,
       ),
     );
   }
 
-  SeriesListPage _filteredPage(SeriesListPage page, String query) {
-    if (query.isEmpty) return page;
-    final filteredResults = page.results
-        .where((s) => s.name.toLowerCase().contains(query))
-        .toList();
-    return SeriesListPage(
-      count: filteredResults.length,
-      next: null,
-      previous: page.previous,
-      results: filteredResults,
-      currentPage: _page,
+  Widget _buildContent(List<SubscribedSeries> subscribed) {
+    final sortOption = ref.watch(
+      sortPreferenceForContextProvider(SortPreferenceContext.subscriptions),
+    );
+    final query = _searchController.text.toLowerCase().trim();
+    final shown = [
+      for (final item in subscribed)
+        if (query.isEmpty || item.series.name.toLowerCase().contains(query))
+          item,
+    ];
+    List<SeriesList> group({required bool isEnded}) => sortSeries([
+      for (final item in shown)
+        if (item.isEnded == isEnded) item.series,
+    ], sortOption);
+    final ongoing = group(isEnded: false);
+    final ended = group(isEnded: true);
+
+    if (shown.isEmpty) {
+      return query.isEmpty
+          ? const EmptyContentState(
+              icon: Icons.notifications_outlined,
+              message: "No subscriptions.",
+            )
+          : EmptyContentState(
+              icon: Icons.search_off,
+              message: 'No subscriptions match "${_searchController.text}"',
+            );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _fetchMissing,
+      child: CustomScrollView(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          PinnedListHeader(
+            child: ListHeader(
+              count: shown.length,
+              unit: "series",
+              pluralUnit: "series",
+              sortLabel: contentSortLabel(sortOption),
+              onSortTap: () => showSortBottomSheet(
+                context,
+                ref,
+                SortPreferenceContext.subscriptions,
+                contentSortLabel,
+              ),
+            ),
+          ),
+          // One group alone needs no name, unless none of it is coming out.
+          if (ongoing.isNotEmpty)
+            ..._buildGroup(
+              title: ended.isEmpty ? null : "Ongoing",
+              series: ongoing,
+              isEnded: false,
+            ),
+          if (ended.isNotEmpty)
+            ..._buildGroup(
+              title: "Ended",
+              subtitle: "No more comics are announced",
+              series: ended,
+              isEnded: true,
+            ),
+          SliverToBoxAdapter(
+            child: SizedBox(height: 88 + MediaQuery.paddingOf(context).bottom),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildSkeletonList() {
-    return const ShimmerWidget(child: _SubscriptionSkeletonContent());
-  }
-
-  Widget _buildContent(
-    SeriesListPage pageData,
-    ContentSortOption sortOption, {
-    required bool isLoading,
-  }) {
-    final totalPages = (pageData.count / metronDefaultPageSize).ceil().clamp(
-      1,
-      9999,
-    );
-    final sortedResults = sortSeries(pageData.results, sortOption);
-
-    return PagedListScaffold(
-      onRefresh: _refreshPage,
-      currentPage: _page,
-      totalPages: totalPages,
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      isLoading: isLoading,
-      header: ListHeader(
-        count: sortedResults.length,
-        unit: "series",
-        pluralUnit: "series",
-        enabled: !isLoading,
-        sortLabel: contentSortLabel(sortOption),
-        onSortTap: () => showSortBottomSheet(
-          context,
-          ref,
-          SortPreferenceContext.subscriptions,
-          contentSortLabel,
+  List<Widget> _buildGroup({
+    required String? title,
+    required List<SeriesList> series,
+    required bool isEnded,
+    String? subtitle,
+  }) => [
+    if (title != null)
+      SliverSpacedPadding(
+        padding: EdgeInsets.fromLTRB(16, isEnded ? 24 : 4, 16, 8),
+        sliver: SliverToBoxAdapter(
+          child: SectionHeader(
+            title: title,
+            count: series.length,
+            subtitle: subtitle,
+          ),
         ),
       ),
-      onPrevious: () {
-        final previousPage = pageData.previousPage;
-        if (previousPage == null) return;
-        setState(() {
-          _page = previousPage;
-        });
-      },
-      onNext: () {
-        final nextPage = pageData.nextPage;
-        if (nextPage == null) return;
-        setState(() {
-          _page = nextPage;
-        });
-      },
-      gridDelegate: _gridDelegate(
-        context,
-        sortedResults.map((series) => series.name),
+    SliverSpacedPadding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      sliver: SliverGrid.builder(
+        gridDelegate: _gridDelegate(context, series.map((item) => item.name)),
+        itemCount: series.length,
+        itemBuilder: (context, index) => SeriesSubscriptionCard(
+          key: ValueKey(series[index].id),
+          series: series[index],
+          isEnded: isEnded,
+        ),
       ),
-      itemCount: sortedResults.length,
-      itemBuilder: (context, index) {
-        final series = sortedResults[index];
-        return Opacity(
-          opacity: isLoading ? 0.6 : 1.0,
-          child: SeriesSubscriptionCard(
-            key: ValueKey(series.id),
-            series: series,
-          ),
-        );
-      },
-      emptyMessage: "No subscriptions.",
-      emptyIcon: Icons.notifications_outlined,
-    );
-  }
+    ),
+  ];
 }
 
 /// Covers two to a row, or more on a wide screen.

@@ -53,27 +53,29 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
     final releases = ref.watch(weeklyReleasesProvider(start));
     final pulls = ref.watch(pullsIssuesForWeekProvider(start));
     final subscriptions = ref.watch(activeSubscriptionsProvider).value?.length;
-    final subscribed =
-        ref.watch(shelfCoversProvider(Shelf.subscribed)).value ?? const [];
+    final subscribed = ref.watch(shelfCoversProvider(Shelf.subscribed)).value;
 
     final pullIds = {
       for (final issue in pulls.value ?? <IssueList>[]) issue.id,
     };
     final all = releases.value;
-    // Comics of the user's own series say more than the first few by name.
-    final others = [
-      for (final issue in all ?? const <IssueList>[])
-        if (!pullIds.contains(issue.id)) issue,
+    // The pulls are already on the page, so other comics come first.
+    final othersFirst = [
+      for (final isPull in [false, true])
+        for (final issue in all ?? const <IssueList>[])
+          if (pullIds.contains(issue.id) == isPull) issue,
     ];
     final firsts = [
       for (final issue in all ?? const <IssueList>[])
         if (issue.number == "1") issue,
     ];
-    final isPairEmpty = all != null && firsts.isEmpty && subscribed.isEmpty;
-    List<String?> covers(List<IssueList> issues) => [
-      for (final issue in issues)
-        if (issue.image?.trim().isNotEmpty ?? false) issue.image,
-    ];
+    List<String>? covers(List<IssueList> issues) => all == null
+        ? null
+        : [
+            for (final issue in issues)
+              if (issue.image?.trim() case final image? when image.isNotEmpty)
+                image,
+          ];
 
     return Scaffold(
       body: RefreshIndicator(
@@ -136,36 +138,39 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
                       rows: [
                         [
                           (corners) => ShelfTile(
+                            entry: ShelfEntry(
+                              icon: Icons.notifications_outlined,
+                              label: "Subscriptions",
+                              count: subscriptions,
+                              covers: subscribed,
+                              onTap: () =>
+                                  context.pushRoute(const SubscriptionsRoute()),
+                            ),
+                            isWide: true,
+                            corners: corners,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const VGap(16),
+                    TileGroup(
+                      rows: [
+                        ...ShelfTile.arrange(context, [
+                          ShelfEntry(
                             icon: Icons.new_releases_outlined,
                             label: "All releases",
                             count: all?.length,
-                            covers: covers(others.isEmpty ? all ?? [] : others),
-                            places: all?.isEmpty == true ? 0 : 5,
-                            corners: corners,
+                            covers: covers(othersFirst),
                             onTap: () => _open(const WeeklyReleasesRoute()),
                           ),
-                        ],
-                        [
-                          (corners) => ShelfTile(
+                          ShelfEntry(
                             icon: Icons.looks_one_outlined,
                             label: "New #1s",
                             count: all == null ? null : firsts.length,
                             covers: covers(firsts),
-                            places: isPairEmpty ? 0 : 3,
-                            corners: corners,
                             onTap: () => _open(const NewFirstIssuesRoute()),
                           ),
-                          (corners) => ShelfTile(
-                            icon: Icons.notifications_outlined,
-                            label: "Subscribed",
-                            count: subscriptions,
-                            covers: subscribed,
-                            places: isPairEmpty ? 0 : 3,
-                            corners: corners,
-                            onTap: () =>
-                                context.pushRoute(const SubscriptionsRoute()),
-                          ),
-                        ],
+                        ]),
                         [
                           (corners) => PageLinkTile(
                             icon: Icons.calendar_month_outlined,

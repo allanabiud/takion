@@ -28,82 +28,79 @@ String? readingListItemCover(
   return ref.watch(storedIssueCoverProvider(id)).value;
 }
 
-/// The first comic of a list, with the edges of the next two behind it, like
-/// comics standing on a shelf.
+/// The first three comics of a list, fanned out.
 class ReadingListCover extends ConsumerWidget {
   const ReadingListCover({
     super.key,
     required this.list,
-    this.coverWidth = 76,
-    this.edgeWidth = 12,
-    this.corners = CoverRow.comicCorners,
-    this.iconSize = 22,
+    this.cardWidth = 54,
+    this.iconSize = 18,
+    this.radius = AppRadius.inner,
+    this.edgeColor,
+    this.fetchesAll = true,
   });
 
   final LocalReadingList list;
-  final double coverWidth;
-
-  /// How much shows of the second and third comic.
-  final double edgeWidth;
-
-  /// The corners of the first cover.
-  final BorderRadius corners;
+  final double cardWidth;
   final double iconSize;
+  final double radius;
 
-  static const double _gap = 3;
+  /// See [CoverFan.edgeColor].
+  final Color? edgeColor;
 
-  /// The width of the whole shelf. It takes its height from its parent.
-  static double widthFor({double coverWidth = 76, double edgeWidth = 12}) =>
-      coverWidth + 2 * (edgeWidth + _gap);
+  /// Whether to look up the covers behind the first one too. They are not
+  /// worth it for the many lists on Metron that are only scrolled past.
+  final bool fetchesAll;
+
+  /// The same for every list, so that the names beside them line up.
+  static Size sizeFor(double cardWidth) =>
+      CoverFan.sizeFor(count: 3, cardWidth: cardWidth);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
     final items = list.items.take(3).toList();
 
-    Widget cover(int index, BorderRadius corners) => EntityCover(
-      // The edges are not worth a request each.
-      imageUrl: readingListItemCover(ref, items[index], fetches: index == 0),
-      placeholderLabel: index == 0 ? initials(list.title) : "",
-      corners: corners,
-      iconSize: index == 0 ? iconSize : 0,
-      syncStatus: index == 0 ? list.syncStatus : null,
-      cacheWidth: (coverWidth * 3).round(),
-    );
-    Widget empty(BorderRadius corners, {Widget? child}) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: corners,
-      ),
-      child: child,
-    );
-    final edge = BorderRadius.circular(AppRadius.inner);
+    Widget card(int index) {
+      final cover = readingListItemCover(
+        ref,
+        items[index],
+        fetches: fetchesAll || index == 0,
+      );
+      if (index > 0 && cover == null) return CoverFanBlank(radius: radius);
+      return EntityCover(
+        imageUrl: cover,
+        placeholderLabel: initials(list.title),
+        borderRadius: radius,
+        iconSize: iconSize,
+        syncStatus: index == 0 ? list.syncStatus : null,
+        cacheWidth: (cardWidth * 3).round(),
+      );
+    }
 
-    return SizedBox(
-      width: widthFor(coverWidth: coverWidth, edgeWidth: edgeWidth),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: _gap,
-        children: [
-          SizedBox(
-            width: coverWidth,
-            child: items.isEmpty
-                ? empty(
-                    corners,
+    return SizedBox.fromSize(
+      size: sizeFor(cardWidth),
+      child: Center(
+        child: CoverFan(
+          cardWidth: cardWidth,
+          radius: radius,
+          edgeColor: edgeColor,
+          cards: items.isEmpty
+              ? [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(radius),
+                    ),
                     child: Icon(
                       Icons.list_alt_outlined,
                       size: iconSize + 4,
                       color: colors.onSurfaceVariant,
                     ),
-                  )
-                : cover(0, corners),
-          ),
-          for (var i = 1; i < 3; i++)
-            SizedBox(
-              width: edgeWidth,
-              child: i < items.length ? cover(i, edge) : empty(edge),
-            ),
-        ],
+                  ),
+                ]
+              : [for (var i = 0; i < items.length; i++) card(i)],
+        ),
       ),
     );
   }

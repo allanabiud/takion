@@ -1,17 +1,18 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// The library in two halves: what has been read, and what is still to be
-/// read, each with its number and the newest cover.
+/// read, each with its number and the newest covers.
 class ReadSplit extends StatelessWidget {
   const ReadSplit({
     super.key,
     required this.read,
     required this.unread,
-    required this.readCover,
-    required this.unreadCover,
+    required this.readCovers,
+    required this.unreadCovers,
     required this.corners,
     required this.onRead,
     required this.onUnread,
@@ -19,8 +20,8 @@ class ReadSplit extends StatelessWidget {
 
   final int read;
   final int unread;
-  final String? readCover;
-  final String? unreadCover;
+  final List<String> readCovers;
+  final List<String> unreadCovers;
   final BorderRadius corners;
   final VoidCallback onRead;
   final VoidCallback onUnread;
@@ -36,7 +37,7 @@ class ReadSplit extends StatelessWidget {
           child: _Side(
             count: read,
             label: "Read",
-            cover: readCover,
+            covers: readCovers,
             mark: DecoratedBox(
               decoration: ShapeDecoration(
                 color: colors.onPrimary,
@@ -54,7 +55,7 @@ class ReadSplit extends StatelessWidget {
           child: _Side(
             count: unread,
             label: "To read",
-            cover: unreadCover,
+            covers: unreadCovers,
             mark: Icon(
               Icons.menu_book_outlined,
               size: 20,
@@ -75,7 +76,7 @@ class _Side extends StatelessWidget {
   const _Side({
     required this.count,
     required this.label,
-    required this.cover,
+    required this.covers,
     required this.mark,
     required this.color,
     required this.ink,
@@ -85,19 +86,16 @@ class _Side extends StatelessWidget {
 
   final int count;
   final String label;
-  final String? cover;
+  final List<String> covers;
   final Widget mark;
   final Color color;
   final Color ink;
   final BorderRadius corners;
   final VoidCallback onTap;
 
-  static const double _coverWidth = 44;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cover = this.cover;
     return Semantics(
       button: true,
       label: "$label, $count",
@@ -112,70 +110,57 @@ class _Side extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          child: Stack(
-            children: [
-              SpacedPadding(
-                padding: EdgeInsets.fromLTRB(
-                  14,
-                  8,
-                  cover == null ? 14 : _coverWidth + 12,
-                  8,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
+          child: SpacedPadding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+            child: Row(
+              spacing: 4,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedCounterText(
+                          value: count,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        spacing: 6,
                         children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: AnimatedCounterText(
-                              value: count,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: ink,
+                          SizedBox.square(dimension: 20, child: mark),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: ink,
+                                ),
                               ),
                             ),
                           ),
-                          Row(
-                            spacing: 6,
-                            children: [
-                              SizedBox.square(dimension: 20, child: mark),
-                              Expanded(
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: ink,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              if (cover != null)
-                Positioned(
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  width: _coverWidth,
-                  child: EntityCover(
-                    key: ValueKey(cover),
-                    imageUrl: cover,
-                    corners: const BorderRadius.horizontal(
-                      left: Radius.circular(AppRadius.inner),
-                    ),
-                    cacheWidth: 140,
+                    ],
                   ),
                 ),
-            ],
+                CoverFan.urls(
+                  key: ValueKey(covers.isEmpty),
+                  urls: covers.take(3).toList(),
+                  cardWidth: AppSpacing.of(context).cover(34),
+                  edgeColor: color,
+                  opens: true,
+                ),
+              ],
+            ),
           ),
         ),
       ),

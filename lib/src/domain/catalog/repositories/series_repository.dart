@@ -26,6 +26,10 @@ abstract class SeriesRepository {
     bool forceRefresh = false,
   });
 
+  /// Asks Metron again about a series it was last asked about longer ago than
+  /// [maxAge]. Stored details are otherwise kept until the user refreshes them.
+  Future<void> refreshSeriesDetailsOlderThan(int seriesId, Duration maxAge);
+
   Future<int> refreshSeriesListDelta({DateTime? modifiedGt});
 
   Future<SeriesIssueListPage> getSeriesIssueList(

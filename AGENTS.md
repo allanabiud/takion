@@ -76,7 +76,7 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Each status has its own shape and color in `StatusIndicatorIcons`: a seal for read, a box for owned, a bag for pulled and a bookmark for wishlist. `SubscribedMark` is the bell. Do not use these icons for anything else.
 - Paged and weekly lists keep the last results in view while loading: `AppBarLoadingLine`, `SliverStale`, `PageBar`, and `RowsSkeleton` for the first load only. Do not replace a visible list with a spinner.
 - Covers are flush with their card: `CoverRow` with `coverWidth` fills the side of a row, and `CoverCard` the top of a card. Give the cover their `corners`.
-- Covers that open a page go in a `CoverHero`. Put nothing on top of a cover except the favorite, role and failed sync badges.
+- Covers that open a page go in a `CoverHero`. Put nothing on top of a cover except the favorite, role and failed sync badges, and other covers in a `CoverFan`.
 - A page that covers fly to wraps its layouts in `RouteArrival` and gives the cover in both the loading and the loaded layout its `coverKey`. Replacing the `Hero` during the transition shows the cover twice. `SheetCoverScope` and `SheetCoverHero` keep the cover from flying while the sheet is over it.
 - Search opens from the `DockButton` beside the tabs, not from a field on a page.
 - Bars at the bottom float in a `FloatingDock`: the tabs, `PageBar` and `SelectionToolbar`. Their `Scaffold` needs `extendBody: true`, and the page ends with `SliverDockSpace` or `FloatingDock.bottomSpace`, read from a context inside the body.
@@ -84,7 +84,8 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - A cover without a picture shows `coverLabel` or `initials`, never a question mark.
 - Steps and events down the side of rows are a `TimelineRail`.
 - Text under covers is a `CoverCaption`: the number and status icons first, then the name, so the icons of a row stay level. The number gets the width it needs, and `StatusIndicatorIcons.shrinkToFit` fits the icons in the rest. Sideways lists take their height from the card's `heightFor`, never from a fixed number.
-- Releases and Library are made of `ShelfTile`s in a `TileGroup`: a place to go, shown by the covers in it and their number. The covers come from `shelfCoversProvider`.
+- Releases and Library are made of `ShelfTile`s in a `TileGroup`: a place to go, shown by a `CoverFan` of what is in it and its number. Build rows with `ShelfTile.arrange`, which puts entries without covers last, as low tiles, so no tile keeps room for covers it does not have. The covers come from `shelfCoversProvider`, and null means they are not known yet. Reading lists show theirs with `ReadingListCover`.
+- The actions of the tabs' app bar leave little room for the title. Do not add more to it.
 - Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of a list, a few lists at a time.
 - All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages.
 - Rows in sheets are `SettingsRow` and `SettingsSwitchRow`, in a `buildSettingsGroup` in settings and in `SheetRows` elsewhere. Use `buildSettingsPanel` for plain text and numbers.
@@ -104,6 +105,7 @@ Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `
 - Metron has no series images, so covers come from a series' issues. Use `SeriesList.coverImage` where the list query already provides it, and `seriesCoverImageProvider` otherwise. Do not request covers per tile directly; `SeriesCoverFetcher` limits and cancels them. A first sync and reading lists store comics without covers, so use `watchIssueCover` where one may be missing. `IssueCard` and `IssueListTile` already do.
 - Details screens share one layout. Use `DetailSheetHeader` for the title, meta lines, `FavoriteToggleButton` and actions, `DetailSection` for each section below it, and `DetailLayout` for sizes. `DetailScreenShell` does this for catalog screens. Section order: summary, issues or series, people and groups, details, database IDs. Do not repeat the title or meta lines in the details card.
 - Compute totals and filters in SQL, not by loading whole tables into Dart. `test/benchmark/library_performance_benchmark_test.dart` guards this with a 5,000-comic library.
+- `SubscribedSeries` decides from Metron's status and the known release dates whether a series has ended. Stored details are kept for good, so `SubscriptionCardsHydrater.refreshStatuses` asks again about quiet series, at most once in 30 days each.
 - Stats for a chosen period come from `PeriodStatsEngine`. Anything that counts reading must use `readsCte` (`reads_sql.dart`), which merges sessions with first-read dates, counts a comic once a day and uses local days. Keep fixed totals out of the period sections.
 - Routes live in `core/router/app_router.dart` (AutoRoute). Screens that need a Metron account take `guards: [authGuard]`.
 

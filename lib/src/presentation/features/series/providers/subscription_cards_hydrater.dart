@@ -16,12 +16,14 @@ class SubscriptionCardsHydrater {
   static const _minBurstRemainingToHydrate = 5;
   static const _retryDelay = Duration(seconds: 60);
   static const _maxRetryAttempts = 3;
+  static const _statusAge = Duration(days: 30);
 
   final Ref ref;
 
   final Map<int, int> _retryAttempts = {};
   final Set<int> _pendingRetry = {};
   Timer? _retryTimer;
+  bool _isRefreshingStatuses = false;
 
   Future<void> hydrate(List<int> seriesIds) async {
     if (seriesIds.isEmpty) return;
@@ -73,6 +75,30 @@ class SubscriptionCardsHydrater {
 
     if (failedIds.isNotEmpty) {
       _scheduleRetry(failedIds);
+    }
+  }
+
+  /// Finds out which of these series have ended, at most once in [_statusAge]
+  /// for each. Those that cannot be asked about now are left for next time.
+  Future<void> refreshStatuses(Iterable<int> seriesIds) async {
+    if (_isRefreshingStatuses) return;
+    _isRefreshingStatuses = true;
+    final repository = ref.read(metronRepositoryProvider);
+    try {
+      for (final seriesId in seriesIds) {
+        if (ref.read(connectivityStatusProvider).value ==
+                AppConnectivityStatus.offline ||
+            !_hasBudget()) {
+          return;
+        }
+        await _runInBackground(
+          () => repository.refreshSeriesDetailsOlderThan(seriesId, _statusAge),
+        );
+      }
+    } catch (e) {
+      AppLogger.debug("Could not check which series have ended", error: e);
+    } finally {
+      _isRefreshingStatuses = false;
     }
   }
 

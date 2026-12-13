@@ -1,0 +1,83 @@
+import "package:drift/drift.dart" show Value;
+import "package:drift/native.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:takion/src/core/commands/command_services.dart";
+import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
+import "package:takion/src/presentation/providers/providers.dart";
+
+void main() {
+  test("series that have ended are told from those still coming out", () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final container = ProviderContainer(
+      overrides: [driftDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+    });
+
+    final now = DateTime.now();
+    String day(int offset) => DateTime(
+      now.year,
+      now.month,
+      now.day + offset,
+    ).toIso8601String().substring(0, 10);
+    Future<void> add(
+      int id, {
+      String? status,
+      int? yearEnd,
+      int? lastDay,
+    }) async {
+      await db
+          .into(db.metronSeries)
+          .insert(
+            MetronSeriesCompanion.insert(
+              id: Value(id),
+              name: "Series $id",
+              status: Value(status),
+              yearEnd: Value(yearEnd),
+            ),
+          );
+      if (lastDay != null) {
+        await db
+            .into(db.metronIssues)
+            .insert(
+              MetronIssuesCompanion.insert(
+                id: Value(id * 10),
+                number: "1",
+                seriesId: Value(id),
+                storeDate: Value(day(lastDay)),
+              ),
+            );
+      }
+      await PullListCommandService(db).subscribe(seriesId: id);
+    }
+
+    await add(1, status: "Ongoing", lastDay: -5);
+    await add(2, status: "Completed", yearEnd: 2020, lastDay: -500);
+    await add(3, status: "Cancelled");
+    // Finished, but its last comic is still to come.
+    await add(4, status: "Completed", yearEnd: 2026, lastDay: 0);
+    await add(5, status: "Hiatus", lastDay: -400);
+    // Only brief mentions of these two are stored.
+    await add(6, yearEnd: 2019, lastDay: -900);
+    await add(7);
+    // Not even that.
+    await PullListCommandService(db).subscribe(seriesId: 8);
+
+    container.listen(subscribedSeriesProvider, (_, _) {});
+    final all = await container.read(subscribedSeriesProvider.future);
+    expect(all, hasLength(8));
+    Set<int> ids(bool Function(SubscribedSeries) test) =>
+        all.where(test).map((item) => item.series.id).toSet();
+
+    expect(ids((item) => item.isEnded), {2, 3, 6});
+    expect(ids((item) => item.isQuiet), {5, 6, 7, 8});
+    expect(
+      all.firstWhere((item) => item.series.id == 8).series.name,
+      "Series 8",
+    );
+  });
+}

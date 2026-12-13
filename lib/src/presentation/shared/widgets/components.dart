@@ -63,3 +63,4 @@ export "choice_rows.dart";
 export "settings_row.dart";
 export "spaced.dart";
 export "timeline_rail.dart";
+export "cover_fan.dart";

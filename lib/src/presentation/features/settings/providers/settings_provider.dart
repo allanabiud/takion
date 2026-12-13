@@ -95,8 +95,7 @@ void invalidateCacheBackedProvidersForAutoSync(
       invalidate(rateSuggestionProvider);
       invalidate(rateSuggestionIssueProvider);
       invalidate(activeSubscriptionsProvider);
-      invalidate(subscribedSeriesListProvider);
-      invalidate(subscribedSeriesPageProvider);
+      invalidate(subscribedSeriesProvider);
       invalidate(seriesSubscriptionProvider);
 
       Future.microtask(() {
@@ -144,8 +143,7 @@ void _invalidateBatch(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(continueReadingSuggestionsProvider);
   invalidate(becauseYouPulledIssuesProvider);
   invalidate(activeSubscriptionsProvider);
-  invalidate(subscribedSeriesListProvider);
-  invalidate(subscribedSeriesPageProvider);
+  invalidate(subscribedSeriesProvider);
   invalidate(seriesSubscriptionProvider);
   invalidate(pullListEntriesForWeekProvider);
   invalidate(pullsIssuesForWeekProvider);

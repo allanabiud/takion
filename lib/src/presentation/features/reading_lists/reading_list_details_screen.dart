@@ -545,15 +545,11 @@ class _ReadingListDetailsScreenState
             left: 0,
             right: 0,
             child: Center(
-              child: SizedBox(
-                height: 210,
-                child: ReadingListCover(
-                  list: list,
-                  coverWidth: 140,
-                  edgeWidth: 28,
-                  iconSize: 40,
-                  corners: BorderRadius.circular(AppRadius.cover),
-                ),
+              child: ReadingListCover(
+                list: list,
+                cardWidth: 120,
+                iconSize: 36,
+                radius: AppRadius.smallCover,
               ),
             ),
           ),
@@ -879,25 +875,13 @@ class _Skeleton extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: const Center(
         child: ShimmerWidget(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 3,
-            children: [
-              SkeletonBox(
-                width: 140,
-                height: 210,
-                borderRadius: AppRadius.cover,
-              ),
-              SkeletonBox(
-                width: 28,
-                height: 210,
-                borderRadius: AppRadius.inner,
-              ),
-              SkeletonBox(
-                width: 28,
-                height: 210,
-                borderRadius: AppRadius.inner,
-              ),
+          child: CoverFan(
+            cardWidth: 120,
+            edgeColor: Colors.transparent,
+            cards: [
+              CoverFanBlank(radius: AppRadius.smallCover),
+              CoverFanBlank(radius: AppRadius.smallCover),
+              CoverFanBlank(radius: AppRadius.smallCover),
             ],
           ),
         ),

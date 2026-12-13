@@ -10,18 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A new look for the whole app, with matching rows, cards, buttons and progress lines on every page. Covers move smoothly into a comic's page and back.
-- Home starts with what is trending this week and what to read next, and Library and Releases show your comics by their covers: what you own, what is left to read, your wishlist, and what is out last, this and next week.
+- Home starts with what is trending this week and what to read next, and Library and Releases show your comics by their covers: what you own, what is left to read, your wishlist, and what is out last, this and next week. The covers are fanned out, and a button with no comics in it is small and plain.
 - One Stats page with everything on it: your streak and goal, what you read and collected in a week, month, year or all time, your top series and people, and the totals of your whole library. Open it from Library. It takes the place of the Stats tabs in My Comics and Read.
 - Progress is drawn as a row of comics: bright for read, dimmer for owned and empty for missing.
 - Metron's reading lists show their covers and first comic while you browse, before you open them.
 - Swipe between all, custom and followed reading lists.
+- Subscriptions have their own button in Releases, and their page shows series that are still coming out apart from those that have ended.
 - A small sync label at the top of the app, in place of the banners that moved the page. After a sync it shrinks to an icon. Tap it to see when you last synced and what is waiting to be sent to Metron.
 - Select several comics in the weekly releases, new #1s, FOC calendar and My pulls to collect them or mark them read in one go, with Undo.
 - Skip single comics in My pulls. The series stays subscribed.
 - Search shows matches from your own library first, and lets you change the words or the type without leaving the results.
 - A series' list of comics shows how many you own and have read, and can be shown as covers.
 - Pinch or double-tap a cover to zoom in.
-- The tabs are in a floating bar, and the open one shows its name. A search button floats beside it on every tab, and the barcode scanner is at the top of the app.
+- The tabs are in a floating bar, and the open one shows its name. A search button floats beside it on every tab, and the barcode scanner is in search.
 - Compact spacing, in Appearance settings. It brings rows, covers and sections closer together in the whole app.
 - A comic with more than one cover shows how many there are. Its covers now open with a row of small ones to pick from, and the edges of the next and previous one in view.
 - Trending comics on Home move on by themselves and go round without an end. Touching them pauses it.

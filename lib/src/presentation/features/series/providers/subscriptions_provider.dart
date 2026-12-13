@@ -1,10 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/core/logging/app_logger.dart";
-import "package:takion/src/core/constants/pagination.dart";
-
-const _subscriptionsPageSize = metronDefaultPageSize;
+import "package:takion/src/data/common/drift/daos/subscription_dao.dart";
 
 final activeSubscriptionsProvider =
     StreamProvider.autoDispose<List<SeriesSubscription>>((ref) {
@@ -43,16 +40,64 @@ final subscribedSeriesIdsSetProvider = Provider.autoDispose<Set<int>>((ref) {
   );
 });
 
-final subscribedSeriesListProvider =
-    FutureProvider.autoDispose<List<SeriesList>>((ref) async {
-      return ref
-          .watch(subscribedSeriesPageProvider(1).future)
-          .then((page) => page.results);
-    });
+/// A series the user is subscribed to.
+class SubscribedSeries {
+  const SubscribedSeries({
+    required this.series,
+    required this.isEnded,
+    required this.isQuiet,
+  });
 
-final subscribedSeriesPageProvider = FutureProvider.family<SeriesListPage, int>(
-  _loadSubscribedSeriesPage,
-);
+  factory SubscribedSeries.fromRow(SubscribedSeriesRow row, DateTime today) {
+    final name = row.name?.trim() ?? "";
+    final status = row.status?.trim().toLowerCase() ?? "";
+    final lastDate = row.lastDate;
+    final isComing = lastDate != null && !lastDate.isBefore(today);
+    final hasStopped =
+        const {"completed", "cancelled"}.contains(status) ||
+        status.isEmpty && row.yearEnd != null;
+    return SubscribedSeries(
+      series: SeriesList(
+        id: row.id,
+        name: name.isEmpty ? "Series ${row.id}" : name,
+        yearBegan: row.yearBegan,
+        yearEnd: row.yearEnd,
+        volume: row.volume,
+        issueCount: row.issueCount,
+      ),
+      // The last comics of a series are still on their way for a while.
+      isEnded: hasStopped && !isComing,
+      isQuiet:
+          status.isEmpty ||
+          !hasStopped &&
+              (lastDate == null ||
+                  lastDate.isBefore(today.subtract(const Duration(days: 60)))),
+    );
+  }
+
+  final SeriesList series;
+
+  /// Whether it has finished or was cancelled, and nothing more is coming.
+  final bool isEnded;
+
+  /// Whether it may have ended since Metron was last asked about it.
+  final bool isQuiet;
+}
+
+final subscribedSeriesProvider =
+    StreamProvider.autoDispose<List<SubscribedSeries>>((ref) {
+      return ref
+          .watch(driftDatabaseProvider)
+          .subscriptionDao
+          .watchSubscribedSeries()
+          .map((rows) {
+            final now = DateTime.now();
+            final today = DateTime(now.year, now.month, now.day);
+            return [
+              for (final row in rows) SubscribedSeries.fromRow(row, today),
+            ];
+          });
+    });
 
 class SubscriptionSeriesCardData {
   const SubscriptionSeriesCardData({
@@ -132,83 +177,3 @@ final subscriptionSeriesCardProvider =
         );
       });
     });
-
-Future<SeriesList> _loadSeriesListItem(Ref ref, int seriesId) async {
-  final localCatalog = ref.read(localCatalogRepositoryProvider);
-  final localSeries = await localCatalog.getSeries(seriesId);
-  if (localSeries != null) {
-    return localSeries;
-  }
-
-  return _seriesListFromSubscriptionFallback(seriesId);
-}
-
-SeriesList _seriesListFromSubscriptionFallback(int seriesId) {
-  return SeriesList(
-    id: seriesId,
-    name: "Series $seriesId",
-    yearBegan: 0,
-    volume: 1,
-  );
-}
-
-Future<SeriesListPage> _loadSubscribedSeriesPage(Ref ref, int page) async {
-  final safePage = page < 1 ? 1 : page;
-  final offset = (safePage - 1) * _subscriptionsPageSize;
-
-  ref.watch(activeSubscriptionsProvider);
-
-  try {
-    final subscriptionRepository = ref.read(subscriptionRepositoryProvider);
-    final subscriptions = await subscriptionRepository.listSubscriptions(
-      limit: _subscriptionsPageSize + 1,
-      offset: offset,
-    );
-    final hasNext = subscriptions.length > _subscriptionsPageSize;
-    final pagedSubscriptions = subscriptions
-        .take(_subscriptionsPageSize)
-        .toList();
-    final results = List<SeriesList?>.filled(pagedSubscriptions.length, null);
-    var cursor = 0;
-    Future<void> worker() async {
-      while (true) {
-        final index = cursor;
-        if (index >= pagedSubscriptions.length) return;
-        cursor = index + 1;
-        final seriesId = pagedSubscriptions[index].metronSeriesId;
-        try {
-          results[index] = await _loadSeriesListItem(ref, seriesId);
-        } catch (e) {
-          AppLogger.warning(
-            "Failed to load subscription series list item $seriesId",
-            error: e,
-          );
-          results[index] = _seriesListFromSubscriptionFallback(seriesId);
-        }
-      }
-    }
-
-    final workerCount = pagedSubscriptions.length < 4
-        ? pagedSubscriptions.length
-        : 4;
-    if (workerCount > 0) {
-      await Future.wait(List.generate(workerCount, (_) => worker()));
-    }
-    final seriesList = results.whereType<SeriesList>().toList(growable: false);
-
-    return SeriesListPage(
-      count: hasNext
-          ? (safePage * _subscriptionsPageSize) + 1
-          : offset + seriesList.length,
-      currentPage: safePage,
-      previous: safePage > 1
-          ? "app://subscriptions?page=${safePage - 1}"
-          : null,
-      next: hasNext ? "app://subscriptions?page=${safePage + 1}" : null,
-      results: seriesList,
-    );
-  } catch (e) {
-    AppLogger.error("Failed to load subscriptions page", error: e);
-    rethrow;
-  }
-}

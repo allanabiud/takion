@@ -261,6 +261,17 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
     }, zoneValues: {backgroundZoneKey: true});
   }
 
+  Future<void> refreshSeriesDetailsOlderThan(
+    int seriesId,
+    Duration maxAge,
+  ) async {
+    final cachedAt = await _localDataSource.getCachedSeriesDetailsCachedAt(
+      seriesId,
+    );
+    if (cachedAt != null && _now().difference(cachedAt) < maxAge) return;
+    await getSeriesDetails(seriesId, forceRefresh: true);
+  }
+
   Future<SeriesDetails> getSeriesDetails(
     int seriesId, {
     bool forceRefresh = false,
