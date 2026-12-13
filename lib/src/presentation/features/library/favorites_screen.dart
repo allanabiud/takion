@@ -39,15 +39,14 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text("Favorites"),
-          bottom: const TabBar(
+          bottom: const ConnectedTabBar(
             isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: "Issues"),
-              Tab(text: "Series"),
-              Tab(text: "Characters"),
-              Tab(text: "Creators"),
-              Tab(text: "Reading lists"),
+            labels: [
+              "Issues",
+              "Series",
+              "Characters",
+              "Creators",
+              "Reading lists",
             ],
           ),
         ),
@@ -92,7 +91,6 @@ class _FavoriteSeriesTab extends ConsumerWidget {
             final series = seriesList[index];
             return SeriesListTile(
               series: series,
-              showProgressBar: true,
               isFirst: index == 0,
               isLast: index == seriesList.length - 1,
             );

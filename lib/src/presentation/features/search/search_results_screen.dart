@@ -7,7 +7,6 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/common/search_utils.dart";
 import "package:takion/src/domain/entities.dart";
@@ -58,9 +57,6 @@ typedef _ResultsPage<T> = (
 
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late final _controller = TextEditingController(text: widget.query);
-  final _chipKeys = {
-    for (final target in SearchTarget.values) target: GlobalKey(),
-  };
   late String _query = widget.query.trim();
   late SearchTarget _target = SearchTarget.values.firstWhere(
     (target) => target.label.toLowerCase() == widget.searchChoice.toLowerCase(),
@@ -75,7 +71,6 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   void initState() {
     super.initState();
     Future.microtask(_remember);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showSelectedChip());
   }
 
   @override
@@ -108,18 +103,6 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       _page = 1;
     });
     ref.read(searchStateProvider.notifier).setTarget(target);
-    _showSelectedChip();
-  }
-
-  void _showSelectedChip() {
-    final chip = _chipKeys[_target]?.currentContext;
-    if (chip == null) return;
-    Scrollable.ensureVisible(
-      chip,
-      alignment: 0.5,
-      duration: AppMotion.of(context, AppMotion.standardDuration),
-      curve: AppMotion.standard,
-    );
   }
 
   @override
@@ -137,20 +120,15 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                 onSubmitted: _search,
               ),
             ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                spacing: 8,
-                children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: ConnectedScrollGroup(
+                buttons: [
                   for (final target in SearchTarget.values)
-                    ChoiceChip(
-                      key: _chipKeys[target],
-                      label: Text(target.label),
-                      selected: target == _target,
-                      onSelected: (_) => _setTarget(target),
-                    ),
+                    ConnectedButton(value: target, label: target.label),
                 ],
+                selected: _target,
+                onSelected: _setTarget,
               ),
             ),
             Expanded(child: _buildResults()),
@@ -184,8 +162,6 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             for (final (i, match) in matches.indexed)
               SeriesListTile(
                 series: match.series,
-                ownedCount: match.ownedCount,
-                showProgressBar: (match.series.issueCount ?? 0) > 0,
                 isFirst: i == 0,
                 isLast: i == matches.length - 1,
               ),

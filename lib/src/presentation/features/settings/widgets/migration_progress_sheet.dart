@@ -315,8 +315,8 @@ class _SummaryRow extends StatelessWidget {
         Text(label, style: theme.textTheme.bodySmall),
         Text(
           failed > 0
-              ? "$migrated migrated, $failed failed of $total"
-              : "$migrated of $total migrated",
+              ? "$migrated / $total, $failed failed"
+              : "$migrated / $total",
           style: theme.textTheme.bodySmall?.copyWith(
             color: failed > 0 ? theme.colorScheme.error : null,
           ),

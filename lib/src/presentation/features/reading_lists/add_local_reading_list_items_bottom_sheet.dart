@@ -6,6 +6,7 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_list_details_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
+import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -192,20 +193,16 @@ class _AddLocalReadingListItemsBottomSheetState
         Expanded(
           child:
               searchResults?.when(
-                data: (page) => ListView.separated(
+                data: (page) => ListView.builder(
                   itemCount: page.results.length,
-                  separatorBuilder: (context, index) => const Divider(),
                   itemBuilder: (context, index) {
                     final item = page.results[index];
                     final maxIssues = (item.issueCount ?? 1).toDouble();
-                    return ListTile(
-                      title: Text(
-                        item.name,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        '${item.yearBegan ?? 'N/A'} • ${item.issueCount ?? 0} Issues',
-                      ),
+                    return SeriesListTile(
+                      series: item,
+                      horizontalPadding: 0,
+                      isFirst: index == 0,
+                      isLast: index == page.results.length - 1,
                       onTap: () {
                         setState(() {
                           _selectedSeries = item;
@@ -244,25 +241,18 @@ class _AddLocalReadingListItemsBottomSheetState
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: ItemRole.values.map((role) {
-                    final label = role == ItemRole.tieIn
-                        ? "Tie-In"
-                        : role.name.substring(0, 1).toUpperCase() +
-                              role.name.substring(1);
-                    return ChoiceChip(
-                      label: Text(
-                        label,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                ConnectedScrollGroup(
+                  padding: EdgeInsets.zero,
+                  offColor: SheetRows.color(context),
+                  buttons: [
+                    for (final role in ItemRole.values)
+                      ConnectedButton(
+                        value: role,
+                        label: RoleBadge.label(role),
                       ),
-                      selected: _selectedRole == role,
-                      shape: const StadiumBorder(),
-                      onSelected: (selected) =>
-                          setState(() => _selectedRole = role),
-                    );
-                  }).toList(),
+                  ],
+                  selected: _selectedRole,
+                  onSelected: (role) => setState(() => _selectedRole = role),
                 ),
                 const SizedBox(height: 24),
                 if (widget.list.contentType == ListContentType.issue) ...[
@@ -270,22 +260,24 @@ class _AddLocalReadingListItemsBottomSheetState
                     "Issue selection",
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
-                  SwitchListTile.adaptive(
-                    title: const Text("Add all issues"),
-                    contentPadding: EdgeInsets.zero,
-                    value: _addAllIssues,
-                    onChanged: (v) => setState(() => _addAllIssues = v),
+                  const SizedBox(height: 8),
+                  SheetRows(
+                    children: [
+                      SettingsSwitchRow(
+                        icon: Icons.library_add_outlined,
+                        title: "Add all issues",
+                        value: _addAllIssues,
+                        onChanged: (v) => setState(() => _addAllIssues = v),
+                      ),
+                    ],
                   ),
                   if (!_addAllIssues) ...[
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(AppRadius.cover),
-                        border: Border.all(
-                          color: Theme.of(context).dividerColor,
-                        ),
+                        color: SheetRows.color(context),
+                        borderRadius: BorderRadius.circular(AppRadius.group),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,8 +8,6 @@ import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/activity_log_view.dart";
 import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
-import "package:takion/src/presentation/features/library/widgets/my_comics_stats_tab.dart";
-import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -34,7 +32,7 @@ class _MyComicsScreenState extends ConsumerState<MyComicsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_onTabChanged);
   }
 
@@ -101,13 +99,9 @@ class _MyComicsScreenState extends ConsumerState<MyComicsScreen>
                 ),
               )
             : const Text("My comics"),
-        bottom: TabBar(
+        bottom: ConnectedTabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: "Browse"),
-            Tab(text: "Activity"),
-            Tab(text: "Stats"),
-          ],
+          labels: const ["Browse", "Activity"],
         ),
         actions: [
           AnimatedBuilder(
@@ -133,7 +127,6 @@ class _MyComicsScreenState extends ConsumerState<MyComicsScreen>
             searchQuery: _debouncedSearchQuery,
           ),
           const ActivityLogView(typeFilter: ActivityEventType.collected),
-          const MyComicsStatsTab(),
         ],
       ),
     );
@@ -245,9 +238,6 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
             : _visibleCount;
         final visible = filtered.sublist(0, visibleCount);
         final hasMore = visibleCount < filtered.length;
-        final ownedCountsAsync = ref.watch(
-          seriesOwnedCountsProvider([for (final s in visible) s.id]),
-        );
 
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(collectedSeriesProvider),
@@ -291,9 +281,6 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
                           child: SeriesListTile(
                             series: summary,
                             categoryCount: categoryCounts[summary.id],
-                            categoryLabel: "collected",
-                            ownedCount: ownedCountsAsync.value?[summary.id],
-                            showProgressBar: true,
                             isFirst: index == 0,
                             isLast: !hasMore && index == visible.length - 1,
                             onTap: () => context.pushRoute(

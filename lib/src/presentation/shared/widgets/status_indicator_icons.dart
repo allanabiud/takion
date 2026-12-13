@@ -1,9 +1,9 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_motion.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 
-/// The statuses that are on for an issue, always in the same order. One that
-/// changes grows in or shrinks away.
+/// The statuses that are on for an issue, always in the same order. Each has a
+/// shape of its own, so it can be told apart at a glance. One that changes
+/// grows in or shrinks away.
 class StatusIndicatorIcons extends StatefulWidget {
   const StatusIndicatorIcons({
     super.key,
@@ -27,6 +27,14 @@ class StatusIndicatorIcons extends StatefulWidget {
   /// Whether the last chip touches the right edge.
   final bool alignEnd;
 
+  /// The shape that stands for something that has been read.
+  static const ShapeBorder seal = StarBorder(
+    points: 8,
+    innerRadiusRatio: 0.82,
+    pointRounding: 0.6,
+    valleyRounding: 0.3,
+  );
+
   List<bool> get _flags => [isPulled, isCollected, isRead, isWishlisted];
 
   @override
@@ -42,9 +50,14 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
   static const _icons = [
     (Icons.shopping_bag, "Pulled"),
     (Icons.inventory_2, "In collection"),
-    (Icons.bookmark_added, "Read"),
+    (Icons.check_rounded, "Read"),
     (Icons.turned_in, "Wishlisted"),
   ];
+
+  static const ShapeBorder _pentagon = StarBorder.polygon(
+    sides: 5,
+    pointRounding: 0.45,
+  );
 
   @override
   void didUpdateWidget(StatusIndicatorIcons old) {
@@ -90,8 +103,16 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
     final fills = [
       (colors.secondaryContainer, colors.onSecondaryContainer),
       (colors.primaryContainer, colors.onPrimaryContainer),
-      (colors.primaryContainer, colors.onPrimaryContainer),
+      (colors.primary, colors.onPrimary),
       (colors.tertiaryContainer, colors.onTertiaryContainer),
+    ];
+    final shapes = [
+      const CircleBorder(),
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(widget.size * 0.28),
+      ),
+      StatusIndicatorIcons.seal,
+      _pentagon,
     ];
     final now = widget._flags;
 
@@ -105,6 +126,7 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
               icon: _icons[i].$1,
               label: _icons[i].$2,
               fill: fills[i],
+              shape: shapes[i],
               amount: now[i] == _before[i]
                   ? 1
                   : now[i]
@@ -120,6 +142,7 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
     required IconData icon,
     required String label,
     required (Color, Color) fill,
+    required ShapeBorder shape,
     required double amount,
   }) {
     final size = widget.size;
@@ -131,17 +154,40 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
         margin: widget.alignEnd
             ? const EdgeInsets.only(left: 4)
             : const EdgeInsets.only(right: 4),
-        decoration: BoxDecoration(
-          color: fill.$1,
-          borderRadius: BorderRadius.circular(size / 24 * AppRadius.inner),
-        ),
-        child: Icon(icon, size: size * 0.62, color: fill.$2),
+        decoration: ShapeDecoration(color: fill.$1, shape: shape),
+        child: Icon(icon, size: size * 0.58, color: fill.$2),
       ),
     );
     if (amount == 1) return chip;
     return Align(
       widthFactor: amount.clamp(0, 1),
       child: Transform.scale(scale: amount.clamp(0, 1.2), child: chip),
+    );
+  }
+}
+
+/// Shows that the user is subscribed to a series, beside the other statuses.
+class SubscribedMark extends StatelessWidget {
+  const SubscribedMark({super.key, this.size = 24});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: ShapeDecoration(
+        color: colors.secondaryContainer,
+        shape: const CircleBorder(),
+      ),
+      child: Icon(
+        Icons.notifications_active,
+        size: size * 0.58,
+        color: colors.onSecondaryContainer,
+        semanticLabel: "Subscribed",
+      ),
     );
   }
 }

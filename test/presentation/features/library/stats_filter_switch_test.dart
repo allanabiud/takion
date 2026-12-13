@@ -7,10 +7,10 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/features/library/providers/period_stats_provider.dart";
-import "package:takion/src/presentation/features/library/widgets/my_comics_stats_tab.dart";
+import "package:takion/src/presentation/features/library/stats_screen.dart";
+import "package:takion/src/presentation/features/library/widgets/period_stats_sections.dart";
 import "package:takion/src/presentation/features/library/widgets/reading_goal_card.dart";
-import "package:takion/src/presentation/features/library/widgets/reading_stats_tab.dart";
-import "package:takion/src/presentation/features/library/widgets/stat_card.dart";
+import "package:takion/src/presentation/features/library/widgets/reading_week.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/settings/providers/reading_goal_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -38,6 +38,10 @@ const _rankings = PeriodRankings(
   publishers: [RankedEntity(id: 1, name: "DC Comics", count: 9)],
 );
 
+const _collectedRankings = PeriodRankings(
+  publishers: [RankedEntity(id: 2, name: "Image Comics", count: 3)],
+);
+
 Map<DateTime, int> _perDay() {
   final now = DateTime.now();
   return {
@@ -46,9 +50,9 @@ Map<DateTime, int> _perDay() {
   };
 }
 
-/// Overrides with everything the tabs need, so that no database is involved.
+/// Overrides with everything the page needs, so that no database is involved.
 /// The library totals never depend on the period.
-Widget _app(Widget tab) => ProviderScope(
+Widget _app(Widget page) => ProviderScope(
   overrides: [
     readingPeriodStatsProvider.overrideWith(
       (ref, filter) => Stream.value(
@@ -79,7 +83,7 @@ Widget _app(Widget tab) => ProviderScope(
           newSeries: 2,
           pulls: 8,
           addedPerDay: _perDay(),
-          rankings: _rankings,
+          rankings: _collectedRankings,
         ),
       ),
     ),
@@ -100,48 +104,63 @@ Widget _app(Widget tab) => ProviderScope(
     activeSubscriptionsProvider.overrideWith((ref) => Stream.value(const [])),
     readingGoalProvider.overrideWith(() => _FakeReadingGoalNotifier(null)),
   ],
-  child: MaterialApp(home: Scaffold(body: tab)),
+  child: MaterialApp(home: page),
 );
 
-StatCard _card(WidgetTester tester, String label) => tester
-    .widgetList<StatCard>(find.byType(StatCard))
-    .singleWhere((card) => card.label == label);
+/// The main number of the reading and of the collecting section.
+List<int> _totals(WidgetTester tester) => [
+  for (final panel in tester.widgetList<TrendPanel>(find.byType(TrendPanel)))
+    panel.total,
+];
 
 void main() {
   setUpAll(initializeDateFormatting);
 
-  group("Stats tabs", () {
-    for (final (name, tab, label) in const [
-      ("reading", ReadingStatsTab(), "Read"),
-      ("collection", MyComicsStatsTab(), "Comics added"),
-    ]) {
-      testWidgets("$name stats change with the period, without skeletons", (
-        tester,
-      ) async {
-        tester.view.physicalSize = const Size(1080, 2400);
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(_app(tab));
-        await tester.pumpAndSettle();
-        expect(_card(tester, label).value, "14");
-        expect(find.textContaining("last month"), findsOneWidget);
+  group("Stats", () {
+    testWidgets("change with the period, without skeletons", (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(const StatsScreen()));
+      await tester.pumpAndSettle();
+      expect(_totals(tester), [14, 14]);
+      expect(find.textContaining("last month"), findsOneWidget);
 
-        for (final filter in [
-          LibraryFilter.week,
-          LibraryFilter.year,
-          LibraryFilter.allTime,
-        ]) {
-          await tester.ensureVisible(find.text(filter.label));
-          await tester.tap(find.text(filter.label));
-          await tester.pump();
-          expect(find.byType(SkeletonBox), findsNothing);
-          await tester.pumpAndSettle();
-          expect(_card(tester, label).value, "${_reads(filter)}");
-          expect(tester.takeException(), isNull);
-        }
-        expect(find.textContaining("Arrows compare"), findsNothing);
-      });
-    }
+      for (final filter in [
+        LibraryFilter.week,
+        LibraryFilter.year,
+        LibraryFilter.allTime,
+      ]) {
+        await tester.ensureVisible(find.text(filter.label));
+        await tester.tap(find.text(filter.label));
+        await tester.pump();
+        expect(find.byType(SkeletonBox), findsNothing);
+        await tester.pumpAndSettle();
+        expect(_totals(tester), [_reads(filter), _reads(filter)]);
+        expect(tester.takeException(), isNull);
+      }
+      expect(find.textContaining("Arrows compare"), findsNothing);
+    });
+
+    testWidgets("rank what was read or what was collected", (tester) async {
+      await tester.pumpWidget(_app(const StatsScreen()));
+      await tester.pumpAndSettle();
+      RankingSections shown() => tester.widget(find.byType(RankingSections));
+      expect(shown().rankings, same(_rankings));
+      await tester.ensureVisible(find.text("Most collected"));
+      await tester.tap(find.text("Most collected"));
+      await tester.pumpAndSettle();
+      expect(shown().rankings, same(_collectedRankings));
+    });
+
+    test("the streak lasts until the end of the next day", () {
+      final now = DateTime(2026, 3, 10, 9);
+      DateTime day(int day) => DateTime(2026, 3, day);
+      expect(currentStreak({day(8): 1, day(9): 2}, now), 2);
+      expect(currentStreak({day(9): 1, day(10): 2}, now), 2);
+      expect(currentStreak({day(7): 1, day(8): 2}, now), 0);
+      expect(currentStreak(const {}, now), 0);
+    });
 
     testWidgets("ReadingGoalCard shows the goal", (tester) async {
       await tester.pumpWidget(

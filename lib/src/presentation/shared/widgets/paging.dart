@@ -2,6 +2,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 import "package:takion/src/presentation/shared/widgets/shimmer_widget.dart";
 import "package:takion/src/presentation/shared/widgets/skeleton.dart";
@@ -40,8 +41,8 @@ class AppBarLoadingLine extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Moves between the pages of a long list. The star replaces the page number
-/// while a page loads.
+/// Moves between the pages of a long list, from a pill that floats above it.
+/// The star replaces the page number while a page loads.
 class PageBar extends StatelessWidget {
   const PageBar({
     super.key,
@@ -61,45 +62,54 @@ class PageBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 3,
-            children: [
-              _PageButton(
-                tooltip: "Previous page",
-                icon: Icons.chevron_left,
-                isFirst: true,
-                onTap: isLoading ? null : onPrevious,
-              ),
-              Expanded(
-                child: Material(
-                  color: theme.colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.inner),
-                  child: Center(
-                    child: isLoading
-                        ? const StarLoader.small()
-                        : Text(
-                            "Page $currentPage of $totalPages",
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+    return FloatingDock(
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _PageButton(
+              tooltip: "Previous page",
+              icon: Icons.chevron_left,
+              onTap: isLoading ? null : onPrevious,
+            ),
+            Semantics(
+              label: "Page $currentPage of $totalPages",
+              liveRegion: true,
+              excludeSemantics: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 96),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: isLoading
+                      ? const StarLoader.small(size: 24)
+                      : Text.rich(
+                          TextSpan(
+                            text: "$currentPage",
+                            children: [
+                              TextSpan(
+                                text: " / $totalPages",
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
-                  ),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                 ),
               ),
-              _PageButton(
-                tooltip: "Next page",
-                icon: Icons.chevron_right,
-                isFirst: false,
-                onTap: isLoading ? null : onNext,
-              ),
-            ],
-          ),
+            ),
+            _PageButton(
+              tooltip: "Next page",
+              icon: Icons.chevron_right,
+              onTap: isLoading ? null : onNext,
+            ),
+          ],
         ),
       ),
     );
@@ -110,30 +120,26 @@ class _PageButton extends StatelessWidget {
   const _PageButton({
     required this.tooltip,
     required this.icon,
-    required this.isFirst,
     required this.onTap,
   });
 
   final String tooltip;
   final IconData icon;
-  final bool isFirst;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    const outer = Radius.circular(AppRadius.group);
-    const inner = Radius.circular(AppRadius.inner);
     final isEnabled = onTap != null;
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: isEnabled ? colors.secondaryContainer : colors.surfaceContainer,
-        borderRadius: BorderRadius.horizontal(
-          left: isFirst ? outer : inner,
-          right: isFirst ? inner : outer,
-        ),
+        color: isEnabled
+            ? colors.primary
+            : colors.onSurface.withValues(alpha: 0.08),
+        shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
+        animationDuration: AppMotion.of(context, AppMotion.fadeDuration),
         child: InkWell(
           onTap: onTap == null
               ? null
@@ -141,12 +147,13 @@ class _PageButton extends StatelessWidget {
                   HapticFeedback.selectionClick();
                   onTap!();
                 },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
+          child: SizedBox(
+            width: 64,
+            height: 48,
             child: Icon(
               icon,
               color: isEnabled
-                  ? colors.onSecondaryContainer
+                  ? colors.onPrimary
                   : colors.onSurface.withValues(alpha: 0.38),
             ),
           ),

@@ -8,6 +8,9 @@ abstract final class AppRadius {
 
   /// Covers small enough for [cover] to look round.
   static const double smallCover = 10;
+
+  /// A cover with its caption.
+  static const double coverCard = 18;
   static const double group = 22;
   static const double card = 28;
 

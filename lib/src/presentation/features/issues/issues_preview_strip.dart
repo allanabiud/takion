@@ -50,7 +50,7 @@ class IssuesPreviewStrip extends StatelessWidget {
           context,
           titles: [if (series == null) "Series"],
         ),
-        spacing: 12,
+        spacing: CoverCard.gap,
         itemCount: 4,
         itemBuilder: (_, _) =>
             ShimmerWidget(child: IssueCardSkeleton(hasName: series == null)),
@@ -63,7 +63,7 @@ class IssuesPreviewStrip extends StatelessWidget {
       count: count,
       onViewAll: onViewAll,
       height: IssueCard.heightFor(context, titles: items.map(_titleOf)),
-      spacing: 12,
+      spacing: CoverCard.gap,
       itemCount: items.length,
       itemBuilder: (context, index) {
         final issue = items[index];

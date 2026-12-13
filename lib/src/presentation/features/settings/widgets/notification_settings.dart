@@ -3,7 +3,6 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/notifications/notification_service.dart";
 import "package:takion/src/core/notifications/notification_settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 

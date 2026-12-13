@@ -54,7 +54,7 @@ class SectionHeader extends StatelessWidget {
               ),
               if (count != null || badge != null) ...[
                 const SizedBox(width: 8),
-                _Count(badge ?? "$count"),
+                CountBadge(badge ?? "$count"),
               ],
             ],
           ),
@@ -89,8 +89,9 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-class _Count extends StatelessWidget {
-  const _Count(this.label);
+/// A number beside a title.
+class CountBadge extends StatelessWidget {
+  const CountBadge(this.label, {super.key});
 
   final String label;
 

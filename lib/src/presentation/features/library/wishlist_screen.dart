@@ -100,12 +100,9 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen>
                 ),
               )
             : const Text("Wishlist"),
-        bottom: TabBar(
+        bottom: ConnectedTabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: "Browse"),
-            Tab(text: "Activity"),
-          ],
+          labels: const ["Browse", "Activity"],
         ),
         actions: [
           AnimatedBuilder(
@@ -241,8 +238,7 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
                         child: SeriesListTile(
                           series: summary,
                           categoryCount: categoryCounts[summary.id],
-                          categoryLabel: "wishlist",
-                          showProgressBar: true,
+                          categoryIcon: Icons.turned_in_not,
                           isFirst: index == 0,
                           isLast: index == filtered.length - 1,
                           syncStatus: seriesSyncStatus,

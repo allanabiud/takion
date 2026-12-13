@@ -138,7 +138,7 @@ void main() {
     await settle(tester);
     expect(find.text("0 selected"), findsOneWidget);
 
-    await tester.tap(find.text("Saga #2"));
+    await tester.tap(find.text("#2"));
     await settle(tester);
     expect(find.text("1 selected"), findsOneWidget);
 
@@ -160,15 +160,15 @@ void main() {
       onRefresh: () async {},
     );
     await pump(tester, list(AsyncData([_issue(1)])));
-    expect(find.text("Saga #1"), findsOneWidget);
+    expect(find.text("#1"), findsOneWidget);
 
     await pump(tester, list(const AsyncLoading()));
-    expect(find.text("Saga #1"), findsOneWidget);
+    expect(find.text("#1"), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
     await pump(tester, list(AsyncData([_issue(2)])));
-    expect(find.text("Saga #1"), findsNothing);
-    expect(find.text("Saga #2"), findsOneWidget);
+    expect(find.text("#1"), findsNothing);
+    expect(find.text("#2"), findsOneWidget);
     await closeApp(tester);
   });
 }

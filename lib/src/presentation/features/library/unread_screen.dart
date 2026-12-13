@@ -123,7 +123,7 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: EmptyContentState(
-                      icon: Icons.bookmark_added_outlined,
+                      icon: Icons.check_circle_outline,
                       message: "No unread comics in your collection.",
                     ),
                   ),
@@ -158,8 +158,7 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
                     return SeriesListTile(
                       series: summary,
                       categoryCount: categoryCounts[summary.id],
-                      categoryLabel: "unread",
-                      showProgressBar: true,
+                      categoryIcon: Icons.menu_book_outlined,
                       isFirst: index == 0,
                       isLast: index == filtered.length - 1,
                       onTap: () => context.pushRoute(

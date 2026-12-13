@@ -191,6 +191,7 @@ class _EntityPagedListScreenState<T, TItem>
               child: body,
             )
           : body,
+      extendBody: true,
       bottomNavigationBar: _totalPages > 1
           ? PageBar(
               currentPage: _page,
@@ -264,6 +265,7 @@ class _EntityPagedListScreenState<T, TItem>
                   ),
                 ),
               ),
+        const SliverDockSpace(),
       ],
     );
   }

@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/shared/widgets/cover_card.dart";
 import "package:takion/src/presentation/shared/widgets/issue_card_skeleton.dart";
 import "package:takion/src/presentation/shared/widgets/shimmer_widget.dart";
 
@@ -22,34 +23,36 @@ class IssueStrip extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
-        children: [
-          if (issues case final issues?)
-            for (final issue in issues.take(maxIssues))
-              IssueCard(
-                key: ValueKey(issue.id ?? issue.name),
-                issueId: issue.id,
-                imageUrl: issue.image,
-                title: issue.displayTitle,
-                seriesId: issue.series?.id,
-                seriesName: issue.series?.name,
-                issueNumber: issue.number,
-                releaseDate: issue.storeDate ?? issue.coverDate,
-                onTap: issue.id == null
-                    ? null
-                    : () => context.pushRoute(
-                        IssueDetailsRoute(
-                          issueId: issue.id!,
-                          initialImageUrl: issue.image,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CoverCard.gap,
+          children: [
+            if (issues case final issues?)
+              for (final issue in issues.take(maxIssues))
+                IssueCard(
+                  key: ValueKey(issue.id ?? issue.name),
+                  issueId: issue.id,
+                  imageUrl: issue.image,
+                  title: issue.displayTitle,
+                  seriesId: issue.series?.id,
+                  seriesName: issue.series?.name,
+                  issueNumber: issue.number,
+                  releaseDate: issue.storeDate ?? issue.coverDate,
+                  onTap: issue.id == null
+                      ? null
+                      : () => context.pushRoute(
+                          IssueDetailsRoute(
+                            issueId: issue.id!,
+                            initialImageUrl: issue.image,
+                          ),
                         ),
-                      ),
-              )
-          else
-            for (var i = 0; i < 4; i++)
-              const ShimmerWidget(child: IssueCardSkeleton()),
-        ],
+                )
+            else
+              for (var i = 0; i < 4; i++)
+                const ShimmerWidget(child: IssueCardSkeleton()),
+          ],
+        ),
       ),
     );
   }

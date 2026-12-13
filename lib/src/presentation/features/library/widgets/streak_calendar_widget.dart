@@ -6,6 +6,7 @@ import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/library/providers/period_stats_provider.dart";
 import "package:takion/src/presentation/features/library/widgets/day_read_history_sheet.dart";
+import "package:takion/src/presentation/features/library/widgets/period_stats_sections.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -71,11 +72,17 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
             children: [
               const SectionHeader(title: "Reading activity"),
               const SizedBox(height: 12),
-              _buildHeader(theme, currentMonth, earliestMonth),
-              const SizedBox(height: 8),
-              _buildWeekdayLabels(theme),
-              const SizedBox(height: 6),
-              _buildGrid(theme, activity, today),
+              StatsPanel(
+                child: Column(
+                  children: [
+                    _buildHeader(theme, currentMonth, earliestMonth),
+                    const SizedBox(height: 8),
+                    _buildWeekdayLabels(theme),
+                    const SizedBox(height: 6),
+                    _buildGrid(theme, activity, today),
+                  ],
+                ),
+              ),
             ],
           ),
         );

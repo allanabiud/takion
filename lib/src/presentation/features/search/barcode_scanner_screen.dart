@@ -356,16 +356,14 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
           ),
         ],
       ),
+      extendBody: true,
       bottomNavigationBar: scannedIssues.isEmpty
           ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: FilledButton(
-                  onPressed: _showBulkActionsSheet,
-                  child: const Text("Add to my library"),
-                ),
+          : FloatingDock(
+              child: FilledButton.icon(
+                onPressed: _showBulkActionsSheet,
+                icon: const Icon(Icons.add),
+                label: const Text("Add to my library"),
               ),
             ),
     );

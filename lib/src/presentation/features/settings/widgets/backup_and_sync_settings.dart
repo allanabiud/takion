@@ -9,7 +9,6 @@ import "package:takion/src/data/common/services/drive_rest_client.dart";
 import "package:takion/src/data/common/services/local_backup_service.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";

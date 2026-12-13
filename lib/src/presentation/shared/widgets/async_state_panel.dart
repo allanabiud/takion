@@ -1,6 +1,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/app_failure.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
+import "package:takion/src/presentation/shared/widgets/status_indicator_icons.dart";
 
 class AsyncStatePanel extends StatelessWidget {
   final bool _isLoading;
@@ -232,10 +233,10 @@ class AsyncStatePanel extends StatelessWidget {
                 children: [
                   if (icon != null) ...[
                     Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
+                      padding: const EdgeInsets.all(24),
+                      decoration: ShapeDecoration(
                         color: effectiveIconBg,
-                        shape: BoxShape.circle,
+                        shape: StatusIndicatorIcons.seal,
                       ),
                       child: Icon(icon, size: 36, color: effectiveIconColor),
                     ),
@@ -254,7 +255,7 @@ class AsyncStatePanel extends StatelessWidget {
                   Text(
                     errorMessage ?? "Something went wrong.",
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),

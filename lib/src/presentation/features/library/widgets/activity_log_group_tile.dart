@@ -56,33 +56,33 @@ class ActivityLogGroupTile extends ConsumerWidget {
         ),
         contents: Padding(
           padding: const EdgeInsets.only(left: 12, bottom: 12.0),
-          child: Card(
-            elevation: 0,
-            margin: EdgeInsets.zero,
+          child: Material(
             color: theme.colorScheme.surfaceContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.group),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    DateFormatter.comicTimeDate(group.latestTimestamp),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+            borderRadius: BorderRadius.circular(AppRadius.group),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => showActivityGroupDetailsSheet(context, group),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _titleForGroup(),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _titleForGroup(),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: 2),
+                    Text(
+                      DateFormatter.comicTimeDate(group.latestTimestamp),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  _buildCoverStrip(context),
-                ],
+                    _buildCoverStrip(context),
+                  ],
+                ),
               ),
             ),
           ),
@@ -103,64 +103,63 @@ class ActivityLogGroupTile extends ConsumerWidget {
 
     if (coverEntries.isEmpty) return const SizedBox.shrink();
 
-    final maxVisibleCovers = 5;
-    final visibleEntries = coverEntries.length <= maxVisibleCovers
-        ? coverEntries
-        : coverEntries.sublist(0, maxVisibleCovers);
-    final hasMore = coverEntries.length > maxVisibleCovers;
-    final moreCount = coverEntries.length - maxVisibleCovers;
-
+    const width = 48.0;
+    const gap = 6.0;
+    final corners = BorderRadius.circular(AppRadius.inner);
+    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 10),
+      // The timeline asks for the height before anything is laid out.
       child: SizedBox(
-        height: 72,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          itemCount: visibleEntries.length + (hasMore ? 1 : 0),
-          separatorBuilder: (_, _) => const SizedBox(width: 6),
-          itemBuilder: (context, index) {
-            if (hasMore && index == visibleEntries.length) {
-              return GestureDetector(
-                onTap: () => showActivityGroupDetailsSheet(context, group),
-                child: Container(
-                  width: 48,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.inner),
-                  ),
-                  child: Center(
-                    child: Text(
-                      "+$moreCount",
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+        height: width * 1.5,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final room = ((constraints.maxWidth + gap) / (width + gap)).floor();
+            final shown = coverEntries.length <= room
+                ? coverEntries.length
+                : room - 1;
+            return Row(
+              spacing: gap,
+              children: [
+                for (final entry in coverEntries.take(shown))
+                  GestureDetector(
+                    onTap: () => context.pushRoute(
+                      IssueDetailsRoute(
+                        issueId: entry.issueId,
+                        initialImageUrl: entry.url,
+                      ),
+                    ),
+                    child: SizedBox(
+                      width: width,
+                      child: EntityCover(
+                        imageUrl: entry.url,
+                        corners: corners,
+                        iconSize: 14,
                       ),
                     ),
                   ),
-                ),
-              );
-            }
-            final entry = visibleEntries[index];
-            return GestureDetector(
-              onTap: () => context.pushRoute(
-                IssueDetailsRoute(
-                  issueId: entry.issueId,
-                  initialImageUrl: entry.url,
-                ),
-              ),
-              child: SizedBox(
-                width: 48,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.inner),
-                  child: EntityCover(
-                    imageUrl: entry.url,
-                    aspectRatio: 2 / 3,
-                    borderRadius: 4,
-                    iconSize: 14,
+                // The rest are behind a tap on the tile.
+                if (shown < coverEntries.length)
+                  Container(
+                    width: width,
+                    height: width * 1.5,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: corners,
+                    ),
+                    child: Text(
+                      "+${coverEntries.length - shown}",
+                      textScaler: MediaQuery.textScalerOf(
+                        context,
+                      ).clamp(maxScaleFactor: 1.3),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.onPrimaryContainer,
+                      ),
+                    ),
                   ),
-                ),
-              ),
+              ],
             );
           },
         ),
@@ -227,9 +226,9 @@ class ActivityLogGroupTile extends ConsumerWidget {
       case ActivityEventType.uncollected:
         return Icons.remove_circle_outline;
       case ActivityEventType.read:
-        return Icons.bookmark_added;
+        return Icons.check_circle;
       case ActivityEventType.unread:
-        return Icons.bookmark_added_outlined;
+        return Icons.check_circle_outline;
       case ActivityEventType.wishlisted:
         return Icons.turned_in;
       case ActivityEventType.unwishlisted:

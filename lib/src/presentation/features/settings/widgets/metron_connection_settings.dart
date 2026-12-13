@@ -11,7 +11,6 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/providers/rate_limit_status_provider.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
@@ -505,9 +504,9 @@ class _FailedChangesSheetContentState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          "The following changes could not be synced after multiple attempts. "
-          "Review the error reason below to resolve the issue, retry, or remove invalid items.",
-          style: theme.textTheme.bodySmall?.copyWith(
+          "Metron did not accept these changes. Try them again, or remove the "
+          "ones you no longer need.",
+          style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
@@ -516,54 +515,33 @@ class _FailedChangesSheetContentState
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.45,
           ),
-          child: ListView.separated(
+          child: ListView.builder(
             shrinkWrap: true,
             itemCount: entries.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (ctx, index) {
               final entry = entries[index];
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.error_outline,
-                  color: theme.colorScheme.error,
-                  size: 20,
-                ),
-                title: Text(
-                  _formatOperation(entry),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+              return GroupedSurface(
+                isFirst: index == 0,
+                isLast: index == entries.length - 1,
+                horizontalMargin: 0,
+                color: SheetRows.color(context),
+                child: SettingsRow(
+                  icon: Icons.error_outline,
+                  iconColor: theme.colorScheme.error,
+                  title: _formatOperation(entry),
+                  subtitle: entry.lastErrorMessage ?? "Unknown error",
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    tooltip: "Remove from queue",
+                    onPressed: () async {
+                      final db = widget.ref.read(driftDatabaseProvider);
+                      await db.outboxDao.deleteById(entry.id);
+                      await _loadEntries();
+                      if (entries.length <= 1 && ctx.mounted) {
+                        Navigator.of(ctx).pop();
+                      }
+                    },
                   ),
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.lastErrorMessage ?? "Unknown error",
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      "Attempted ${entry.attemptCount} times • State: ${entry.state}",
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  tooltip: "Remove from queue",
-                  onPressed: () async {
-                    final db = widget.ref.read(driftDatabaseProvider);
-                    await db.outboxDao.deleteById(entry.id);
-                    await _loadEntries();
-                    if (entries.length <= 1 && ctx.mounted) {
-                      Navigator.of(ctx).pop();
-                    }
-                  },
                 ),
               );
             },

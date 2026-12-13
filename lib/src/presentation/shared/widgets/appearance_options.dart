@@ -6,6 +6,7 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/providers/appearance_provider.dart";
 import "package:takion/src/presentation/providers/theme_provider.dart";
 import "package:takion/src/presentation/shared/widgets/connected_button_group.dart";
+import "package:takion/src/presentation/shared/widgets/settings_row.dart";
 
 /// The theme mode, color and pure black choices, shared by Settings and the
 /// welcome screens.
@@ -87,9 +88,10 @@ class AppearanceOptions extends ConsumerWidget {
         const SizedBox(height: 24),
         const _Label("Dark mode"),
         _Group(
-          child: SwitchListTile(
-            title: const Text("Pure black"),
-            subtitle: const Text("Use a black background in dark mode"),
+          child: SettingsSwitchRow(
+            icon: Icons.dark_mode_outlined,
+            title: "Pure black",
+            subtitle: "Use a black background in dark mode",
             value: settings.darkIsTrueBlack,
             onChanged: ref.read(themeProvider.notifier).setDarkIsTrueBlack,
           ),

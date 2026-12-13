@@ -574,25 +574,19 @@ Future<void> showSeriesIssueBulkActionsSheet({
                 ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              RadioGroup<SeriesIssueBulkOperation>(
-                groupValue: selectedOperation,
-                onChanged: (value) {
-                  if (isApplying || value == null) return;
-                  setModalState(() {
-                    selectedOperation = value;
-                  });
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: SeriesIssueBulkOperation.values.map((operation) {
-                    return RadioListTile<SeriesIssueBulkOperation>(
-                      title: Text(operationLabel(operation)),
+              ChoiceRows<SeriesIssueBulkOperation>(
+                choices: [
+                  for (final operation in SeriesIssueBulkOperation.values)
+                    (
                       value: operation,
-                      contentPadding: EdgeInsets.zero,
-                      enabled: !isApplying,
-                    );
-                  }).toList(),
-                ),
+                      label: operationLabel(operation),
+                      icon: null,
+                    ),
+                ],
+                selected: {selectedOperation},
+                onSelected: isApplying
+                    ? null
+                    : (value) => setModalState(() => selectedOperation = value),
               ),
               const SizedBox(height: 16),
               Text(
@@ -627,30 +621,20 @@ Future<void> showSeriesIssueBulkActionsSheet({
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: availableSubsets
-                          .map(
-                            (value) => ChoiceChip(
-                              label: Text(
-                                subsetLabel(value),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              selected: value == selectedSubset,
-                              shape: const StadiumBorder(),
-                              onSelected: isApplying
-                                  ? null
-                                  : (_) {
-                                      setModalState(() {
-                                        selectedSubset = value;
-                                      });
-                                    },
-                            ),
-                          )
-                          .toList(),
+                    ChoiceRows<SeriesIssueSubset>(
+                      choices: [
+                        for (final subset in availableSubsets)
+                          (
+                            value: subset,
+                            label: subsetLabel(subset),
+                            icon: null,
+                          ),
+                      ],
+                      selected: {selectedSubset},
+                      onSelected: isApplying
+                          ? null
+                          : (value) =>
+                                setModalState(() => selectedSubset = value),
                     ),
                   ],
                 )

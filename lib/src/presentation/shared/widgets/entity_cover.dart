@@ -13,6 +13,9 @@ class EntityCover extends StatelessWidget {
   final ItemRole? role;
   final String? syncStatus;
   final double borderRadius;
+
+  /// In place of [borderRadius], for a cover that fills one side of a card.
+  final BorderRadius? corners;
   final double aspectRatio;
   final double? width;
   final double? height;
@@ -40,6 +43,7 @@ class EntityCover extends StatelessWidget {
     this.role,
     this.syncStatus,
     this.borderRadius = AppRadius.cover,
+    this.corners,
     this.aspectRatio = 2 / 3,
     this.width,
     this.height,
@@ -64,9 +68,13 @@ class EntityCover extends StatelessWidget {
     final hasConflictSync = syncStatus == "conflict";
     final hasRoleBadge = role != null && role != ItemRole.standard;
 
+    final corners = circular
+        ? BorderRadius.zero
+        : this.corners ?? BorderRadius.circular(borderRadius);
+
     Widget cover = RepaintBoundary(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(circular ? 0 : borderRadius),
+        borderRadius: corners,
         child: AspectRatio(
           aspectRatio: aspectRatio,
           child: Stack(
@@ -165,9 +173,7 @@ class EntityCover extends StatelessWidget {
               IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(
-                      circular ? 0 : borderRadius,
-                    ),
+                    borderRadius: corners,
                     border: Border.all(
                       color: theme.colorScheme.outlineVariant.withValues(
                         alpha: 0.25,

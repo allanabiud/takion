@@ -140,8 +140,7 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
                     return SeriesListTile(
                       series: summary,
                       categoryCount: categoryCounts[summary.id],
-                      categoryLabel: "unrated",
-                      showProgressBar: true,
+                      categoryIcon: Icons.star_border_rounded,
                       isFirst: index == 0,
                       isLast: index == filtered.length - 1,
                       onTap: () => context.pushRoute(

@@ -153,6 +153,7 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                           ),
                         ),
                       ),
+                      const SliverDockSpace(),
                     ],
                   ),
                 ),
@@ -170,6 +171,7 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
     return Scaffold(
       body: body,
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
+      extendBody: true,
       bottomNavigationBar: hasPagination
           ? PageBar(
               currentPage: widget.currentPage,

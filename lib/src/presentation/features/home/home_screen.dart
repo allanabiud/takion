@@ -29,7 +29,7 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       body: SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: FloatingNavBar.bottomSpace(context)),
+        padding: EdgeInsets.only(bottom: FloatingDock.bottomSpace(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -2,7 +2,6 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 void showCollectionSettings(BuildContext context, WidgetRef ref) {
@@ -56,7 +55,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
               const SizedBox(height: 24),
               buildSettingsGroup(context, "Automatic", [
                 SettingsSwitchRow(
-                  icon: Icons.bookmark_added_outlined,
+                  icon: Icons.check_circle_outline,
                   title: "Collect when read",
                   subtitle: "Comics you mark as read join your collection",
                   value: ref.watch(autoCollectOnReadProvider).value ?? false,

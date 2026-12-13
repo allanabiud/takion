@@ -149,7 +149,7 @@ class _PublisherSeriesSection extends ConsumerWidget {
       loading: () => DetailCardStrip(
         title: "Series",
         height: IssueCard.heightFor(context, titles: const ["Series"]),
-        spacing: 12,
+        spacing: CoverCard.gap,
         itemCount: 4,
         itemBuilder: (_, _) => const ShimmerWidget(child: IssueCardSkeleton()),
       ),
@@ -172,13 +172,12 @@ class _PublisherSeriesSection extends ConsumerWidget {
           onViewAll: () =>
               context.pushRoute(PublisherSeriesRoute(publisherId: publisherId)),
           height: SeriesCard.heightFor(context, series: shown),
-          spacing: 12,
+          spacing: CoverCard.gap,
           itemCount: shown.length,
           itemBuilder: (context, index) {
             final series = shown[index];
             return SeriesCard(
               series: series,
-              width: 120,
               onTap: () =>
                   context.pushRoute(SeriesDetailsRoute(seriesId: series.id)),
             );

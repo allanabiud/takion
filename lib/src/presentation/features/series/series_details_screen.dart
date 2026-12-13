@@ -15,7 +15,7 @@ import "package:takion/src/presentation/features/series/providers/series_issue_l
 import "package:takion/src/presentation/features/series/series_issue_bulk_actions.dart";
 import "package:takion/src/presentation/features/series/widgets/series_associated_card.dart";
 import "package:takion/src/presentation/features/series/widgets/series_info_card.dart";
-import "package:takion/src/presentation/features/series/widgets/series_progress_cards.dart";
+import "package:takion/src/presentation/features/series/widgets/series_shelf.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
@@ -272,7 +272,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
               DetailSection(
                 child: TitledSection(
                   title: "Progress",
-                  child: SeriesProgressCards(seriesId: d.id, total: total),
+                  child: SeriesShelf(seriesId: d.id, total: total),
                 ),
               ),
             if (d.description?.trim() case final description?

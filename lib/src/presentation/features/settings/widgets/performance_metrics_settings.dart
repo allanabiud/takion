@@ -8,6 +8,7 @@ import "package:takion/src/core/performance/performance_metrics.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// One-shot outbox queue health (count + oldest pending age) for the
@@ -331,18 +332,15 @@ Future<void> _copyDiagnosticsReport(BuildContext context, WidgetRef ref) async {
 
     await Clipboard.setData(ClipboardData(text: report));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Diagnostics report copied (sensitive data redacted)"),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      TakionAlerts.success(context, "Report copied, without any private data");
     }
   } catch (e) {
     AppLogger.error("Failed to copy diagnostics report", error: e);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Failed to build diagnostics report")),
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Could not make the report",
       );
     }
   }

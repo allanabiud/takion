@@ -31,8 +31,6 @@ class MainScreenState extends ConsumerState<MainScreen>
   late CurvedAnimation _anim;
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
-  final _chipKeys = <SearchTarget, GlobalKey>{};
-  SearchTarget? _lastTarget;
 
   bool _overlayVisible = false;
 
@@ -54,7 +52,6 @@ class MainScreenState extends ConsumerState<MainScreen>
   void _dismissSearch([VoidCallback? onComplete]) {
     _searchController.clear();
     _searchFocusNode.unfocus();
-    _lastTarget = null;
     _animController.reverse().then((_) {
       if (!mounted) return;
       setState(() => _overlayVisible = false);
@@ -93,7 +90,6 @@ class MainScreenState extends ConsumerState<MainScreen>
     _animController.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
         _searchFocusNode.requestFocus();
-        _scrollToSelectedChip(animate: true);
       }
     });
     _searchController.addListener(_onSearchChanged);
@@ -314,58 +310,24 @@ class MainScreenState extends ConsumerState<MainScreen>
     );
   }
 
-  void _scrollToSelectedChip({required bool animate}) {
-    if (!mounted || !_overlayVisible || _animController.isAnimating) return;
-    final target = ref.read(searchStateProvider).target;
-    final key = _chipKeys[target];
-    final context = key?.currentContext;
-    if (context != null) {
-      Scrollable.ensureVisible(
-        context,
-        alignment: 0.5,
-        duration: animate ? const Duration(milliseconds: 200) : Duration.zero,
-        curve: Curves.easeInOut,
-      );
-    }
-  }
-
   Widget _buildSearchBody() {
     final state = ref.watch(searchStateProvider);
     final target = state.target;
-
-    if (_lastTarget != target) {
-      _lastTarget = target;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _scrollToSelectedChip(animate: !_animController.isAnimating);
-      });
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: List.generate(SearchTarget.values.length, (i) {
-              final t = SearchTarget.values[i];
-              return Padding(
-                padding: EdgeInsets.only(
-                  right: i < SearchTarget.values.length - 1 ? 8 : 0,
-                ),
-                child: ChoiceChip(
-                  key: _chipKeys[t] ??= GlobalKey(),
-                  label: Text(t.label),
-                  selected: state.target == t,
-                  onSelected: (_) {
-                    ref.read(searchStateProvider.notifier).setTarget(t);
-                  },
-                ),
-              );
-            }),
-          ),
+        ConnectedScrollGroup(
+          buttons: [
+            for (final target in SearchTarget.values)
+              ConnectedButton(value: target, label: target.label),
+          ],
+          selected: target,
+          offColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          onSelected: ref.read(searchStateProvider.notifier).setTarget,
         ),
+        const SizedBox(height: 12),
         Expanded(
           child: state.history.isEmpty
               ? const EmptyContentState(
@@ -378,41 +340,48 @@ class MainScreenState extends ConsumerState<MainScreen>
                   itemCount: state.history.length,
                   itemBuilder: (context, index) {
                     final item = state.history[index];
-                    return ListTile(
-                      leading: const Icon(Icons.history),
-                      title: Text(item),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: "Fill search field",
-                            icon: const Icon(Icons.north_west),
-                            onPressed: () {
-                              _searchController.text = item;
-                              _searchController.selection =
-                                  TextSelection.fromPosition(
-                                    TextPosition(
-                                      offset: _searchController.text.length,
-                                    ),
-                                  );
-                              _searchFocusNode.requestFocus();
-                            },
-                          ),
-                          IconButton(
-                            tooltip: "Delete from history",
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () {
-                              ref
-                                  .read(searchStateProvider.notifier)
-                                  .removeHistory(item);
-                            },
-                          ),
-                        ],
+                    return GroupedSurface(
+                      isFirst: index == 0,
+                      isLast: index == state.history.length - 1,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
+                      child: SettingsRow(
+                        icon: Icons.history,
+                        title: item,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: "Fill search field",
+                              icon: const Icon(Icons.north_west),
+                              onPressed: () {
+                                _searchController.text = item;
+                                _searchController.selection =
+                                    TextSelection.fromPosition(
+                                      TextPosition(
+                                        offset: _searchController.text.length,
+                                      ),
+                                    );
+                                _searchFocusNode.requestFocus();
+                              },
+                            ),
+                            IconButton(
+                              tooltip: "Delete from history",
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () {
+                                ref
+                                    .read(searchStateProvider.notifier)
+                                    .removeHistory(item);
+                              },
+                            ),
+                          ],
+                        ),
+                        onTap: () {
+                          _searchController.text = item;
+                          _submitSearch();
+                        },
                       ),
-                      onTap: () {
-                        _searchController.text = item;
-                        _submitSearch();
-                      },
                     );
                   },
                 ),

@@ -76,11 +76,11 @@ void main() {
       expect(find.text("2 read issues"), findsOneWidget);
 
       // Issues read on Nov 2 should be displayed
-      expect(find.text("Batman #1"), findsOneWidget);
-      expect(find.text("Batman #2"), findsOneWidget);
+      expect(find.text("#1"), findsOneWidget);
+      expect(find.text("#2"), findsOneWidget);
 
       // Superman #5 read on Nov 1 should NOT be displayed
-      expect(find.text("Superman #5"), findsNothing);
+      expect(find.text("#5"), findsNothing);
 
       // Clean up sheet and pending timers
       Navigator.of(tester.element(find.byType(TakionBottomSheet))).pop();

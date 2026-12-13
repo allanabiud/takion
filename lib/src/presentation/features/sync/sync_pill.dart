@@ -1,6 +1,10 @@
+import "dart:async";
+
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:intl/intl.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/commands/outbox_constants.dart";
+import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/session/session_coordinator.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
@@ -117,58 +121,127 @@ final syncSummaryProvider = Provider.autoDispose<SyncSummary>((ref) {
 
 /// Shows the sync state in the header and opens the details. It takes the
 /// place of banners, so a sync never moves the page.
-class SyncPill extends ConsumerWidget {
+///
+/// The label is there while something happens or needs attention. Shortly
+/// after, only the icon stays.
+class SyncPill extends ConsumerStatefulWidget {
   const SyncPill({super.key});
 
+  /// How long the result of a sync can be read before the label goes away.
+  static const labelTime = Duration(seconds: 3);
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SyncPill> createState() => _SyncPillState();
+}
+
+class _SyncPillState extends ConsumerState<SyncPill> {
+  Timer? _timer;
+
+  /// Set for a moment after a change.
+  bool _isNews = false;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _announce() {
+    _timer?.cancel();
+    _timer = Timer(SyncPill.labelTime, () {
+      if (mounted) setState(() => _isNews = false);
+    });
+    setState(() => _isNews = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(syncSummaryProvider, (previous, next) {
+      if (previous != null && previous.label != next.label) _announce();
+    });
     final summary = ref.watch(syncSummaryProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final (fill, color) = summary.needsAttention
         ? (colors.errorContainer, colors.onErrorContainer)
         : (colors.surfaceContainerHigh, colors.onSurfaceVariant);
+    final duration = AppMotion.of(context, AppMotion.standardDuration);
     // The title comes first where there is little room.
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final showLabel = MediaQuery.sizeOf(context).width / scale >= 350;
+    final hasRoom = MediaQuery.sizeOf(context).width / scale >= 350;
+    final showLabel =
+        hasRoom && (_isNews || summary.isBusy || summary.needsAttention);
 
     return Semantics(
       button: true,
       label: "Sync: ${summary.label}",
       excludeSemantics: true,
-      child: Material(
-        color: fill,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        animationDuration: AppMotion.of(context, AppMotion.fadeDuration),
-        child: InkWell(
-          onTap: () => showSyncSheet(context),
-          child: AnimatedSize(
-            duration: AppMotion.of(context, AppMotion.standardDuration),
-            curve: AppMotion.standard,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: showLabel ? 12 : 8,
-                vertical: 8,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
-                children: [
-                  if (summary.isBusy)
-                    StarLoader.small(size: 18, color: colors.primary)
-                  else
-                    Icon(
-                      summary.icon,
-                      size: 18,
-                      color: summary.needsAttention ? color : colors.primary,
+      child: Center(
+        widthFactor: 1,
+        child: Material(
+          color: fill,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          animationDuration: AppMotion.of(context, AppMotion.fadeDuration),
+          child: InkWell(
+            onTap: () => showSyncSheet(context),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: duration,
+                      transitionBuilder: (child, animation) => ScaleTransition(
+                        scale: animation,
+                        child: FadeTransition(opacity: animation, child: child),
+                      ),
+                      child: summary.isBusy
+                          ? StarLoader.small(
+                              key: const ValueKey("busy"),
+                              color: colors.primary,
+                            )
+                          : Icon(
+                              summary.icon,
+                              key: ValueKey(summary.icon),
+                              size: 20,
+                              color: summary.needsAttention
+                                  ? color
+                                  : colors.primary,
+                            ),
                     ),
-                  if (showLabel)
-                    Text(
-                      summary.label,
-                      style: theme.textTheme.labelLarge?.copyWith(color: color),
+                    ClipRect(
+                      child: AnimatedAlign(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: showLabel ? 1 : 0,
+                        heightFactor: 1,
+                        duration: duration,
+                        curve: AppMotion.standard,
+                        child: AnimatedOpacity(
+                          opacity: showLabel ? 1 : 0,
+                          duration: duration,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: 6,
+                              end: 4,
+                            ),
+                            child: Text(
+                              summary.label,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: color,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -181,6 +254,15 @@ class SyncPill extends ConsumerWidget {
 final _syncQueueProvider = StreamProvider.autoDispose<List<QueuedChange>>(
   (ref) => ref.watch(driftDatabaseProvider).outboxDao.watchQueue(),
 );
+
+/// When Metron was last reached. A sync in this session answers first.
+final _lastSyncProvider = FutureProvider.autoDispose<DateTime?>((ref) async {
+  final inSession = ref.watch(
+    metronSyncStateProvider.select((state) => state.value?.lastSyncedAt),
+  );
+  return inSession ??
+      ref.watch(driftDatabaseProvider).syncCursorDao.lastCompletedAt();
+});
 
 void showSyncSheet(BuildContext context) {
   TakionBottomSheet.show<void>(
@@ -199,31 +281,36 @@ class _SyncSheet extends ConsumerWidget {
     final summary = ref.watch(syncSummaryProvider);
     final queue = ref.watch(_syncQueueProvider).value ?? const [];
 
+    final lastSync = ref.watch(_lastSyncProvider).value;
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(summary.detail, style: theme.textTheme.bodyLarge),
+          _SyncHeadline(
+            summary: summary,
+            lastSync: summary.isBusy ? null : lastSync,
+            isCompact: queue.isNotEmpty,
+          ),
           if (summary.progress case final progress?) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             WavyProgress(value: progress),
           ],
           if (queue.isNotEmpty) ...[
             const SizedBox(height: 20),
-            for (final (i, change) in queue.indexed)
-              GroupedSurface(
-                isFirst: i == 0,
-                isLast: i == queue.length - 1,
-                horizontalMargin: 0,
-                child: ListTile(
-                  leading: Icon(
-                    _icon(change),
-                    color: theme.colorScheme.primary,
+            SheetRows(
+              children: [
+                for (final change in queue)
+                  SettingsRow(
+                    icon: _icon(change),
+                    iconColor: _isRefused(change)
+                        ? theme.colorScheme.error
+                        : null,
+                    title: change.name ?? "A comic",
+                    subtitle: _describe(change),
                   ),
-                  title: Text(change.name ?? "A comic"),
-                  subtitle: Text(_describe(change)),
-                ),
-              ),
+              ],
+            ),
           ],
           const SizedBox(height: 20),
           FilledButton.icon(
@@ -242,9 +329,13 @@ class _SyncSheet extends ConsumerWidget {
     );
   }
 
+  static bool _isRefused(QueuedChange change) =>
+      change.state == OutboxState.blocked ||
+      change.state == OutboxState.conflict;
+
   static IconData _icon(QueuedChange change) => switch (change.entityType) {
     OutboxEntityType.collection => Icons.inventory_2_outlined,
-    OutboxEntityType.scrobble => Icons.bookmark_added_outlined,
+    OutboxEntityType.scrobble => Icons.check_circle_outline,
     OutboxEntityType.wishlist => Icons.turned_in_not,
     _ => Icons.notifications_outlined,
   };
@@ -269,5 +360,112 @@ class _SyncSheet extends ConsumerWidget {
       OutboxState.retry => "$what, will try again",
       _ => what,
     };
+  }
+}
+
+/// The state in a shape and a few words: large on its own, or beside the text
+/// above a list of changes.
+class _SyncHeadline extends StatelessWidget {
+  const _SyncHeadline({
+    required this.summary,
+    required this.lastSync,
+    required this.isCompact,
+  });
+
+  final SyncSummary summary;
+  final DateTime? lastSync;
+  final bool isCompact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final (fill, color) = summary.needsAttention
+        ? (colors.errorContainer, colors.onErrorContainer)
+        : (colors.primaryContainer, colors.onPrimaryContainer);
+    final size = isCompact ? 64.0 : 128.0;
+    final alignment = isCompact ? TextAlign.start : TextAlign.center;
+    final isDone = summary.label == "Synced";
+
+    final mark = AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.standardDuration),
+      width: size,
+      height: size,
+      decoration: ShapeDecoration(
+        color: fill,
+        shape: StatusIndicatorIcons.seal,
+      ),
+      child: Center(
+        child: summary.isBusy
+            ? StarLoader(size: size * 0.45, color: color)
+            : Icon(
+                isDone ? Icons.cloud_done_rounded : summary.icon,
+                size: size * 0.42,
+                color: color,
+              ),
+      ),
+    );
+    final text = Column(
+      crossAxisAlignment: isCompact
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        Text(
+          isDone ? "All caught up" : summary.label,
+          textAlign: alignment,
+          style:
+              (isCompact
+                      ? theme.textTheme.titleLarge
+                      : theme.textTheme.headlineSmall)
+                  ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          summary.detail,
+          textAlign: alignment,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        if (lastSync case final lastSync? when !isCompact) ...[
+          const SizedBox(height: 16),
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              color: SheetRows.color(context),
+              shape: const StadiumBorder(),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  Icon(Icons.schedule, size: 18, color: colors.primary),
+                  Flexible(
+                    child: Text(
+                      toBeginningOfSentenceCase(
+                        DateFormatter.relativeDetailed(lastSync.toLocal()),
+                      ),
+                      style: theme.textTheme.labelLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    if (isCompact) {
+      return Row(
+        spacing: 16,
+        children: [
+          mark,
+          Expanded(child: text),
+        ],
+      );
+    }
+    return Column(children: [mark, const SizedBox(height: 16), text]);
   }
 }

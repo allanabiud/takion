@@ -24,7 +24,7 @@ class CoverCaption extends StatelessWidget {
   static const double _gap = 2;
 
   /// The height of the status icons.
-  static double statusSize({bool compact = false}) => compact ? 20 : 22;
+  static double statusSize({bool compact = false}) => compact ? 22 : 24;
 
   static TextStyle _style(BuildContext context, {required bool compact}) =>
       Theme.of(context).textTheme.bodyMedium!.copyWith(
@@ -33,7 +33,7 @@ class CoverCaption extends StatelessWidget {
         fontWeight: FontWeight.w500,
       );
 
-  static double _labelSize({required bool compact}) => compact ? 13 : 14;
+  static double _labelSize({required bool compact}) => compact ? 15 : 17;
 
   static double _labelHeight(BuildContext context, {required bool compact}) =>
       math.max(
@@ -82,6 +82,7 @@ class CoverCaption extends StatelessWidget {
                     style: style.copyWith(
                       fontSize: _labelSize(compact: compact),
                       fontWeight: FontWeight.w700,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),

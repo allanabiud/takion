@@ -8,7 +8,6 @@ import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/activity_log_view.dart";
 import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
-import "package:takion/src/presentation/features/library/widgets/reading_stats_tab.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -16,10 +15,7 @@ import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class ReadScreen extends ConsumerStatefulWidget {
-  const ReadScreen({super.key, this.showStats = false});
-
-  /// Opens at the stats instead of the list of series.
-  final bool showStats;
+  const ReadScreen({super.key});
 
   @override
   ConsumerState<ReadScreen> createState() => _ReadScreenState();
@@ -36,11 +32,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 3,
-      vsync: this,
-      initialIndex: widget.showStats ? 2 : 0,
-    );
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_onTabChanged);
   }
 
@@ -107,13 +99,9 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                 ),
               )
             : const Text("Read comics"),
-        bottom: TabBar(
+        bottom: ConnectedTabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: "Browse"),
-            Tab(text: "Activity"),
-            Tab(text: "Stats"),
-          ],
+          labels: const ["Browse", "Activity"],
         ),
         actions: [
           AnimatedBuilder(
@@ -139,7 +127,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
             searchQuery: _debouncedSearchQuery,
           ),
           const ActivityLogView(typeFilter: ActivityEventType.read),
-          const ReadingStatsTab(),
         ],
       ),
     );
@@ -234,7 +221,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyContentState(
-                    icon: Icons.bookmark_added,
+                    icon: Icons.check_circle,
                     message: "No read comics in your collection.",
                   ),
                 ),
@@ -291,8 +278,6 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
                           child: SeriesListTile(
                             series: summary,
                             categoryCount: categoryCounts[summary.id],
-                            categoryLabel: "read",
-                            showProgressBar: true,
                             isFirst: index == 0,
                             isLast: !hasMore && index == visible.length - 1,
                             onTap: () => context.pushRoute(

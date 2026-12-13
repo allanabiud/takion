@@ -47,7 +47,9 @@ Future<void> showBulkScanActionsSheet(
   bool isApplying = false;
   TakionBottomSheet.show<void>(
     context: context,
-    title: "Bulk actions (${issueIds.length} issues)",
+    title: issueIds.length == 1
+        ? "Add 1 comic"
+        : "Add ${issueIds.length} comics",
     isScrollControlled: true,
     child: StatefulBuilder(
       builder: (context, setSheetState) {
@@ -56,54 +58,46 @@ Future<void> showBulkScanActionsSheet(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _ActionCheckboxTile(
-                icon: Icons.notifications_outlined,
-                title: "Subscribe to series",
-                selected: actionsState[BulkAction.subscribeToSeries]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.subscribeToSeries]!.selected =
-                        value!;
-                  });
+              ChoiceRows<BulkAction>(
+                isExclusive: false,
+                choices: const [
+                  (
+                    value: BulkAction.subscribeToSeries,
+                    label: "Subscribe to series",
+                    icon: Icons.notifications_outlined,
+                  ),
+                  (
+                    value: BulkAction.addToCollection,
+                    label: "Add to collection",
+                    icon: Icons.inventory_2_outlined,
+                  ),
+                  (
+                    value: BulkAction.markAsRead,
+                    label: "Mark as read",
+                    icon: Icons.check_circle_outline,
+                  ),
+                  (
+                    value: BulkAction.addToWishlist,
+                    label: "Add to wishlist",
+                    icon: Icons.turned_in_not,
+                  ),
+                ],
+                selected: {
+                  for (final MapEntry(:key, :value) in actionsState.entries)
+                    if (value.selected) key,
                 },
+                onSelected: (action) => setSheetState(() {
+                  final isOn = actionsState[action]!.selected ^= true;
+                  // A comic is either owned or wished for.
+                  final other = switch (action) {
+                    BulkAction.addToCollection => BulkAction.addToWishlist,
+                    BulkAction.addToWishlist => BulkAction.addToCollection,
+                    _ => null,
+                  };
+                  if (isOn) actionsState[other]?.selected = false;
+                }),
               ),
-              _ActionCheckboxTile(
-                icon: Icons.inventory_2_outlined,
-                title: "Add to collection",
-                selected: actionsState[BulkAction.addToCollection]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.addToCollection]!.selected = value!;
-                    if (value == true) {
-                      actionsState[BulkAction.addToWishlist]!.selected = false;
-                    }
-                  });
-                },
-              ),
-              _ActionCheckboxTile(
-                icon: Icons.bookmark_added_outlined,
-                title: "Mark as read",
-                selected: actionsState[BulkAction.markAsRead]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.markAsRead]!.selected = value!;
-                  });
-                },
-              ),
-              _ActionCheckboxTile(
-                icon: Icons.turned_in_not,
-                title: "Add to wishlist",
-                selected: actionsState[BulkAction.addToWishlist]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.addToWishlist]!.selected = value!;
-                    if (value == true) {
-                      actionsState[BulkAction.addToCollection]!.selected =
-                          false;
-                    }
-                  });
-                },
-              ),
+              const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: RatingPicker(
@@ -420,29 +414,5 @@ Future<void> _applyBulkActions(
   } catch (e) {
     if (!context.mounted) return;
     TakionAlerts.safeError(context, e, userMessage: "Bulk action failed");
-  }
-}
-
-class _ActionCheckboxTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final bool selected;
-  final ValueChanged<bool?> onChanged;
-
-  const _ActionCheckboxTile({
-    required this.icon,
-    required this.title,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return CheckboxListTile(
-      secondary: Icon(icon),
-      title: Text(title),
-      value: selected,
-      onChanged: onChanged,
-    );
   }
 }

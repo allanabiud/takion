@@ -7,7 +7,6 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/settings/providers/debug_mode_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/licenses_viewer.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:url_launcher/url_launcher.dart";

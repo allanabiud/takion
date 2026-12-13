@@ -426,24 +426,31 @@ void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
                       itemBuilder: (context, index) {
                         final log = logs[index];
                         final dt = DateFormatter.comicDateTime(log.readAt);
-                        return ListTile(
-                          title: Text(dt),
-                          subtitle: (log.notes?.trim().isNotEmpty ?? false)
-                              ? Text(log.notes!.trim())
-                              : null,
-                          trailing: IconButton(
-                            tooltip: "Delete read log",
-                            onPressed: () {
-                              ref
-                                  .read(
-                                    issueMyDetailsControllerProvider(
-                                      issueId,
-                                    ).notifier,
-                                  )
-                                  .deleteReadLogById(log.id);
-                              ref.invalidate(issueMyDetailsProvider(issueId));
-                            },
-                            icon: const Icon(Icons.delete_outline),
+                        return GroupedSurface(
+                          isFirst: index == 0,
+                          isLast: index == logs.length - 1,
+                          horizontalMargin: 0,
+                          color: SheetRows.color(context),
+                          child: SettingsRow(
+                            icon: Icons.check_circle_outline,
+                            title: dt,
+                            subtitle: (log.notes?.trim().isNotEmpty ?? false)
+                                ? log.notes!.trim()
+                                : null,
+                            trailing: IconButton(
+                              tooltip: "Delete read log",
+                              onPressed: () {
+                                ref
+                                    .read(
+                                      issueMyDetailsControllerProvider(
+                                        issueId,
+                                      ).notifier,
+                                    )
+                                    .deleteReadLogById(log.id);
+                                ref.invalidate(issueMyDetailsProvider(issueId));
+                              },
+                              icon: const Icon(Icons.delete_outline),
+                            ),
                           ),
                         );
                       },

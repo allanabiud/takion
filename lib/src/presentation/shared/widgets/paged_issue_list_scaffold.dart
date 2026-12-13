@@ -202,6 +202,7 @@ class _PagedIssueListScaffoldState
           ],
           bottom: AppBarLoadingLine(isLoading: isStale && shown != null),
         ),
+        extendBody: true,
         bottomNavigationBar: AnimatedSize(
           duration: AppMotion.of(context, AppMotion.standardDuration),
           curve: AppMotion.standard,
@@ -218,7 +219,7 @@ class _PagedIssueListScaffoldState
                       onTap: () => _applyToAll(IssueBulkAction.collect),
                     ),
                     (
-                      icon: Icons.bookmark_added,
+                      icon: Icons.check_circle,
                       label: "Read",
                       onTap: () => _applyToAll(IssueBulkAction.read),
                     ),
@@ -307,7 +308,10 @@ class _WeekListState extends State<_WeekList> {
     final selected = widget.selected;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: ScrollToTopFab(controller: _controller),
+      // The selection bar takes its place.
+      floatingActionButton: selected == null
+          ? ScrollToTopFab(controller: _controller)
+          : null,
       body: RefreshIndicator(
         onRefresh: widget.onRefresh,
         child: CustomScrollView(
@@ -350,6 +354,7 @@ class _WeekListState extends State<_WeekList> {
                   },
                 ),
               ),
+            const SliverDockSpace(),
           ],
         ),
       ),

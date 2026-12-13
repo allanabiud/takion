@@ -10,8 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A new look for the whole app, with matching rows, cards, buttons and progress lines on every page. Covers move smoothly into a comic's page and back.
-- Home starts with what is trending this week and what to read next, and Library and Releases open with your numbers. Each one opens the comics it counts.
-- A small sync label at the top of the app, in place of the banners that moved the page. Tap it to see what is waiting to be sent to Metron.
+- Home starts with what is trending this week and what to read next, and Library and Releases show your comics by their covers: what you own, what is left to read, your wishlist, and what is out last, this and next week.
+- One Stats page with everything on it: your streak and goal, what you read and collected in a week, month, year or all time, your top series and people, and the totals of your whole library. Open it from Library. It takes the place of the Stats tabs in My Comics and Read.
+- Progress is drawn as a row of comics: bright for read, dimmer for owned and empty for missing.
+- A small sync label at the top of the app, in place of the banners that moved the page. After a sync it shrinks to an icon. Tap it to see when you last synced and what is waiting to be sent to Metron.
 - Select several comics in the weekly releases, new #1s, FOC calendar and My pulls to collect them or mark them read in one go, with Undo.
 - Skip single comics in My pulls. The series stays subscribed.
 - Search shows matches from your own library first, and lets you change the words or the type without leaving the results.
@@ -20,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tabs are in a floating bar, and the open one shows its name.
 - Trending comics on Home move on by themselves and go round without an end. Touching them pauses it.
 - A Wallpaper color that follows your phone's wallpaper, on Android 12 and later.
-- New stats for My Comics and Read that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before. My Comics shows comics and value added, new series and pulls. Read shows comics read, reading days, average rating, best streak, series and re-reads.
+- New stats that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before: comics read, reading days, average rating, best streak, series and re-reads, and comics and value added, new series and pulls.
 - Collected, Read and Wishlist can now be switched with one tap on a comic's page. Your rating, read date and copy details appear there once they apply.
 - Undo for marking a comic read or unread and for removing it, which brings back its price, grade and notes. Metron cannot take back a read, so changes wait a few seconds before they are sent.
 - Subscribe to a series from the menu on any of its comics' pages. A bell beside the series name shows that you are subscribed.
@@ -30,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The details of a comic, series, character, publisher or creator are now easy-to-scan tiles, and its summary, progress, stories, reprints and genres match them. Tap a barcode, SKU or database ID to copy it.
 - The number of comics in a section stands out more, and covers show the issue number and status icons first, with the name below.
+- Each status has its own shape and color: a seal with a check for read, a box for owned, a bag for pulled and a bookmark for wishlist. Read no longer looks like wishlist.
+- Comics and series in lists have larger covers that fill the side of the row, and issue numbers stand out.
+- Tabs, filters, sort choices, page buttons and the bar for selected comics match the new look, and bars at the bottom float above the page.
 - Settings use the same rows and buttons as the rest of the app.
 - Opening a comic you have just seen shows its whole page at once.
 - Moving to another week or page keeps the current comics in view until the new ones are ready.
@@ -49,7 +54,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The scanner's pull list action now subscribes to the series, because Metron pulls whole series.
 - Reading and collection charts now show bars, and all-time charts cover your whole history instead of the last six months.
 - Totals that do not depend on the chosen period, such as your collection's value, have their own section.
-- Recently finished comics moved from the My Comics stats to the Read stats.
 - The first sync after updating checks your whole collection once, to collect the dates you read your comics.
 - Syncing makes far fewer requests to Metron. Sending a change no longer downloads all your lists again, and automatic syncs skip lists that were fetched in the last 15 minutes. Syncing manually still checks everything.
 - Changes you make while a sync is running are now sent right after it, instead of waiting for the next sync.

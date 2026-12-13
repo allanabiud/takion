@@ -11,6 +11,18 @@ class SyncCursorDao extends DatabaseAccessor<AppDatabase> {
           ))
           .getSingleOrNull();
 
+  /// When anything was last received in full, or null if it never was.
+  Future<DateTime?> lastCompletedAt() async {
+    final table = attachedDatabase.syncCursors;
+    final row =
+        await (select(table)
+              ..where((t) => t.isComplete)
+              ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.updatedAt;
+  }
+
   Future<SyncCursorState> loadCursor(String accountId, String resource) async {
     final row = await get(accountId, resource);
     if (row == null) return SyncCursorState.initial();

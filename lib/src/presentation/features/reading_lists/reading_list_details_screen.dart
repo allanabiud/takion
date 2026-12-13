@@ -657,14 +657,14 @@ class _ReadingListDetailsScreenState
             left: 0,
             right: 0,
             child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.cover),
+              child: SizedBox(
+                height: 210,
                 child: ReadingListCover(
                   list: list,
-                  width: 140,
-                  height: 210,
-                  peekOffset: 35,
-                  allowRemoteCoverFetch: false,
+                  coverWidth: 140,
+                  edgeWidth: 28,
+                  iconSize: 40,
+                  corners: BorderRadius.circular(AppRadius.cover),
                 ),
               ),
             ),
@@ -792,12 +792,7 @@ class _ReadingListDetailsScreenState
           SliverPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                childAspectRatio: 0.45,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
+              gridDelegate: ReadingListGridItem.gridDelegate(context),
               delegate: SliverChildBuilderDelegate((context, index) {
                 final item = items[index];
                 return ReadingListGridItem(

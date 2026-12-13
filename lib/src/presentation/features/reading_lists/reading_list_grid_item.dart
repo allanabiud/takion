@@ -28,6 +28,22 @@ class ReadingListGridItem extends ConsumerWidget {
     this.onRemove,
   });
 
+  /// Three to a row, with room for names of two lines at any text size.
+  static SliverGridDelegate gridDelegate(BuildContext context) {
+    const spacing = CoverCard.gap;
+    final width = (MediaQuery.sizeOf(context).width - 32 - 2 * spacing) / 3;
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 3,
+      crossAxisSpacing: spacing,
+      mainAxisSpacing: spacing,
+      mainAxisExtent: CoverCard.heightFor(
+        context,
+        names: const ["1\n2"],
+        width: width,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -70,6 +86,7 @@ class ReadingListGridItem extends ConsumerWidget {
                     : null,
               ),
               child: Stack(
+                fit: StackFit.expand,
                 children: [
                   metadataAsync.when(
                     data: (metadata) {
@@ -162,28 +179,11 @@ class ReadingListGridItem extends ConsumerWidget {
                     loading: () {
                       if (item.isSeries) {
                         return const ShimmerWidget(
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: Column(
-                              children: [
-                                SkeletonBox(
-                                  height: 180,
-                                  width: double.infinity,
-                                  borderRadius: 8,
-                                ),
-                                SizedBox(height: 8),
-                                SkeletonBox(
-                                  height: 14,
-                                  width: 140,
-                                  borderRadius: 4,
-                                ),
-                              ],
-                            ),
-                          ),
+                          child: IssueCardSkeleton(width: double.infinity),
                         );
                       }
                       return const ShimmerWidget(
-                        child: IssueCardSkeleton(width: 120),
+                        child: IssueCardSkeleton(width: double.infinity),
                       );
                     },
                     error: (error, stack) {

@@ -52,11 +52,6 @@ class ReadingListCard extends ConsumerWidget {
     final isPreview = isMetronBrowse && !alreadyExists;
     final isPicker = alreadyExists && !isMetronBrowse;
 
-    final unit = list.contentType == ListContentType.series
-        ? "series"
-        : status.totalCount == 1
-        ? "issue"
-        : "issues";
     final ink = isSelected ? colors.onPrimaryContainer : null;
     final meta = theme.textTheme.bodyMedium?.copyWith(
       color: ink ?? colors.onSurfaceVariant,
@@ -70,88 +65,100 @@ class ReadingListCard extends ConsumerWidget {
       onTap: onTap,
       child: Opacity(
         opacity: isPicker ? 0.6 : 1,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ReadingListCover(
-                list: list,
-                peekOffset: 6,
-                allowRemoteCoverFetch: false,
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                ReadingListCover.widthFor() + 14,
+                12,
+                14,
+                12,
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Text(
-                      list.title,
-                      style: theme.textTheme.titleMedium?.copyWith(color: ink),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (!isPreview)
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 90),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 6,
+                        children: [
                           Text(
-                            status.totalCount == 0
-                                ? "Empty"
-                                : status.progress >= 1
-                                ? "All ${status.totalCount} $unit read"
-                                : "${status.readCount} of "
-                                      "${status.totalCount} $unit read",
-                            style: meta,
+                            list.title,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: ink,
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        if (isPreview && type.isNotEmpty)
-                          Text(_sentenceCase(type), style: meta),
-                        if (source.isNotEmpty) Text(source, style: meta),
-                        if (isPreview && rating > 0)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 4,
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Icon(Icons.star, size: 16, color: colors.primary),
-                              Text(
-                                "${rating.toStringAsFixed(1)}"
-                                "${(ratingCount ?? 0) > 0 ? " ($ratingCount)" : ""}",
-                                style: meta,
-                              ),
+                              if (!isPreview && status.totalCount == 0)
+                                Text("Empty", style: meta),
+                              if (isPreview && type.isNotEmpty)
+                                Text(_sentenceCase(type), style: meta),
+                              if (source.isNotEmpty) Text(source, style: meta),
+                              if (isPreview && rating > 0)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 4,
+                                  children: [
+                                    Icon(
+                                      Icons.star,
+                                      size: 16,
+                                      color: colors.primary,
+                                    ),
+                                    Text(
+                                      "${rating.toStringAsFixed(1)}"
+                                      "${(ratingCount ?? 0) > 0 ? " ($ratingCount)" : ""}",
+                                      style: meta,
+                                    ),
+                                  ],
+                                ),
+                              if (alreadyExists) const _Tag("Added"),
+                              if (isFavorite)
+                                Icon(
+                                  Icons.favorite,
+                                  size: 18,
+                                  color: ink ?? colors.primary,
+                                  semanticLabel: "Favorite",
+                                ),
                             ],
                           ),
-                        if (alreadyExists) const _Tag("Added"),
-                        if (isFavorite)
-                          Icon(
-                            Icons.favorite,
-                            size: 18,
-                            color: ink ?? colors.primary,
-                            semanticLabel: "Favorite",
-                          ),
-                      ],
-                    ),
-                    if (!isPreview)
-                      WavyProgress(
-                        value: status.progress,
-                        color: ink,
-                        semanticsLabel: "Read",
+                          if (!isPreview && status.totalCount > 0)
+                            SpinesWithCount(
+                              total: status.totalCount,
+                              read: status.readCount,
+                            ),
+                        ],
                       ),
+                    ),
+                  ),
+                  if (isSelected || isPicker) ...[
+                    const SizedBox(width: 12),
+                    Icon(
+                      Icons.check_circle,
+                      color: isSelected
+                          ? colors.onPrimaryContainer
+                          : colors.outline,
+                    ),
                   ],
-                ),
+                ],
               ),
-              if (isSelected || isPicker) ...[
-                const SizedBox(width: 12),
-                Icon(
-                  Icons.check_circle,
-                  color: isSelected
-                      ? colors.onPrimaryContainer
-                      : colors.outline,
-                ),
-              ],
-            ],
-          ),
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: ReadingListCover(list: list),
+            ),
+          ],
         ),
       ),
     );

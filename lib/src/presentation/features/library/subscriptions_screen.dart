@@ -195,9 +195,10 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
           _page = nextPage;
         });
       },
-      gridCrossAxisCount: 2,
-      gridChildAspectRatio: 0.95,
-      bottomSpacing: 36,
+      gridDelegate: _gridDelegate(
+        context,
+        sortedResults.map((series) => series.name),
+      ),
       itemCount: sortedResults.length,
       itemBuilder: (context, index) {
         final series = sortedResults[index];
@@ -215,42 +216,31 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
   }
 }
 
+/// Covers two to a row, or more on a wide screen.
+SliverGridDelegate _gridDelegate(BuildContext context, Iterable<String> names) {
+  final width = MediaQuery.sizeOf(context).width - 32;
+  final columns = (width / 200).ceil().clamp(2, 6);
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columns,
+    mainAxisSpacing: CoverCard.gap,
+    crossAxisSpacing: CoverCard.gap,
+    mainAxisExtent: CoverCard.heightFor(
+      context,
+      names: names,
+      width: (width - CoverCard.gap * (columns - 1)) / columns,
+    ),
+  );
+}
+
 class _SubscriptionSkeletonContent extends StatelessWidget {
   const _SubscriptionSkeletonContent();
 
   @override
-  Widget build(BuildContext context) {
-    return GridView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 40),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.95,
-      ),
-      itemCount: 6,
-      itemBuilder: (context, index) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.cover),
-          child: const Stack(
-            fit: StackFit.expand,
-            children: [
-              SkeletonBox(borderRadius: 14),
-              Positioned(
-                left: 10,
-                right: 10,
-                bottom: 10,
-                child: SkeletonBox(
-                  height: 14,
-                  width: double.infinity,
-                  borderRadius: 4,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => GridView.builder(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: const EdgeInsets.fromLTRB(16, 60, 16, 0),
+    gridDelegate: _gridDelegate(context, const ["Series"]),
+    itemCount: 6,
+    itemBuilder: (_, _) => const SkeletonBox(borderRadius: AppRadius.coverCard),
+  );
 }

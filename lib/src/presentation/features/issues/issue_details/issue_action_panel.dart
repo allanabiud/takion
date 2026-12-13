@@ -198,8 +198,8 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
                   isLast: false,
                   label: "Read",
                   icon: showRead
-                      ? Icons.bookmark_added
-                      : Icons.bookmark_added_outlined,
+                      ? Icons.check_circle
+                      : Icons.check_circle_outline,
                   isOn: showRead,
                   onTap: enabled ? () => setRead(!isRead) : null,
                 ),

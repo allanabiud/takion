@@ -30,11 +30,7 @@ void main() {
     await pump(tester, pulled: true, collected: true, read: true);
 
     final icons = tester.widgetList<Icon>(find.byType(Icon)).map((i) => i.icon);
-    expect(icons, [
-      Icons.shopping_bag,
-      Icons.inventory_2,
-      Icons.bookmark_added,
-    ]);
+    expect(icons, [Icons.shopping_bag, Icons.inventory_2, Icons.check_rounded]);
     expect(find.bySemanticsLabel("Wishlisted"), findsNothing);
     expect(find.bySemanticsLabel("Read"), findsOneWidget);
   });

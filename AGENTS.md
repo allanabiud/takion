@@ -69,16 +69,21 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 
 - Corner sizes come from `AppRadius` and animation timings from `AppMotion`. Wrap durations in `AppMotion.of(context, ...)`, which respects the system's reduced motion setting.
 - Rows in a list are a `GroupedSurface` with `isFirst` and `isLast`. `IssueListTile`, `SeriesListTile` and `ReadingListCard` already are one, so pass them both.
-- Use `ConnectedButtonGroup` for a choice of two to four options, `ConnectedToggle` for on and off, `WavyProgress` for a known amount, and `StarLoader` while waiting.
+- Use `ConnectedButtonGroup` for a choice of two to four options, `ConnectedScrollGroup` for more short ones in a line, `ChoiceRows` for longer ones in a sheet, and `ConnectedTabBar` for tabs. `ConnectedToggle` is on or off. Do not use `TabBar`, `ChoiceChip`, `DropdownButton`, `ListTile` or their checkbox, radio and switch versions.
+- Use `WavyProgress` for work that is running, and `StarLoader` while waiting.
+- Show how much of a series or list is read with `ComicSpines`, one spine for each comic, not with words such as "9 of 28 read". `SpinesWithCount` adds a short "9/28".
+- Each status has its own shape and color in `StatusIndicatorIcons`: a seal for read, a box for owned, a bag for pulled and a bookmark for wishlist. `SubscribedMark` is the bell. Do not use these icons for anything else.
 - Paged and weekly lists keep the last results in view while loading: `AppBarLoadingLine`, `SliverStale`, `PageBar`, and `RowsSkeleton` for the first load only. Do not replace a visible list with a spinner.
+- Covers are flush with their card: `CoverRow` with `coverWidth` fills the side of a row, and `CoverCard` the top of a card. Give the cover their `corners`.
 - Covers that open a page go in a `CoverHero`. Put nothing on top of a cover except the favorite, role and failed sync badges.
 - A page that covers fly to wraps its layouts in `RouteArrival` and gives the cover in both the loading and the loaded layout its `coverKey`. Replacing the `Hero` during the transition shows the cover twice. `SheetCoverScope` and `SheetCoverHero` keep the cover from flying while the sheet is over it.
-- The tabs are a `FloatingNavBar` over the page, so end each tab's scroll view with `FloatingNavBar.bottomSpace`.
+- Bars at the bottom float in a `FloatingDock`: the tabs, `PageBar` and `SelectionToolbar`. Their `Scaffold` needs `extendBody: true`, and the page ends with `SliverDockSpace` or `FloatingDock.bottomSpace`, read from a context inside the body.
 - Facts on details screens are `DetailPropertyItem` tiles in a `DetailsPropertyCard`. A list of names is a `DetailRows`, and words that open nothing are `TagPills`. Put a heading on them with `TitledSection`, which keeps the gaps between sections equal.
 - Text under covers is a `CoverCaption`: the number and status icons first, then the name, so the icons of a row stay level. Sideways lists take their height from the card's `heightFor`, never from a fixed number.
-- `OverviewCard` tops the Releases and Library tabs. Each part shows a number and opens the page it counts.
-- Rows in settings sheets are `SettingsRow` and `SettingsSwitchRow` in a `buildSettingsGroup`. Use `buildSettingsPanel` for plain text and numbers.
-- Sync state belongs in `SyncPill`, not in banners, which move the page.
+- Releases and Library are made of `ShelfTile`s in a `TileGroup`: a place to go, shown by the covers in it and their number. The covers come from `shelfCoversProvider`.
+- All stats are on `StatsScreen`. Do not add stats tabs to other pages.
+- Rows in sheets are `SettingsRow` and `SettingsSwitchRow`, in a `buildSettingsGroup` in settings and in `SheetRows` elsewhere. Use `buildSettingsPanel` for plain text and numbers.
+- Sync state belongs in `SyncPill`, not in banners, which move the page. Its label goes away `SyncPill.labelTime` after a change, unless something needs attention.
 - Change several issues at once with `editIssuesWithUndo` or `applyToIssues` (`features/issues/issue_bulk_edit.dart`), in one transaction and without asking Metron for details.
 
 ## Generated code

@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
 
 /// One place in a [FloatingNavBar].
 typedef FloatingNavItem = ({
@@ -10,9 +11,6 @@ typedef FloatingNavItem = ({
 
 /// The app's tabs, as a pill that floats above the page. The open tab shows its
 /// name, which grows out of the icon when it is tapped.
-///
-/// Use it with [Scaffold.extendBody], and end each page with
-/// [bottomSpace] so its last row can scroll clear of the pill.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
     super.key,
@@ -25,64 +23,27 @@ class FloatingNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  static const double _margin = 12;
-
-  /// The space to leave below a page's content, with the pill or without it.
-  static double bottomSpace(BuildContext context) =>
-      MediaQuery.paddingOf(context).bottom + 16;
-
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final page = colors.surface;
-    return DecoratedBox(
-      // Rows fade out behind the pill instead of being cut off by it.
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [page.withValues(alpha: 0), page.withValues(alpha: 0.9)],
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: _margin),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, _margin, 16, 0),
-          child: Align(
-            heightFactor: 1,
-            child: Material(
-              color: colors.surfaceContainerHighest,
-              elevation: 6,
-              shadowColor: Colors.black.withValues(alpha: 0.5),
-              shape: const StadiumBorder(),
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.3,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 4,
-                      children: [
-                        for (final (i, item) in items.indexed)
-                          _NavItem(
-                            item: item,
-                            isSelected: i == selectedIndex,
-                            onTap: () => onSelected(i),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+  Widget build(BuildContext context) => FloatingDock(
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            for (final (i, item) in items.indexed)
+              _NavItem(
+                item: item,
+                isSelected: i == selectedIndex,
+                onTap: () => onSelected(i),
               ),
-            ),
-          ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _NavItem extends StatelessWidget {

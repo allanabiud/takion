@@ -70,6 +70,7 @@ class _ContinueReadingCard extends ConsumerWidget {
         suggestion.issueCount ??
         ref.watch(cachedSeriesIssueCountProvider(suggestion.seriesId)).value ??
         0;
+    final split = splitIssueTitle(issue.displayTitle);
     final hasTotal = total > 0 && total >= suggestion.readCount;
 
     return CoverHero(
@@ -102,52 +103,61 @@ class _ContinueReadingCard extends ConsumerWidget {
                     releaseDate: issue.storeDate ?? issue.coverDate,
                   );
                 },
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                hero(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 100,
+                child: hero(
                   EntityCover(
                     imageUrl: image,
                     placeholderLabel: initials(issue.displayTitle),
-                    width: 72,
-                    height: 108,
+                    corners: CoverRow.comicCorners,
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        issue.displayTitle,
+                        split.name.isEmpty ? split.number : split.name,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: 18,
                           fontWeight: FontWeight.w600,
                           height: 1.25,
                         ),
-                        maxLines: 3,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 10),
-                      if (hasTotal) ...[
-                        WavyProgress(value: suggestion.readCount / total),
-                        const SizedBox(height: 6),
-                      ],
-                      Text(
-                        hasTotal
-                            ? "${suggestion.readCount} of $total issues read"
-                            : "${suggestion.readCount} read",
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
+                      if (split.name.isNotEmpty)
+                        Text(
+                          split.number,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colors.primary,
+                          ),
                         ),
-                      ),
+                      const SizedBox(height: 8),
+                      if (hasTotal)
+                        SpinesWithCount(
+                          total: total,
+                          read: suggestion.readCount,
+                          height: 20,
+                        )
+                      else
+                        ComicSpines(
+                          total: suggestion.readCount,
+                          read: suggestion.readCount,
+                          height: 20,
+                        ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

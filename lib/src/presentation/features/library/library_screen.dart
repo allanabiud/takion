@@ -7,9 +7,13 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_suggestions_provider.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_covers_provider.dart";
+import "package:takion/src/presentation/features/library/widgets/read_split.dart";
+import "package:takion/src/presentation/features/library/widgets/reading_week.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/random_reading_list_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
+import "package:takion/src/presentation/features/reading_lists/reading_list_cover.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
@@ -19,8 +23,17 @@ class LibraryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(collectionStatsProvider).value;
-    final listCount = ref.watch(localReadingListsProvider).value?.length;
+    final readingLists = ref.watch(localReadingListsProvider).value;
     final readingList = ref.watch(randomReadingListProvider);
+    List<String> covers(Shelf shelf) =>
+        ref.watch(shelfCoversProvider(shelf)).value ?? const [];
+
+    final hasNoWishesOrRatings =
+        stats != null && stats.wishlistCount == 0 && stats.unratedCount == 0;
+    final hasNoFavoritesOrLists =
+        ref.watch(shelfCoversProvider(Shelf.favorites)).value?.isEmpty ==
+            true &&
+        readingLists?.isEmpty == true;
 
     void open(PageRouteInfo route) => context.pushRoute(route);
 
@@ -28,48 +41,94 @@ class LibraryScreen extends ConsumerWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.only(
           top: 4,
-          bottom: FloatingNavBar.bottomSpace(context),
+          bottom: FloatingDock.bottomSpace(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _LibrarySummary(stats),
-            const SizedBox(height: 20),
-            CompactListSection(
-              items: [
-                CompactListSectionItem(
-                  icon: Icons.turned_in_not,
-                  label: "Wishlist",
-                  value: stats?.wishlistCount.toString(),
-                  onTap: () => open(const WishlistRoute()),
-                ),
-                CompactListSectionItem(
-                  icon: Icons.star_border_rounded,
-                  label: "Unrated",
-                  value: stats?.unratedCount.toString(),
-                  onTap: () => open(const UnratedRoute()),
-                ),
+            TileGroup(
+              rows: [
+                [
+                  (corners) => ShelfTile(
+                    icon: Icons.inventory_2_outlined,
+                    label: "My comics",
+                    count: stats?.totalQuantity,
+                    covers: covers(Shelf.collected),
+                    places: stats?.totalQuantity == 0 ? 0 : 5,
+                    corners: corners,
+                    onTap: () => open(const MyComicsRoute()),
+                  ),
+                ],
+                [
+                  (corners) => ReadSplit(
+                    read: stats?.readCount ?? 0,
+                    unread: stats?.unreadCount ?? 0,
+                    corners: corners,
+                    onRead: () => open(const ReadRoute()),
+                    onUnread: () => open(const UnreadRoute()),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: 20),
-            CompactListSection(
-              items: [
-                CompactListSectionItem(
-                  icon: Icons.list_alt_outlined,
-                  label: "Reading lists",
-                  value: listCount?.toString(),
-                  onTap: () => open(const ReadingListsRoute()),
-                ),
-                CompactListSectionItem(
-                  icon: Icons.favorite_border,
-                  label: "Favorites",
-                  onTap: () => open(const FavoritesRoute()),
-                ),
-                CompactListSectionItem(
-                  icon: Icons.history,
-                  label: "Reading history",
-                  onTap: () => open(const ReadingHistoryRoute()),
-                ),
+            const SizedBox(height: 16),
+            TileGroup(
+              rows: [
+                [
+                  (corners) => ShelfTile(
+                    icon: Icons.turned_in_not,
+                    label: "Wishlist",
+                    count: stats?.wishlistCount,
+                    covers: covers(Shelf.wishlist),
+                    places: hasNoWishesOrRatings ? 0 : 3,
+                    corners: corners,
+                    onTap: () => open(const WishlistRoute()),
+                  ),
+                  (corners) => ShelfTile(
+                    icon: Icons.star_border_rounded,
+                    label: "Unrated",
+                    count: stats?.unratedCount,
+                    covers: covers(Shelf.unrated),
+                    places: hasNoWishesOrRatings ? 0 : 3,
+                    corners: corners,
+                    onTap: () => open(const UnratedRoute()),
+                  ),
+                ],
+                [
+                  (corners) => ShelfTile(
+                    icon: Icons.favorite_border,
+                    label: "Favorites",
+                    covers: covers(Shelf.favorites),
+                    places: hasNoFavoritesOrLists ? 0 : 3,
+                    corners: corners,
+                    onTap: () => open(const FavoritesRoute()),
+                  ),
+                  (corners) => _ReadingListsTile(
+                    lists: readingLists,
+                    places: hasNoFavoritesOrLists ? 0 : 3,
+                    corners: corners,
+                    onTap: () => open(const ReadingListsRoute()),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 16),
+            TileGroup(
+              rows: [
+                [
+                  (corners) => ReadingWeek(
+                    title: "Stats",
+                    corners: corners,
+                    onTap: () => open(const StatsRoute()),
+                  ),
+                ],
+                [
+                  (corners) => PageLinkTile(
+                    icon: Icons.history,
+                    label: "Reading history",
+                    corners: corners,
+                    onTap: () => open(const ReadingHistoryRoute()),
+                  ),
+                ],
               ],
             ),
             _IssueSuggestion(
@@ -104,51 +163,34 @@ class LibraryScreen extends ConsumerWidget {
   }
 }
 
-class _LibrarySummary extends StatelessWidget {
-  const _LibrarySummary(this.stats);
+/// Shows the covers of the first lists.
+class _ReadingListsTile extends ConsumerWidget {
+  const _ReadingListsTile({
+    required this.lists,
+    required this.places,
+    required this.corners,
+    required this.onTap,
+  });
 
-  final CollectionStats? stats;
+  final List<LocalReadingList>? lists;
+  final int places;
+  final BorderRadius corners;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final stats = this.stats;
-    final owned = stats?.totalQuantity;
-    final read = stats?.readCount ?? 0;
-    final total = read + (stats?.unreadCount ?? 0);
-    return OverviewCard(
-      main: OverviewItem(
-        icon: Icons.inventory_2_outlined,
-        label: "My comics",
-        value: owned,
-        onTap: () => context.pushRoute(const MyComicsRoute()),
-      ),
-      caption: switch (owned) {
-        0 => "Comics you collect show up here",
-        1 => "comic in your collection",
-        _ => "comics in your collection",
-      },
-      parts: [
-        OverviewItem(
-          icon: Icons.menu_book_outlined,
-          label: "Unread",
-          value: stats?.unreadCount,
-          onTap: () => context.pushRoute(const UnreadRoute()),
-        ),
-        OverviewItem(
-          icon: Icons.bookmark_added_outlined,
-          label: "Read",
-          value: stats?.readCount,
-          onTap: () => context.pushRoute(ReadRoute()),
-        ),
-      ],
-      footer: OverviewProgress(
-        label: "Stats",
-        caption: total == 0
-            ? "Nothing read yet"
-            : "${(read / total * 100).round()}% read",
-        value: total == 0 ? 0 : read / total,
-        onTap: () => context.pushRoute(ReadRoute(showStats: true)),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final firstItems = [
+      for (final list in lists ?? const <LocalReadingList>[])
+        ?list.items.firstOrNull,
+    ].take(3);
+    return ShelfTile(
+      icon: Icons.list_alt_outlined,
+      label: "Lists",
+      places: places,
+      count: lists?.length,
+      covers: [for (final item in firstItems) ?readingListItemCover(ref, item)],
+      corners: corners,
+      onTap: onTap,
     );
   }
 }

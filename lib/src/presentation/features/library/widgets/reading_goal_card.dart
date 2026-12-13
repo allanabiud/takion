@@ -3,11 +3,15 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/collection/entities/collection_analytics.dart";
 import "package:takion/src/presentation/features/settings/providers/reading_goal_provider.dart";
-import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class ReadingGoalCard extends ConsumerStatefulWidget {
-  const ReadingGoalCard({super.key});
+  const ReadingGoalCard({
+    super.key,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+  });
+
+  final EdgeInsets margin;
 
   @override
   ConsumerState<ReadingGoalCard> createState() => _ReadingGoalCardState();
@@ -42,7 +46,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
         final ink = theme.colorScheme.onSecondaryContainer;
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: widget.margin,
           child: Material(
             color: theme.colorScheme.secondaryContainer,
             borderRadius: BorderRadius.circular(AppRadius.card),

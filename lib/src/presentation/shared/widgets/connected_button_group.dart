@@ -31,31 +31,181 @@ class ConnectedButtonGroup<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
+    // Labels that grow too much would shrink again, each to its own size.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 3,
+          children: [
+            for (final (index, button) in buttons.indexed)
+              Expanded(
+                child: ConnectedToggle(
+                  label: button.label,
+                  icon: button.icon,
+                  isOn: button.value == selected,
+                  isFirst: index == 0,
+                  isLast: index == buttons.length - 1,
+                  isChoice: true,
+                  offColor: offColor,
+                  onTap: onSelected == null
+                      ? null
+                      : () {
+                          if (button.value != selected) {
+                            onSelected!(button.value);
+                          }
+                        },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// More choices than fit across the page, as one connected group that scrolls
+/// sideways and keeps the chosen one in view.
+class ConnectedScrollGroup<T> extends StatefulWidget {
+  const ConnectedScrollGroup({
+    super.key,
+    required this.buttons,
+    required this.selected,
+    required this.onSelected,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.offColor,
+  });
+
+  final List<ConnectedButton<T>> buttons;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final EdgeInsetsGeometry padding;
+  final Color? offColor;
+
+  @override
+  State<ConnectedScrollGroup<T>> createState() =>
+      _ConnectedScrollGroupState<T>();
+}
+
+class _ConnectedScrollGroupState<T> extends State<ConnectedScrollGroup<T>> {
+  final _selectedKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _showSelected(animate: false);
+  }
+
+  @override
+  void didUpdateWidget(ConnectedScrollGroup<T> old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _showSelected(animate: true);
+  }
+
+  void _showSelected({required bool animate}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final button = _selectedKey.currentContext;
+      if (!mounted || button == null) return;
+      Scrollable.ensureVisible(
+        button,
+        alignment: 0.5,
+        duration: animate
+            ? AppMotion.of(context, AppMotion.standardDuration)
+            : Duration.zero,
+        curve: AppMotion.standard,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final buttons = widget.buttons;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: widget.padding,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 3,
         children: [
           for (final (index, button) in buttons.indexed)
-            Expanded(
+            IntrinsicWidth(
+              key: button.value == widget.selected ? _selectedKey : null,
               child: ConnectedToggle(
                 label: button.label,
                 icon: button.icon,
-                isOn: button.value == selected,
+                isOn: button.value == widget.selected,
                 isFirst: index == 0,
                 isLast: index == buttons.length - 1,
                 isChoice: true,
-                offColor: offColor,
-                onTap: onSelected == null
-                    ? null
-                    : () {
-                        if (button.value != selected) {
-                          onSelected!(button.value);
-                        }
-                      },
+                offColor: widget.offColor,
+                horizontalPadding: 16,
+                onTap: () {
+                  if (button.value != widget.selected) {
+                    widget.onSelected(button.value);
+                  }
+                },
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The tabs of a page, as a connected group below its title.
+class ConnectedTabBar extends StatelessWidget implements PreferredSizeWidget {
+  const ConnectedTabBar({
+    super.key,
+    required this.labels,
+    this.controller,
+    this.isScrollable = false,
+  });
+
+  final List<String> labels;
+
+  /// The nearest [DefaultTabController] if null.
+  final TabController? controller;
+
+  /// For more tabs than fit next to each other.
+  final bool isScrollable;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = controller ?? DefaultTabController.of(context);
+    return SizedBox(
+      height: preferredSize.height,
+      child: AnimatedBuilder(
+        animation: tabs.animation!,
+        builder: (context, _) {
+          // Changes halfway through a swipe, when the new page fills more of
+          // the screen than the old one.
+          final selected = tabs.indexIsChanging
+              ? tabs.index
+              : tabs.animation!.value.round();
+          final buttons = [
+            for (final (i, label) in labels.indexed)
+              ConnectedButton(value: i, label: label),
+          ];
+          return Center(
+            child: isScrollable
+                ? ConnectedScrollGroup(
+                    buttons: buttons,
+                    selected: selected,
+                    onSelected: tabs.animateTo,
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ConnectedButtonGroup(
+                      buttons: buttons,
+                      selected: selected,
+                      onSelected: tabs.animateTo,
+                    ),
+                  ),
+          );
+        },
       ),
     );
   }
@@ -74,6 +224,7 @@ class ConnectedToggle extends StatelessWidget {
     this.isChoice = false,
     this.isButton = false,
     this.stacked = false,
+    this.horizontalPadding = 8,
     this.onColor,
     this.onForeground,
     this.offColor,
@@ -94,6 +245,7 @@ class ConnectedToggle extends StatelessWidget {
 
   /// Puts the icon above the label.
   final bool stacked;
+  final double horizontalPadding;
   final Color? onColor;
   final Color? onForeground;
   final Color? offColor;
@@ -168,7 +320,7 @@ class ConnectedToggle extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: 8,
+                horizontal: horizontalPadding,
                 vertical: stacked ? 12 : 8,
               ),
               child: stacked

@@ -16,3 +16,11 @@ String initials(String name) {
   }
   return valid[0][0].toUpperCase();
 }
+
+/// "Saga #12" as its name and number, either of which can be empty.
+({String name, String number}) splitIssueTitle(String title) {
+  final match = RegExp(r"^(.*?)\s*(#\S+)$").firstMatch(title.trim());
+  return match == null
+      ? (name: title.trim(), number: "")
+      : (name: match[1]!, number: match[2]!);
+}

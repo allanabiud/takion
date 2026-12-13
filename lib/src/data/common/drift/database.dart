@@ -17,6 +17,7 @@ import "daos/activity_dao.dart";
 import "daos/reading_list_dao.dart";
 import "daos/favorite_dao.dart";
 import "daos/settings_dao.dart";
+import "daos/shelf_dao.dart";
 import "daos/series_name_dao.dart";
 import "daos/sync_meta_dao.dart";
 import "daos/metron_entity_dao.dart";
@@ -856,6 +857,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   late final LibraryItemDao libraryItemDao = LibraryItemDao(this);
+  late final ShelfDao shelfDao = ShelfDao(this);
   late final ReadLogDao readLogDao = ReadLogDao(this);
   late final PullListDao pullListDao = PullListDao(this);
   late final SubscriptionDao subscriptionDao = SubscriptionDao(this);

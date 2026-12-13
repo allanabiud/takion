@@ -1,4 +1,3 @@
-import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
@@ -18,27 +17,19 @@ Future<void> showSortBottomSheet(
   await TakionBottomSheet.show(
     context: context,
     title: "Sort options",
-    child: RadioGroup<ContentSortOption>(
-      groupValue: currentOption,
-      onChanged: (value) {
-        if (value != null) {
-          HapticFeedback.selectionClick();
+    child: SingleChildScrollView(
+      child: ChoiceRows<ContentSortOption>(
+        choices: [
+          for (final option in ContentSortOption.values)
+            (value: option, label: labelBuilder(option), icon: null),
+        ],
+        selected: {currentOption},
+        onSelected: (option) {
           ref
               .read(sortPreferencesProvider.notifier)
-              .setPreference(sortContext, value);
+              .setPreference(sortContext, option);
           Navigator.pop(context);
-        }
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: ContentSortOption.values.map((option) {
-          return RadioListTile<ContentSortOption>(
-            dense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: Text(labelBuilder(option)),
-            value: option,
-          );
-        }).toList(),
+        },
       ),
     ),
   );

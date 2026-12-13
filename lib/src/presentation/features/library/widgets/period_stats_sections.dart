@@ -1,12 +1,13 @@
 import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/collection/entities/collection_analytics.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/features/library/providers/stats_trends.dart";
 import "package:takion/src/presentation/features/library/widgets/library_charts.dart";
-import "package:takion/src/presentation/features/library/widgets/stats_skeleton.dart";
+import "package:takion/src/presentation/features/library/widgets/stat_card.dart";
 import "package:takion/src/presentation/features/library/widgets/top_entity_tile.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -67,15 +68,15 @@ class StatsSection extends StatelessWidget {
     required this.title,
     required this.child,
     this.onViewAll,
-    this.padded = true,
+    this.hasPanel = true,
   });
 
   final String title;
   final Widget child;
   final VoidCallback? onViewAll;
 
-  /// Whether to indent [child] to line up with the title.
-  final bool padded;
+  /// Whether to put [child] on a surface.
+  final bool hasPanel;
 
   @override
   Widget build(BuildContext context) {
@@ -89,10 +90,10 @@ class StatsSection extends StatelessWidget {
             child: SectionHeader(title: title, onViewAll: onViewAll),
           ),
           const SizedBox(height: 12),
-          if (padded)
+          if (hasPanel)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: child,
+              child: StatsPanel(child: child),
             )
           else
             child,
@@ -102,29 +103,79 @@ class StatsSection extends StatelessWidget {
   }
 }
 
-class TrendSection extends StatelessWidget {
-  const TrendSection({
+/// The surface behind a chart or table.
+class StatsPanel extends StatelessWidget {
+  const StatsPanel({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(AppRadius.group),
+    ),
+    child: Padding(padding: const EdgeInsets.all(16), child: child),
+  );
+}
+
+/// The main number of a section, with how it spread over the period.
+class TrendPanel extends StatelessWidget {
+  const TrendPanel({
     super.key,
-    required this.title,
+    required this.total,
+    required this.label,
     required this.unit,
     required this.perDay,
     required this.filter,
+    this.change,
   });
 
-  final String title;
+  final int total;
+  final String label;
   final String unit;
+  final int? change;
   final Map<DateTime, int> perDay;
   final LibraryFilter filter;
 
   @override
   Widget build(BuildContext context) {
-    return StatsSection(
-      title: title,
-      child: SizedBox(
-        height: 200,
-        child: TrendBarChart(
-          data: buildTrend(perDay, filter, DateTime.now()),
-          unit: unit,
+    final theme = Theme.of(context);
+    final change = this.change ?? 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: StatsPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AnimatedCounterText(
+                  value: total,
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (change != 0) StatChange(change),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 180,
+              child: TrendBarChart(
+                data: buildTrend(perDay, filter, DateTime.now()),
+                unit: unit,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -196,7 +247,7 @@ class RankingSections extends StatelessWidget {
     return StatsSection(
       title: title,
       onViewAll: stats.length > _shown ? onViewAll : null,
-      padded: false,
+      hasPanel: false,
       child: Column(
         children: [
           for (final (index, entity) in top.indexed)
@@ -218,18 +269,16 @@ class PeriodStatsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const card = Expanded(child: SkeletonBox(height: 60, borderRadius: 16));
+    const card = Expanded(child: SkeletonBox(height: 84, borderRadius: 22));
     return const Padding(
       padding: EdgeInsets.symmetric(horizontal: 16),
       child: ShimmerWidget(
         child: Column(
           spacing: 8,
           children: [
+            SkeletonBox(height: 250, borderRadius: 22),
             Row(spacing: 8, children: [card, card]),
             Row(spacing: 8, children: [card, card]),
-            SizedBox(height: 8),
-            SectionHeaderSkeleton(),
-            SkeletonBox(height: 200),
           ],
         ),
       ),

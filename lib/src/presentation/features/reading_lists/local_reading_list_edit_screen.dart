@@ -201,25 +201,27 @@ class _LocalReadingListEditScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.bookmark_added_outlined),
-            title: const Text("Mark as read"),
-            onTap: () {
-              Navigator.pop(context);
-              _markSelectedRead(true);
-            },
+          SheetRows(
+            children: [
+              SettingsRow(
+                icon: Icons.check_circle_outline,
+                title: "Mark as read",
+                onTap: () {
+                  Navigator.pop(context);
+                  _markSelectedRead(true);
+                },
+              ),
+              SettingsRow(
+                icon: Icons.remove_circle_outline,
+                title: "Mark as unread",
+                onTap: () {
+                  Navigator.pop(context);
+                  _markSelectedRead(false);
+                },
+              ),
+            ],
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.bookmark_remove_outlined),
-            title: const Text("Mark as unread"),
-            onTap: () {
-              Navigator.pop(context);
-              _markSelectedRead(false);
-            },
-          ),
-          const Divider(),
+          const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Align(
@@ -232,28 +234,16 @@ class _LocalReadingListEditScreenState
               ),
             ),
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: ItemRole.values.map((role) {
-              final label = RoleBadge.label(role);
-
-              return ActionChip(
-                label: Text(
-                  label,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                backgroundColor: RoleBadge.accent(
-                  context,
-                  role,
-                ).withValues(alpha: 0.1),
-                side: BorderSide(color: RoleBadge.accent(context, role)),
-                onPressed: () {
-                  Navigator.pop(context);
-                  _changeSelectedRole(role);
-                },
-              );
-            }).toList(),
+          ChoiceRows<ItemRole>(
+            choices: [
+              for (final role in ItemRole.values)
+                (value: role, label: RoleBadge.label(role), icon: null),
+            ],
+            selected: const {},
+            onSelected: (role) {
+              Navigator.pop(context);
+              _changeSelectedRole(role);
+            },
           ),
         ],
       ),
@@ -416,6 +406,7 @@ class _LocalReadingListEditScreenState
                   ),
               ],
             ),
+            extendBody: true,
             bottomNavigationBar: hasSelection
                 ? SelectionToolbar(
                     isEnabled: true,
@@ -478,73 +469,78 @@ class _LocalReadingListEditScreenState
     List<LocalReadingListItem> items,
     LocalReadingList list,
   ) {
-    return ReorderableListView.builder(
-      header: _buildEditHeader(list),
-      itemCount: items.length,
-      buildDefaultDragHandles: false,
-      proxyDecorator: (Widget child, int index, Animation<double> animation) {
-        return AnimatedBuilder(
-          animation: animation,
-          builder: (BuildContext context, Widget? child) {
-            final double animValue = Curves.easeInOut.transform(
-              animation.value,
-            );
-            final double elevation = lerpDouble(0, 8, animValue)!;
-            final theme = Theme.of(context);
-            return Theme(
-              data: theme.copyWith(
-                colorScheme: theme.colorScheme.copyWith(
-                  surfaceContainer: theme.colorScheme.primaryContainer,
+    return Builder(
+      builder: (context) => ReorderableListView.builder(
+        padding: EdgeInsets.only(
+          bottom: FloatingDock.bottomSpace(context) + 72,
+        ),
+        header: _buildEditHeader(list),
+        itemCount: items.length,
+        buildDefaultDragHandles: false,
+        proxyDecorator: (Widget child, int index, Animation<double> animation) {
+          return AnimatedBuilder(
+            animation: animation,
+            builder: (BuildContext context, Widget? child) {
+              final double animValue = Curves.easeInOut.transform(
+                animation.value,
+              );
+              final double elevation = lerpDouble(0, 8, animValue)!;
+              final theme = Theme.of(context);
+              return Theme(
+                data: theme.copyWith(
+                  colorScheme: theme.colorScheme.copyWith(
+                    surfaceContainer: theme.colorScheme.primaryContainer,
+                  ),
                 ),
-              ),
-              child: Material(
-                elevation: elevation,
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(AppRadius.cover),
-                child: child,
-              ),
-            );
-          },
-          child: child,
-        );
-      },
-      onReorderItem: (oldIndex, newIndex) {
-        setState(() {
-          final item = _editingItems!.removeAt(oldIndex);
-          _editingItems!.insert(newIndex, item);
-        });
-      },
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final roleColor = RoleBadge.accent(context, item.role);
-        final isSelected = _selectedIds.contains(item.targetId);
-        return ReadingListTimelineTile(
-          key: ValueKey(item.targetId),
-          list: list.copyWith(items: items),
-          index: index + 1,
-          item: item,
-          roleColor: roleColor,
-          isEditing: true,
-          isSelected: isSelected,
-          isRemoving: _removingIds.contains(item.targetId),
-          onSelected: () => _toggleSelection(item.targetId),
-          onRemove: () {
-            setState(() {
-              _removingIds.add(item.targetId);
-            });
-            Future.delayed(const Duration(milliseconds: 300), () {
-              if (mounted) {
-                setState(() {
-                  _editingItems?.removeWhere(
-                    (i) => i.targetId == item.targetId,
-                  );
-                  _removingIds.remove(item.targetId);
-                });
-              }
-            });
-          },
-        );
-      },
+                child: Material(
+                  elevation: elevation,
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.cover),
+                  child: child,
+                ),
+              );
+            },
+            child: child,
+          );
+        },
+        onReorderItem: (oldIndex, newIndex) {
+          setState(() {
+            final item = _editingItems!.removeAt(oldIndex);
+            _editingItems!.insert(newIndex, item);
+          });
+        },
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final roleColor = RoleBadge.accent(context, item.role);
+          final isSelected = _selectedIds.contains(item.targetId);
+          return ReadingListTimelineTile(
+            key: ValueKey(item.targetId),
+            list: list.copyWith(items: items),
+            index: index + 1,
+            item: item,
+            roleColor: roleColor,
+            isEditing: true,
+            isSelected: isSelected,
+            isRemoving: _removingIds.contains(item.targetId),
+            onSelected: () => _toggleSelection(item.targetId),
+            onRemove: () {
+              setState(() {
+                _removingIds.add(item.targetId);
+              });
+              Future.delayed(const Duration(milliseconds: 300), () {
+                if (mounted) {
+                  setState(() {
+                    _editingItems?.removeWhere(
+                      (i) => i.targetId == item.targetId,
+                    );
+                    _removingIds.remove(item.targetId);
+                  });
+                }
+              });
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -564,12 +560,7 @@ class _LocalReadingListEditScreenState
           SliverPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                childAspectRatio: 0.45,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
+              gridDelegate: ReadingListGridItem.gridDelegate(context),
               delegate: SliverChildBuilderDelegate((context, index) {
                 final item = items[index];
                 final isSelected = _selectedIds.contains(item.targetId);
@@ -589,6 +580,8 @@ class _LocalReadingListEditScreenState
               }, childCount: items.length),
             ),
           ),
+        const SliverDockSpace(),
+        const SliverToBoxAdapter(child: SizedBox(height: 72)),
       ],
     );
   }

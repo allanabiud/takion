@@ -127,6 +127,7 @@ class AppRouter extends RootStackRouter {
       path: "/my-comics/read",
       guards: [authGuard],
     ),
+    AutoRoute(page: StatsRoute.page, path: "/stats", guards: [authGuard]),
     AutoRoute(
       page: UnreadRoute.page,
       path: "/my-comics/unread",

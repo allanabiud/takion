@@ -1,8 +1,9 @@
+import "dart:math" as math;
+
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
@@ -19,10 +20,12 @@ class SeriesListTile extends ConsumerWidget {
   final bool? isRead;
   final double horizontalPadding;
   final ItemRole? role;
+
+  /// How many of its issues the list is about, such as the unread ones.
   final int? categoryCount;
-  final String? categoryLabel;
-  final bool showProgressBar;
-  final int? ownedCount;
+
+  /// What [categoryCount] counts, where that is not what the spines show.
+  final IconData? categoryIcon;
   final String? syncStatus;
 
   const SeriesListTile({
@@ -35,9 +38,7 @@ class SeriesListTile extends ConsumerWidget {
     this.horizontalPadding = 16,
     this.role,
     this.categoryCount,
-    this.categoryLabel,
-    this.showProgressBar = false,
-    this.ownedCount,
+    this.categoryIcon,
     this.syncStatus,
   });
 
@@ -101,11 +102,15 @@ class SeriesListTile extends ConsumerWidget {
         };
 
     final type = _formatSeriesType(series.seriesType);
-    final colors = Theme.of(context).colorScheme;
-    final total = totalIssuesCount ?? "…";
-    final issues = totalIssuesCount == 1 ? "issue" : "issues";
-    final hasProgress =
-        showProgressBar && totalIssuesCount != null && totalIssuesCount > 0;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final progress = ref.watch(
+      seriesProgressProvider.select((all) => all.value?[series.id]),
+    );
+    final read = progress?.read ?? 0;
+    final owned = progress?.owned ?? 0;
+    final total = totalIssuesCount;
+    final hasProgress = total != null && (read > 0 || owned > 0);
 
     return CoverHero(
       tag: "series-${series.id}",
@@ -115,8 +120,8 @@ class SeriesListTile extends ConsumerWidget {
         isFirst: isFirst,
         isLast: isLast,
         horizontalMargin: horizontalPadding,
-        alignTop: true,
         onTap: onTap,
+        coverWidth: CoverRow.comicWidth,
         cover: hero(
           EntityCover(
             imageUrl: coverImage,
@@ -125,114 +130,87 @@ class SeriesListTile extends ConsumerWidget {
             role: role,
             syncStatus: syncStatus,
             placeholderIcon: Icons.collections_bookmark_outlined,
-            width: 60,
-            height: 90,
-            aspectRatio: 60 / 90,
-            borderRadius: AppRadius.smallCover,
-            cacheWidth: 180,
+            corners: CoverRow.comicCorners,
+            cacheWidth: 240,
           ),
         ),
-        title: type.isNotEmpty ? "${series.name} ($type)" : series.name,
+        title: series.name,
+        titleMaxLines: 2,
+        footer: hasProgress
+            ? SpinesWithCount(
+                total: total,
+                read: read,
+                owned: owned,
+                count: categoryIcon == null
+                    ? categoryCount ?? math.max(read, owned)
+                    : math.max(read, owned),
+              )
+            : total == null
+            ? null
+            : Text(
+                total == 1 ? "1 issue" : "$total issues",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
         children: [
-          const SizedBox(height: 4),
-          // The year and the count can wrap, but neither is split.
-          Wrap(
-            spacing: 12,
-            children: [
-              for (final text in [
-                if (effectiveYear != null) "$effectiveYear" else "…",
-                if (categoryCount != null)
-                  "$categoryCount of $total $issues"
-                else
-                  "$total $issues",
-              ])
-                Text(
-                  text,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        effectiveYear == null ? "…" : "$effectiveYear",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      if (type.isNotEmpty)
+                        Text(
+                          type,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
-          ),
-          if (hasProgress)
-            _SeriesProgress(
-              seriesId: series.id,
-              total: totalIssuesCount,
-              count: categoryCount ?? ownedCount,
-            ),
-          if (isSubscribed || isRead == true) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (isSubscribed) const _SubscribedChip(),
+                if ((categoryIcon, categoryCount) case (
+                  final icon?,
+                  final count?,
+                ))
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Icon(icon, size: 18, color: colors.primary),
+                      Text(
+                        "$count",
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                if (isSubscribed) const SubscribedMark(),
                 if (isRead == true)
                   const StatusIndicatorIcons(
                     isPulled: false,
                     isCollected: false,
                     isRead: true,
                     isWishlisted: false,
+                    alignEnd: true,
                   ),
               ],
             ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _SubscribedChip extends StatelessWidget {
-  const _SubscribedChip();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSecondaryContainer;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(AppRadius.inner),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          Icon(Icons.notifications_active, size: 14, color: color),
-          Text(
-            "Subscribed",
-            style: theme.textTheme.labelMedium?.copyWith(color: color),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SeriesProgress extends ConsumerWidget {
-  const _SeriesProgress({
-    required this.seriesId,
-    required this.total,
-    required this.count,
-  });
-
-  final int seriesId;
-  final int total;
-
-  /// How many of the issues the list is about. Counts the owned ones if null.
-  final int? count;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final done =
-        count ?? ref.watch(seriesOwnedCountProvider(seriesId)).value ?? 0;
-    if (done <= 0) return const SizedBox(height: 4);
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: WavyProgress(value: done / total),
     );
   }
 }

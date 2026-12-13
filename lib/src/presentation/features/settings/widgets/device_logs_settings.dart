@@ -11,11 +11,9 @@ import "package:takion/src/core/logging/talker_setup.dart";
 import "package:takion/src/core/sync/sync_diagnostics.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/widgets/star_loader.dart";
-import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:talker/talker.dart";
 
 void showDeviceLogs(BuildContext context, WidgetRef ref) {

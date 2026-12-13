@@ -9,7 +9,7 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
-import "package:takion/src/presentation/shared/widgets/browse_paged_list_screen.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class BrowseReadingListsScreen extends ConsumerStatefulWidget {
@@ -64,6 +64,35 @@ class _BrowseReadingListsScreenState
     attributionSource: _selectedAttribution,
   );
 
+  void _choose({
+    required String title,
+    required List<String?> values,
+    required String Function(String?) labelOf,
+    required String? selected,
+    required ValueChanged<String?> onSelected,
+  }) {
+    TakionBottomSheet.show<void>(
+      context: context,
+      title: title,
+      child: SingleChildScrollView(
+        child: ChoiceRows<String?>(
+          choices: [
+            for (final value in values)
+              (value: value, label: labelOf(value), icon: null),
+          ],
+          selected: {selected},
+          onSelected: (value) {
+            Navigator.pop(context);
+            setState(() {
+              onSelected(value);
+              _page = 1;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchDebounce?.cancel();
@@ -94,7 +123,7 @@ class _BrowseReadingListsScreenState
       header: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Container(
               height: 48,
               decoration: BoxDecoration(
@@ -146,61 +175,39 @@ class _BrowseReadingListsScreenState
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Row(
+              spacing: GroupedSurface.gap,
               children: [
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    height: 44,
-                    alignment: Alignment.centerLeft,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(AppRadius.group),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String?>(
-                        value: _selectedListType,
-                        isExpanded: true,
-                        hint: const Text("Type"),
-                        items: _listTypes.map((t) {
-                          return DropdownMenuItem(
-                            value: t,
-                            child: Text(_listTypeLabel(t)),
-                          );
-                        }).toList(),
-                        onChanged: (v) => setState(() {
-                          _selectedListType = v;
-                          _page = 1;
-                        }),
-                      ),
+                  child: ConnectedToggle(
+                    isFirst: true,
+                    isLast: false,
+                    isButton: true,
+                    isOn: _selectedListType != null,
+                    icon: Icons.expand_more,
+                    label: _listTypeLabel(_selectedListType),
+                    onTap: () => _choose(
+                      title: "Type",
+                      values: _listTypes,
+                      labelOf: _listTypeLabel,
+                      selected: _selectedListType,
+                      onSelected: (value) => _selectedListType = value,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    height: 44,
-                    alignment: Alignment.centerLeft,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(AppRadius.group),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String?>(
-                        value: _selectedAttribution,
-                        isExpanded: true,
-                        hint: const Text("Source"),
-                        items: _attributionSources.map((s) {
-                          return DropdownMenuItem(
-                            value: s,
-                            child: Text(_attributionLabel(s)),
-                          );
-                        }).toList(),
-                        onChanged: (v) => setState(() {
-                          _selectedAttribution = v;
-                          _page = 1;
-                        }),
-                      ),
+                  child: ConnectedToggle(
+                    isFirst: false,
+                    isLast: true,
+                    isButton: true,
+                    isOn: _selectedAttribution != null,
+                    icon: Icons.expand_more,
+                    label: _attributionLabel(_selectedAttribution),
+                    onTap: () => _choose(
+                      title: "Source",
+                      values: _attributionSources,
+                      labelOf: _attributionLabel,
+                      selected: _selectedAttribution,
+                      onSelected: (value) => _selectedAttribution = value,
                     ),
                   ),
                 ),

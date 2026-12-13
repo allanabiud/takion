@@ -61,7 +61,14 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: DetailLayout.sectionGap),
-              TitledSection(title: "Progress", child: _buildProgress(context)),
+              TitledSection(
+                title: "Progress",
+                child: SpinesWithCount(
+                  total: totalCount,
+                  read: readCount,
+                  height: 28,
+                ),
+              ),
               if (description.isNotEmpty) ...[
                 const SizedBox(height: DetailLayout.sectionGap),
                 ExpandableDescription(description: description),
@@ -69,39 +76,6 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
             ],
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildProgress(BuildContext context) {
-    final theme = Theme.of(context);
-    final noun = list.contentType == ListContentType.series
-        ? "series"
-        : "issues";
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                "$readCount of $totalCount $noun read",
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            Text(
-              "${(progress * 100).toInt()}%",
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        WavyProgress(value: progress),
       ],
     );
   }

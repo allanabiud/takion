@@ -119,8 +119,8 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
                 child: ConnectedToggle(
                   label: "Read",
                   icon: isRead
-                      ? Icons.bookmark_added
-                      : Icons.bookmark_added_outlined,
+                      ? Icons.check_circle
+                      : Icons.check_circle_outline,
                   isOn: isRead,
                   isFirst: false,
                   isLast: false,
@@ -154,7 +154,7 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
           ),
         ),
         const SizedBox(height: 12),
-        _GroupedRows(
+        SheetRows(
           children: [
             if (effectiveSeriesId != null)
               _SubscribeTile(
@@ -162,9 +162,9 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
                 initialSubscribed: isSubscribed,
                 callerContext: callerContext,
               ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add),
-              title: const Text("Add to reading list"),
+            SettingsRow(
+              icon: Icons.playlist_add,
+              title: "Add to reading list",
               onTap: () => AddToLocalReadingListBottomSheet.show(
                 context: callerContext,
                 targetId: "issue-$issueId",
@@ -172,24 +172,23 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
               ),
             ),
             if (isCollected)
-              ListTile(
-                leading: const Icon(Icons.library_books_outlined),
-                title: const Text("My details"),
+              SettingsRow(
+                icon: Icons.library_books_outlined,
+                title: "My details",
                 onTap: () =>
                     showEditMyDetailsSheet(callerContext, ref, issueId),
               ),
             if (isRead)
-              ListTile(
-                leading: const Icon(Icons.history),
-                title: const Text("Reading history"),
+              SettingsRow(
+                icon: Icons.history,
+                title: "Reading history",
                 onTap: () =>
                     showReadingHistorySheet(callerContext, ref, issueId),
               ),
-            ListTile(
-              leading: _isSharing
-                  ? const SizedBox(width: 24, height: 24, child: StarLoader())
-                  : const Icon(Icons.share),
-              title: const Text("Share"),
+            SettingsRow(
+              icon: Icons.share,
+              isBusy: _isSharing,
+              title: "Share",
               onTap: _isSharing
                   ? null
                   : () async {
@@ -263,26 +262,6 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
   }
 }
 
-class _GroupedRows extends StatelessWidget {
-  const _GroupedRows({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final (i, child) in children.indexed)
-        GroupedSurface(
-          isFirst: i == 0,
-          isLast: i == children.length - 1,
-          horizontalMargin: 0,
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: child,
-        ),
-    ],
-  );
-}
-
 class _SubscribeTile extends ConsumerStatefulWidget {
   final int seriesId;
   final bool initialSubscribed;
@@ -310,22 +289,13 @@ class _SubscribeTileState extends ConsumerState<_SubscribeTile> {
         : widget.initialSubscribed;
     final subscribed = _optimisticSubscribed ?? dbSubscribed;
 
-    return ListTile(
-      enabled: !_isUpdating,
-      leading: _isUpdating
-          ? const SizedBox(width: 24, height: 24, child: StarLoader())
-          : Icon(
-              subscribed
-                  ? Icons.notifications_active
-                  : Icons.notifications_outlined,
-              color: subscribed ? Theme.of(context).colorScheme.error : null,
-            ),
-      title: Text(
-        subscribed ? "Unsubscribe from series" : "Subscribe to series",
-        style: subscribed
-            ? TextStyle(color: Theme.of(context).colorScheme.error)
-            : null,
-      ),
+    return SettingsRow(
+      icon: subscribed
+          ? Icons.notifications_active
+          : Icons.notifications_outlined,
+      isBusy: _isUpdating,
+      isDestructive: subscribed,
+      title: subscribed ? "Unsubscribe from series" : "Subscribe to series",
       onTap: _isUpdating
           ? null
           : () async {

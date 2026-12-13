@@ -3,7 +3,6 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
@@ -29,6 +28,12 @@ class IssueListTile extends ConsumerWidget {
   final bool allowRemoteHydration;
   final Widget? trailing;
 
+  /// In place of the release date.
+  final String? dateLabel;
+
+  /// Off on a series' own pages, where only the numbers differ.
+  final bool showSeries;
+
   const IssueListTile({
     super.key,
     required this.issue,
@@ -45,13 +50,12 @@ class IssueListTile extends ConsumerWidget {
     this.role,
     this.allowRemoteHydration = true,
     this.trailing,
+    this.dateLabel,
+    this.showSeries = true,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const double imageHeight = 90;
-    const double imageWidth = 60;
-
     // Hydrate if data is incomplete
     final isHydrationNeeded =
         allowRemoteHydration &&
@@ -160,16 +164,26 @@ class IssueListTile extends ConsumerWidget {
         isFirst: isFirst,
         isLast: isLast,
         horizontalMargin: horizontalPadding,
-        alignTop: true,
-        cover: const SkeletonBox(
-          width: imageWidth,
-          height: imageHeight,
-          borderRadius: AppRadius.smallCover,
-        ),
+        coverWidth: CoverRow.comicWidth,
+        cover: const SkeletonBox(borderRadius: 0),
         title: "",
         children: const [SkeletonBox(height: 14, width: 140, borderRadius: 4)],
       );
     }
+
+    final theme = Theme.of(context);
+    final ink = selected ? theme.colorScheme.onPrimaryContainer : null;
+    final split = splitIssueTitle(issueTitle);
+    final (name, number) = split.name.isEmpty
+        ? (split.number, "")
+        : split.number.isNotEmpty && !showSeries
+        ? ("", split.number)
+        : (split.name, split.number);
+    final when =
+        dateLabel ??
+        (effectiveStoreDate == null
+            ? ""
+            : DateFormatter.comicDate(effectiveStoreDate));
 
     return CoverHero(
       tag: effectiveIssue.id == null
@@ -182,51 +196,72 @@ class IssueListTile extends ConsumerWidget {
         isLast: isLast,
         selected: selected,
         horizontalMargin: horizontalPadding,
-        alignTop: true,
         onTap: onTap,
         onLongPress: effectiveOnLongPress,
+        coverWidth: CoverRow.comicWidth,
         cover: hero(
           EntityCover(
             imageUrl: effectiveIssue.image,
             placeholderLabel: initials(issueTitle),
-            width: imageWidth,
-            height: imageHeight,
-            borderRadius: AppRadius.smallCover,
-            aspectRatio: imageWidth / imageHeight,
-            cacheWidth: 180,
+            corners: CoverRow.comicCorners,
+            cacheWidth: 240,
             iconSize: 22,
             isFavorite: isFavorite,
             syncStatus: effectiveSyncStatus,
           ),
         ),
-        title: issueTitle,
-        subtitle: effectiveStoreDate == null
-            ? null
-            : DateFormatter.comicDate(effectiveStoreDate),
+        title: name,
+        titleMaxLines: 2,
         trailing: trailing,
-        children: [
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              StatusIndicatorIcons(
-                isCollected: effectiveIsCollected,
-                isRead: effectiveIsRead,
-                isPulled: isPulled,
-                isWishlisted: effectiveIsWishlisted,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: showRoleBadge
-                      ? RoleBadge(role: role!)
-                      : (effectiveRating ?? 0) > 0
-                      ? _Stars(rating: effectiveRating!, selected: selected)
-                      : null,
+        footer: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Text(
+                when,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: ink ?? theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            ],
-          ),
+            ),
+            StatusIndicatorIcons(
+              isCollected: effectiveIsCollected,
+              isRead: effectiveIsRead,
+              isPulled: isPulled,
+              isWishlisted: effectiveIsWishlisted,
+              alignEnd: true,
+              size: 26,
+            ),
+          ],
+        ),
+        children: [
+          if (number.isNotEmpty || showRoleBadge || (effectiveRating ?? 0) > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: Text(
+                      number,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                        color: ink ?? theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  if (showRoleBadge)
+                    RoleBadge(role: role!)
+                  else if ((effectiveRating ?? 0) > 0)
+                    _Stars(rating: effectiveRating!, selected: selected),
+                ],
+              ),
+            ),
         ],
       ),
     );

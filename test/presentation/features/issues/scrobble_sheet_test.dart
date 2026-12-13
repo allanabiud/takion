@@ -64,7 +64,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 5));
       final state = [
         if (shown(Icons.inventory_2)) "collected",
-        if (shown(Icons.bookmark_added)) "read",
+        if (shown(Icons.check_circle)) "read",
         if (shown(Icons.turned_in)) "wishlisted",
         "${filledStars()}",
       ].join(" ");
@@ -77,7 +77,7 @@ void main() {
     await openSheet(tester);
 
     await tester.tap(find.byIcon(Icons.inventory_2_outlined));
-    await tester.tap(find.byIcon(Icons.bookmark_added_outlined));
+    await tester.tap(find.byIcon(Icons.check_circle_outline));
 
     expect(await recordFrames(tester), ["collected read 0"]);
     await closeApp(tester);
@@ -128,7 +128,7 @@ void main() {
       purchaseDate: DateTime.utc(2026, 5, 2),
     );
     await openSheet(tester);
-    await tester.tap(find.byIcon(Icons.bookmark_added_outlined));
+    await tester.tap(find.byIcon(Icons.check_circle_outline));
     await recordFrames(tester);
 
     final item = (await db.libraryItemDao.getByIssueId(1))!;

@@ -184,11 +184,15 @@ class _CreateOrImportLocalReadingListSheetState
             onSelected: (v) => setState(() => _contentType = v),
           ),
           const SizedBox(height: 16),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text("Ordered list"),
-            value: _isOrdered,
-            onChanged: (v) => setState(() => _isOrdered = v),
+          SheetRows(
+            children: [
+              SettingsSwitchRow(
+                icon: Icons.format_list_numbered,
+                title: "Ordered list",
+                value: _isOrdered,
+                onChanged: (v) => setState(() => _isOrdered = v),
+              ),
+            ],
           ),
           const SizedBox(height: 24),
           SizedBox(

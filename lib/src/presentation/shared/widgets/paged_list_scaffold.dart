@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/widgets/paging.dart";
 import "package:takion/src/presentation/shared/widgets/pinned_list_header.dart";
@@ -22,9 +23,7 @@ class PagedListScaffold extends StatefulWidget {
     this.header,
     this.isLoading = false,
     this.skeleton,
-    this.gridCrossAxisCount,
-    this.gridChildAspectRatio = 0.72,
-    this.bottomSpacing = 12,
+    this.gridDelegate,
   });
 
   final Future<void> Function() onRefresh;
@@ -41,9 +40,9 @@ class PagedListScaffold extends StatefulWidget {
   final Widget? header;
   final bool isLoading;
   final Widget? skeleton;
-  final int? gridCrossAxisCount;
-  final double gridChildAspectRatio;
-  final double bottomSpacing;
+
+  /// Set for a grid instead of rows.
+  final SliverGridDelegate? gridDelegate;
 
   @override
   State<PagedListScaffold> createState() => _PagedListScaffoldState();
@@ -99,6 +98,7 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
       backgroundColor: Colors.transparent,
       body: body,
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
+      extendBody: true,
       bottomNavigationBar: hasPagination
           ? PageBar(
               currentPage: widget.currentPage,
@@ -117,44 +117,6 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
     BuildContext context, {
     required bool showInlineLoading,
   }) {
-    if (widget.gridCrossAxisCount != null) {
-      final grid = SliverPadding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-        sliver: SliverGrid(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: widget.gridCrossAxisCount!,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: widget.gridChildAspectRatio,
-          ),
-          delegate: SliverChildBuilderDelegate(
-            widget.itemBuilder,
-            childCount: widget.itemCount,
-          ),
-        ),
-      );
-
-      if (widget.header != null) {
-        return CustomScrollView(
-          controller: _scrollController,
-          slivers: [
-            PinnedListHeader(child: widget.header!),
-            SliverStale(isStale: showInlineLoading, sliver: grid),
-            SliverToBoxAdapter(child: SizedBox(height: widget.bottomSpacing)),
-          ],
-        );
-      }
-
-      return CustomScrollView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverStale(isStale: showInlineLoading, sliver: grid),
-          SliverToBoxAdapter(child: SizedBox(height: widget.bottomSpacing)),
-        ],
-      );
-    }
-
     return CustomScrollView(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -162,12 +124,22 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
         if (widget.header case final header?) PinnedListHeader(child: header),
         SliverStale(
           isStale: showInlineLoading,
-          sliver: SliverList.builder(
-            itemCount: widget.itemCount,
-            itemBuilder: widget.itemBuilder,
-          ),
+          sliver: switch (widget.gridDelegate) {
+            final gridDelegate? => SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              sliver: SliverGrid.builder(
+                gridDelegate: gridDelegate,
+                itemCount: widget.itemCount,
+                itemBuilder: widget.itemBuilder,
+              ),
+            ),
+            null => SliverList.builder(
+              itemCount: widget.itemCount,
+              itemBuilder: widget.itemBuilder,
+            ),
+          },
         ),
-        SliverToBoxAdapter(child: SizedBox(height: widget.bottomSpacing)),
+        const SliverDockSpace(),
       ],
     );
   }

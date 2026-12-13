@@ -333,7 +333,6 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return IssueListTile(
       issue: IssueList(
         id: entry.issueId > 0 ? entry.issueId : null,
@@ -357,12 +356,7 @@ class _HistoryTile extends StatelessWidget {
       isRead: true,
       allowRemoteHydration: false,
       rating: entry.rating,
-      trailing: Text(
-        DateFormatter.comicDate(entry.readAt),
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-        ),
-      ),
+      dateLabel: "Read ${DateFormatter.comicDate(entry.readAt)}",
       onTap: entry.issueId > 0
           ? () => context.pushRoute(
               IssueDetailsRoute(

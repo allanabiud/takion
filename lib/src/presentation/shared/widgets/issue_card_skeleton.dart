@@ -1,9 +1,15 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/cover_card.dart";
 import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 
 /// Mirrors an [IssueCard] instead of using one tall placeholder rectangle.
 class IssueCardSkeleton extends StatelessWidget {
-  const IssueCardSkeleton({super.key, this.width = 120, this.hasName = true});
+  const IssueCardSkeleton({
+    super.key,
+    this.width = CoverCard.defaultWidth,
+    this.hasName = true,
+  });
 
   final double width;
 
@@ -12,18 +18,20 @@ class IssueCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coverHeight = width / (2 / 3);
     return SizedBox(
       width: width,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SkeletonBox(width: width, height: coverHeight, borderRadius: 14),
-          const SizedBox(height: 6),
-          SkeletonBox(width: width * .4, height: 14, borderRadius: 4),
+          const AspectRatio(
+            aspectRatio: 2 / 3,
+            child: SkeletonBox(borderRadius: AppRadius.coverCard),
+          ),
+          const SizedBox(height: 10),
+          const SkeletonBox(width: 50, height: 16, borderRadius: 4),
           if (hasName) ...[
-            const SizedBox(height: 8),
-            SkeletonBox(width: width * .8, height: 12, borderRadius: 4),
+            const SizedBox(height: 10),
+            const SkeletonBox(width: 90, height: 12, borderRadius: 4),
           ],
         ],
       ),

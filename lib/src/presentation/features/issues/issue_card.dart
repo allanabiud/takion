@@ -1,6 +1,5 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
@@ -36,7 +35,7 @@ class IssueCard extends ConsumerWidget {
     required this.title,
     this.onTap,
     this.onLongPress,
-    this.width = 120,
+    this.width = CoverCard.defaultWidth,
     this.isCollected,
     this.isWishlisted,
     this.isRead,
@@ -53,29 +52,18 @@ class IssueCard extends ConsumerWidget {
   static double heightFor(
     BuildContext context, {
     required Iterable<String> titles,
-    double width = 120,
-  }) =>
-      width / (2 / 3) +
-      _captionGap +
-      CoverCaption.heightFor(
-        context,
-        names: titles.map((title) => splitTitle(title).name),
-        width: width,
-      );
-
-  static const double _captionGap = 6;
-
-  /// "Saga #12" as its name and number, either of which can be empty.
-  static ({String name, String number}) splitTitle(String title) {
-    final match = RegExp(r"^(.*?)\s*(#\S+)$").firstMatch(title.trim());
-    return match == null
-        ? (name: title.trim(), number: "")
-        : (name: match[1]!, number: match[2]!);
-  }
+    double width = CoverCard.defaultWidth,
+    bool compact = false,
+  }) => CoverCard.heightFor(
+    context,
+    names: titles.map((title) => splitIssueTitle(title).name),
+    width: width,
+    compact: compact,
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (:name, :number) = splitTitle(title);
+    final (:name, :number) = splitIssueTitle(title);
     final isFavorite =
         issueId != null &&
         ref.watch(favoriteIssueIdsProvider).asData?.value.contains(issueId!) ==
@@ -133,48 +121,40 @@ class IssueCard extends ConsumerWidget {
             : null);
 
     return RepaintBoundary(
-      child: SizedBox(
-        width: width,
-        child: CoverHero(
-          tag: id == null ? null : "issue-cover-$id",
-          imageUrl: imageUrl,
+      child: CoverHero(
+        tag: id == null ? null : "issue-cover-$id",
+        imageUrl: imageUrl,
+        onTap: onTap,
+        builder: (context, hero, onTap) => CoverCard(
+          width: width,
           onTap: onTap,
-          builder: (context, hero, onTap) => InkWell(
-            onTap: onTap,
-            onLongPress: effectiveOnLongPress,
-            borderRadius: BorderRadius.circular(AppRadius.cover),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                hero(
-                  EntityCover(
-                    imageUrl: imageUrl,
-                    placeholderLabel: initials(title),
-                    isFavorite: isFavorite,
-                    isRead: effectiveIsRead,
-                    role: role,
-                    syncStatus: effectiveSyncStatus,
-                    cacheWidth: cacheWidth,
-                  ),
-                ),
-                const SizedBox(height: _captionGap),
-                CoverCaption(
-                  compact: compact,
-                  label: number,
-                  name: name,
-                  status: number.isEmpty && !hasStatus
-                      ? null
-                      : StatusIndicatorIcons(
-                          isCollected: effectiveIsCollected,
-                          isRead: effectiveIsRead,
-                          isPulled: isPulled,
-                          isWishlisted: effectiveIsWishlisted,
-                          size: CoverCaption.statusSize(compact: compact),
-                          alignEnd: true,
-                        ),
-                ),
-              ],
+          onLongPress: effectiveOnLongPress,
+          cover: hero(
+            EntityCover(
+              imageUrl: imageUrl,
+              placeholderLabel: initials(title),
+              corners: CoverCard.corners,
+              isFavorite: isFavorite,
+              isRead: effectiveIsRead,
+              role: role,
+              syncStatus: effectiveSyncStatus,
+              cacheWidth: cacheWidth,
             ),
+          ),
+          caption: CoverCaption(
+            compact: compact,
+            label: number,
+            name: name,
+            status: number.isEmpty && !hasStatus
+                ? null
+                : StatusIndicatorIcons(
+                    isCollected: effectiveIsCollected,
+                    isRead: effectiveIsRead,
+                    isPulled: isPulled,
+                    isWishlisted: effectiveIsWishlisted,
+                    size: CoverCaption.statusSize(compact: compact),
+                    alignEnd: true,
+                  ),
           ),
         ),
       ),

@@ -1,6 +1,13 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
+/// How many issues of each series are owned and read, for lists of series.
+final seriesProgressProvider =
+    StreamProvider.autoDispose<Map<int, ({int owned, int read})>>(
+      (ref) =>
+          ref.watch(driftDatabaseProvider).libraryItemDao.watchSeriesProgress(),
+    );
+
 final seriesOwnedCountProvider = StreamProvider.autoDispose.family<int, int>((
   ref,
   seriesId,
@@ -27,22 +34,3 @@ final seriesWishlistCountProvider = StreamProvider.autoDispose.family<int, int>(
     return db.wishlistDao.watchBySeries(seriesId).map((items) => items.length);
   },
 );
-
-/// Parent-level lookup so a list watches one Map instead of one provider/DB query per tile.
-final seriesOwnedCountsProvider = StreamProvider.autoDispose
-    .family<Map<int, int>, List<int>>((ref, seriesIds) {
-      final db = ref.watch(driftDatabaseProvider);
-      if (seriesIds.isEmpty) {
-        return const Stream<Map<int, int>>.empty();
-      }
-      return db.libraryItemDao.watchCollected().map((items) {
-        final counts = <int, int>{};
-        for (final item in items) {
-          if (seriesIds.contains(item.metronSeriesId)) {
-            counts[item.metronSeriesId] =
-                (counts[item.metronSeriesId] ?? 0) + 1;
-          }
-        }
-        return counts;
-      });
-    });
