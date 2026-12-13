@@ -262,12 +262,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               left: 0,
               top: 0,
               right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 600),
-                    child: OnboardingProgressBar(currentPage: _currentPage),
+              // Not on the first and the last page, which show covers there.
+              child: _FadedOut(
+                isHidden: _currentPage == 0 || _currentPage == 4,
+                child: SafeArea(
+                  bottom: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 600),
+                      child: OnboardingProgressBar(
+                        step: (_currentPage - 1).clamp(
+                          0,
+                          OnboardingProgressBar.count - 1,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -277,4 +286,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
     );
   }
+}
+
+class _FadedOut extends StatelessWidget {
+  const _FadedOut({required this.isHidden, required this.child});
+
+  final bool isHidden;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      excluding: isHidden,
+      child: AnimatedOpacity(
+        opacity: isHidden ? 0 : 1,
+        duration: AppMotion.of(context, AppMotion.fadeDuration),
+        child: child,
+      ),
+    ),
+  );
 }

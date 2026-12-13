@@ -112,6 +112,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
     if (isSyncing) {
       return OnboardingPageScaffold(
         key: const ValueKey("syncing"),
+        hasProgress: false,
         hero: OnboardingBadge(
           color: colors.primaryContainer,
           child: StarLoader(size: 92, color: colors.onPrimaryContainer),
@@ -134,6 +135,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
     };
     return OnboardingPageScaffold(
       key: const ValueKey("done"),
+      hasProgress: false,
       wall: CoverWall(urls: covers.toList()),
       title: const TextSpan(text: "You are all set"),
       subtitle: !isConnected

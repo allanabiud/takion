@@ -15,6 +15,7 @@ class WelcomePage extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return OnboardingPageScaffold(
       wall: const CoverWall(),
+      hasProgress: false,
       title: TextSpan(
         text: "Welcome to ",
         children: [

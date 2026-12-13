@@ -20,7 +20,8 @@ class OnboardingPageScaffold extends StatelessWidget {
     this.content,
     required this.actions,
     this.hasProgress = true,
-  }) : assert(hero == null || wall == null);
+  }) : assert(hero == null || wall == null),
+       assert(wall == null || !hasProgress);
 
   /// Shown in a panel above the title.
   final Widget? hero;
@@ -449,14 +450,15 @@ class OnboardingRow extends StatelessWidget {
   }
 }
 
-/// How far the user is, on a strip in the color of the page so that it can be
-/// seen on top of covers. The current step is longer than the others.
+/// How far the user is in the steps between the first and the last page. The
+/// current step is longer than the others.
 class OnboardingProgressBar extends StatelessWidget {
-  const OnboardingProgressBar({super.key, required this.currentPage});
+  const OnboardingProgressBar({super.key, required this.step});
 
-  final int currentPage;
+  /// Counted from 0.
+  final int step;
 
-  static const count = 5;
+  static const count = 3;
   static const double _line = 8;
   static const double _padding = 10;
 
@@ -466,47 +468,40 @@ class OnboardingProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
-      label: "Step ${currentPage + 1} of $count",
+      label: "Step ${step + 1} of $count",
       child: SpacedPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.scaffoldBackgroundColor,
-            borderRadius: BorderRadius.circular(AppRadius.cover),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: _padding,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: _padding,
-            ),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: currentPage.toDouble()),
-              duration: AppMotion.of(context, AppMotion.expressiveDuration),
-              curve: Curves.easeOutCubic,
-              builder: (context, page, _) => Row(
-                spacing: 4,
-                children: [
-                  for (var i = 0; i < count; i++)
-                    Expanded(
-                      flex: (100 + 140 * (1 - (page - i).abs()).clamp(0.0, 1.0))
-                          .round(),
-                      child: Container(
-                        height: _line,
-                        decoration: BoxDecoration(
-                          color: Color.lerp(
-                            colors.outline.withValues(alpha: 0.5),
-                            colors.primary,
-                            (page - i + 1).clamp(0.0, 1.0),
-                          ),
-                          borderRadius: BorderRadius.circular(_line / 2),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: step.toDouble()),
+            duration: AppMotion.of(context, AppMotion.expressiveDuration),
+            curve: Curves.easeOutCubic,
+            builder: (context, page, _) => Row(
+              spacing: 4,
+              children: [
+                for (var i = 0; i < count; i++)
+                  Expanded(
+                    flex: (100 + 140 * (1 - (page - i).abs()).clamp(0.0, 1.0))
+                        .round(),
+                    child: Container(
+                      height: _line,
+                      decoration: BoxDecoration(
+                        color: Color.lerp(
+                          colors.outline.withValues(alpha: 0.5),
+                          colors.primary,
+                          (page - i + 1).clamp(0.0, 1.0),
                         ),
+                        borderRadius: BorderRadius.circular(_line / 2),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),

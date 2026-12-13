@@ -57,8 +57,8 @@ class BundledCover extends StatelessWidget {
   );
 }
 
-/// Columns of covers that drift slowly past each other, and fade into the page
-/// at the bottom, where the text starts. Fills the space it gets.
+/// Columns of covers that drift slowly past each other. They are dimmed a
+/// little with the color of the page, and fade into it at the bottom, where the text starts. Fills the space it gets.
 class CoverWall extends StatefulWidget {
   const CoverWall({super.key, this.urls = const []});
 
@@ -73,6 +73,7 @@ class _CoverWallState extends State<CoverWall>
     with SingleTickerProviderStateMixin {
   static const _rows = 4;
   static const _gap = 8.0;
+  static const _dim = 0.35;
 
   /// Where each column starts, as a part of a cover.
   static const _starts = [0.55, 0.15, 0.7, 0.35];
@@ -165,9 +166,9 @@ class _CoverWallState extends State<CoverWall>
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: const [0, 0.14, 0.48, 0.68, 0.86, 1],
+                  stops: const [0, 0.45, 0.68, 0.86, 1],
                   colors: [
-                    for (final alpha in const [0.6, 0.0, 0.0, 0.38, 0.8, 1.0])
+                    for (final alpha in const [_dim, _dim, 0.6, 0.88, 1.0])
                       page.withValues(alpha: alpha),
                   ],
                 ),
