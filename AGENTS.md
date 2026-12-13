@@ -41,10 +41,10 @@ lib/src/app.dart                    MaterialApp, theme, launch sync, lifecycle h
 lib/src/core/                       Cross-cutting: network, sync, commands, router, storage, logging
 lib/src/domain/<area>/              Entities and repository interfaces
 lib/src/data/<area>/                DTOs, data sources, repository implementations
-lib/src/data/common/drift/          Database, tables, migrations, DAOs
-lib/src/presentation/features/      Screens, with their own providers/ and widgets/
+lib/src/data/common/drift/          Database and migrations, tables.dart, DAOs
+lib/src/presentation/features/      Screens at the top of each feature, with their providers/ and widgets/
 lib/src/presentation/providers/     App-wide providers, including all repository wiring
-lib/src/presentation/shared/        Reusable widgets, alerts, mixins
+lib/src/presentation/shared/        widgets/, alerts/, and pages/ for layouts of whole pages
 test/                               Mirrors lib/src
 ```
 
@@ -58,7 +58,7 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Import app code as `package:takion/...`, not with relative paths.
 - Import Material from `package:material_ui/material_ui.dart`. `package:flutter/material.dart` is deprecated, and its `ThemeData` and widgets are different types.
 - Log with `AppLogger`, never `print`. It redacts tokens before they reach the logs.
-- Show user messages with `TakionAlerts`. For caught errors use `TakionAlerts.safeError` with a `userMessage`.
+- Show user messages with `TakionAlerts`. For caught errors use `TakionAlerts.safeError` with a `userMessage`, and on a page `AsyncStatePanel.fromFailure(failure: ErrorMapper.fromException(error))`. Never show the text of an exception.
 - Format dates with `DateFormatter`. Use `SettingsKeys` for settings keys rather than new string literals.
 - Take colors from `Theme.of(context).colorScheme`. Accents are `AccentColors` entries in `core/theme/app_accent.dart`, and one recipe (`AccentColors.scheme`) turns each of them, and the wallpaper's colors, into light, dark and pure black. `app_accent_test.dart` checks that text stays readable in all of them.
 - Wallpaper colors come from a channel in `MainActivity`. Do not add the `dynamic_color` package: it applies the old Kotlin Gradle plugin.
@@ -88,6 +88,7 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Home is made of `HomeSection`s, which people reorder and turn off in `showHomeCustomizeSheet`. Add a section to the enum and to `HomeScreen._buildSection`, and return null when it has nothing to show. The enum names are saved, so do not rename them.
 - The actions of the tabs' app bar leave little room for the title. Do not add more to it.
 - Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of the lists on screen.
+- Lists of catalog entries are a `CatalogListScreen`, and the field to search in a list is a `ListSearchField`.
 - All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages.
 - Rows in sheets are `SettingsRow` and `SettingsSwitchRow`, in a `buildSettingsGroup` in settings and in `SheetRows` elsewhere. Use `buildSettingsPanel` for plain text and numbers.
 - Sync state belongs in `SyncPill`, not in banners, which move the page. Its label goes away `SyncPill.labelTime` after a change, unless something needs attention.
@@ -112,7 +113,7 @@ Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `
 
 ## Database
 
-The schema is in `data/common/drift/database.dart`, with one DAO per concern in `daos/`. User data exists only on the device until it syncs, so a bad migration loses it. For any schema change:
+The tables are in `data/common/drift/tables.dart` and the migrations in `database.dart`, with one DAO per concern in `daos/`. User data exists only on the device until it syncs, so a bad migration loses it. For any schema change:
 
 1. Increase `schemaVersion`.
 2. Add a new `if (from < N)` step to `onUpgrade`. Never edit a released step.
@@ -162,6 +163,7 @@ The maintainer's account was banned because Metron took the app for a bot: too m
 - Background sync runs in a separate Workmanager isolate (`periodic_sync_manager.dart`). Riverpod providers and app state are not available there, so it builds its own database and clients. A change to foreground sync wiring usually needs the same change there.
 - Pull reminders are one notification per week, up to four weeks ahead (`weekly_pull_reminders.dart`), rescheduled after foreground and background syncs. Do not use a repeating notification: its text is fixed when it is scheduled.
 - A Drive backup that cannot be downloaded or read must stop the sync, never count as "no backup", or the next upload replaces it.
+- A library that Metron has never seen, such as one from an old backup, is sent with `queueUnsentLibrary`.
 - Register the Drive backup task with `keep` on launch. Registering it again restarts its timer.
 - Metron sync and Drive backup are independent. Do not share their timestamps or keys.
 
@@ -183,7 +185,7 @@ The maintainer's account was banned because Metron took the app for a bot: too m
 ## Git and releases
 
 - Use Conventional Commit messages: `fix: ...`, `feat(sync): ...`, `chore: ...`. The history also uses `polish:` for UI refinements.
-- `CHANGELOG.md` follows Keep a Changelog and is shown inside the app, so write entries for users, not developers.
+- `CHANGELOG.md` follows Keep a Changelog and is shown inside the app, so write entries for users, not developers: one short line each, under Added, Changed or Fixed, and one entry for related changes.
 - A release updates `version` in `pubspec.yaml` and adds a dated changelog section. Tags look like `v2.2.2`. Only release when asked.
 - Never commit `android/key.properties`, keystores, `google-services.json` or `.env`.
 - `.plans/` and `.opencode/` hold local planning notes and are ignored by Git.
