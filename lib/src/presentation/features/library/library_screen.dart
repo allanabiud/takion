@@ -52,7 +52,7 @@ class LibraryScreen extends ConsumerWidget {
                     entry: ShelfEntry(
                       icon: Icons.inventory_2_outlined,
                       label: "My comics",
-                      count: stats?.totalQuantity,
+                      count: stats?.totalItems,
                       covers: covers(Shelf.collected),
                       onTap: () => open(const MyComicsRoute()),
                     ),

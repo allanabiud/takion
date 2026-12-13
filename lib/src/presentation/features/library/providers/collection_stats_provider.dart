@@ -23,7 +23,7 @@ final remoteCollectionStatsProvider =
       }
     });
 
-/// Metron's totals where available, and local ones otherwise.
+/// The totals of the library.
 final collectionStatsProvider = StreamProvider.autoDispose<CollectionStats>((
   ref,
 ) {
@@ -61,26 +61,29 @@ final collectionStatsProvider = StreamProvider.autoDispose<CollectionStats>((
   return controller.stream;
 });
 
+/// The numbers are the same as on the pages they open, so they come from the
+/// device once anything is stored there. Metron also counts comics that were
+/// only read as part of the collection, and its totals are some minutes old.
+/// Only its value is better, as the device does not know every price.
 CollectionStats _merge(CollectionStats local, CollectionStats? remote) {
   if (remote == null) return local;
-  int pick(int remoteCount, int localCount) =>
-      remoteCount > 0 ? remoteCount : localCount;
-
+  final isStored = local.totalItems > 0 || local.readCount > 0;
+  final counts = isStored ? local : remote;
   final remoteValue = remote.totalValue.replaceFirst(r"$", "");
   return CollectionStats(
-    totalItems: pick(remote.totalItems, local.totalItems),
-    totalQuantity: pick(remote.totalQuantity, local.totalQuantity),
+    totalItems: counts.totalItems,
+    totalQuantity: counts.totalQuantity,
     totalValue: remoteValue.isEmpty || remoteValue == "0.00"
         ? local.totalValue
         : "\$$remoteValue",
-    readCount: pick(remote.readCount, local.readCount),
-    unreadCount: pick(remote.unreadCount, local.unreadCount),
-    ratingCount: pick(remote.ratingCount, local.ratingCount),
-    averageRating: remote.averageRating ?? local.averageRating,
-    coverYearOldest: remote.coverYearOldest ?? local.coverYearOldest,
-    coverYearNewest: remote.coverYearNewest ?? local.coverYearNewest,
+    readCount: counts.readCount,
+    unreadCount: counts.unreadCount,
+    ratingCount: counts.ratingCount,
+    averageRating: counts.averageRating,
+    coverYearOldest: counts.coverYearOldest,
+    coverYearNewest: counts.coverYearNewest,
     unratedCount: local.unratedCount,
     wishlistCount: local.wishlistCount,
-    byFormat: remote.byFormat.isNotEmpty ? remote.byFormat : local.byFormat,
+    byFormat: counts.byFormat,
   );
 }
