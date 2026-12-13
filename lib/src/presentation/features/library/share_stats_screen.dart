@@ -1,14 +1,17 @@
 import "dart:io";
+import "dart:math" as math;
 import "dart:ui" as ui;
 
 import "package:auto_route/auto_route.dart";
 import "package:flutter/rendering.dart";
+import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:gal/gal.dart";
 import "package:material_ui/material_ui.dart";
 import "package:path_provider/path_provider.dart";
 import "package:share_plus/share_plus.dart";
 import "package:takion/src/core/logging/app_logger.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
@@ -178,31 +181,251 @@ class _ShareStatsScreenState extends ConsumerState<ShareStatsScreen> {
     );
   }
 
-  Widget _buildPreviews(List<StatsShareCard> cards) {
-    // Not a lazy list: pictures are taken of previews that are off screen too.
-    return SingleChildScrollView(
-      key: ValueKey(_filter),
-      scrollDirection: Axis.horizontal,
-      padding: context.spaced(
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      ),
-      child: Row(
-        spacing: AppSpacing.of(context).size(12),
-        children: [
-          for (final card in cards)
-            _Preview(
-              key: ValueKey(card.id),
-              card: card,
-              pictureKey: _pictures.putIfAbsent(card.id, GlobalKey.new),
-              isPicked: _picked.contains(card.id),
-              onTap: () => setState(() {
-                if (!_picked.remove(card.id)) _picked.add(card.id);
-              }),
+  Widget _buildPreviews(List<StatsShareCard> cards) => _Steps(
+    key: ValueKey(_filter),
+    cards: cards,
+    picked: _picked,
+    pictureKeyOf: (card) => _pictures.putIfAbsent(card.id, GlobalKey.new),
+    onToggle: (card) => setState(() {
+      if (!_picked.remove(card.id)) _picked.add(card.id);
+    }),
+  );
+}
+
+/// The pictures one at a time, with the edges of the ones beside it.
+class _Steps extends StatefulWidget {
+  const _Steps({
+    super.key,
+    required this.cards,
+    required this.picked,
+    required this.pictureKeyOf,
+    required this.onToggle,
+  });
+
+  final List<StatsShareCard> cards;
+  final Set<String> picked;
+  final GlobalKey Function(StatsShareCard card) pictureKeyOf;
+  final void Function(StatsShareCard card) onToggle;
+
+  @override
+  State<_Steps> createState() => _StepsState();
+}
+
+class _StepsState extends State<_Steps> {
+  final _controller = ScrollController();
+
+  /// The card in the middle, with how far it is on its way to the next.
+  final _position = ValueNotifier<double>(0);
+  int _current = 0;
+  double _step = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      _position.value = _controller.offset / _step;
+      final current = _position.value.round().clamp(0, widget.cards.length - 1);
+      if (current == _current) return;
+      HapticFeedback.selectionClick();
+      setState(() => _current = current);
+    });
+  }
+
+  @override
+  void didUpdateWidget(_Steps oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _current = _current.clamp(0, widget.cards.length - 1);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _position.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int index) {
+    final duration = AppMotion.of(context, AppMotion.standardDuration);
+    if (duration == Duration.zero) {
+      _controller.jumpTo(index * _step);
+    } else {
+      _controller.animateTo(
+        index * _step,
+        duration: duration,
+        curve: AppMotion.standard,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final cards = widget.cards;
+    final current = cards[_current.clamp(0, cards.length - 1)];
+    final isPicked = widget.picked.contains(current.id);
+
+    return Column(
+      children: [
+        const VGap(16),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final gap = AppSpacing.of(context).size(12);
+              // Narrow enough to see that there is more on both sides.
+              final width = math.min(
+                constraints.maxWidth * 0.8,
+                (constraints.maxHeight - _Preview.frame * 2) *
+                        StatsShareCard.size.aspectRatio +
+                    _Preview.frame * 2,
+              );
+              _step = width + gap;
+              // Not a lazy list: pictures are taken of previews that are off
+              // screen too.
+              return SingleChildScrollView(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                physics: _StepPhysics(step: _step),
+                padding: EdgeInsets.symmetric(
+                  horizontal: (constraints.maxWidth - width) / 2,
+                ),
+                child: SizedBox(
+                  height: constraints.maxHeight,
+                  child: Row(
+                    spacing: gap,
+                    children: [
+                      for (final (index, card) in cards.indexed)
+                        SizedBox(
+                          width: width,
+                          child: ValueListenableBuilder(
+                            valueListenable: _position,
+                            builder: (context, position, child) {
+                              final away = (position - index).abs().clamp(0, 1);
+                              return Transform.scale(
+                                scale: 1 - 0.08 * away,
+                                child: child,
+                              );
+                            },
+                            child: _Preview(
+                              key: ValueKey(card.id),
+                              card: card,
+                              pictureKey: widget.pictureKeyOf(card),
+                              isPicked: widget.picked.contains(card.id),
+                              // A card at the side comes to the middle first.
+                              onTap: () => index == _current
+                                  ? widget.onToggle(card)
+                                  : _goTo(index),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const VGap(8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              tooltip: "Previous",
+              onPressed: _current > 0 ? () => _goTo(_current - 1) : null,
+              icon: const Icon(Icons.chevron_left_rounded),
             ),
-        ],
-      ),
+            Flexible(
+              child: TextButton.icon(
+                onPressed: () => widget.onToggle(current),
+                icon: Icon(
+                  isPicked ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: isPicked ? colors.primary : colors.outline,
+                ),
+                label: Text(
+                  current.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: "Next",
+              onPressed: _current < cards.length - 1
+                  ? () => _goTo(_current + 1)
+                  : null,
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+        ),
+        ExcludeSemantics(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 6,
+            children: [
+              for (final (index, card) in cards.indexed)
+                AnimatedContainer(
+                  duration: AppMotion.of(context, AppMotion.fadeDuration),
+                  width: index == _current ? 20 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    // Filled for the ones that are chosen.
+                    color: widget.picked.contains(card.id)
+                        ? colors.primary
+                        : colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const VGap(12),
+      ],
     );
   }
+}
+
+/// Comes to rest with a card in the middle, and goes one card at a time.
+class _StepPhysics extends ScrollPhysics {
+  const _StepPhysics({required this.step, super.parent});
+
+  final double step;
+
+  @override
+  _StepPhysics applyTo(ScrollPhysics? ancestor) =>
+      _StepPhysics(step: step, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if (position.outOfRange) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final tolerance = toleranceFor(position);
+    final page = position.pixels / step;
+    final target = switch (velocity) {
+      _ when velocity > tolerance.velocity => page.ceilToDouble(),
+      _ when velocity < -tolerance.velocity => page.floorToDouble(),
+      _ => page.roundToDouble(),
+    };
+    final end = (target * step).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((end - position.pixels).abs() < tolerance.distance) return null;
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      end,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
 }
 
 class _Preview extends StatelessWidget {
@@ -221,10 +444,12 @@ class _Preview extends StatelessWidget {
 
   static const double _ring = 3;
 
+  /// The ring and the gap that keeps it apart from pictures of its color.
+  static const double frame = _ring * 2;
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       selected: isPicked,
@@ -233,52 +458,32 @@ class _Preview extends StatelessWidget {
       onTap: onTap,
       child: GestureDetector(
         onTap: onTap,
-        child: Column(
-          spacing: 10,
-          children: [
-            Expanded(
-              child: Container(
-                // The gap keeps the ring apart from pictures of its color.
-                padding: const EdgeInsets.all(_ring),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(
-                    AppRadius.group + _ring * 2,
-                  ),
-                  border: Border.all(
-                    color: isPicked ? colors.primary : Colors.transparent,
-                    width: _ring,
-                  ),
-                ),
-                child: AspectRatio(
-                  aspectRatio: StatsShareCard.size.aspectRatio,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.group),
-                    child: FittedBox(
-                      child: RepaintBoundary(
-                        key: pictureKey,
-                        child: SizedBox.fromSize(
-                          size: StatsShareCard.size,
-                          child: card.child,
-                        ),
-                      ),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.all(_ring),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.group + frame),
+              border: Border.all(
+                color: isPicked ? colors.primary : Colors.transparent,
+                width: _ring,
+              ),
+            ),
+            child: AspectRatio(
+              aspectRatio: StatsShareCard.size.aspectRatio,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.group),
+                child: FittedBox(
+                  child: RepaintBoundary(
+                    key: pictureKey,
+                    child: SizedBox.fromSize(
+                      size: StatsShareCard.size,
+                      child: card.child,
                     ),
                   ),
                 ),
               ),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                Icon(
-                  isPicked ? Icons.check_circle : Icons.radio_button_unchecked,
-                  size: 24,
-                  color: isPicked ? colors.primary : colors.outline,
-                ),
-                Text(card.label, style: theme.textTheme.titleMedium),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

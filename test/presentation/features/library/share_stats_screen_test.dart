@@ -136,10 +136,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    // The last one starts off screen.
-    await tester.ensureVisible(find.text("Value"));
+    // However hard the swipe, it moves on by one picture.
+    await tester.fling(
+      find.byType(SingleChildScrollView),
+      const Offset(-120, 0),
+      4000,
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Value"));
+    expect(find.widgetWithText(TextButton, "Comics read"), findsOneWidget);
+
+    // The last one starts off screen.
+    while (tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.chevron_right_rounded),
+            )
+            .onPressed !=
+        null) {
+      await tester.tap(find.byTooltip("Next"));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.widgetWithText(TextButton, "Value"));
     await tester.pumpAndSettle();
     if (Platform.environment["OUT"] case final out?) {
       await tester.runAsync(() async {
