@@ -6,11 +6,18 @@ import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/home/providers/home_sections_provider.dart";
 import "package:takion/src/presentation/features/home/providers/home_trending_provider.dart";
+import "package:takion/src/presentation/features/home/providers/home_wishlist_provider.dart";
 import "package:takion/src/presentation/features/home/widgets/continue_reading_cards.dart";
+import "package:takion/src/presentation/features/home/widgets/home_customize_sheet.dart";
 import "package:takion/src/presentation/features/home/widgets/trending_carousel.dart";
+import "package:takion/src/presentation/features/library/providers/because_you_pulled_provider.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
+import "package:takion/src/presentation/features/library/widgets/reading_week.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/random_reading_list_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
 import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -21,10 +28,16 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final trending = ref.watch(homeTrendingProvider);
-    final continueReading = ref.watch(continueReadingSuggestionsProvider);
-    final thisWeek = weekStart(DateTime.now());
-    final nextWeek = DateTime(thisWeek.year, thisWeek.month, thisWeek.day + 7);
+    final settings = ref.watch(homeSectionsProvider).value;
+    // Read from storage in an instant.
+    if (settings == null) return const Scaffold();
+
+    final sections = [
+      for (final (:section, :isShown) in settings)
+        if (isShown)
+          if (_buildSection(context, ref, section) case final child?)
+            KeyedSubtree(key: ValueKey(section), child: child),
+    ];
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -34,8 +47,34 @@ class HomeScreen extends ConsumerWidget {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.of(context).size(24),
           children: [
-            trending.when(
+            ...sections,
+            Center(
+              child: FilledButton.tonalIcon(
+                onPressed: () => showHomeCustomizeSheet(context),
+                icon: const Icon(Icons.tune),
+                label: const Text("Customize home"),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Null for a section that has nothing to show.
+  Widget? _buildSection(
+    BuildContext context,
+    WidgetRef ref,
+    HomeSection section,
+  ) {
+    final thisWeek = weekStart(DateTime.now());
+    switch (section) {
+      case HomeSection.trending:
+        return ref
+            .watch(homeTrendingProvider)
+            .when(
               skipLoadingOnReload: true,
               data: (entries) => entries.isEmpty
                   ? const _Note("No trending comics this week.")
@@ -43,37 +82,94 @@ class HomeScreen extends ConsumerWidget {
               loading: () => const TrendingCarousel.loading(),
               error: (_, _) =>
                   const _Note("Trending comics could not be loaded."),
+            );
+      case HomeSection.continueReading:
+        final suggestions = ref.watch(continueReadingSuggestionsProvider).value;
+        if (suggestions == null || suggestions.isEmpty) return null;
+        return _Section(
+          title: section.title,
+          onViewAll: () => context.pushRoute(const ContinueReadingRoute()),
+          child: ContinueReadingCards(suggestions: suggestions),
+        );
+      case HomeSection.readingWeek:
+        return _Section(
+          title: section.title,
+          onViewAll: () => context.pushRoute(const StatsRoute()),
+          child: SpacedPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: ReadingWeek(
+              onTap: () => context.pushRoute(const StatsRoute()),
             ),
-            if (continueReading.value case final suggestions?
-                when suggestions.isNotEmpty) ...[
-              const VGap(24),
-              _Header(
-                title: "Continue reading",
-                onViewAll: () =>
-                    context.pushRoute(const ContinueReadingRoute()),
-              ),
-              ContinueReadingCards(suggestions: suggestions),
-            ],
-            const VGap(24),
-            _WeekSection(
-              title: "Out this week",
-              emptyMessage: "No new releases this week.",
-              week: thisWeek,
-            ),
-            const VGap(24),
-            const _Header(title: "Browse Metron"),
-            const _BrowseRow(),
-            const VGap(24),
-            _WeekSection(
-              title: "Next week",
-              emptyMessage: "No releases announced for next week.",
-              week: nextWeek,
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
+      case HomeSection.thisWeek:
+        return _WeekSection(
+          title: section.title,
+          emptyMessage: "No new releases this week.",
+          week: thisWeek,
+        );
+      case HomeSection.suggestions:
+        final issues = ref.watch(becauseYouPulledIssuesProvider).value;
+        if (issues == null || issues.isEmpty) return null;
+        return _Section(
+          title: section.title,
+          subtitle: "Out this week, close to what you pulled",
+          child: IssueStrip(issues: issues),
+        );
+      case HomeSection.browse:
+        return _Section(title: section.title, child: const _BrowseRow());
+      case HomeSection.wishlist:
+        final issues = ref.watch(homeWishlistProvider).value;
+        if (issues == null || issues.isEmpty) return null;
+        return _Section(
+          title: section.title,
+          subtitle: "In shops now",
+          onViewAll: () => context.pushRoute(const WishlistRoute()),
+          child: IssueStrip(issues: issues),
+        );
+      case HomeSection.nextWeek:
+        return _WeekSection(
+          title: section.title,
+          emptyMessage: "No releases announced for next week.",
+          week: DateTime(thisWeek.year, thisWeek.month, thisWeek.day + 7),
+        );
+      case HomeSection.readingList:
+        final list = ref.watch(randomReadingListProvider);
+        if (list == null) return null;
+        return _Section(
+          title: section.title,
+          onViewAll: () => context.pushRoute(const ReadingListsRoute()),
+          child: ReadingListCard(
+            list: list,
+            onTap: () =>
+                context.pushRoute(ReadingListDetailsRoute(listId: list.id)),
+          ),
+        );
+    }
   }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.onViewAll,
+  });
+
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onViewAll;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _Header(title: title, subtitle: subtitle, onViewAll: onViewAll),
+      child,
+    ],
+  );
 }
 
 class _Header extends StatelessWidget {
@@ -205,7 +301,9 @@ class _BrowseRow extends StatelessWidget {
               child: InkWell(
                 onTap: () => context.pushRoute(route),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
+                  constraints: BoxConstraints(
+                    minHeight: AppSpacing.of(context).cover(48),
+                  ),
                   child: SpacedPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(

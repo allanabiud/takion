@@ -1,3 +1,4 @@
+import "package:takion/src/domain/common/series_format.dart";
 import "package:takion/src/domain/entities.dart";
 
 class SeriesDetailsNamedRefDto {
@@ -99,16 +100,18 @@ class SeriesDetailsDto {
       return publisherFromMap;
     })();
 
+    final seriesType = json["series_type"] is Map
+        ? SeriesDetailsNamedRefDto.fromJson(
+            Map<String, dynamic>.from(json["series_type"]),
+          )
+        : null;
+
     return SeriesDetailsDto(
       id: (json["id"] as num?)?.toInt() ?? 0,
-      name: (json["name"] as String?) ?? "",
+      name: titleWithFormat((json["name"] as String?) ?? "", seriesType?.name),
       sortName: json["sort_name"] as String?,
       volume: (json["volume"] as num?)?.toInt(),
-      seriesType: json["series_type"] is Map
-          ? SeriesDetailsNamedRefDto.fromJson(
-              Map<String, dynamic>.from(json["series_type"]),
-            )
-          : null,
+      seriesType: seriesType,
       status: json["status"] as String?,
       publisher: resolvedPublisher,
       imprint: json["imprint"] is Map

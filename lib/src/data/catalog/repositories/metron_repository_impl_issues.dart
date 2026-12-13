@@ -583,7 +583,7 @@ mixin _IssuesRepositoryMixin on _RepositoryState {
         await _metronEntityDao.upsertSeries(
           MetronSeriesCompanion(
             id: Value(dto.series!.id),
-            name: Value(dto.series!.name),
+            name: Value(dto.series!.title),
             sortName: Value(dto.series!.sortName),
             volume: Value(dto.series!.volume),
             yearBegan: Value(dto.series!.yearBegan),

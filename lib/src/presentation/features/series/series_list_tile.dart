@@ -4,6 +4,7 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/domain/common/series_format.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
@@ -47,29 +48,11 @@ class SeriesListTile extends ConsumerWidget {
     this.syncStatus,
   });
 
-  String _formatSeriesType(String? type) {
-    if (type == null) return "";
-    final lower = type.toLowerCase();
-    if (lower == "single issue") {
-      return "";
-    }
-    if (lower == "limited series") {
-      return "";
-    }
-    if (lower.contains("trade paperback") || lower.contains("tpb")) {
-      return "TPB";
-    }
-    if (lower.contains("hardcover") || lower.contains("hc")) {
-      return "HC";
-    }
-    if (lower.contains("graphic novel") || lower.contains("gn")) {
-      return "GN";
-    }
-    if (lower.contains("omnibus")) {
-      return "Omnibus";
-    }
-    return type;
-  }
+  /// Formats such as TPB are in the name already.
+  String _typeToShow(String? type) => switch (type?.toLowerCase()) {
+    null || "single issue" || "limited series" => "",
+    _ => seriesFormat(type) == null ? type! : "",
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -106,7 +89,7 @@ class SeriesListTile extends ConsumerWidget {
           );
         };
 
-    final type = _formatSeriesType(series.seriesType);
+    final type = _typeToShow(series.seriesType);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final progress = ref.watch(

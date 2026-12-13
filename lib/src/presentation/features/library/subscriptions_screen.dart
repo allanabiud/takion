@@ -6,7 +6,6 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
-import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/series/providers/subscription_cards_hydrater.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/series/series_subscription_card.dart";
@@ -23,8 +22,19 @@ class SubscriptionsScreen extends ConsumerStatefulWidget {
       _SubscriptionsScreenState();
 }
 
+enum _Filter {
+  all("All"),
+  ongoing("Ongoing"),
+  ended("Ended");
+
+  const _Filter(this.label);
+
+  final String label;
+}
+
 class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
   bool _isSearching = false;
+  _Filter _filter = _Filter.all;
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
 
@@ -111,28 +121,22 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
       sortPreferenceForContextProvider(SortPreferenceContext.subscriptions),
     );
     final query = _searchController.text.toLowerCase().trim();
-    final shown = [
+    final shown = {
       for (final item in subscribed)
-        if (query.isEmpty || item.series.name.toLowerCase().contains(query))
-          item,
-    ];
-    List<SeriesList> group({required bool isEnded}) => sortSeries([
-      for (final item in shown)
-        if (item.isEnded == isEnded) item.series,
+        if (_filter == _Filter.all ||
+            item.isEnded == (_filter == _Filter.ended))
+          if (query.isEmpty || item.series.name.toLowerCase().contains(query))
+            item.series.id: item,
+    };
+    final series = sortSeries([
+      for (final item in shown.values) item.series,
     ], sortOption);
-    final ongoing = group(isEnded: false);
-    final ended = group(isEnded: true);
 
-    if (shown.isEmpty) {
-      return query.isEmpty
-          ? const EmptyContentState(
-              icon: Icons.notifications_outlined,
-              message: "No subscriptions.",
-            )
-          : EmptyContentState(
-              icon: Icons.search_off,
-              message: 'No subscriptions match "${_searchController.text}"',
-            );
+    if (subscribed.isEmpty) {
+      return const EmptyContentState(
+        icon: Icons.notifications_outlined,
+        message: "No subscriptions.",
+      );
     }
 
     return RefreshIndicator(
@@ -141,72 +145,74 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          PinnedListHeader(
-            child: ListHeader(
-              count: shown.length,
-              unit: "series",
-              pluralUnit: "series",
-              sortLabel: contentSortLabel(sortOption),
-              onSortTap: () => showSortBottomSheet(
-                context,
-                ref,
-                SortPreferenceContext.subscriptions,
-                contentSortLabel,
+          SliverSpacedPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            sliver: SliverToBoxAdapter(
+              child: ConnectedButtonGroup(
+                buttons: [
+                  for (final filter in _Filter.values)
+                    ConnectedButton(value: filter, label: filter.label),
+                ],
+                selected: _filter,
+                onSelected: (filter) => setState(() => _filter = filter),
               ),
             ),
           ),
-          // One group alone needs no name, unless none of it is coming out.
-          if (ongoing.isNotEmpty)
-            ..._buildGroup(
-              title: ended.isEmpty ? null : "Ongoing",
-              series: ongoing,
-              isEnded: false,
+          if (series.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: query.isEmpty
+                  ? EmptyContentState(
+                      icon: Icons.notifications_outlined,
+                      message: _filter == _Filter.ended
+                          ? "None of your series have ended."
+                          : "All your series have ended.",
+                    )
+                  : EmptyContentState(
+                      icon: Icons.search_off,
+                      message: 'No series match "${_searchController.text}"',
+                    ),
+            )
+          else ...[
+            PinnedListHeader(
+              child: ListHeader(
+                count: series.length,
+                unit: "series",
+                pluralUnit: "series",
+                sortLabel: contentSortLabel(sortOption),
+                onSortTap: () => showSortBottomSheet(
+                  context,
+                  ref,
+                  SortPreferenceContext.subscriptions,
+                  contentSortLabel,
+                ),
+              ),
             ),
-          if (ended.isNotEmpty)
-            ..._buildGroup(
-              title: "Ended",
-              subtitle: "No more comics are announced",
-              series: ended,
-              isEnded: true,
+            SliverSpacedPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              sliver: SliverGrid.builder(
+                gridDelegate: _gridDelegate(
+                  context,
+                  series.map((item) => item.name),
+                ),
+                itemCount: series.length,
+                itemBuilder: (context, index) => SeriesSubscriptionCard(
+                  key: ValueKey(series[index].id),
+                  series: series[index],
+                  isEnded: shown[series[index].id]!.isEnded,
+                ),
+              ),
             ),
-          SliverToBoxAdapter(
-            child: SizedBox(height: 88 + MediaQuery.paddingOf(context).bottom),
-          ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 88 + MediaQuery.paddingOf(context).bottom,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
-
-  List<Widget> _buildGroup({
-    required String? title,
-    required List<SeriesList> series,
-    required bool isEnded,
-    String? subtitle,
-  }) => [
-    if (title != null)
-      SliverSpacedPadding(
-        padding: EdgeInsets.fromLTRB(16, isEnded ? 24 : 4, 16, 8),
-        sliver: SliverToBoxAdapter(
-          child: SectionHeader(
-            title: title,
-            count: series.length,
-            subtitle: subtitle,
-          ),
-        ),
-      ),
-    SliverSpacedPadding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      sliver: SliverGrid.builder(
-        gridDelegate: _gridDelegate(context, series.map((item) => item.name)),
-        itemCount: series.length,
-        itemBuilder: (context, index) => SeriesSubscriptionCard(
-          key: ValueKey(series[index].id),
-          series: series[index],
-          isEnded: isEnded,
-        ),
-      ),
-    ),
-  ];
 }
 
 /// Covers two to a row, or more on a wide screen.
@@ -233,7 +239,7 @@ class _SubscriptionSkeletonContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GridView.builder(
     physics: const NeverScrollableScrollPhysics(),
-    padding: context.spaced(const EdgeInsets.fromLTRB(16, 60, 16, 0)),
+    padding: context.spaced(const EdgeInsets.fromLTRB(16, 108, 16, 0)),
     gridDelegate: _gridDelegate(context, const ["Series"]),
     itemCount: 6,
     itemBuilder: (_, _) => const SkeletonBox(borderRadius: AppRadius.coverCard),

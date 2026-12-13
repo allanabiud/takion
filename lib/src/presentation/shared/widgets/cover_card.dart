@@ -24,7 +24,9 @@ class CoverCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  static const double defaultWidth = 132;
+  /// The width of a card in a sideways list.
+  static double widthOf(BuildContext context) =>
+      AppSpacing.of(context).cover(132);
 
   /// The space between two cards.
   static double gapOf(BuildContext context) => AppSpacing.of(context).size(8);

@@ -1,12 +1,12 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:flutter_svg/flutter_svg.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sync/periodic_sync_manager.dart";
 import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
 import "package:takion/src/presentation/features/search/providers/search_state_provider.dart";
 import "package:takion/src/presentation/features/sync/sync_pill.dart";
@@ -24,8 +24,6 @@ class MainScreen extends ConsumerStatefulWidget {
 
 class MainScreenState extends ConsumerState<MainScreen>
     with SingleTickerProviderStateMixin {
-  static const _headerHeight = 64.0;
-
   final _searchButtonKey = GlobalKey();
 
   /// Where the search page grows from.
@@ -164,8 +162,8 @@ class MainScreenState extends ConsumerState<MainScreen>
           },
           child: Scaffold(
             appBar: AppBar(
-              toolbarHeight: _headerHeight,
-              titleSpacing: 16,
+              toolbarHeight: AppSpacing.of(context).cover(64),
+              titleSpacing: AppSpacing.of(context).size(16),
               title: _HeaderTitle(titles[tabsRouter.activeIndex]),
               actions: [
                 const SyncPill(),
@@ -413,7 +411,7 @@ class MainScreenState extends ConsumerState<MainScreen>
   }
 }
 
-/// The star and the name of the tab, which slides a little when it changes.
+/// The name of the tab, which slides a little when it changes.
 class _HeaderTitle extends StatelessWidget {
   const _HeaderTitle(this.title);
 
@@ -422,54 +420,38 @@ class _HeaderTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: [
-        SvgPicture.asset(
-          "assets/branding/takion_logo.svg",
-          width: 30,
-          height: 30,
-          colorFilter: ColorFilter.mode(
-            theme.colorScheme.primary,
-            BlendMode.srcIn,
+    return AnimatedSwitcher(
+      duration: AppMotion.of(context, AppMotion.standardDuration),
+      // One title leaves before the next comes in, as two at once on the
+      // same spot cannot be read.
+      switchInCurve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
+      switchOutCurve: const Interval(0.7, 1),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [...previous, ?current],
+      ),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.3),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: FittedBox(
+        key: ValueKey(title),
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          title,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        const HGap(10),
-        Flexible(
-          child: AnimatedSwitcher(
-            duration: AppMotion.of(context, AppMotion.standardDuration),
-            // One title leaves before the next comes in, as two at once on the
-            // same spot cannot be read.
-            switchInCurve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
-            switchOutCurve: const Interval(0.7, 1),
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.centerLeft,
-              children: [...previous, ?current],
-            ),
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0, 0.3),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              ),
-            ),
-            child: FittedBox(
-              key: ValueKey(title),
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -112,6 +112,7 @@ class SettingsSwitchRow extends StatelessWidget {
   const SettingsSwitchRow({
     super.key,
     required this.icon,
+    this.leading,
     required this.title,
     this.subtitle,
     required this.value,
@@ -119,6 +120,9 @@ class SettingsSwitchRow extends StatelessWidget {
   });
 
   final IconData icon;
+
+  /// In place of [icon].
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final bool value;
@@ -128,6 +132,7 @@ class SettingsSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => MergeSemantics(
     child: SettingsRow(
       icon: icon,
+      leading: leading,
       title: title,
       subtitle: subtitle,
       onTap: onChanged == null ? null : () => onChanged!(!value),

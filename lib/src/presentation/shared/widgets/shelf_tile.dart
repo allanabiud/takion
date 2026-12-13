@@ -192,12 +192,15 @@ class ShelfTile extends StatelessWidget {
     required double cardWidth,
   }) {
     final covers = entry.covers;
+    final shown = covers?.take(places).toList() ?? const <String>[];
+    final cards = covers == null
+        ? places
+        : math.max(shown.length, math.min(entry.count ?? 0, places));
     return CoverFan.urls(
       // It opens once the covers are there.
       key: ValueKey(covers == null),
-      urls: covers == null
-          ? List.filled(places, null)
-          : covers.take(places).toList(),
+      // Comics whose covers are not stored have a blank card.
+      urls: [...shown, for (var i = shown.length; i < cards; i++) null],
       cardWidth: AppSpacing.of(context).cover(cardWidth),
       degrees: places > 3 ? 6 : 9,
       step: places > 3 ? 0.46 : 0.55,

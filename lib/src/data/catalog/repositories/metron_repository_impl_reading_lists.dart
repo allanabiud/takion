@@ -309,14 +309,15 @@ mixin _ReadingListsRepositoryMixin on _RepositoryState {
     List<ReadingListItemDto> items, {
     required bool isStart,
   }) async {
-    await _metronEntityDao.upsertSeriesStubsBatch([
-      for (final item in {for (final i in items) i.seriesId: i}.values)
+    // These names come without the format, so they must not replace others.
+    await _metronEntityDao.addMissingSeries([
+      for (final item in items)
         if ((item.seriesId, item.seriesName) case (final id?, final name?))
-          MetronSeriesCompanion(
-            id: Value(id),
-            name: Value(name),
-            yearBegan: Value.absentIfNull(item.yearBegan),
-            volume: Value.absentIfNull(item.seriesVolume),
+          (
+            id: id,
+            name: name,
+            volume: item.seriesVolume,
+            yearBegan: item.yearBegan,
           ),
     ]);
     await _metronEntityDao.upsertIssueStubsBatch([

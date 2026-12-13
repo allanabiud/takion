@@ -15,7 +15,9 @@ class IssueCard extends ConsumerWidget {
   final String title;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  final double width;
+
+  /// [CoverCard.widthOf] if null.
+  final double? width;
   final bool? isCollected;
   final bool? isWishlisted;
   final bool? isRead;
@@ -36,7 +38,7 @@ class IssueCard extends ConsumerWidget {
     required this.title,
     this.onTap,
     this.onLongPress,
-    this.width = CoverCard.defaultWidth,
+    this.width,
     this.isCollected,
     this.isWishlisted,
     this.isRead,
@@ -53,18 +55,19 @@ class IssueCard extends ConsumerWidget {
   static double heightFor(
     BuildContext context, {
     required Iterable<String> titles,
-    double width = CoverCard.defaultWidth,
+    double? width,
     bool compact = false,
   }) => CoverCard.heightFor(
     context,
     names: titles.map((title) => splitIssueTitle(title).name),
-    width: width,
+    width: width ?? CoverCard.widthOf(context),
     compact: compact,
   );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:name, :number) = splitIssueTitle(title);
+    final width = this.width ?? CoverCard.widthOf(context);
     final imageUrl = watchIssueCover(
       ref,
       known: this.imageUrl,

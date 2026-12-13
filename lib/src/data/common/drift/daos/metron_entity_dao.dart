@@ -1,3 +1,4 @@
+import "package:takion/src/domain/common/series_format.dart";
 import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/common/drift/series_cover_query.dart";
@@ -770,6 +771,35 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
+  /// Adds the format to names from lists, which Metron sends without some of
+  /// them, where the type of the series is known.
+  Future<List<MetronSeriesCompanion>> withKnownFormats(
+    List<MetronSeriesCompanion> series,
+  ) async {
+    final table = attachedDatabase.metronSeries;
+    final types = {
+      for (final row
+          in await (selectOnly(table)
+                ..addColumns([table.id, table.seriesTypeName])
+                ..where(
+                  table.seriesTypeName.isNotNull() &
+                      table.id.isIn([for (final item in series) item.id.value]),
+                ))
+              .get())
+        row.read(table.id)!: row.read(table.seriesTypeName),
+    };
+    return [
+      for (final item in series)
+        types[item.id.value] == null
+            ? item
+            : item.copyWith(
+                name: Value(
+                  titleWithFormat(item.name.value, types[item.id.value]),
+                ),
+              ),
+    ];
+  }
+
   Future<void> upsertIssueStubsBatch(List<MetronIssuesCompanion> stubs) async {
     if (stubs.isEmpty) return;
     final affectedSeriesIds = <int>{};
@@ -798,16 +828,19 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
 
   Future<void> upsertSeriesStubsBatch(List<MetronSeriesCompanion> stubs) async {
     if (stubs.isEmpty) return;
-    await batch((b) {
-      for (final stub in stubs) {
-        b.insert(
-          attachedDatabase.metronSeries,
-          stub,
-          onConflict: DoUpdate(
-            (_) => stub.copyWith(isFullyHydrated: const Value.absent()),
-          ),
-        );
-      }
+    await transaction(() async {
+      final titled = await withKnownFormats(stubs);
+      await batch((b) {
+        for (final stub in titled) {
+          b.insert(
+            attachedDatabase.metronSeries,
+            stub,
+            onConflict: DoUpdate(
+              (_) => stub.copyWith(isFullyHydrated: const Value.absent()),
+            ),
+          );
+        }
+      });
     });
   }
 

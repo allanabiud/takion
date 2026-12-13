@@ -630,13 +630,10 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
 
       for (final associated in dto.associated) {
         if (associated.id <= 0) continue;
-        await _metronEntityDao.upsertSeries(
-          MetronSeriesCompanion(
-            id: Value(associated.id),
-            name: Value(associated.series),
-            isFullyHydrated: const Value(false),
-          ),
-        );
+        final (:name, :year) = splitYear(associated.series);
+        await _metronEntityDao.addMissingSeries([
+          (id: associated.id, name: name, volume: null, yearBegan: year),
+        ]);
         await _junctionDao.insertIgnoreAssociatedSeries(
           AssociatedSeriesCompanion(
             seriesId: Value(dto.id),

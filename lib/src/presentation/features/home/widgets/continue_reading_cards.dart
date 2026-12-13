@@ -21,14 +21,17 @@ class ContinueReadingCards extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final screen = MediaQuery.sizeOf(context).width;
     // The next card shows at the edge when there is one.
-    final width = screen - (suggestions.length > 1 ? 56 : 32);
+    final spacing = AppSpacing.of(context);
+    final width = suggestions.length > 1
+        ? spacing.cover(screen - 56)
+        : screen - 2 * spacing.size(16);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: context.spaced(const EdgeInsets.symmetric(horizontal: 16)),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
+          spacing: spacing.size(8),
           children: [
             for (final suggestion in suggestions)
               SizedBox(
@@ -108,7 +111,7 @@ class _ContinueReadingCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 100,
+                width: AppSpacing.of(context).cover(100),
                 child: hero(
                   EntityCover(
                     imageUrl: image,

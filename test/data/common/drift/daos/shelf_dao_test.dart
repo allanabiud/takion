@@ -46,17 +46,31 @@ void main() {
   Future<List<String>> covers(Shelf shelf) =>
       db.shelfDao.watchCovers(shelf).first;
 
-  test("each shelf shows its own comics, one for each series", () async {
-    expect(await covers(Shelf.collected), hasLength(2));
-    expect(await covers(Shelf.read), ["cover-101"]);
+  test(
+    "each shelf shows its own comics, every series before any twice",
+    () async {
+      final collected = await covers(Shelf.collected);
+      expect(collected, hasLength(3));
+      expect(collected.take(2), contains("cover-201"));
+      expect(await covers(Shelf.read), ["cover-101"]);
+      expect(
+        await covers(Shelf.unread),
+        unorderedEquals(["cover-102", "cover-201"]),
+      );
+      expect(await covers(Shelf.unrated), ["cover-101"]);
+      expect(await covers(Shelf.wishlist), ["cover-202"]);
+      expect(await covers(Shelf.favorites), isEmpty);
+      expect(await covers(Shelf.subscribed), isEmpty);
+    },
+  );
+
+  test("several comics of one series all count", () async {
+    final collection = CollectionCommandService(db);
+    await collection.addToCollection(issueId: 102, seriesId: 1, isRead: true);
     expect(
-      await covers(Shelf.unread),
-      unorderedEquals(["cover-102", "cover-201"]),
+      await covers(Shelf.unrated),
+      unorderedEquals(["cover-101", "cover-102"]),
     );
-    expect(await covers(Shelf.unrated), ["cover-101"]);
-    expect(await covers(Shelf.wishlist), ["cover-202"]);
-    expect(await covers(Shelf.favorites), isEmpty);
-    expect(await covers(Shelf.subscribed), isEmpty);
   });
 
   test("the progress of each series counts owned and read comics", () async {

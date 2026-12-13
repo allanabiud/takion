@@ -5,6 +5,7 @@ library;
 import "dart:convert";
 import "dart:io";
 
+import "package:takion/src/domain/common/series_format.dart";
 import "package:drift/drift.dart";
 import "package:drift/native.dart";
 import "package:path_provider/path_provider.dart";
@@ -879,7 +880,7 @@ class AppDatabase extends _$AppDatabase {
   late final SyncConflictDao syncConflictDao = SyncConflictDao(this);
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration {
@@ -1028,6 +1029,9 @@ class AppDatabase extends _$AppDatabase {
         if (from < 21) {
           await _requeueMisaddressedOperations();
         }
+        if (from < 22) {
+          await _addFormatsToSeriesNames();
+        }
       },
     );
   }
@@ -1044,6 +1048,36 @@ class AppDatabase extends _$AppDatabase {
       )..where((t) => t.id.equals(item.id))).write(
         ReadingListItemsCompanion(createdAt: Value(ts), updatedAt: Value(ts)),
       );
+    }
+  }
+
+  /// Versions up to 2.2.2 stored the collected edition of a series under the
+  /// same name as the series itself, and some names with their year.
+  Future<void> _addFormatsToSeriesNames() async {
+    final rows = await customSelect(
+      "SELECT s.id, s.name, s.year_began, s.series_type_name, "
+      "(SELECT i.issue_name FROM metron_issues i "
+      "WHERE i.series_id = s.id AND i.issue_name IS NOT NULL LIMIT 1) "
+      "AS issue_name FROM metron_series s",
+    ).get();
+    for (final row in rows) {
+      final stored = row.read<String>("name");
+      final name = withoutYear(stored, row.readNullable<int>("year_began"));
+      final title = titleWithFormat(
+        name,
+        row.readNullable<String>("series_type_name") ??
+            formatInIssueName(row.readNullable<String>("issue_name"), name),
+      );
+      if (title == stored) continue;
+      await (update(metronSeries)
+            ..where((t) => t.id.equals(row.read<int>("id"))))
+          .write(MetronSeriesCompanion(name: Value(title)));
+      for (final table in ["activity_events", "wishlist_items"]) {
+        await customStatement(
+          "UPDATE $table SET series_name = ? WHERE series_id = ?",
+          [title, row.read<int>("id")],
+        );
+      }
     }
   }
 

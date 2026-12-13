@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:collection";
 import "dart:convert";
+import "package:takion/src/domain/common/series_format.dart";
 import "package:dio/dio.dart";
 import "package:drift/drift.dart";
 import "package:takion/src/core/constants/pagination.dart";
@@ -126,6 +127,7 @@ mixin _RepositoryState {
                 : null,
           ),
           coverHash: Value(dto.coverHash),
+          issueName: Value.absentIfNull(dto.issueName),
           isFullyHydrated: const Value(false),
         ),
       );
@@ -438,7 +440,7 @@ class MetronRepositoryImpl
 
   @override
   void _indexSeriesName(String name) {
-    final trimmed = name.trim();
+    final trimmed = withoutFormat(name);
     if (trimmed.isEmpty) return;
     unawaited(_seriesNameIndex.add(trimmed));
   }

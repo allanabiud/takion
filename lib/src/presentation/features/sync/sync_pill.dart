@@ -187,39 +187,48 @@ class _SyncPillState extends ConsumerState<SyncPill> {
             onTap: () => showSyncSheet(context),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
-              child: SpacedPadding(
+              // Not the chosen spacing, which would move the icon off center.
+              child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 8,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    AnimatedSwitcher(
-                      duration: duration,
-                      transitionBuilder: (child, animation) => ScaleTransition(
-                        scale: animation,
-                        child: FadeTransition(opacity: animation, child: child),
-                      ),
-                      child: summary.isBusy
-                          ? StarLoader.small(
-                              key: const ValueKey("busy"),
-                              color: colors.primary,
-                            )
-                          : Icon(
-                              summary.icon,
-                              key: ValueKey(summary.icon),
-                              size: 20,
-                              color: summary.needsAttention
-                                  ? color
-                                  : colors.primary,
+                    SizedBox.square(
+                      dimension: 20,
+                      child: AnimatedSwitcher(
+                        duration: duration,
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(
+                              scale: animation,
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              ),
                             ),
+                        child: summary.isBusy
+                            ? StarLoader.small(
+                                key: const ValueKey("busy"),
+                                color: colors.primary,
+                              )
+                            : Icon(
+                                summary.icon,
+                                key: ValueKey(summary.icon),
+                                size: 20,
+                                color: summary.needsAttention
+                                    ? color
+                                    : colors.primary,
+                              ),
+                      ),
                     ),
                     ClipRect(
                       child: AnimatedAlign(
                         alignment: AlignmentDirectional.centerStart,
                         widthFactor: showLabel ? 1 : 0,
-                        heightFactor: 1,
+                        heightFactor: showLabel ? 1 : 0,
                         duration: duration,
                         curve: AppMotion.standard,
                         child: AnimatedOpacity(

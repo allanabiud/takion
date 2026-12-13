@@ -8,6 +8,12 @@ import "package:takion/src/presentation/features/issues/providers/scrobble_issue
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
+void expectCopyDetails() {
+  for (final text in ["My 2 copies", "Print", r"$4.99", "Grade 9.8"]) {
+    expect(find.text(text), findsOneWidget);
+  }
+}
+
 void main() {
   late AppDatabase db;
 
@@ -80,7 +86,8 @@ void main() {
 
     await tester.tap(find.text("Collected"));
     await settle(tester);
-    expect(find.text("1 copy · Print"), findsOneWidget);
+    expect(find.text("My copy"), findsOneWidget);
+    expect(find.text("Print"), findsOneWidget);
     expect(find.byTooltip("4 stars"), findsNothing);
     // Adding is undone by tapping again.
     expect(find.text("Undo"), findsNothing);
@@ -96,7 +103,7 @@ void main() {
   ) async {
     await addComic();
     await show(tester);
-    expect(find.text(r"2 copies · Print · $4.99 · Grade 9.8"), findsOneWidget);
+    expectCopyDetails();
 
     await tester.tap(find.text("Collected"));
     await settle(tester);
@@ -108,7 +115,7 @@ void main() {
     expect(item.quantityOwned, 2);
     expect(item.pricePaid, 4.99);
     expect(item.conditionGrade, "9.8");
-    expect(find.text(r"2 copies · Print · $4.99 · Grade 9.8"), findsOneWidget);
+    expectCopyDetails();
     await closeApp(tester);
   });
 

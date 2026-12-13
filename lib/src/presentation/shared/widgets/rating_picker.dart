@@ -18,7 +18,7 @@ class RatingPicker extends StatelessWidget {
   final VoidCallback onReset;
   final double iconSize;
 
-  /// Takes only the width it needs, with the clear button after the stars.
+  /// Puts the stars at the start and the clear button at the end.
   final bool inline;
 
   void _updateRatingFromOffset(double localX, double totalWidth) {
@@ -121,8 +121,7 @@ class RatingPicker extends StatelessWidget {
 
     if (inline) {
       return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [stars(), if (showReset) resetButton()],
+        children: [stars(), const Spacer(), if (showReset) resetButton()],
       );
     }
 

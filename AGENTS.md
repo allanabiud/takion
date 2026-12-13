@@ -68,7 +68,7 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 ### Shared look
 
 - Corner sizes come from `AppRadius` and animation timings from `AppMotion`. Wrap durations in `AppMotion.of(context, ...)`, which respects the system's reduced motion setting.
-- Spacing has two settings, comfortable and compact (`AppSpacing`). Write the comfortable sizes and use `VGap`, `HGap`, `SpacedPadding` and `SliverSpacedPadding`, which shrink them. Where a widget takes a padding, use `context.spaced(...)`, and `AppSpacing.of(context).size` or `.cover` for other sizes. A plain `SizedBox(height: 16)` or `Padding` stays wide in compact and no longer lines up. Check new pages in both.
+- Spacing has two settings, comfortable and compact (`AppSpacing`). Write the comfortable sizes and use `VGap`, `HGap`, `SpacedPadding` and `SliverSpacedPadding`, which shrink them. `CoverCard.widthOf` is the width of a card in a sideways list. Where a widget takes a padding, use `context.spaced(...)`, and `AppSpacing.of(context).size` or `.cover` for other sizes. A plain `SizedBox(height: 16)` or `Padding` stays wide in compact and no longer lines up. Check new pages in both.
 - Rows in a list are a `GroupedSurface` with `isFirst` and `isLast`. `IssueListTile`, `SeriesListTile` and `ReadingListCard` already are one, so pass them both.
 - Use `ConnectedButtonGroup` for a choice of two to four options, `ConnectedScrollGroup` for more short ones in a line, `ChoiceRows` for longer ones in a sheet, and `ConnectedTabBar` for tabs. `ConnectedToggle` is on or off. Do not use `TabBar`, `ChoiceChip`, `DropdownButton`, `ListTile` or their checkbox, radio and switch versions.
 - Use `WavyProgress` for work that is running, and `StarLoader` while waiting.
@@ -85,6 +85,7 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Steps and events down the side of rows are a `TimelineRail`.
 - Text under covers is a `CoverCaption`: the number and status icons first, then the name, so the icons of a row stay level. The number gets the width it needs, and `StatusIndicatorIcons.shrinkToFit` fits the icons in the rest. Sideways lists take their height from the card's `heightFor`, never from a fixed number.
 - Releases and Library are made of `ShelfTile`s in a `TileGroup`: a place to go, shown by a `CoverFan` of what is in it and its number. Build rows with `ShelfTile.arrange`, which puts entries without covers last, as low tiles, so no tile keeps room for covers it does not have. The covers come from `shelfCoversProvider`, and null means they are not known yet. Reading lists show theirs with `ReadingListCover`.
+- Home is made of `HomeSection`s, which people reorder and turn off in `showHomeCustomizeSheet`. Add a section to the enum and to `HomeScreen._buildSection`, and return null when it has nothing to show. The enum names are saved, so do not rename them.
 - The actions of the tabs' app bar leave little room for the title. Do not add more to it.
 - Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of a list, a few lists at a time.
 - All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages.
@@ -128,6 +129,7 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 - Metron pulls whole series, never single issues, and has no way to remove a read. Edits to an issue's status go through `IssueStatusEditor`, which holds them in the outbox for `IssueUndoService.holdTime` so Undo can withdraw them. Undo restores a snapshot; do not rebuild the old state with new edits.
 - An issue cannot be both owned and on the wishlist. The command services enforce this.
 - Sync adapters store the series and issue names Metron sends with `addMissingSeries` and `addMissingIssues`. Without them, library lists can only show "Series <id>".
+- Series names are stored with the format of collected editions ("Absolute Batman TPB") and without the year. Metron only says the format in `series_type` or in the `issue` text of its lists, so name series with `titleWithFormat` (`domain/common/series_format.dart`) where they are parsed, not in widgets. Names from responses without either, such as the collection and reading lists, are only stored with `addMissingSeries`. Use `withoutFormat` for names sent to Metron's search.
 - A partial response must not overwrite stored catalog data with null. Use `Value.absentIfNull`.
 - `SyncEngine` drains the outbox, then pulls remote changes through the adapters in `core/sync/adapters/`. A database lease stops foreground and background syncs from overlapping.
 - Sending a change must not trigger a full download. `SyncPull` sets what a run fetches: `none` after a local edit, `ifStale` for automatic syncs, `always` for manual ones.

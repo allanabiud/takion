@@ -11,11 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A new look for the whole app, with matching rows, cards, buttons and progress lines on every page. Covers move smoothly into a comic's page and back.
 - Home starts with what is trending this week and what to read next, and Library and Releases show your comics by their covers: what you own, what is left to read, your wishlist, and what is out last, this and next week. The covers are fanned out, and a button with no comics in it is small and plain.
+- Choose what is on Home. Customize home, at the bottom of the page, turns sections on and off and puts them in the order you like.
+- New sections on Home: your reading week, comics you might like based on your pulls, and comics from your wishlist that are out. A reading list to continue can be turned on as well.
 - One Stats page with everything on it: your streak and goal, what you read and collected in a week, month, year or all time, your top series and people, and the totals of your whole library. Open it from Library. It takes the place of the Stats tabs in My Comics and Read.
 - Progress is drawn as a row of comics: bright for read, dimmer for owned and empty for missing.
 - Metron's reading lists show their covers and first comic while you browse, before you open them.
 - Swipe between all, custom and followed reading lists.
-- Subscriptions have their own button in Releases, and their page shows series that are still coming out apart from those that have ended.
+- Subscriptions have their own button in Releases, and their page can show all of them, only the ongoing ones or only the ended ones.
 - A small sync label at the top of the app, in place of the banners that moved the page. After a sync it shrinks to an icon. Tap it to see when you last synced and what is waiting to be sent to Metron.
 - Select several comics in the weekly releases, new #1s, FOC calendar and My pulls to collect them or mark them read in one go, with Undo.
 - Skip single comics in My pulls. The series stays subscribed.
@@ -35,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Collected editions have their format in the title, so Absolute Batman TPB #1 is no longer mistaken for Absolute Batman #1.
 - The details of a comic, series, character, publisher or creator are now easy-to-scan tiles, and its summary, progress, stories, reprints and genres match them. Tap a barcode, SKU or database ID to copy it.
 - The number of comics in a section stands out more, and covers show the issue number and status icons first, with the name below.
 - Each status has its own shape and color: a seal with a check for read, a box for owned, a bag for pulled and a bookmark for wishlist. Read no longer looks like wishlist.

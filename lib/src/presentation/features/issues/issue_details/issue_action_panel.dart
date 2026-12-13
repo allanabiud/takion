@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_my_details_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_status_editor.dart";
@@ -169,6 +170,10 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
     // While loading, the page still shows the previous issue.
     final showCollected = enabled && isCollected;
     final showRead = enabled && isRead;
+    final rows = [
+      if (showRead) ..._buildReading(context),
+      if (showCollected) _buildCopy(context),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -229,9 +234,14 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showRead || showCollected) const VGap(8),
-              if (showRead) _buildReading(context, isLast: !showCollected),
-              if (showCollected) _buildCopy(context, isFirst: !showRead),
+              if (rows.isNotEmpty) const VGap(8),
+              for (final (i, row) in rows.indexed)
+                GroupedSurface(
+                  horizontalMargin: 0,
+                  isFirst: i == 0,
+                  isLast: i == rows.length - 1,
+                  child: row,
+                ),
             ],
           ),
         ),
@@ -239,105 +249,142 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
     );
   }
 
-  Widget _buildReading(BuildContext context, {required bool isLast}) {
+  List<Widget> _buildReading(BuildContext context) {
     final logs =
         ref.watch(issueMyDetailsProvider(issueId)).value?.readLogs ?? const [];
     final lastRead = logs.isEmpty
         ? null
         : logs.map((log) => log.readAt).reduce((a, b) => a.isAfter(b) ? a : b);
-    final date = lastRead == null
-        ? "Reading history"
-        : "Read ${DateFormatter.comicDate(lastRead.toLocal())}";
 
-    return GroupedSurface(
-      horizontalMargin: 0,
-      isFirst: true,
-      isLast: isLast,
-      child: SpacedPadding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            RatingPicker(
-              selectedRating: rating,
-              enabled: true,
-              onChanged: setRating,
-              onReset: clearRating,
-              iconSize: 36,
-              inline: true,
-            ),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-              ),
-              onPressed: () => showReadingHistorySheet(context, ref, issueId),
-              child: Text(
-                logs.length > 1 ? "$date (${logs.length}×)" : date,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+    return [
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: AppSpacing.of(context).cover(52),
+        ),
+        // The stars start under the icons, and the button to clear them ends
+        // over the arrows.
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: AppSpacing.of(context).size(14),
+            right: AppSpacing.of(context).size(14) - 10,
+          ),
+          child: RatingPicker(
+            selectedRating: rating,
+            enabled: true,
+            onChanged: setRating,
+            onReset: clearRating,
+            iconSize: 40,
+            inline: true,
+          ),
         ),
       ),
-    );
+      _DetailRow(
+        icon: Icons.history,
+        label: switch (logs.length) {
+          0 => "Reading history",
+          1 => "Read",
+          final count => "Read $count times",
+        },
+        values: [
+          if (lastRead != null) DateFormatter.comicDate(lastRead.toLocal()),
+        ],
+        onTap: () => showReadingHistorySheet(context, ref, issueId),
+      ),
+    ];
   }
 
-  Widget _buildCopy(BuildContext context, {required bool isFirst}) {
-    final theme = Theme.of(context);
+  Widget _buildCopy(BuildContext context) {
     final item = ref.watch(issueMyDetailsProvider(issueId)).value?.item;
-    final isOwned = item?.ownershipStatus == LibraryOwnershipStatus.owned;
-
-    return GroupedSurface(
-      horizontalMargin: 0,
-      isFirst: isFirst,
-      isLast: true,
+    final copy = item?.ownershipStatus == LibraryOwnershipStatus.owned
+        ? item
+        : null;
+    final count = copy?.quantityOwned ?? 1;
+    final grade = copy?.conditionGrade?.trim() ?? "";
+    return _DetailRow(
+      icon: Icons.library_books_outlined,
+      label: count > 1 ? "My $count copies" : "My copy",
+      values: [
+        if (copy != null)
+          switch (copy.format) {
+            LibraryItemFormat.print => "Print",
+            LibraryItemFormat.digital => "Digital",
+            LibraryItemFormat.both => "Print and digital",
+          },
+        if (copy?.pricePaid case final price?) "\$${price.toStringAsFixed(2)}",
+        if (grade.isNotEmpty) "Grade $grade",
+      ],
       onTap: () => showEditMyDetailsSheet(context, ref, issueId),
+    );
+  }
+}
+
+/// A row under the switches: what it is about, the values, and an arrow.
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.values,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final List<String> values;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+        constraints: BoxConstraints(
+          minHeight: AppSpacing.of(context).cover(52),
+        ),
         child: SpacedPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             children: [
-              Icon(
-                Icons.library_books_outlined,
-                size: 22,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(icon, size: 24, color: colors.primary),
               const HGap(12),
               Expanded(
-                child: Text(
-                  isOwned ? _describeCopy(item!) : "My details",
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Text(
+                      label,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 12,
+                      children: [
+                        for (final value in values)
+                          Text(
+                            value,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
+              const HGap(8),
               Icon(
                 Icons.chevron_right,
                 size: 20,
-                color: theme.colorScheme.onSurfaceVariant,
+                color: colors.onSurfaceVariant,
               ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  static String _describeCopy(LibraryItem item) {
-    final count = item.quantityOwned;
-    final grade = item.conditionGrade?.trim() ?? "";
-    return [
-      count == 1 ? "1 copy" : "$count copies",
-      switch (item.format) {
-        LibraryItemFormat.print => "Print",
-        LibraryItemFormat.digital => "Digital",
-        LibraryItemFormat.both => "Print and digital",
-      },
-      if (item.pricePaid case final price?) "\$${price.toStringAsFixed(2)}",
-      if (grade.isNotEmpty) "Grade $grade",
-    ].join(" · ");
   }
 }

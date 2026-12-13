@@ -6,13 +6,7 @@ import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 
 /// Mirrors an [IssueCard] instead of using one tall placeholder rectangle.
 class IssueCardSkeleton extends StatelessWidget {
-  const IssueCardSkeleton({
-    super.key,
-    this.width = CoverCard.defaultWidth,
-    this.hasName = true,
-  });
-
-  final double width;
+  const IssueCardSkeleton({super.key, this.hasName = true});
 
   /// Whether a name follows the number.
   final bool hasName;
@@ -20,7 +14,7 @@ class IssueCardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: width,
+      width: CoverCard.widthOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -15,6 +15,9 @@ class AppSpacing extends ThemeExtension<AppSpacing> {
 
   final double _factor;
 
+  /// For layouts that change shape. Sizes follow from [size] and [cover].
+  bool get isCompact => _factor < 1;
+
   static AppSpacing of(BuildContext context) =>
       Theme.of(context).extension<AppSpacing>() ?? comfortable;
 

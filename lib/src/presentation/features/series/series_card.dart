@@ -11,7 +11,9 @@ class SeriesCard extends ConsumerWidget {
   final SeriesList series;
   final String? imageUrl;
   final VoidCallback? onTap;
-  final double width;
+
+  /// [CoverCard.widthOf] if null.
+  final double? width;
   final bool? isRead;
   final ItemRole? role;
 
@@ -20,7 +22,7 @@ class SeriesCard extends ConsumerWidget {
     required this.series,
     this.imageUrl,
     this.onTap,
-    this.width = CoverCard.defaultWidth,
+    this.width,
     this.isRead,
     this.role,
   });
@@ -29,8 +31,12 @@ class SeriesCard extends ConsumerWidget {
   static double heightFor(
     BuildContext context, {
     required Iterable<SeriesList> series,
-    double width = CoverCard.defaultWidth,
-  }) => CoverCard.heightFor(context, names: series.map(_nameOf), width: width);
+    double? width,
+  }) => CoverCard.heightFor(
+    context,
+    names: series.map(_nameOf),
+    width: width ?? CoverCard.widthOf(context),
+  );
 
   /// Without the year, which has its own line.
   static String _nameOf(SeriesList series) => series.yearBegan == null
@@ -61,7 +67,7 @@ class SeriesCard extends ConsumerWidget {
       imageUrl: coverImage,
       onTap: onTap,
       builder: (context, hero, onTap) => CoverCard(
-        width: width,
+        width: width ?? CoverCard.widthOf(context),
         onTap: onTap,
         cover: hero(
           EntityCover(

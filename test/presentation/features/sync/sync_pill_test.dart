@@ -1,6 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/features/sync/sync_pill.dart";
 
 final _state = NotifierProvider<_State, SyncSummary>(_State.new);
@@ -28,7 +29,7 @@ SyncSummary _summary(
 void main() {
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {AppSpacing? spacing}) async {
     container = ProviderContainer(
       overrides: [syncSummaryProvider.overrideWith((ref) => ref.watch(_state))],
     );
@@ -37,6 +38,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          theme: ThemeData(extensions: [?spacing]),
           home: Scaffold(appBar: AppBar(actions: const [SyncPill()])),
         ),
       ),
@@ -59,6 +61,22 @@ void main() {
     // The star of a running sync never settles.
     await tester.pump(const Duration(seconds: 1));
   }
+
+  testWidgets("the icon is in the middle, also in compact with large text", (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await pump(tester, spacing: AppSpacing.compact);
+    final pill = tester.getRect(
+      find.descendant(
+        of: find.byType(SyncPill),
+        matching: find.byType(InkWell),
+      ),
+    );
+    expect(pill.size, const Size.square(40));
+    expect(tester.getCenter(find.byType(Icon)), pill.center);
+  });
 
   testWidgets("shows its label for a while after a sync, then only an icon", (
     tester,

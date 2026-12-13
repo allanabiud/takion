@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
@@ -28,7 +30,8 @@ String? readingListItemCover(
   return ref.watch(storedIssueCoverProvider(id)).value;
 }
 
-/// The first three comics of a list, fanned out.
+/// The first three comics of a list, fanned out, with blank cards for those
+/// that are not known.
 class ReadingListCover extends ConsumerWidget {
   const ReadingListCover({
     super.key,
@@ -85,21 +88,24 @@ class ReadingListCover extends ConsumerWidget {
           cardWidth: cardWidth,
           radius: radius,
           edgeColor: edgeColor,
-          cards: items.isEmpty
-              ? [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(radius),
-                    ),
-                    child: Icon(
-                      Icons.list_alt_outlined,
-                      size: iconSize + 4,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ]
-              : [for (var i = 0; i < items.length; i++) card(i)],
+          cards: [
+            if (items.isEmpty)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(radius),
+                ),
+                child: Icon(
+                  Icons.list_alt_outlined,
+                  size: iconSize + 4,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            for (var i = 0; i < items.length; i++) card(i),
+            // Until it is known what is in the list, and for short ones.
+            for (var i = math.max(items.length, 1); i < 3; i++)
+              CoverFanBlank(radius: radius),
+          ],
         ),
       ),
     );

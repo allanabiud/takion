@@ -10,25 +10,39 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
     with _$WishlistDaoMixin {
   WishlistDao(super.db);
 
-  Stream<List<WishlistItem>> watchAll() {
-    return (select(wishlistItems)
-          ..where((t) => t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.priority, mode: OrderingMode.asc),
-            (t) => OrderingTerm(expression: t.addedOn, mode: OrderingMode.desc),
-          ]))
-        .watch();
+  Stream<List<WishlistItem>> watchAll() =>
+      _active().watch().map(_withSeriesNames);
+
+  Stream<List<WishlistItem>> watchBySeries(int seriesId) =>
+      (_active()..where(wishlistItems.seriesId.equals(seriesId))).watch().map(
+        _withSeriesNames,
+      );
+
+  JoinedSelectStatement<HasResultSet, dynamic> _active() {
+    final series = attachedDatabase.metronSeries;
+    return select(wishlistItems).join([
+        leftOuterJoin(
+          series,
+          series.id.equalsExp(wishlistItems.seriesId),
+          useColumns: false,
+        ),
+      ])
+      ..addColumns([series.name])
+      ..where(wishlistItems.deletedAt.isNull())
+      ..orderBy([
+        OrderingTerm.asc(wishlistItems.priority),
+        OrderingTerm.desc(wishlistItems.addedOn),
+      ]);
   }
 
-  Stream<List<WishlistItem>> watchBySeries(int seriesId) {
-    return (select(wishlistItems)
-          ..where((t) => t.seriesId.equals(seriesId) & t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.priority, mode: OrderingMode.asc),
-            (t) => OrderingTerm(expression: t.addedOn, mode: OrderingMode.desc),
-          ]))
-        .watch();
-  }
+  /// The name saved with an item is the one Metron sent for it, which does not
+  /// say whether it is a collected edition.
+  List<WishlistItem> _withSeriesNames(List<TypedResult> rows) => [
+    for (final row in rows)
+      row
+          .readTable(wishlistItems)
+          .copyWith(seriesName: row.read(attachedDatabase.metronSeries.name)),
+  ];
 
   Stream<WishlistItem?> watchItem(int id) {
     return (select(
@@ -36,15 +50,8 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
     )..where((t) => t.id.equals(id))).watchSingleOrNull();
   }
 
-  Future<List<WishlistItem>> getAll() {
-    return (select(wishlistItems)
-          ..where((t) => t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.priority, mode: OrderingMode.asc),
-            (t) => OrderingTerm(expression: t.addedOn, mode: OrderingMode.desc),
-          ]))
-        .get();
-  }
+  Future<List<WishlistItem>> getAll() async =>
+      _withSeriesNames(await _active().get());
 
   Future<WishlistItem?> getById(int id) {
     return (select(

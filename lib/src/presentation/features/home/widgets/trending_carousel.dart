@@ -7,6 +7,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/home/providers/home_trending_provider.dart";
@@ -31,7 +32,10 @@ class TrendingCarousel extends ConsumerStatefulWidget {
 }
 
 class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
-  static const _weights = [3, 1];
+  /// How the page is shared between the large cover and the next. Compact
+  /// spacing gives the next one more, which makes both less tall.
+  List<int> _weightsOf(BuildContext context) =>
+      AppSpacing.of(context).isCompact ? const [5, 3] : const [3, 1];
 
   static const _coverWidth = 720;
   static const _pause = Duration(seconds: 5);
@@ -94,8 +98,8 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
   /// Loads the cover that comes in next, so its edge is never blank.
   void _preloadAfter(int index) {
     final entries = widget.entries;
-    if (entries == null || entries.length <= _weights.length) return;
-    final url = entries[(index + _weights.length) % entries.length].issue.image;
+    if (entries == null || entries.length <= 2) return;
+    final url = entries[(index + 2) % entries.length].issue.image;
     if (url == null || url.trim().isEmpty) return;
     unawaited(
       precacheImage(
@@ -128,7 +132,12 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
     final entries = widget.entries;
     // As tall as a cover that fills the large place.
     final width = MediaQuery.sizeOf(context).width - 24;
-    final height = (width * 3 / 4 * 1.3).clamp(220.0, 420.0);
+    final weights = _weightsOf(context);
+    final height =
+        (width * weights.first / (weights.first + weights.last) * 1.3).clamp(
+          200.0,
+          420.0,
+        );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.card),
     );
@@ -145,7 +154,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
                 child: Row(
                   spacing: 8,
                   children: [
-                    for (final weight in _weights)
+                    for (final weight in weights)
                       Expanded(
                         flex: weight,
                         child: SkeletonBox(
@@ -173,15 +182,18 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
       children: [
         SizedBox(
           height: height,
-          child: SpacedPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Padding(
+            // Each cover has 4 more around it.
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSpacing.of(context).size(16) - 4,
+            ),
             child: Listener(
               onPointerDown: (_) => _timer?.cancel(),
               onPointerUp: (_) => _startTimer(),
               onPointerCancel: (_) => _startTimer(),
               child: CarouselView.weighted(
                 controller: _controller,
-                flexWeights: entries.length > 1 ? _weights : const [1],
+                flexWeights: entries.length > 1 ? weights : const [1],
                 infinite: entries.length > 1,
                 itemSnapping: true,
                 enableSplash: false,

@@ -72,9 +72,10 @@ class _IssueListCodec extends PagedCacheCodec<IssueListDto> {
         );
       }
     }
+    final titled = await db.metronEntityDao.withKnownFormats(series);
     await db.batch((batch) {
       batch.insertAllOnConflictUpdate(db.metronIssues, issues);
-      batch.insertAllOnConflictUpdate(db.metronSeries, series);
+      batch.insertAllOnConflictUpdate(db.metronSeries, titled);
     });
   }
 

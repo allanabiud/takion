@@ -1,3 +1,4 @@
+import "package:takion/src/domain/common/series_format.dart";
 import "package:dio/dio.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/utils/json_utils.dart";
@@ -121,7 +122,7 @@ class MetronRemoteDataSourceImpl implements MetronRemoteDataSource {
     DateTime? modifiedGt,
     CancelToken? cancelToken,
   }) async {
-    final normalized = _normalizeQuery(query);
+    final normalized = _normalizeQuery(withoutFormat(query));
     if (normalized.isEmpty) {
       return const IssueSearchResponseDto(count: 0, results: []);
     }
@@ -224,7 +225,7 @@ class MetronRemoteDataSourceImpl implements MetronRemoteDataSource {
     DateTime? modifiedGt,
     CancelToken? cancelToken,
   }) async {
-    final normalized = _normalizeQuery(query);
+    final normalized = _normalizeQuery(withoutFormat(query));
     if (normalized.isEmpty) {
       return const SeriesSearchResponseDto(count: 0, results: []);
     }
