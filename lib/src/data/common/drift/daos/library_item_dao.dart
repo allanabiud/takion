@@ -1,3 +1,4 @@
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:drift/drift.dart";
 import "package:flutter/foundation.dart" show listEquals;
 import "package:takion/src/data/common/drift/database.dart";
@@ -40,6 +41,7 @@ class SeriesSummaryDataRow {
     this.issueCount,
     this.computedCoverUrl,
     required this.categoryCount,
+    this.libraryCount = 0,
   });
 
   final int seriesId;
@@ -48,7 +50,12 @@ class SeriesSummaryDataRow {
   final int? yearBegan;
   final int? issueCount;
   final String? computedCoverUrl;
+
+  /// How many comics the list is about, such as the unread ones.
   final int categoryCount;
+
+  /// How many of the user's comics [categoryCount] is out of.
+  final int libraryCount;
 }
 
 class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
@@ -99,12 +106,24 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     },
   ).map((row) => row.read<int>("series_id")).watch().distinct(listEquals);
 
-  Future<List<SeriesSummaryDataRow>> getSeriesSummariesByCategory({
-    String? ownershipStatus,
-    bool? isRead,
-    bool? isUnrated,
-  }) async {
-    final countCol = attachedDatabase.libraryItems.id.count();
+  /// The series with comics on [shelf]. What belongs on it is the same as in
+  /// [ShelfDao] and the totals of the library: unread comics are owned, and
+  /// unrated ones have been read.
+  Future<List<SeriesSummaryDataRow>> getSeriesSummaries(Shelf shelf) async {
+    final items = attachedDatabase.libraryItems;
+    final isOwned = items.ownershipStatus.equals("owned");
+    final isRead = items.isRead.equals(true);
+    final isUnrated =
+        items.rating.isNull() | items.rating.isSmallerOrEqualValue(0);
+    final (category, library) = switch (shelf) {
+      Shelf.collected => (isOwned, isOwned),
+      Shelf.read => (isRead, isOwned | isRead),
+      Shelf.unread => (isOwned & isRead.not(), isOwned | isRead),
+      Shelf.unrated => (isRead & isUnrated, isRead),
+      _ => throw ArgumentError.value(shelf, "shelf", "Not in the library"),
+    };
+    final countCol = items.id.count(filter: category);
+    final libraryCountCol = items.id.count(filter: library);
     final coverUrlCol = seriesCoverOrFallback(
       attachedDatabase,
       attachedDatabase.libraryItems.metronSeriesId,
@@ -113,6 +132,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
       ..addColumns([
         attachedDatabase.libraryItems.metronSeriesId,
         countCol,
+        libraryCountCol,
         attachedDatabase.metronSeries.name,
         attachedDatabase.metronSeries.volume,
         attachedDatabase.metronSeries.yearBegan,
@@ -128,26 +148,13 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
         ),
       ]);
 
-    if (ownershipStatus != null) {
-      query.where(
-        attachedDatabase.libraryItems.ownershipStatus.equals(ownershipStatus),
-      );
-    }
-    if (isRead != null) {
-      query.where(attachedDatabase.libraryItems.isRead.equals(isRead));
-    }
-    if (isUnrated == true) {
-      query.where(
-        attachedDatabase.libraryItems.rating.isNull() |
-            attachedDatabase.libraryItems.rating.isSmallerOrEqualValue(0),
-      );
-    }
-
     query.where(
       attachedDatabase.libraryItems.metronSeriesId.isBiggerThanValue(0) &
           attachedDatabase.libraryItems.deletedAt.isNull(),
     );
-    query.groupBy([attachedDatabase.libraryItems.metronSeriesId]);
+    query.groupBy([
+      attachedDatabase.libraryItems.metronSeriesId,
+    ], having: countCol.isBiggerThanValue(0));
 
     final rows = await query.get();
 
@@ -171,6 +178,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
         issueCount: totalIssues,
         computedCoverUrl: coverUrl,
         categoryCount: catCount,
+        libraryCount: row.read(libraryCountCol) ?? 0,
       );
     }).toList();
   }

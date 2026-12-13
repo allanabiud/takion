@@ -5,6 +5,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/data/collection/analytics/collection_analytics_engine.dart";
 import "package:takion/src/data/collection/analytics/period_stats_engine.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
 import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -175,9 +176,7 @@ void main() {
     final series = await timed(
       "series list",
       150,
-      () => db.libraryItemDao.getSeriesSummariesByCategory(
-        ownershipStatus: "owned",
-      ),
+      () => db.libraryItemDao.getSeriesSummaries(Shelf.collected),
     );
     expect(series, hasLength(_series));
     expect(series.every((row) => row.computedCoverUrl != null), isTrue);

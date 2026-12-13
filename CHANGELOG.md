@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Undo when you mark a comic read or unread, remove it, or change several at once.
 - Select several comics in releases and My pulls to collect them or mark them read.
 - Skip single comics in My pulls.
-- Filter subscriptions by ongoing and ended series.
+- Subscriptions are a list with each series' next comic and how long until it is out, and a filter for ongoing and ended ones.
 - Reading lists: add comics by range, import and export them, and follow a story arc as a list.
 - A sync label that shows what is waiting to be sent. It replaces the banners.
 - Search shows your own library first.
@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comics deleted on Metron staying in your library.
 - Pulled comics and the weekly reminder being out of date.
 - Google Drive backups being replaced or running when turned off, and Undo after a restore.
+- Missing or different numbers on the Read, Unread and Unrated pages. They now count only your own comics.
 - Missing covers, and series shown as a number.
 - Opening a reading list losing its saved covers and dates.
 - Flickering in the scrobble sheet and cover animations.

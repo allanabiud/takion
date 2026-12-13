@@ -2,8 +2,9 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
-import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -38,8 +39,8 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
   @override
   Widget build(BuildContext context) {
     final viewAsync = ref.watch(
-      categorySeriesViewProvider((
-        category: "unrated",
+      shelfSeriesViewProvider((
+        shelf: Shelf.unrated,
         query: _isSearching ? _searchController.text : "",
       )),
     );
@@ -95,10 +96,10 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
         ),
         data: (view) {
           final filtered = view.series;
-          final categoryCounts = view.categoryCounts;
           if (filtered.isEmpty) {
             return RefreshIndicator(
-              onRefresh: () async => ref.invalidate(unratedSeriesProvider),
+              onRefresh: () async =>
+                  ref.invalidate(shelfSeriesProvider(Shelf.unrated)),
               child: const CustomScrollView(
                 physics: AlwaysScrollableScrollPhysics(),
                 slivers: [
@@ -115,7 +116,8 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
           }
 
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(unratedSeriesProvider),
+            onRefresh: () async =>
+                ref.invalidate(shelfSeriesProvider(Shelf.unrated)),
             child: CustomScrollView(
               controller: _scrollController,
               slivers: [
@@ -139,8 +141,7 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
                     final summary = filtered[index];
                     return SeriesListTile(
                       series: summary,
-                      categoryCount: categoryCounts[summary.id],
-                      categoryIcon: Icons.star_border_rounded,
+                      tally: SeriesTally.unrated(view.counts[summary.id]!),
                       isFirst: index == 0,
                       isLast: index == filtered.length - 1,
                       onTap: () => context.pushRoute(

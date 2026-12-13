@@ -40,10 +40,10 @@ enum _Filter {
     final isOwned = item.ownershipStatus == LibraryOwnershipStatus.owned;
     return switch (this) {
       owned => isOwned,
-      read => isOwned && item.isRead,
+      read => item.isRead,
       unread => isOwned && !item.isRead,
       wishlist => item.ownershipStatus == LibraryOwnershipStatus.wishlist,
-      unrated => (item.rating ?? 0) == 0,
+      unrated => item.isRead && (item.rating ?? 0) <= 0,
       all || missing => true,
     };
   }

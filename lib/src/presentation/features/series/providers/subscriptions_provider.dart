@@ -48,13 +48,16 @@ class SubscribedSeries {
     required this.isEnded,
     required this.isQuiet,
     this.hasName = true,
+    this.nextIssue,
+    this.latestIssue,
+    this.syncStatus,
   });
 
   factory SubscribedSeries.fromRow(SubscribedSeriesRow row, DateTime today) {
     final name = row.name?.trim() ?? "";
     final status = row.status?.trim().toLowerCase() ?? "";
-    final lastDate = row.lastDate;
-    final isComing = lastDate != null && !lastDate.isBefore(today);
+    final isComing = row.nextIssue != null;
+    final latest = row.latestIssue?.date;
     final hasStopped =
         const {"completed", "cancelled"}.contains(status) ||
         status.isEmpty && row.yearEnd != null;
@@ -66,6 +69,7 @@ class SubscribedSeries {
         yearEnd: row.yearEnd,
         volume: row.volume,
         issueCount: row.issueCount,
+        coverImage: row.cover,
       ),
       hasName: name.isNotEmpty,
       // The last comics of a series are still on their way for a while.
@@ -73,8 +77,12 @@ class SubscribedSeries {
       isQuiet:
           status.isEmpty ||
           !hasStopped &&
-              (lastDate == null ||
-                  lastDate.isBefore(today.subtract(const Duration(days: 60)))),
+              !isComing &&
+              (latest == null ||
+                  latest.isBefore(today.subtract(const Duration(days: 60)))),
+      nextIssue: row.nextIssue,
+      latestIssue: row.latestIssue,
+      syncStatus: row.syncStatus,
     );
   }
 
@@ -86,6 +94,13 @@ class SubscribedSeries {
 
   /// Whether it may have ended since Metron was last asked about it.
   final bool isQuiet;
+
+  /// The first comic that is not out yet, today's included.
+  final SubscribedIssueRow? nextIssue;
+
+  /// The newest comic that is out.
+  final SubscribedIssueRow? latestIssue;
+  final String? syncStatus;
 }
 
 final subscribedSeriesProvider =
@@ -103,81 +118,8 @@ final subscribedSeriesProvider =
           });
     });
 
-class SubscriptionSeriesCardData {
-  const SubscriptionSeriesCardData({
-    this.mostRecentIssueImage,
-    this.nextIssueDate,
-    this.seriesName,
-  });
-
-  final String? mostRecentIssueImage;
-  final DateTime? nextIssueDate;
-  final String? seriesName;
-}
-
 final seriesStreamProvider = StreamProvider.autoDispose
     .family<SeriesList?, int>((ref, seriesId) {
       final localCatalog = ref.watch(localCatalogRepositoryProvider);
       return localCatalog.watchSeries(seriesId);
-    });
-
-/// Reads a subscription's cover, series name, and next release purely from the local cache (no network).
-final subscriptionSeriesCardProvider =
-    StreamProvider.family<SubscriptionSeriesCardData?, int>((ref, seriesId) {
-      ref.keepAlive();
-      final localCatalog = ref.watch(localCatalogRepositoryProvider);
-      final seriesAsync = ref.watch(seriesStreamProvider(seriesId));
-      final seriesName = seriesAsync.value?.name;
-
-      return localCatalog.watchIssuesBySeries(seriesId).map((issues) {
-        String? nextIssueImage;
-        DateTime? nextIssueDate;
-        String? mostRecentPublishedImage;
-        String? latestAnyImage;
-
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-
-        for (final issue in issues) {
-          final imageUrl = issue.imageUrl?.trim();
-          final hasImage = imageUrl != null && imageUrl.isNotEmpty;
-          if (latestAnyImage == null && hasImage) {
-            latestAnyImage = imageUrl;
-          }
-
-          final releaseDate = issue.storeDate ?? issue.coverDate;
-          if (releaseDate == null) {
-            if (mostRecentPublishedImage == null && hasImage) {
-              mostRecentPublishedImage = imageUrl;
-            }
-            continue;
-          }
-
-          final day = DateTime(
-            releaseDate.year,
-            releaseDate.month,
-            releaseDate.day,
-          );
-
-          if (day.isBefore(today)) {
-            if (mostRecentPublishedImage == null && hasImage) {
-              mostRecentPublishedImage = imageUrl;
-            }
-          } else {
-            if (nextIssueDate == null || day.isBefore(nextIssueDate)) {
-              nextIssueDate = day;
-              nextIssueImage = hasImage ? imageUrl : null;
-            }
-          }
-        }
-
-        final effectiveImage =
-            nextIssueImage ?? mostRecentPublishedImage ?? latestAnyImage;
-
-        return SubscriptionSeriesCardData(
-          mostRecentIssueImage: effectiveImage,
-          nextIssueDate: nextIssueDate,
-          seriesName: seriesName,
-        );
-      });
     });

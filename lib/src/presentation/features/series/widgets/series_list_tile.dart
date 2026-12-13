@@ -13,6 +13,39 @@ import "package:takion/src/presentation/features/series/providers/series_cover_p
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
+/// How many of the user's own comics of a series a page is about. The comics
+/// of the series that are not in the library do not count.
+class SeriesTally {
+  /// Read ones, out of those in the library.
+  SeriesTally.read(({int count, int library}) counts)
+    : this._(counts.count, counts.library, counts.count);
+
+  /// Ones left to read. The bright spines are those that have been read.
+  SeriesTally.unread(({int count, int library}) counts)
+    : this._(
+        counts.count,
+        counts.library,
+        counts.library - counts.count,
+        "unread",
+      );
+
+  /// Ones left to rate, out of those that have been read.
+  SeriesTally.unrated(({int count, int library}) counts)
+    : this._(
+        counts.count,
+        counts.library,
+        counts.library - counts.count,
+        "unrated",
+      );
+
+  const SeriesTally._(this.count, this.total, this.done, [this.unit]);
+
+  final int count;
+  final int total;
+  final int done;
+  final String? unit;
+}
+
 class SeriesListTile extends ConsumerWidget {
   final SeriesList series;
   final VoidCallback? onTap;
@@ -22,15 +55,15 @@ class SeriesListTile extends ConsumerWidget {
   final double horizontalPadding;
   final ItemRole? role;
 
-  /// How many of its issues the list is about, such as the unread ones.
-  final int? categoryCount;
+  /// Shown in place of how much of the whole series is read or owned.
+  final SeriesTally? tally;
 
-  /// What [categoryCount] counts, where that is not what the spines show.
-  final IconData? categoryIcon;
+  /// Whether the number beside the spines is how many are owned, however many
+  /// have been read.
+  final bool countsOwned;
 
-  /// Whether the number beside the spines is how many have been read, however
-  /// many are owned.
-  final bool countsRead;
+  /// How many of its comics are on the wishlist.
+  final int? wishlistCount;
   final String? syncStatus;
   final bool selected;
   final Widget? trailing;
@@ -44,9 +77,9 @@ class SeriesListTile extends ConsumerWidget {
     this.isRead,
     this.horizontalPadding = 16,
     this.role,
-    this.categoryCount,
-    this.categoryIcon,
-    this.countsRead = false,
+    this.tally,
+    this.countsOwned = false,
+    this.wishlistCount,
     this.syncStatus,
     this.selected = false,
     this.trailing,
@@ -75,9 +108,16 @@ class SeriesListTile extends ConsumerWidget {
         ifPositive(
           ref.watch(seriesStreamProvider(series.id)).asData?.value?.yearBegan,
         );
-    final totalIssuesCount =
+    final tally = this.tally;
+    // Asks Metron when it is not stored, which a tally has no need for.
+    final total =
         ifPositive(series.issueCount) ??
-        ref.watch(cachedSeriesIssueCountProvider(series.id)).asData?.value;
+        (tally != null
+            ? null
+            : ref
+                  .watch(cachedSeriesIssueCountProvider(series.id))
+                  .asData
+                  ?.value);
     final knownCover = series.coverImage;
     final coverImage = knownCover != null && knownCover.trim().isNotEmpty
         ? knownCover
@@ -102,8 +142,7 @@ class SeriesListTile extends ConsumerWidget {
     );
     final read = progress?.read ?? 0;
     final owned = progress?.owned ?? 0;
-    final total = totalIssuesCount;
-    final hasProgress = total != null && (read > 0 || owned > 0);
+    final count = countsOwned ? owned : math.max(read, owned);
 
     return CoverHero(
       tag: "series-${series.id}",
@@ -131,16 +170,27 @@ class SeriesListTile extends ConsumerWidget {
         ),
         title: series.name,
         titleMaxLines: 2,
-        footer: hasProgress
+        footer: tally != null
             ? SpinesWithCount(
-                total: total,
+                total: tally.total,
+                read: tally.done,
+                owned: tally.total,
+                count: tally.count,
+                unit: tally.unit,
+              )
+            : count > 0
+            ? SpinesWithCount(
+                // New series can have more comics than Metron said before.
+                total: math.max(total ?? 0, math.max(read, owned)),
                 read: read,
                 owned: owned,
-                count: countsRead
-                    ? read
-                    : categoryIcon == null
-                    ? categoryCount ?? math.max(read, owned)
-                    : math.max(read, owned),
+                count: count,
+                // Until Metron's total is known.
+                unit: total != null
+                    ? null
+                    : count == owned
+                    ? "owned"
+                    : "read",
               )
             : total == null
             ? null
@@ -160,7 +210,7 @@ class SeriesListTile extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        effectiveYear == null ? "…" : "$effectiveYear",
+                        "${effectiveYear ?? ""}",
                         style: theme.textTheme.bodyMedium?.copyWith(color: ink),
                       ),
                       if (type.isNotEmpty)
@@ -173,15 +223,17 @@ class SeriesListTile extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if ((categoryIcon, categoryCount) case (
-                  final icon?,
-                  final count?,
-                ))
+                if (wishlistCount case final count?)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 4,
                     children: [
-                      Icon(icon, size: 18, color: colors.primary),
+                      Icon(
+                        Icons.turned_in_not,
+                        semanticLabel: "On your wishlist",
+                        size: 18,
+                        color: colors.primary,
+                      ),
                       Text(
                         "$count",
                         style: theme.textTheme.titleMedium?.copyWith(

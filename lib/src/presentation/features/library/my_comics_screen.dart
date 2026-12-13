@@ -4,10 +4,11 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_log_view.dart";
-import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -183,8 +184,8 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
   Widget build(BuildContext context) {
     super.build(context);
     final viewAsync = ref.watch(
-      categorySeriesViewProvider((
-        category: "collected",
+      shelfSeriesViewProvider((
+        shelf: Shelf.collected,
         query: widget.isSearching ? widget.searchQuery : "",
       )),
     );
@@ -193,8 +194,8 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
     );
 
     ref.listen(
-      categorySeriesViewProvider((
-        category: "collected",
+      shelfSeriesViewProvider((
+        shelf: Shelf.collected,
         query: widget.isSearching ? widget.searchQuery : "",
       )),
       (previous, next) {
@@ -214,10 +215,10 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
       ),
       data: (view) {
         final filtered = view.series;
-        final categoryCounts = view.categoryCounts;
         if (filtered.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(collectedSeriesProvider),
+            onRefresh: () async =>
+                ref.invalidate(shelfSeriesProvider(Shelf.collected)),
             child: const CustomScrollView(
               physics: AlwaysScrollableScrollPhysics(),
               slivers: [
@@ -240,7 +241,8 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
         final hasMore = visibleCount < filtered.length;
 
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(collectedSeriesProvider),
+          onRefresh: () async =>
+              ref.invalidate(shelfSeriesProvider(Shelf.collected)),
           child: Stack(
             children: [
               CustomScrollView(
@@ -280,7 +282,7 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
                         return RepaintBoundary(
                           child: SeriesListTile(
                             series: summary,
-                            categoryCount: categoryCounts[summary.id],
+                            countsOwned: true,
                             isFirst: index == 0,
                             isLast: !hasMore && index == visible.length - 1,
                             onTap: () => context.pushRoute(

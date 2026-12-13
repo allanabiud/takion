@@ -6,6 +6,7 @@ import "package:fake_async/fake_async.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
@@ -170,7 +171,7 @@ void main() {
         "is_fully_hydrated) VALUES (1, '1', 5, 'one.jpg', 0)",
       );
 
-      final rows = await db.libraryItemDao.getSeriesSummariesByCategory();
+      final rows = await db.libraryItemDao.getSeriesSummaries(Shelf.collected);
       expect(rows.single.computedCoverUrl, "one.jpg");
     });
   });

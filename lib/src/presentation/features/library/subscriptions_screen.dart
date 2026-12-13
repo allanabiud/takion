@@ -3,12 +3,10 @@ import "dart:async";
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/core/theme/app_spacing.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/features/series/providers/subscription_cards_hydrater.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
-import "package:takion/src/presentation/features/series/widgets/series_subscription_card.dart";
+import "package:takion/src/presentation/features/series/widgets/subscription_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -111,8 +109,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
       ),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: subscribed.when(
-        loading: () =>
-            const ShimmerWidget(child: _SubscriptionSkeletonContent()),
+        loading: () => const RowsSkeleton(),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load subscriptions",
         ),
@@ -193,19 +190,13 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                 ),
               ),
             ),
-            SliverSpacedPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              sliver: SliverGrid.builder(
-                gridDelegate: _gridDelegate(
-                  context,
-                  series.map((item) => item.name),
-                ),
-                itemCount: series.length,
-                itemBuilder: (context, index) => SeriesSubscriptionCard(
-                  key: ValueKey(series[index].id),
-                  series: series[index],
-                  isEnded: shown[series[index].id]!.isEnded,
-                ),
+            SliverList.builder(
+              itemCount: series.length,
+              itemBuilder: (context, index) => SubscriptionListTile(
+                key: ValueKey(series[index].id),
+                subscription: shown[series[index].id]!,
+                isFirst: index == 0,
+                isLast: index == series.length - 1,
               ),
             ),
             SliverToBoxAdapter(
@@ -218,35 +209,4 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
       ),
     );
   }
-}
-
-/// Covers two to a row, or more on a wide screen.
-SliverGridDelegate _gridDelegate(BuildContext context, Iterable<String> names) {
-  final gap = CoverCard.gapOf(context);
-  final width =
-      MediaQuery.sizeOf(context).width - 2 * AppSpacing.of(context).size(16);
-  final columns = (width / 200).ceil().clamp(2, 6);
-  return SliverGridDelegateWithFixedCrossAxisCount(
-    crossAxisCount: columns,
-    mainAxisSpacing: gap,
-    crossAxisSpacing: gap,
-    mainAxisExtent: CoverCard.heightFor(
-      context,
-      names: names,
-      width: (width - gap * (columns - 1)) / columns,
-    ),
-  );
-}
-
-class _SubscriptionSkeletonContent extends StatelessWidget {
-  const _SubscriptionSkeletonContent();
-
-  @override
-  Widget build(BuildContext context) => GridView.builder(
-    physics: const NeverScrollableScrollPhysics(),
-    padding: context.spaced(const EdgeInsets.fromLTRB(16, 108, 16, 0)),
-    gridDelegate: _gridDelegate(context, const ["Series"]),
-    itemCount: 6,
-    itemBuilder: (_, _) => const SkeletonBox(borderRadius: AppRadius.coverCard),
-  );
 }

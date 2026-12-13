@@ -17,46 +17,42 @@ import "package:takion/src/presentation/shared/widgets/smart_entity_image.dart";
 
 void main() {
   group("Status and Data Flow Reactivity Tests", () {
-    testWidgets(
-      "SeriesListTile gracefully displays ellipsis placeholder instead of 'Unknown' when year is null or zero",
-      (tester) async {
-        const seriesWithoutYear = SeriesList(
-          id: 999,
-          name: "Action Comics",
-          yearBegan: null,
-          volume: 1,
-        );
+    testWidgets("SeriesListTile shows nothing when the year is not known", (
+      tester,
+    ) async {
+      const seriesWithoutYear = SeriesList(
+        id: 999,
+        name: "Action Comics",
+        yearBegan: null,
+        volume: 1,
+      );
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              seriesStreamProvider(
-                999,
-              ).overrideWith((ref) => Stream.value(null)),
-              cachedSeriesIssueCountProvider(
-                999,
-              ).overrideWith((ref) => Stream.value(null)),
-              seriesCoverImageProvider(
-                999,
-              ).overrideWith((ref) => Stream.value(null)),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: SeriesListTile(series: seriesWithoutYear)),
-            ),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            seriesStreamProvider(999).overrideWith((ref) => Stream.value(null)),
+            cachedSeriesIssueCountProvider(
+              999,
+            ).overrideWith((ref) => Stream.value(null)),
+            seriesCoverImageProvider(
+              999,
+            ).overrideWith((ref) => Stream.value(null)),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: SeriesListTile(series: seriesWithoutYear)),
           ),
-        );
+        ),
+      );
 
-        await tester.pump();
+      await tester.pump();
 
-        // Must not display "Unknown"
-        expect(find.text("Unknown"), findsNothing);
-        // Displays ellipsis placeholder "…"
-        expect(find.text("…"), findsWidgets);
+      // Must not display "Unknown"
+      expect(find.text("Unknown"), findsNothing);
+      expect(find.text("…"), findsNothing);
 
-        await tester.pumpWidget(const SizedBox());
-        await tester.pump(const Duration(milliseconds: 100));
-      },
-    );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
 
     testWidgets(
       "SmartEntityImage and PersonCard reactively display creator avatar when image is populated",

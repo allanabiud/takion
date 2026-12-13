@@ -16,6 +16,7 @@ class ComicSpines extends StatelessWidget {
     this.readColor,
     this.ownedColor,
     this.emptyColor,
+    this.semanticLabel,
   });
 
   final int total;
@@ -28,11 +29,16 @@ class ComicSpines extends StatelessWidget {
   final Color? ownedColor;
   final Color? emptyColor;
 
+  /// Instead of how many are read and owned.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
-      label: ["$read of $total read", if (owned > 0) "$owned owned"].join(", "),
+      label:
+          semanticLabel ??
+          ["$read of $total read", if (owned > 0) "$owned owned"].join(", "),
       excludeSemantics: true,
       child: TweenAnimationBuilder<Offset>(
         // Both amounts move together.
@@ -137,6 +143,7 @@ class SpinesWithCount extends StatelessWidget {
     required this.read,
     this.owned = 0,
     this.count,
+    this.unit,
     this.height = 18,
   });
 
@@ -146,6 +153,9 @@ class SpinesWithCount extends StatelessWidget {
 
   /// The amount to write. The read ones if null.
   final int? count;
+
+  /// What [count] is about, such as "unread", in place of the total.
+  final String? unit;
   final double height;
 
   @override
@@ -161,6 +171,7 @@ class SpinesWithCount extends StatelessWidget {
             read: read,
             owned: owned,
             height: height,
+            semanticLabel: unit == null ? null : "${count ?? read} $unit",
           ),
         ),
         ExcludeSemantics(
@@ -173,7 +184,7 @@ class SpinesWithCount extends StatelessWidget {
               ),
               children: [
                 TextSpan(
-                  text: "/$total",
+                  text: unit == null ? "/$total" : " $unit",
                   style: TextStyle(color: color, fontWeight: FontWeight.w500),
                 ),
               ],

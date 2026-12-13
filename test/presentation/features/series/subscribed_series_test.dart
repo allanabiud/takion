@@ -75,6 +75,12 @@ void main() {
 
     expect(ids((item) => item.isEnded), {2, 3, 6});
     expect(ids((item) => item.isQuiet), {5, 6, 7, 8});
+    final finishing = all.firstWhere((item) => item.series.id == 4);
+    expect(finishing.nextIssue?.id, 40);
+    expect(finishing.latestIssue, isNull);
+    final ongoing = all.firstWhere((item) => item.series.id == 1);
+    expect(ongoing.nextIssue, isNull);
+    expect(ongoing.latestIssue?.number, "1");
     expect(
       all.firstWhere((item) => item.series.id == 8).series.name,
       "Series 8",

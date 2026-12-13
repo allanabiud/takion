@@ -4,10 +4,11 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_log_view.dart";
-import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
 import "package:takion/src/presentation/features/library/providers/wishlist_sync_status_provider.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -170,8 +171,8 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
   Widget build(BuildContext context) {
     super.build(context);
     final viewAsync = ref.watch(
-      categorySeriesViewProvider((
-        category: "wishlist",
+      shelfSeriesViewProvider((
+        shelf: Shelf.wishlist,
         query: widget.isSearching ? widget.searchQuery : "",
       )),
     );
@@ -189,10 +190,10 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
       ),
       data: (view) {
         final filtered = view.series;
-        final categoryCounts = view.categoryCounts;
         if (filtered.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(wishlistSeriesProvider),
+            onRefresh: () async =>
+                ref.invalidate(shelfSeriesProvider(Shelf.wishlist)),
             child: const CustomScrollView(
               physics: AlwaysScrollableScrollPhysics(),
               slivers: [
@@ -209,7 +210,8 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
         }
 
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(wishlistSeriesProvider),
+          onRefresh: () async =>
+              ref.invalidate(shelfSeriesProvider(Shelf.wishlist)),
           child: Stack(
             children: [
               CustomScrollView(
@@ -237,8 +239,7 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
                       return RepaintBoundary(
                         child: SeriesListTile(
                           series: summary,
-                          categoryCount: categoryCounts[summary.id],
-                          categoryIcon: Icons.turned_in_not,
+                          wishlistCount: view.counts[summary.id]?.count,
                           isFirst: index == 0,
                           isLast: index == filtered.length - 1,
                           syncStatus: seriesSyncStatus,

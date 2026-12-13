@@ -5,6 +5,8 @@ import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/core/storage/drift_database_provider.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/common/drift/daos/library_item_dao.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
+import "package:takion/src/data/collection/analytics/collection_analytics_engine.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_model.dart";
 import "package:takion/src/presentation/features/library/providers/collection_status_cache_provider.dart";
 
@@ -141,8 +143,9 @@ void main() {
         ),
       ]);
 
-      final seriesSummaries = await db.libraryItemDao
-          .getSeriesSummariesByCategory(ownershipStatus: "owned");
+      final seriesSummaries = await db.libraryItemDao.getSeriesSummaries(
+        Shelf.collected,
+      );
       expect(seriesSummaries, hasLength(1));
       expect(seriesSummaries.first.seriesId, 100);
       expect(seriesSummaries.first.seriesName, "Batman");
@@ -150,6 +153,50 @@ void main() {
         seriesSummaries.first.computedCoverUrl,
         "https://metron.cloud/media/batman.jpg",
       );
+    });
+
+    test("count only the user's own comics, as the library does", () async {
+      var id = 0;
+      Future<void> add(String ownership, {bool isRead = false, int? rating}) =>
+          db
+              .into(db.libraryItems)
+              .insert(
+                LibraryItemsCompanion.insert(
+                  id: "lib-${++id}",
+                  userId: "local-user",
+                  metronIssueId: id,
+                  metronSeriesId: 100,
+                  ownershipStatus: ownership,
+                  isRead: isRead,
+                  rating: Value(rating),
+                  format: "print",
+                  createdAt: "2026-01-01T00:00:00.000Z",
+                  updatedAt: "2026-01-01T00:00:00.000Z",
+                ),
+              );
+      await add("owned", isRead: true, rating: 4);
+      await add("owned", isRead: true);
+      await add("owned");
+      await add("owned");
+      await add("owned");
+      // Read somewhere else, and marked unread again.
+      await add("not_owned", isRead: true);
+      await add("not_owned");
+
+      Future<(int, int)> counts(Shelf shelf) async {
+        final row = (await db.libraryItemDao.getSeriesSummaries(shelf)).single;
+        return (row.categoryCount, row.libraryCount);
+      }
+
+      expect(await counts(Shelf.collected), (5, 5));
+      expect(await counts(Shelf.read), (3, 6));
+      expect(await counts(Shelf.unread), (3, 6));
+      expect(await counts(Shelf.unrated), (2, 3));
+
+      final stats = await CollectionAnalyticsEngine(
+        db,
+      ).watchCollectionStats().first;
+      expect((stats.unreadCount, stats.unratedCount), (3, 2));
     });
   });
 }

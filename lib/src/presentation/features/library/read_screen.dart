@@ -4,10 +4,11 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_log_view.dart";
-import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -180,8 +181,8 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
   Widget build(BuildContext context) {
     super.build(context);
     final viewAsync = ref.watch(
-      categorySeriesViewProvider((
-        category: "read",
+      shelfSeriesViewProvider((
+        shelf: Shelf.read,
         query: widget.isSearching ? widget.searchQuery : "",
       )),
     );
@@ -190,8 +191,8 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
     );
 
     ref.listen(
-      categorySeriesViewProvider((
-        category: "read",
+      shelfSeriesViewProvider((
+        shelf: Shelf.read,
         query: widget.isSearching ? widget.searchQuery : "",
       )),
       (previous, next) {
@@ -211,10 +212,10 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
       ),
       data: (view) {
         final filtered = view.series;
-        final categoryCounts = view.categoryCounts;
         if (filtered.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(readSeriesProvider),
+            onRefresh: () async =>
+                ref.invalidate(shelfSeriesProvider(Shelf.read)),
             child: const CustomScrollView(
               physics: AlwaysScrollableScrollPhysics(),
               slivers: [
@@ -237,7 +238,8 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
         final hasMore = visibleCount < filtered.length;
 
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(readSeriesProvider),
+          onRefresh: () async =>
+              ref.invalidate(shelfSeriesProvider(Shelf.read)),
           child: Stack(
             children: [
               CustomScrollView(
@@ -277,7 +279,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
                         return RepaintBoundary(
                           child: SeriesListTile(
                             series: summary,
-                            categoryCount: categoryCounts[summary.id],
+                            tally: SeriesTally.read(view.counts[summary.id]!),
                             isFirst: index == 0,
                             isLast: !hasMore && index == visible.length - 1,
                             onTap: () => context.pushRoute(
