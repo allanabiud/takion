@@ -1,8 +1,8 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 void showCollectionSettings(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
@@ -20,7 +20,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              buildSettingsGroup(context, "Default Format", [
+              buildSettingsGroup(context, "Default format", [
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
@@ -92,7 +92,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
-                    "Auto-Collect on Read",
+                    "Auto-Collect on read",
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
@@ -107,7 +107,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
-                    "Auto-Pull to Collection",
+                    "Auto-Pull to collection",
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(

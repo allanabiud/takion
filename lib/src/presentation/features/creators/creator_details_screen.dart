@@ -1,14 +1,14 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/creators/providers/creator_details_provider.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
@@ -114,12 +114,12 @@ class _CreatorDetailsScreenState extends ConsumerState<CreatorDetailsScreen>
           items: [
             if (details.birth case final birth?)
               DetailPropertyItem(
-                label: "Birth Date",
+                label: "Birth date",
                 value: DateFormatter.comicDate(birth),
               ),
             if (details.death case final death?)
               DetailPropertyItem(
-                label: "Date of Passing",
+                label: "Date of passing",
                 value: DateFormatter.comicDate(death),
               ),
           ],

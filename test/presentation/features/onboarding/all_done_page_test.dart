@@ -1,6 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/all_done_page.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
@@ -45,8 +45,8 @@ void main() {
 
         await tester.pump();
 
-        expect(find.text("Syncing Your Comics..."), findsOneWidget);
-        expect(find.text("Collected Issues"), findsOneWidget);
+        expect(find.text("Syncing your comics..."), findsOneWidget);
+        expect(find.text("Collected issues"), findsOneWidget);
         expect(find.text("42"), findsOneWidget);
       },
     );
@@ -90,13 +90,13 @@ void main() {
 
         await tester.pumpAndSettle();
 
-        expect(find.text("All Done!"), findsOneWidget);
+        expect(find.text("All done!"), findsOneWidget);
         expect(find.text("150"), findsOneWidget);
         expect(find.text("12"), findsOneWidget);
         expect(find.text("8"), findsOneWidget);
-        expect(find.text("Finish Setup"), findsOneWidget);
+        expect(find.text("Finish setup"), findsOneWidget);
 
-        await tester.tap(find.text("Finish Setup"));
+        await tester.tap(find.text("Finish setup"));
         expect(finished, isTrue);
       },
     );

@@ -113,7 +113,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
                 ),
               ),
         title: Text(
-          isSyncing ? "Syncing Your Comics..." : "All Done!",
+          isSyncing ? "Syncing your comics..." : "All done!",
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -143,7 +143,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
                       _buildSyncCounterRow(
                         context,
                         icon: Icons.inventory_2_outlined,
-                        label: "Collected Issues",
+                        label: "Collected issues",
                         count: displayCollectionCount,
                         isActive: isCollectionActive,
                         isDone: isCollectionDone,
@@ -161,7 +161,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
                       _buildSyncCounterRow(
                         context,
                         icon: Icons.turned_in_not,
-                        label: "Wishlist Items",
+                        label: "Wishlist items",
                         count: displayWishlistCount,
                         isActive: isWishlistActive,
                         isDone: isWishlistDone,
@@ -178,7 +178,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
               height: 56,
               child: FilledButton(
                 onPressed: widget.onFinish,
-                child: const Text("Finish Setup"),
+                child: const Text("Finish setup"),
               ),
             ),
         ],

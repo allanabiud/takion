@@ -3,16 +3,76 @@ import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
+import "package:takion/src/core/constants/settings_keys.dart";
+import "package:takion/src/core/errors/error_mapper.dart";
+import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issue_card.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_issue_list_provider.dart";
 import "package:takion/src/presentation/features/series/series_issue_bulk_actions.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
+
+enum _Filter {
+  all("All"),
+  owned("Owned"),
+  unread("Unread"),
+  read("Read"),
+  missing("Missing"),
+  wishlist("Wishlist"),
+  unrated("Unrated");
+
+  const _Filter(this.label);
+
+  final String label;
+
+  static _Filter parse(String? name) => switch (name) {
+    "collected" => owned,
+    _ => values.firstWhere((f) => f.name == name, orElse: () => all),
+  };
+
+  bool includes(CollectionItem item) {
+    final isOwned = item.ownershipStatus == LibraryOwnershipStatus.owned;
+    return switch (this) {
+      owned => isOwned,
+      read => isOwned && item.isRead,
+      unread => isOwned && !item.isRead,
+      wishlist => item.ownershipStatus == LibraryOwnershipStatus.wishlist,
+      unrated => (item.rating ?? 0) == 0,
+      all || missing => true,
+    };
+  }
+}
+
+/// Whether a series' issues are shown as covers instead of rows.
+final _isGridProvider = AsyncNotifierProvider<_IsGridNotifier, bool>(
+  _IsGridNotifier.new,
+);
+
+class _IsGridNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() async {
+    final settings = ref.watch(driftDatabaseProvider).settingsDao;
+    return await settings.getString(SettingsKeys.seriesIssuesAsGrid) == "true";
+  }
+
+  Future<void> toggle() async {
+    final isGrid = !(state.value ?? false);
+    state = AsyncData(isGrid);
+    await ref
+        .read(driftDatabaseProvider)
+        .settingsDao
+        .setString(SettingsKeys.seriesIssuesAsGrid, "$isGrid");
+  }
+}
 
 @RoutePage()
 class SeriesIssuesScreen extends ConsumerStatefulWidget {
@@ -32,411 +92,421 @@ class SeriesIssuesScreen extends ConsumerStatefulWidget {
 }
 
 class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
-  late String _selectedFilter;
-  int _currentPage = 1;
-  final ScrollController _chipScrollController = ScrollController();
-  final Map<String, GlobalKey> _chipKeys = {};
+  static const _sortContext = SortPreferenceContext.seriesDetailsIssues;
+
+  final _chipKeys = {for (final filter in _Filter.values) filter: GlobalKey()};
+  late _Filter _filter = _Filter.parse(widget.initialFilter);
+  int _page = 1;
+
+  /// The page shown last, kept in view while the next one loads.
+  SeriesIssueListPage? _lastPage;
 
   @override
   void initState() {
     super.initState();
-    _selectedFilter = widget.initialFilter ?? "all";
-    if (_selectedFilter == "collected") _selectedFilter = "owned";
-    _scrollToSelectedChip(animate: false);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showSelectedChip());
   }
 
-  @override
-  void dispose() {
-    _chipScrollController.dispose();
-    super.dispose();
-  }
-
-  GlobalKey _chipKey(String filter) {
-    return _chipKeys.putIfAbsent(filter, GlobalKey.new);
-  }
-
-  void _scrollToSelectedChip({bool animate = true}) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final key = _chipKeys[_selectedFilter];
-      final currentContext = key?.currentContext;
-      if (currentContext != null) {
-        Scrollable.ensureVisible(
-          currentContext,
-          duration: animate ? const Duration(milliseconds: 250) : Duration.zero,
-          curve: Curves.easeInOutCubic,
-          alignment: 0.5,
-        );
-      }
+  void _setFilter(_Filter filter) {
+    if (filter == _filter) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _filter = filter;
+      _page = 1;
     });
+    _showSelectedChip();
+  }
+
+  void _showSelectedChip() {
+    final chip = _chipKeys[_filter]?.currentContext;
+    if (chip == null) return;
+    Scrollable.ensureVisible(
+      chip,
+      alignment: 0.5,
+      duration: AppMotion.of(context, AppMotion.standardDuration),
+      curve: AppMotion.standard,
+    );
+  }
+
+  AsyncValue<List<IssueList>> _watchIssues() {
+    final id = widget.seriesId;
+    switch (_filter) {
+      case _Filter.all:
+        final page = ref.watch(
+          seriesIssueListProvider(
+            SeriesIssueListArgs(seriesId: id, page: _page),
+          ),
+        );
+        _lastPage = page.value ?? _lastPage;
+        if (page.isLoading && !page.hasValue) {
+          if (_lastPage case final last?) return AsyncData(last.results);
+        }
+        return page.whenData((page) => page.results);
+      case _Filter.missing:
+        return ref
+            .watch(
+              seriesMissingIssuesProvider(
+                SeriesMissingIssuesArgs(seriesId: id),
+              ),
+            )
+            .whenData(
+              (missing) => [
+                for (final issue in missing.results)
+                  IssueList(
+                    id: issue.id,
+                    name: "${issue.seriesName} #${issue.issueNumber}",
+                    number: issue.issueNumber,
+                    image: issue.imageUrl,
+                    storeDate: issue.storeDate,
+                    coverDate: issue.coverDate,
+                    modified: null,
+                    series: _seriesRef(issue.seriesId, issue.seriesName),
+                  ),
+              ],
+            );
+      default:
+        final items = _filter == _Filter.wishlist
+            ? ref.watch(wishlistCollectionItemsProvider)
+            : ref.watch(seriesCollectionItemsProvider(id));
+        return items.whenData(
+          (items) => [
+            for (final item in items)
+              if (item.seriesId == id && _filter.includes(item))
+                IssueList(
+                  id: item.issueId > 0 ? item.issueId : item.id,
+                  name: "${item.seriesName} #${item.issueNumber}",
+                  number: item.issueNumber,
+                  storeDate: item.issue?.storeDate,
+                  coverDate: item.issue?.coverDate,
+                  image: item.imageUrl,
+                  modified: item.modified,
+                  series: _seriesRef(item.seriesId, item.seriesName),
+                ),
+          ],
+        );
+    }
+  }
+
+  Series _seriesRef(int id, String name) =>
+      Series(id: id, name: name, volume: null, yearBegan: null);
+
+  Future<void> _refresh() async {
+    switch (_filter) {
+      case _Filter.all:
+        await ref
+            .read(
+              seriesIssueListProvider(
+                SeriesIssueListArgs(seriesId: widget.seriesId, page: _page),
+              ).notifier,
+            )
+            .refresh();
+      case _Filter.missing:
+        ref.invalidate(seriesMissingIssuesProvider);
+      default:
+        ref.invalidate(seriesCollectionItemsProvider(widget.seriesId));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final details = ref
-        .watch(seriesDetailsProvider(widget.seriesId))
-        .asData
-        ?.value;
-    final seriesName = widget.seriesName ?? details?.name ?? "";
-    final yearBegan = details?.yearBegan;
-    final cleanName = seriesName.replaceAll(RegExp(r"\s*\(\d{4}\)\s*$"), "");
-    final subtitle = yearBegan != null ? "$cleanName ($yearBegan)" : seriesName;
+    final details = ref.watch(seriesDetailsProvider(widget.seriesId)).value;
+    final name = (widget.seriesName ?? details?.name ?? "Issues").replaceAll(
+      RegExp(r"\s*\(\d{4}\)\s*$"),
+      "",
+    );
+    final year = details?.yearBegan;
+    final sortOption = ref.watch(
+      sortPreferenceForContextProvider(_sortContext),
+    );
+    final isGrid = ref.watch(_isGridProvider).value ?? false;
 
-    final issuesPageAsync = _selectedFilter == "all"
-        ? ref.watch(
-            seriesIssueListProvider(
-              SeriesIssueListArgs(
-                seriesId: widget.seriesId,
-                page: _currentPage,
+    final issuesAsync = _watchIssues();
+    final isAll = _filter == _Filter.all;
+    final page = isAll ? _lastPage : null;
+    final isPageLoading =
+        isAll &&
+        ref
+            .watch(
+              seriesIssueListProvider(
+                SeriesIssueListArgs(seriesId: widget.seriesId, page: _page),
               ),
-            ),
-          )
-        : null;
-    final pageData = issuesPageAsync?.asData?.value;
-    final pageSize = pageData?.realPageSize ?? metronDefaultPageSize;
-    final totalPages = pageData != null && pageSize > 0
-        ? (pageData.count / pageSize).ceil()
+            )
+            .isLoading;
+    final pageSize = page?.realPageSize ?? metronDefaultPageSize;
+    final totalPages = page != null && pageSize > 0
+        ? (page.count / pageSize).ceil()
         : 1;
-    final hasPagination =
-        _selectedFilter == "all" &&
-        pageData != null &&
-        (pageData.hasNext || pageData.hasPrevious || totalPages > 1);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          subtitle.isNotEmpty
-              ? subtitle
-              : (seriesName.isNotEmpty ? seriesName : "Issues"),
-          style: Theme.of(context).textTheme.titleMedium,
-          maxLines: 2,
+          year == null ? name : "$name ($year)",
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.checklist),
+            tooltip: "Change several issues",
             onPressed: () => showSeriesIssueBulkActionsSheet(
               context: context,
               ref: ref,
               seriesId: widget.seriesId,
-              seriesName: seriesName,
-              seriesYear: yearBegan,
+              seriesName: name,
+              seriesYear: year,
             ),
-            tooltip: "Bulk actions",
           ),
+          const SizedBox(width: 4),
         ],
+        bottom: AppBarLoadingLine(isLoading: isPageLoading && page != null),
       ),
-      body: Column(
-        children: [
-          _buildFilterChips(),
-          const Divider(height: 1),
-          Expanded(child: _buildIssuesList()),
-        ],
-      ),
-      bottomNavigationBar: hasPagination
-          ? BottomAppBar(
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: !pageData.hasPrevious
-                        ? null
-                        : () => setState(() => _currentPage--),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        totalPages > 1
-                            ? "Page $_currentPage of $totalPages"
-                            : "Page $_currentPage",
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: !pageData.hasNext
-                        ? null
-                        : () => setState(() => _currentPage++),
-                  ),
-                ],
-              ),
+      bottomNavigationBar: totalPages > 1
+          ? PageBar(
+              currentPage: _page,
+              totalPages: totalPages,
+              isLoading: isPageLoading,
+              onPrevious: _page > 1 ? () => setState(() => _page--) : null,
+              onNext: _page < totalPages ? () => setState(() => _page++) : null,
             )
           : null,
+      body: Column(
+        children: [
+          if (details?.issueCount case final total? when total > 0)
+            _Progress(seriesId: widget.seriesId, total: total),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              spacing: 8,
+              children: [
+                for (final filter in _Filter.values)
+                  ChoiceChip(
+                    key: _chipKeys[filter],
+                    label: Text(filter.label),
+                    selected: filter == _filter,
+                    onSelected: (_) => _setFilter(filter),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: AppMotion.of(context, AppMotion.fadeDuration),
+              child: KeyedSubtree(
+                key: ValueKey((_filter, isAll ? page?.currentPage : null)),
+                child: issuesAsync.when(
+                  skipLoadingOnReload: true,
+                  loading: () => const RowsSkeleton(),
+                  error: (error, _) => AsyncStatePanel.fromFailure(
+                    failure: ErrorMapper.fromException(error),
+                    onRetry: _refresh,
+                  ),
+                  data: (issues) => _IssuesView(
+                    issues: isAll ? issues : sortIssues(issues, sortOption),
+                    count: page?.count ?? issues.length,
+                    filter: _filter,
+                    sortOption: sortOption,
+                    sortContext: _sortContext,
+                    isGrid: isGrid,
+                    isStale: isPageLoading && page?.currentPage != _page,
+                    onRefresh: _refresh,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildFilterChips() {
-    return SingleChildScrollView(
-      controller: _chipScrollController,
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
+/// How much of the series the user owns and has read.
+class _Progress extends ConsumerWidget {
+  const _Progress({required this.seriesId, required this.total});
+
+  final int seriesId;
+  final int total;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final owned = ref.watch(seriesOwnedCountProvider(seriesId)).value ?? 0;
+    final read = ref.watch(seriesReadCountProvider(seriesId)).value ?? 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
         children: [
-          _buildChip("all", "All"),
-          const SizedBox(width: 8),
-          _buildChip("owned", "Owned"),
-          const SizedBox(width: 8),
-          _buildChip("unread", "Unread"),
-          const SizedBox(width: 8),
-          _buildChip("read", "Read"),
-          const SizedBox(width: 8),
-          _buildChip("wishlist", "Wishlist"),
-          const SizedBox(width: 8),
-          _buildChip("missing", "Missing"),
-          const SizedBox(width: 8),
-          _buildChip("unrated", "Unrated"),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 12,
+            children: [
+              Flexible(
+                child: Text(
+                  "$owned of $total owned",
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              Text(
+                "$read read",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          WavyProgress(value: owned / total, semanticsLabel: "Owned"),
+        ],
+      ),
+    );
+  }
+}
+
+class _IssuesView extends ConsumerWidget {
+  const _IssuesView({
+    required this.issues,
+    required this.count,
+    required this.filter,
+    required this.sortOption,
+    required this.sortContext,
+    required this.isGrid,
+    required this.isStale,
+    required this.onRefresh,
+  });
+
+  final List<IssueList> issues;
+  final int count;
+  final _Filter filter;
+  final ContentSortOption sortOption;
+  final SortPreferenceContext sortContext;
+  final bool isGrid;
+  final bool isStale;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          PinnedListHeader(
+            child: Row(
+              children: [
+                Expanded(
+                  child: ListHeader(
+                    count: count,
+                    unit: "issue",
+                    sortLabel: contentSortLabel(sortOption),
+                    onSortTap: () => showSortBottomSheet(
+                      context,
+                      ref,
+                      sortContext,
+                      contentSortLabel,
+                    ),
+                    padding: const EdgeInsetsDirectional.only(start: 16),
+                  ),
+                ),
+                IconButton(
+                  tooltip: isGrid ? "Show as a list" : "Show as covers",
+                  color: Theme.of(context).colorScheme.primary,
+                  icon: Icon(
+                    isGrid
+                        ? Icons.view_agenda_outlined
+                        : Icons.grid_view_outlined,
+                  ),
+                  onPressed: ref.read(_isGridProvider.notifier).toggle,
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ),
+          if (issues.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyContentState(
+                icon: Icons.menu_book_outlined,
+                message: switch (filter) {
+                  _Filter.all => "Metron has no issues for this series yet.",
+                  _Filter.owned => "You own none of these yet.",
+                  _Filter.unread => "Nothing left to read here.",
+                  _Filter.read => "You have not read any of these yet.",
+                  _Filter.missing => "You are not missing any issues.",
+                  _Filter.wishlist => "None of these are on your wishlist.",
+                  _Filter.unrated => "Nothing left to rate here.",
+                },
+              ),
+            )
+          else
+            SliverStale(
+              isStale: isStale,
+              sliver: isGrid ? _buildGrid(context) : _buildRows(),
+            ),
+          const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
         ],
       ),
     );
   }
 
-  Widget _buildChip(String filterKey, String label) {
-    final isSelected = _selectedFilter == filterKey;
-    return ChoiceChip(
-      key: _chipKey(filterKey),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-      selected: isSelected,
-      onSelected: (_) {
-        HapticFeedback.selectionClick();
-        setState(() {
-          _selectedFilter = filterKey;
-          _currentPage = 1;
-        });
-        _scrollToSelectedChip();
-      },
-      shape: const StadiumBorder(),
-      showCheckmark: true,
-    );
-  }
+  Widget _buildRows() => SliverList.builder(
+    itemCount: issues.length,
+    itemBuilder: (context, index) => IssueListTile(
+      issue: issues[index],
+      isFirst: index == 0,
+      isLast: index == issues.length - 1,
+    ),
+  );
 
-  Widget _buildIssuesList() {
-    switch (_selectedFilter) {
-      case "all":
-        return _buildAllIssuesList();
-      case "missing":
-        return _buildMissingIssuesList();
-      case "owned":
-      case "read":
-      case "unread":
-      case "wishlist":
-      case "unrated":
-        return _buildLocalFilteredIssuesList();
-      default:
-        return _buildAllIssuesList();
-    }
-  }
-
-  Widget _buildAllIssuesList() {
-    final issuesPageAsync = ref.watch(
-      seriesIssueListProvider(
-        SeriesIssueListArgs(seriesId: widget.seriesId, page: _currentPage),
-      ),
-    );
-    final sortOption = ref.watch(
-      sortPreferenceForContextProvider(
-        SortPreferenceContext.seriesDetailsIssues,
-      ),
-    );
-
-    return issuesPageAsync.when(
-      loading: () => const Center(child: StarLoader()),
-      error: (e, _) => AsyncStatePanel.error(
-        errorMessage: "Failed to load issues",
-        onRetry: () => ref.invalidate(seriesIssueListProvider),
-      ),
-      data: (page) {
-        final issues = page.results;
-
-        if (issues.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Text("No issues found"),
+  Widget _buildGrid(BuildContext context) {
+    final textHeight = MediaQuery.textScalerOf(context).scale(13) * 1.25;
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          const spacing = 12.0;
+          final width = constraints.crossAxisExtent;
+          final columns = (width / 130).ceil().clamp(2, 8);
+          final coverWidth = (width - spacing * (columns - 1)) / columns;
+          return SliverGrid.builder(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: spacing,
+              mainAxisSpacing: spacing,
+              mainAxisExtent:
+                  coverWidth / (2 / 3) +
+                  textHeight +
+                  // The gaps and the status row of an IssueCard.
+                  AppRadius.inner +
+                  30,
             ),
-          );
-        }
-
-        return _buildListWithHeader(
-          issues: issues,
-          totalCount: page.count,
-          sortOption: sortOption,
-        );
-      },
-    );
-  }
-
-  Widget _buildLocalFilteredIssuesList() {
-    final allItemsAsync = _selectedFilter == "wishlist"
-        ? ref.watch(wishlistCollectionItemsProvider)
-        : ref.watch(seriesCollectionItemsProvider(widget.seriesId));
-    final sortOption = ref.watch(
-      sortPreferenceForContextProvider(
-        SortPreferenceContext.seriesDetailsIssues,
-      ),
-    );
-
-    return allItemsAsync.when(
-      loading: () => const Center(child: StarLoader()),
-      error: (e, _) => AsyncStatePanel.error(
-        errorMessage: "Failed to load issues",
-        onRetry: () {},
-      ),
-      data: (allItems) {
-        final filtered = allItems.where((item) {
-          if (item.seriesId != widget.seriesId) return false;
-          switch (_selectedFilter) {
-            case "owned":
-              return item.ownershipStatus == LibraryOwnershipStatus.owned;
-            case "read":
-              return item.ownershipStatus == LibraryOwnershipStatus.owned &&
-                  item.isRead;
-            case "unread":
-              return item.ownershipStatus == LibraryOwnershipStatus.owned &&
-                  !item.isRead;
-            case "wishlist":
-              return item.ownershipStatus == LibraryOwnershipStatus.wishlist;
-            case "unrated":
-              return item.rating == null || item.rating == 0;
-            default:
-              return false;
-          }
-        }).toList();
-
-        if (filtered.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Text("No $_selectedFilter issues"),
-            ),
-          );
-        }
-
-        final mapped = filtered.map((item) {
-          final issueId = item.issueId > 0 ? item.issueId : item.id;
-          return IssueList(
-            id: issueId,
-            name: "${item.seriesName} #${item.issueNumber}",
-            number: item.issueNumber,
-            storeDate: item.issue?.storeDate,
-            coverDate: item.issue?.coverDate,
-            image: item.imageUrl,
-            modified: item.modified,
-            series: Series(
-              id: item.seriesId,
-              name: item.seriesName,
-              volume: null,
-              yearBegan: null,
-            ),
-          );
-        }).toList();
-
-        final sorted = sortIssues(mapped, sortOption);
-
-        return _buildListWithHeader(
-          issues: sorted,
-          totalCount: sorted.length,
-          sortOption: sortOption,
-        );
-      },
-    );
-  }
-
-  Widget _buildMissingIssuesList() {
-    final missingAsync = ref.watch(
-      seriesMissingIssuesProvider(
-        SeriesMissingIssuesArgs(seriesId: widget.seriesId),
-      ),
-    );
-    final sortOption = ref.watch(
-      sortPreferenceForContextProvider(
-        SortPreferenceContext.seriesDetailsIssues,
-      ),
-    );
-
-    return missingAsync.when(
-      loading: () => const Center(child: StarLoader()),
-      error: (e, _) => AsyncStatePanel.error(
-        errorMessage: "Failed to load missing issues",
-        onRetry: () => ref.invalidate(
-          seriesMissingIssuesProvider(
-            SeriesMissingIssuesArgs(seriesId: widget.seriesId),
-          ),
-        ),
-      ),
-      data: (missing) {
-        if (missing.results.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Text("No missing issues"),
-            ),
-          );
-        }
-
-        final mapped = missing.results.map((m) {
-          return IssueList(
-            id: m.id,
-            name: "${m.seriesName} #${m.issueNumber}",
-            number: m.issueNumber,
-            image: m.imageUrl,
-            storeDate: m.storeDate,
-            coverDate: m.coverDate,
-            modified: null,
-            series: Series(
-              id: m.seriesId,
-              name: m.seriesName,
-              volume: null,
-              yearBegan: null,
-            ),
-          );
-        }).toList();
-
-        final sorted = sortIssues(mapped, sortOption);
-
-        return _buildListWithHeader(
-          issues: sorted,
-          totalCount: sorted.length,
-          sortOption: sortOption,
-        );
-      },
-    );
-  }
-
-  Widget _buildListWithHeader({
-    required List<IssueList> issues,
-    required int totalCount,
-    required ContentSortOption sortOption,
-  }) {
-    return Column(
-      children: [
-        ListHeader(
-          count: totalCount,
-          unit: "issue",
-          sortLabel: contentSortLabel(sortOption),
-          onSortTap: () => showSortBottomSheet(
-            context,
-            ref,
-            SortPreferenceContext.seriesDetailsIssues,
-            contentSortLabel,
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
             itemCount: issues.length,
             itemBuilder: (context, index) {
               final issue = issues[index];
-              return IssueListTile(
-                issue: issue,
-                isFirst: index == 0,
-                isLast: index == issues.length - 1,
+              final id = issue.id;
+              return IssueCard(
+                key: ValueKey(id ?? issue.name),
+                width: coverWidth,
+                issueId: id,
+                imageUrl: issue.image,
+                title: "#${issue.number}",
+                seriesId: issue.series?.id,
+                seriesName: issue.series?.name,
+                issueNumber: issue.number,
+                releaseDate: issue.storeDate ?? issue.coverDate,
+                onTap: id == null
+                    ? null
+                    : () => context.pushRoute(
+                        IssueDetailsRoute(
+                          issueId: id,
+                          initialImageUrl: issue.image,
+                        ),
+                      ),
               );
             },
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
   }
 }

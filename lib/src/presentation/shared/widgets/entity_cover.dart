@@ -60,7 +60,6 @@ class EntityCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasPendingSync = syncStatus == "pending";
     final hasFailedSync = syncStatus == "failed";
     final hasConflictSync = syncStatus == "conflict";
     final hasRoleBadge = role != null && role != ItemRole.standard;
@@ -124,10 +123,7 @@ class EntityCover extends StatelessWidget {
                             )
                           : Icon(placeholderIcon, size: iconSize),
                     ),
-              if (hasRoleBadge ||
-                  hasPendingSync ||
-                  hasFailedSync ||
-                  hasConflictSync)
+              if (hasRoleBadge || hasFailedSync || hasConflictSync)
                 Positioned(
                   top: 4,
                   left: 4,
@@ -136,17 +132,9 @@ class EntityCover extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (hasRoleBadge) RoleBadge(role: role!),
-                      if (hasRoleBadge &&
-                          (hasPendingSync || hasFailedSync || hasConflictSync))
+                      if (hasRoleBadge && (hasFailedSync || hasConflictSync))
                         const SizedBox(height: 3),
-                      if (hasPendingSync)
-                        _CoverBadge(
-                          message: "Waiting to be sent",
-                          icon: Icons.cloud_upload_outlined,
-                          fill: theme.colorScheme.surface,
-                          color: theme.colorScheme.primary,
-                        )
-                      else if (hasFailedSync)
+                      if (hasFailedSync)
                         _CoverBadge(
                           message: "Not sent yet, will try again",
                           icon: Icons.sync_problem_outlined,

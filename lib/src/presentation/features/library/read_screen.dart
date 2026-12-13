@@ -16,7 +16,10 @@ import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class ReadScreen extends ConsumerStatefulWidget {
-  const ReadScreen({super.key});
+  const ReadScreen({super.key, this.showStats = false});
+
+  /// Opens at the stats instead of the list of series.
+  final bool showStats;
 
   @override
   ConsumerState<ReadScreen> createState() => _ReadScreenState();
@@ -33,7 +36,11 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.showStats ? 2 : 0,
+    );
     _tabController.addListener(_onTabChanged);
   }
 
@@ -99,13 +106,13 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                   ),
                 ),
               )
-            : const Text("Read Comics"),
+            : const Text("Read comics"),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
-            Tab(text: "BROWSE"),
-            Tab(text: "ACTIVITY"),
-            Tab(text: "STATS"),
+            Tab(text: "Browse"),
+            Tab(text: "Activity"),
+            Tab(text: "Stats"),
           ],
         ),
         actions: [
@@ -211,7 +218,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
     return viewAsync.when(
       // Keeps the list in place while it updates.
       skipLoadingOnReload: true,
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, _) => const AsyncStatePanel.error(
         errorMessage: "Failed to load read series",
       ),

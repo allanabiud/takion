@@ -63,7 +63,7 @@ class _GridCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final labelWidget = Text(
-      item.label.toUpperCase(),
+      item.label,
       style: theme.textTheme.labelSmall?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w700,

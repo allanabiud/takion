@@ -1,12 +1,12 @@
 import "package:material_ui/material_ui.dart";
 
+/// The line above a list: how many there are, and how they are sorted.
 class ListHeader extends StatelessWidget {
   const ListHeader({
     super.key,
     required this.count,
     required this.unit,
     this.pluralUnit,
-    this.pageCount,
     this.sortLabel,
     this.onSortTap,
     this.trailing,
@@ -17,7 +17,6 @@ class ListHeader extends StatelessWidget {
   final int count;
   final String unit;
   final String? pluralUnit;
-  final int? pageCount;
   final String? sortLabel;
   final VoidCallback? onSortTap;
   final Widget? trailing;
@@ -26,42 +25,53 @@ class ListHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = count == 1 ? "1 $unit" : '$count ${pluralUnit ?? '${unit}s'}';
-    final pageLabel = pageCount == null
-        ? null
-        : pageCount == 1
-        ? "1 item on this page"
-        : "$pageCount items on this page";
+    final label = count == 1 ? "1 $unit" : "$count ${pluralUnit ?? "${unit}s"}";
+    final sortLabel = this.sortLabel;
 
+    // The bar has a fixed height, so large text shrinks to fit it.
     return Padding(
       padding: padding,
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label, style: Theme.of(context).textTheme.titleMedium),
-                if (pageLabel != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    pageLabel,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
+          Flexible(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           if (trailing != null)
-            trailing!
+            Expanded(
+              flex: 3,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: trailing,
+              ),
+            )
           else if (onSortTap != null && sortLabel != null)
-            TextButton.icon(
-              onPressed: enabled ? onSortTap : null,
-              icon: const Icon(Icons.swap_vert),
-              label: Text(sortLabel!),
+            Expanded(
+              flex: 3,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.only(left: 12, right: 4),
+                    ),
+                    onPressed: enabled ? onSortTap : null,
+                    icon: const Icon(Icons.swap_vert),
+                    label: Text(sortLabel),
+                  ),
+                ),
+              ),
             ),
         ],
       ),

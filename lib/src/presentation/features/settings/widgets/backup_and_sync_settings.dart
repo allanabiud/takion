@@ -38,7 +38,7 @@ String googleDriveErrorMessage(Object error) {
 void showBackupAndSyncSettings(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
     context: context,
-    title: "Backup & Restore",
+    title: "Backup & restore",
     child: const _BackupContent(),
   );
 }
@@ -74,14 +74,14 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
 
   Widget _buildLocalBackupSection() {
     final theme = Theme.of(context);
-    return buildSettingsGroup(context, "Local Backup", [
+    return buildSettingsGroup(context, "Local backup", [
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: _isBackingUp
             ? const SizedBox(width: 24, height: 24, child: StarLoader())
             : Icon(Icons.save_outlined, color: theme.colorScheme.primary),
         title: Text(
-          _isBackingUp ? "Creating Backup..." : "Create Local Backup",
+          _isBackingUp ? "Creating backup..." : "Create local backup",
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
@@ -100,7 +100,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
                 color: theme.colorScheme.primary,
               ),
         title: Text(
-          _isRestoring ? "Restoring..." : "Restore from Local Backup",
+          _isRestoring ? "Restoring..." : "Restore from local backup",
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
@@ -117,11 +117,11 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
     final syncState = ref.watch(driveSyncProvider);
     final driveService = ref.read(driveSyncServiceProvider);
 
-    return buildSettingsGroup(context, "Cloud Backup", [
+    return buildSettingsGroup(context, "Cloud backup", [
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: const Text(
-          "Cloud Backup",
+          "Cloud backup",
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
@@ -166,7 +166,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
                   color: theme.colorScheme.primary,
                 ),
           title: Text(
-            _isCloudBackingUp ? "Backing up..." : "Create Cloud Backup",
+            _isCloudBackingUp ? "Backing up..." : "Create cloud backup",
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           subtitle: _buildCloudBackupSubtitle(),
@@ -183,7 +183,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
                   color: theme.colorScheme.primary,
                 ),
           title: Text(
-            _isCloudRestoring ? "Restoring..." : "Restore from Cloud Backup",
+            _isCloudRestoring ? "Restoring..." : "Restore from cloud backup",
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
@@ -198,7 +198,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text(
-            "Automatic Backups",
+            "Automatic backups",
             style: TextStyle(fontWeight: FontWeight.w600),
           ),
           subtitle: const Text("Backup to Google Drive periodically"),
@@ -218,8 +218,8 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
               : Icon(Icons.delete_outline, color: theme.colorScheme.error),
           title: Text(
             _isDeletingBackup
-                ? "Deleting Backup..."
-                : "Delete Backup from Drive",
+                ? "Deleting backup..."
+                : "Delete backup from Drive",
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
@@ -231,7 +231,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
             final confirm = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: const Text("Delete Backup"),
+                title: const Text("Delete backup"),
                 content: const Text(
                   "Are you sure you want to delete the backup file "
                   "from Google Drive? This cannot be undone.",
@@ -366,7 +366,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text("Restore Backup"),
+          title: const Text("Restore backup"),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,7 +453,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Restore from Cloud Backup"),
+        title: const Text("Restore from cloud backup"),
         content: const Text(
           "This will download your data from Google Drive and merge it "
           "into your current data. Existing records will be kept if they "

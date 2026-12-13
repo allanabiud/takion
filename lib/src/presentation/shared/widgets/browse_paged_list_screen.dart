@@ -1,5 +1,5 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -80,7 +80,7 @@ class _BrowsePagedListScreenState<T> extends State<BrowsePagedListScreen<T>> {
         if (data != null) {
           return _buildScaffold(data, isLoading: true);
         }
-        return _buildSkeletonList();
+        return const RowsSkeleton();
       },
       error: (error, _) => AsyncStatePanel.fromFailure(
         failure: ErrorMapper.fromException(error),
@@ -95,19 +95,9 @@ class _BrowsePagedListScreenState<T> extends State<BrowsePagedListScreen<T>> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-        ),
+        title: Text(widget.title),
         actions: widget.appBarActions,
-        bottom: showInlineLoading
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(3),
-                child: LinearProgressIndicator(minHeight: 3),
-              )
-            : null,
+        bottom: AppBarLoadingLine(isLoading: showInlineLoading),
       ),
       body: widget.header != null
           ? Column(
@@ -138,7 +128,7 @@ class _BrowsePagedListScreenState<T> extends State<BrowsePagedListScreen<T>> {
       itemCount: pageData.results.length,
       header: null,
       isLoading: isLoading,
-      skeleton: _buildSkeletonList(),
+      skeleton: const RowsSkeleton(),
       itemBuilder: (context, index) {
         final item = pageData.results[index];
         return widget.itemBuilder(
@@ -150,48 +140,6 @@ class _BrowsePagedListScreenState<T> extends State<BrowsePagedListScreen<T>> {
       },
       emptyMessage: widget.emptyMessage,
       emptyIcon: widget.emptyIcon,
-    );
-  }
-
-  Widget _buildSkeletonList() {
-    return ShimmerWidget(
-      child: ListView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: 8,
-        padding: const EdgeInsets.only(bottom: 8),
-        itemBuilder: (context, index) {
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 12,
-              right: 12,
-              top: index == 0 ? 12 : 2,
-              bottom: index == 7 ? 0 : 2,
-            ),
-            child: const Material(
-              color: Colors.transparent,
-              child: Padding(
-                padding: EdgeInsets.all(8),
-                child: Row(
-                  children: [
-                    SkeletonBox(width: 56, height: 80, borderRadius: 8),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SkeletonBox(height: 16, width: double.infinity),
-                          SizedBox(height: 8),
-                          SkeletonBox(height: 14, width: 180),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
     );
   }
 }

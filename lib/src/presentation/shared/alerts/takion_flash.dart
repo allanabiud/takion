@@ -3,7 +3,8 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 
 class TakionFlash {
-  /// Returns a function that closes the message early.
+  /// Returns a function that closes the message early. Undo has to be offered
+  /// for less time than `IssueUndoService.holdTime`.
   static VoidCallback show({
     required BuildContext context,
     required String message,
@@ -17,7 +18,7 @@ class TakionFlash {
     var isClosed = false;
     showFlash<dynamic>(
       context: context,
-      duration: duration ?? Duration(seconds: onAction != null ? 2 : 1),
+      duration: duration ?? Duration(seconds: onAction != null ? 5 : 2),
       builder: (context, controller) {
         shown = controller;
         final theme = Theme.of(context);
@@ -26,13 +27,12 @@ class TakionFlash {
           behavior: FlashBehavior.floating,
           position: FlashPosition.bottom,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.cover),
-            side: BorderSide(color: color.withValues(alpha: 0.15), width: 1),
+            borderRadius: BorderRadius.circular(AppRadius.group),
           ),
           clipBehavior: Clip.antiAlias,
-          icon: Icon(icon, color: color, size: 20),
+          icon: Icon(icon, color: color, size: 22),
           content: actionLabel != null && onAction != null
               ? Row(
                   children: [

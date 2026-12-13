@@ -92,7 +92,7 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
                   ),
                 ),
               )
-            : const Text("Unread Comics"),
+            : const Text("Unread comics"),
         actions: _isSearching
             ? null
             : [
@@ -107,7 +107,7 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
       body: viewAsync.when(
         // Keeps the list in place while it updates.
         skipLoadingOnReload: true,
-        loading: () => const AsyncStatePanel.loading(),
+        loading: () => const RowsSkeleton(),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load unread series",
         ),

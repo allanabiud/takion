@@ -79,7 +79,7 @@ class _MetronConnectionContentState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "ACCOUNT",
+                "Account",
                 style: theme.textTheme.labelSmall?.copyWith(
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.bold,
@@ -273,7 +273,7 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
         ? theme.colorScheme.tertiary
         : theme.colorScheme.primary;
 
-    return buildSettingsGroup(context, "Metron Synchronization", [
+    return buildSettingsGroup(context, "Metron synchronization", [
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: isSyncing
@@ -291,8 +291,8 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
           isSyncing
               ? (syncState.currentPhase ?? "Syncing with Metron...")
               : syncState.hasError
-              ? "Sync Error"
-              : "Metron Sync",
+              ? "Sync error"
+              : "Metron sync",
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(syncSubtitleText, style: syncSubtitleStyle),
@@ -326,14 +326,14 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
           onPressed: isSyncing ? null : _triggerMetronSync,
           child: isSyncing
               ? const SizedBox(width: 16, height: 16, child: StarLoader())
-              : const Text("Sync Now"),
+              : const Text("Sync now"),
         ),
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<int>(
         initialValue: _syncFrequencyHours,
         decoration: InputDecoration(
-          labelText: "Background Sync Schedule",
+          labelText: "Background sync schedule",
           prefixIcon: const Icon(Icons.schedule, size: 20),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
@@ -346,9 +346,9 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
         ),
         items: const [
           DropdownMenuItem(value: 24, child: Text("Daily (Recommended)")),
-          DropdownMenuItem(value: 12, child: Text("Every 12 Hours")),
-          DropdownMenuItem(value: 6, child: Text("Every 6 Hours")),
-          DropdownMenuItem(value: 0, child: Text("Manual Only")),
+          DropdownMenuItem(value: 12, child: Text("Every 12 hours")),
+          DropdownMenuItem(value: 6, child: Text("Every 6 hours")),
+          DropdownMenuItem(value: 0, child: Text("Manual only")),
         ],
         onChanged: (val) {
           if (val != null) {
@@ -415,7 +415,7 @@ class _ApiUsageCard extends ConsumerWidget {
       _ => theme.colorScheme.error,
     };
 
-    return buildSettingsGroup(context, "API Usage", [
+    return buildSettingsGroup(context, "API usage", [
       Row(
         children: [
           Expanded(
@@ -491,7 +491,7 @@ class _ApiUsageCard extends ConsumerWidget {
 void _showFailedChangesSheet(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
     context: context,
-    title: "Failed Sync Changes",
+    title: "Failed sync changes",
     child: _FailedChangesSheetContent(ref: ref),
   );
 }
@@ -530,7 +530,7 @@ class _FailedChangesSheetContentState
   String _formatOperation(OutboxOperation entry) {
     final entity = switch (entry.entityType) {
       "collection" => "Collection",
-      "subscription" || "pull_list" => "Pull List",
+      "subscription" || "pull_list" => "Pull list",
       "wishlist" || "wish_list" => "Wishlist",
       _ => entry.entityType,
     };
@@ -645,7 +645,7 @@ class _FailedChangesSheetContentState
                   await db.outboxDao.clearFailedEntries();
                   if (context.mounted) Navigator.of(context).pop();
                 },
-                child: const Text("Clear All"),
+                child: const Text("Clear all"),
               ),
             ),
             const SizedBox(width: 12),
@@ -662,7 +662,7 @@ class _FailedChangesSheetContentState
                     syncManager.syncAll();
                   }
                 },
-                child: const Text("Retry All"),
+                child: const Text("Retry all"),
               ),
             ),
           ],

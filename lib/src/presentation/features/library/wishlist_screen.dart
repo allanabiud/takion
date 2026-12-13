@@ -103,8 +103,8 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen>
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
-            Tab(text: "BROWSE"),
-            Tab(text: "ACTIVITY"),
+            Tab(text: "Browse"),
+            Tab(text: "Activity"),
           ],
         ),
         actions: [
@@ -186,7 +186,7 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
     return viewAsync.when(
       // Keeps the list in place while it updates.
       skipLoadingOnReload: true,
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, _) => const AsyncStatePanel.error(
         errorMessage: "Failed to load wishlist series",
       ),

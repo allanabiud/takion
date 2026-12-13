@@ -16,3 +16,12 @@ abstract class IssueList with _$IssueList {
     required DateTime? modified,
   }) = _IssueList;
 }
+
+extension IssueListTitle on IssueList {
+  /// The series and number, such as "Storm #12".
+  String get displayTitle {
+    final seriesName = series?.name.trim() ?? "";
+    if (seriesName.isEmpty) return name;
+    return number.trim().isEmpty ? seriesName : "$seriesName #$number";
+  }
+}

@@ -53,12 +53,12 @@ Future<List<IssueList>?> showIssuePickerSheet(
           final selectedCount = selectedIds.length;
 
           return TakionBottomSheet(
-            title: "Select Issues",
+            title: "Select issues",
             titleHeader: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  "Select Issues",
+                  "Select issues",
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),

@@ -132,13 +132,13 @@ extension SortPreferenceContextX on SortPreferenceContext {
 String contentSortLabel(ContentSortOption option) {
   switch (option) {
     case ContentSortOption.nameAsc:
-      return "Alphabetical (A-Z)";
+      return "A to Z";
     case ContentSortOption.nameDesc:
-      return "Alphabetical (Z-A)";
+      return "Z to A";
     case ContentSortOption.dateNewest:
-      return "Release Date (Newest)";
+      return "Newest first";
     case ContentSortOption.dateOldest:
-      return "Release Date (Oldest)";
+      return "Oldest first";
   }
 }
 

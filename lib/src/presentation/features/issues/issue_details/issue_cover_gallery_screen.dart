@@ -128,7 +128,7 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
       }
 
       if (!mounted) return;
-      TakionAlerts.success(context, "Cover Saved");
+      TakionAlerts.success(context, "Cover saved");
     } catch (e) {
       if (!mounted) return;
       TakionAlerts.safeError(context, e, userMessage: "Failed to save cover");
@@ -146,7 +146,7 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
         labels[index].trim().isNotEmpty) {
       return labels[index].trim();
     }
-    if (index == 0) return "Main Cover";
+    if (index == 0) return "Main cover";
     return "Variant $index";
   }
 

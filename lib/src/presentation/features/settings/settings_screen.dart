@@ -1,19 +1,19 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/features/settings/providers/debug_mode_provider.dart";
-import "package:takion/src/presentation/features/settings/widgets/device_logs_settings.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_nav_tile.dart";
-import "package:takion/src/presentation/features/settings/widgets/metron_connection_settings.dart";
-import "package:takion/src/presentation/features/settings/widgets/appearance_settings.dart";
-import "package:takion/src/presentation/features/settings/widgets/collection_settings.dart";
-import "package:takion/src/presentation/features/settings/widgets/backup_and_sync_settings.dart";
-import "package:takion/src/presentation/features/settings/widgets/data_storage_settings.dart";
 import "package:takion/src/presentation/features/settings/widgets/about_settings.dart";
+import "package:takion/src/presentation/features/settings/widgets/appearance_settings.dart";
+import "package:takion/src/presentation/features/settings/widgets/backup_and_sync_settings.dart";
+import "package:takion/src/presentation/features/settings/widgets/collection_settings.dart";
+import "package:takion/src/presentation/features/settings/widgets/data_storage_settings.dart";
+import "package:takion/src/presentation/features/settings/widgets/device_logs_settings.dart";
+import "package:takion/src/presentation/features/settings/widgets/metron_connection_settings.dart";
 import "package:takion/src/presentation/features/settings/widgets/notification_settings.dart";
 import "package:takion/src/presentation/features/settings/widgets/performance_metrics_settings.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_nav_tile.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 @RoutePage()
 class SettingsScreen extends ConsumerWidget {
@@ -38,7 +38,7 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          buildSettingsSectionHeader(context, "PREFERENCES"),
+          buildSettingsSectionHeader(context, "Preferences"),
           SettingsNavTile(
             icon: Icons.palette_outlined,
             title: "Appearance",
@@ -52,7 +52,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => showCollectionSettings(context, ref),
           ),
           const SizedBox(height: 16),
-          buildSettingsSectionHeader(context, "NOTIFICATIONS"),
+          buildSettingsSectionHeader(context, "Notifications"),
           SettingsNavTile(
             icon: Icons.notifications_outlined,
             title: "Notifications",
@@ -60,7 +60,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => showNotificationSettings(context, ref),
           ),
           const SizedBox(height: 16),
-          buildSettingsSectionHeader(context, "ACCOUNT & DATA"),
+          buildSettingsSectionHeader(context, "Account and data"),
           SettingsNavTile(
             icon: LucideIcons.atom,
             title: "Metron",
@@ -69,34 +69,34 @@ class SettingsScreen extends ConsumerWidget {
           ),
           SettingsNavTile(
             icon: Icons.backup_outlined,
-            title: "Backup & Restore",
+            title: "Backup & restore",
             subtitle: "Manage local and cloud backups",
             onTap: () => showBackupAndSyncSettings(context, ref),
           ),
           SettingsNavTile(
             icon: Icons.storage_outlined,
-            title: "Data & Storage",
+            title: "Data & storage",
             subtitle: "Cache and data management",
             onTap: () => showDataStorageSettings(context, ref),
           ),
           if (debugEnabled) ...[
             const SizedBox(height: 16),
-            buildSettingsSectionHeader(context, "ADVANCED"),
+            buildSettingsSectionHeader(context, "Advanced"),
             SettingsNavTile(
               icon: Icons.analytics_outlined,
-              title: "Performance Metrics",
+              title: "Performance metrics",
               subtitle: "System timing and cache stats",
               onTap: () => showPerformanceMetrics(context, ref),
             ),
             SettingsNavTile(
               icon: Icons.bug_report_outlined,
-              title: "Device Logs",
+              title: "Device logs",
               subtitle: "View and share debug logs",
               onTap: () => showDeviceLogs(context, ref),
             ),
           ],
           const SizedBox(height: 16),
-          buildSettingsSectionHeader(context, "APP INFO"),
+          buildSettingsSectionHeader(context, "About"),
           SettingsNavTile(
             icon: Icons.info_outline,
             title: "About",

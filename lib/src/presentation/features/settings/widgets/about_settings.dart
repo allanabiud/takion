@@ -155,7 +155,7 @@ class _AboutBody extends ConsumerWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            "GitHub Repository",
+                            "GitHub repository",
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: Theme.of(context).colorScheme.primary,
@@ -218,7 +218,7 @@ class _AboutBody extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.description_outlined),
               title: const Text(
-                "Open Source Licenses",
+                "Open source licenses",
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: const Text("View licenses for third-party libraries"),

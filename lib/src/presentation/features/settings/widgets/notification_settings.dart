@@ -1,10 +1,10 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/notifications/notification_service.dart";
 import "package:takion/src/core/notifications/notification_settings_provider.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 
 void showNotificationSettings(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
@@ -21,11 +21,11 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              buildSettingsGroup(context, "Pull Notifications", [
+              buildSettingsGroup(context, "Pull notifications", [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
-                    "Pull Notifications",
+                    "Pull notifications",
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
@@ -73,7 +73,7 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              "Remind Me On",
+                              "Remind me on",
                               style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                             Text(
@@ -106,19 +106,19 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
                     children: [
                       RadioListTile<NotificationDay>(
                         value: NotificationDay.tuesday,
-                        title: const Text("Before Release Day"),
+                        title: const Text("Before release day"),
                         contentPadding: EdgeInsets.zero,
                         enabled: enabled && !dayAsync.isLoading,
                       ),
                       RadioListTile<NotificationDay>(
                         value: NotificationDay.wednesday,
-                        title: const Text("Release Day"),
+                        title: const Text("Release day"),
                         contentPadding: EdgeInsets.zero,
                         enabled: enabled && !dayAsync.isLoading,
                       ),
                       RadioListTile<NotificationDay>(
                         value: NotificationDay.thursday,
-                        title: const Text("After Release Day"),
+                        title: const Text("After release day"),
                         contentPadding: EdgeInsets.zero,
                         enabled: enabled && !dayAsync.isLoading,
                       ),

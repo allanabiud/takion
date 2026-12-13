@@ -1,17 +1,17 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_cache_manager/flutter_cache_manager.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/presentation/features/library/export/collection_csv_export.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 void showDataStorageSettings(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
     context: context,
-    title: "Data & Storage",
+    title: "Data & storage",
     child: Consumer(
       builder: (context, ref, _) {
         final appSettings = ref.watch(settingsProvider);
@@ -30,7 +30,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     Icons.storage_outlined,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: const Text("Metadata Cache"),
+                  title: const Text("Metadata cache"),
                   trailing: Text(
                     cacheSizeAsync.when(
                       data: _formatBytes,
@@ -46,7 +46,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     Icons.image_outlined,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: const Text("Image Cache"),
+                  title: const Text("Image cache"),
                   trailing: Text(
                     imageCacheSizeAsync.when(
                       data: _formatBytes,
@@ -87,7 +87,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     color: Theme.of(context).colorScheme.error,
                   ),
                   title: const Text(
-                    "Clear Image Cache",
+                    "Clear image cache",
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: Colors.red,
@@ -100,7 +100,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     final confirm = await showDialog<bool>(
                       context: context,
                       builder: (context) => AlertDialog(
-                        title: const Text("Clear Image Cache?"),
+                        title: const Text("Clear image cache?"),
                         content: const Text(
                           "This will remove all cached cover images. They will be re-downloaded when needed.",
                         ),
@@ -128,7 +128,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                       }
                       ref.invalidate(imageCacheSizeProvider);
                       if (context.mounted) {
-                        TakionAlerts.success(context, "Image Cache Cleared");
+                        TakionAlerts.success(context, "Image cache cleared");
                       }
                     }
                   },
@@ -141,7 +141,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     color: Theme.of(context).colorScheme.error,
                   ),
                   title: const Text(
-                    "Rebuild Cache",
+                    "Rebuild cache",
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: Colors.red,
@@ -157,7 +157,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                           final confirm = await showDialog<bool>(
                             context: context,
                             builder: (context) => AlertDialog(
-                              title: const Text("Rebuild Cache?"),
+                              title: const Text("Rebuild cache?"),
                               content: const Text(
                                 "This clears the network metadata cache and cover images so they re-sync from Metron. "
                                 "Your library, reading lists, and offline changes waiting to sync are completely preserved.",
@@ -185,7 +185,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                             if (context.mounted) {
                               TakionAlerts.success(
                                 context,
-                                "Cache Rebuilt - library preserved",
+                                "Cache rebuilt - library preserved",
                               );
                             }
                           }
@@ -200,7 +200,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     Icons.file_download_outlined,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: const Text("Export Collection"),
+                  title: const Text("Export collection"),
                   subtitle: const Text("Save collection as CSV file"),
                   onTap: () => exportCollectionToCsv(ref),
                 ),

@@ -24,6 +24,15 @@ class OutboxQueueTelemetry {
   };
 }
 
+/// A change that has not reached Metron yet, with the name it is about.
+typedef QueuedChange = ({
+  String id,
+  String entityType,
+  String operation,
+  String state,
+  String? name,
+});
+
 /// Persistence primitives for the durable outbox.
 /// Supports atomic writes, idempotent coalescing, dependency resolution,
 /// and lease/claim execution transitions.
@@ -231,6 +240,46 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
         attemptCount: Value(0),
         notBefore: Value(null),
       ),
+    );
+  }
+
+  /// The changes waiting to be sent, oldest first.
+  Stream<List<QueuedChange>> watchQueue({int limit = 50}) {
+    final unfinished = OutboxState.unfinished.map((s) => "'$s'").join(", ");
+    return customSelect(
+      """
+      SELECT o.id, o.entity_type, o.operation, o.state,
+        COALESCE(
+          s.name,
+          COALESCE(issue_series.name, i.issue_name) || ' #' || i.number
+        ) AS name
+      FROM outbox_operations o
+      LEFT JOIN metron_issues i
+        ON i.id = json_extract(o.payload_json, '\$.issue')
+      LEFT JOIN metron_series issue_series ON issue_series.id = i.series_id
+      LEFT JOIN metron_series s
+        ON s.id = json_extract(o.payload_json, '\$.series')
+      WHERE o.state IN ($unfinished)
+      ORDER BY o.created_at, o.rowid
+      LIMIT ?1
+      """,
+      variables: [Variable(limit)],
+      readsFrom: {
+        attachedDatabase.outboxOperations,
+        attachedDatabase.metronIssues,
+        attachedDatabase.metronSeries,
+      },
+    ).watch().map(
+      (rows) => [
+        for (final row in rows)
+          (
+            id: row.read<String>("id"),
+            entityType: row.read<String>("entity_type"),
+            operation: row.read<String>("operation"),
+            state: row.read<String>("state"),
+            name: row.readNullable<String>("name"),
+          ),
+      ],
     );
   }
 

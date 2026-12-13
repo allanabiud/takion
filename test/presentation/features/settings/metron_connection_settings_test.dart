@@ -1,15 +1,15 @@
 import "package:drift/native.dart";
-import "package:material_ui/material_ui.dart";
-import "package:flutter_test/flutter_test.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:mocktail/mocktail.dart";
 import "package:takion/src/core/network/rate_limit_interceptor.dart";
 import "package:takion/src/core/sync/metron_sync_manager.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
-import "package:takion/src/presentation/features/settings/widgets/metron_connection_settings.dart";
-import "package:takion/src/presentation/providers/repository_providers.dart";
-import "package:takion/src/presentation/providers/rate_limit_status_provider.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
+import "package:takion/src/presentation/features/settings/widgets/metron_connection_settings.dart";
+import "package:takion/src/presentation/providers/rate_limit_status_provider.dart";
+import "package:takion/src/presentation/providers/repository_providers.dart";
 
 class FakeRateLimitNotifier extends RateLimitNotifier {
   @override
@@ -82,11 +82,11 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text("METRON SYNCHRONIZATION"), findsOneWidget);
-      expect(find.text("Metron Sync"), findsOneWidget);
+      expect(find.text("Metron synchronization"), findsOneWidget);
+      expect(find.text("Metron sync"), findsOneWidget);
       expect(find.text("No changes to sync"), findsOneWidget);
-      expect(find.text("Sync Now"), findsOneWidget);
-      expect(find.text("API USAGE"), findsOneWidget);
+      expect(find.text("Sync now"), findsOneWidget);
+      expect(find.text("API usage"), findsOneWidget);
       expect(find.text("480"), findsOneWidget);
     });
 

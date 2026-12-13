@@ -24,25 +24,15 @@ class PeriodSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        spacing: 8,
-        children: [
+      child: ConnectedButtonGroup(
+        buttons: [
           for (final filter in LibraryFilter.values)
-            ChoiceChip(
-              label: Text(
-                filter.label,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              selected: filter == selected,
-              onSelected: (value) {
-                if (value) onSelected(filter);
-              },
-              shape: const StadiumBorder(),
-            ),
+            ConnectedButton(value: filter, label: filter.label),
         ],
+        selected: selected,
+        onSelected: onSelected,
       ),
     );
   }

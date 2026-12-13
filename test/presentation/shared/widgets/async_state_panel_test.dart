@@ -32,7 +32,7 @@ void main() {
         ),
       );
 
-      expect(find.text("No Connection"), findsOneWidget);
+      expect(find.text("No connection"), findsOneWidget);
       expect(
         find.text(
           "Network connection issue. Please check your internet connection.",
@@ -58,9 +58,9 @@ void main() {
         ),
       );
 
-      expect(find.text("Session Expired"), findsOneWidget);
-      expect(find.text("Log In"), findsOneWidget);
-      await tester.tap(find.text("Log In"));
+      expect(find.text("Session expired"), findsOneWidget);
+      expect(find.text("Log in"), findsOneWidget);
+      await tester.tap(find.text("Log in"));
       expect(loginCalled, isTrue);
     });
 
@@ -75,7 +75,7 @@ void main() {
         ),
       );
 
-      expect(find.text("Server Error (503)"), findsOneWidget);
+      expect(find.text("Server error (503)"), findsOneWidget);
       expect(
         find.text("Server error (503). Please try again later."),
         findsOneWidget,
@@ -105,7 +105,7 @@ void main() {
         ),
       );
 
-      expect(find.text("Offline Mode"), findsOneWidget);
+      expect(find.text("Offline mode"), findsOneWidget);
       expect(
         find.text("Viewing cached content while offline."),
         findsOneWidget,
@@ -122,7 +122,7 @@ void main() {
         ),
       );
 
-      expect(find.text("Rate Limit Reached"), findsOneWidget);
+      expect(find.text("Rate limit reached"), findsOneWidget);
       expect(
         find.text("Please wait 45 seconds before retrying."),
         findsOneWidget,

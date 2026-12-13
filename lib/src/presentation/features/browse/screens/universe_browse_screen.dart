@@ -12,7 +12,7 @@ class UniverseBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<UniverseList>(
-      title: "Browse Universes",
+      title: "Browse universes",
       providerBuilder: (ref, filter) =>
           ref.watch(universeBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>

@@ -51,9 +51,9 @@ class _BrowseReadingListsScreenState
   ];
 
   String _listTypeLabel(String? t) =>
-      t == null ? "All Types" : t[0] + t.substring(1).toLowerCase();
+      t == null ? "All types" : t[0] + t.substring(1).toLowerCase();
 
-  String _attributionLabel(String? s) => s ?? "All Sources";
+  String _attributionLabel(String? s) => s ?? "All sources";
 
   MetronReadingListFilter get _filter => MetronReadingListFilter(
     page: _page,
@@ -81,7 +81,7 @@ class _BrowseReadingListsScreenState
     final previewItemsMap = ref.watch(metronListPreviewItemsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Browse Reading Lists")),
+      appBar: AppBar(title: const Text("Browse reading lists")),
       body: BrowsePagedListScreen<MetronReadingList>(
         title: "",
         pageAsync: async,

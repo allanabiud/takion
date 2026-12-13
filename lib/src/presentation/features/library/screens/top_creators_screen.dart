@@ -12,7 +12,7 @@ class TopCreatorsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Top Creators")),
+      appBar: AppBar(title: const Text("Top creators")),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: creators.length,

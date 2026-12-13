@@ -156,9 +156,9 @@ class _AddLocalReadingListItemsBottomSheetState
 
       if (mounted) {
         if (skippedCount > 0) {
-          TakionAlerts.success(context, "Added ${newItems.length} Items");
+          TakionAlerts.success(context, "Added ${newItems.length} items");
         } else {
-          TakionAlerts.success(context, "Added to Reading List");
+          TakionAlerts.success(context, "Added to reading list");
         }
         Navigator.pop(context);
       }
@@ -183,7 +183,7 @@ class _AddLocalReadingListItemsBottomSheetState
           controller: _searchController,
           autofocus: true,
           decoration: const InputDecoration(
-            labelText: "Search Series",
+            labelText: "Search series",
             prefixIcon: Icon(Icons.search),
           ),
           onChanged: (v) => setState(() => _query = v),
@@ -240,7 +240,7 @@ class _AddLocalReadingListItemsBottomSheetState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  "Item Role",
+                  "Item role",
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 const SizedBox(height: 8),
@@ -267,7 +267,7 @@ class _AddLocalReadingListItemsBottomSheetState
                 const SizedBox(height: 24),
                 if (widget.list.contentType == ListContentType.issue) ...[
                   const Text(
-                    "Issue Selection",
+                    "Issue selection",
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                   SwitchListTile.adaptive(
@@ -305,7 +305,7 @@ class _AddLocalReadingListItemsBottomSheetState
                                   () => _useManualRange = !_useManualRange,
                                 ),
                                 child: Text(
-                                  _useManualRange ? "Use Slider" : "Use Inputs",
+                                  _useManualRange ? "Use slider" : "Use inputs",
                                 ),
                               ),
                             ],
@@ -400,7 +400,7 @@ class _AddLocalReadingListItemsBottomSheetState
                       height: 20,
                       child: StarLoader(color: Colors.white),
                     )
-                  : const Text("Add to List"),
+                  : const Text("Add to list"),
             ),
           ],
         ),
@@ -412,7 +412,7 @@ class _AddLocalReadingListItemsBottomSheetState
   Widget build(BuildContext context) {
     return TakionBottomSheet(
       title: _currentStep == _AddStep.selection
-          ? "Add Items"
+          ? "Add items"
           : _selectedSeries!.name,
       child: SizedBox(
         height:

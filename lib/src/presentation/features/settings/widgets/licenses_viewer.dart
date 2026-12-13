@@ -100,7 +100,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                "Open Source Licenses",
+                                "Open source licenses",
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),

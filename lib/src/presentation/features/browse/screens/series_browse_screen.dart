@@ -13,7 +13,7 @@ class SeriesBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<SeriesList>(
-      title: "Browse Series",
+      title: "Browse series",
       providerBuilder: (ref, filter) => ref.watch(seriesBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>
           ref.read(seriesBrowseProvider(filter).notifier).refresh(),

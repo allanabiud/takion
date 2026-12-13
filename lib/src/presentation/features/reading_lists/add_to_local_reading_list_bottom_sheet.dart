@@ -102,7 +102,7 @@ class _AddToLocalReadingListBottomSheetState
         if (skippedCount > 0) {
           TakionAlerts.success(context, "Added to $addedCount List(s)");
         } else {
-          TakionAlerts.success(context, "Added to Reading List(s)");
+          TakionAlerts.success(context, "Added to your reading lists");
         }
         Navigator.of(context).pop();
       }
@@ -157,7 +157,7 @@ class _AddToLocalReadingListBottomSheetState
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      "No Reading Lists.",
+                      "No reading lists.",
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -180,7 +180,7 @@ class _AddToLocalReadingListBottomSheetState
                           );
                         },
                         icon: const Icon(Icons.add),
-                        label: const Text("Create Reading List"),
+                        label: const Text("Create reading list"),
                       ),
                     ),
                   ],

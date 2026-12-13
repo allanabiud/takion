@@ -74,7 +74,7 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
                   ),
                 ),
               )
-            : const Text("Unrated Comics"),
+            : const Text("Unrated comics"),
         actions: _isSearching
             ? null
             : [
@@ -89,7 +89,7 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
       body: viewAsync.when(
         // Keeps the list in place while it updates.
         skipLoadingOnReload: true,
-        loading: () => const AsyncStatePanel.loading(),
+        loading: () => const RowsSkeleton(),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load unrated series",
         ),

@@ -100,13 +100,13 @@ class _MyComicsScreenState extends ConsumerState<MyComicsScreen>
                   ),
                 ),
               )
-            : const Text("My Comics"),
+            : const Text("My comics"),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
-            Tab(text: "BROWSE"),
-            Tab(text: "ACTIVITY"),
-            Tab(text: "STATS"),
+            Tab(text: "Browse"),
+            Tab(text: "Activity"),
+            Tab(text: "Stats"),
           ],
         ),
         actions: [
@@ -215,7 +215,7 @@ class _MyComicsBrowseTabState extends ConsumerState<_MyComicsBrowseTab>
     return viewAsync.when(
       // Keeps the list in place while it updates.
       skipLoadingOnReload: true,
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, _) => const AsyncStatePanel.error(
         errorMessage: "Failed to load collected series",
       ),

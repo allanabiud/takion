@@ -166,7 +166,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
 
     for (final image in images) {
       if (mainImage != null && mainImage.isNotEmpty && image == mainImage) {
-        labels.add("Main Cover");
+        labels.add("Main cover");
         continue;
       }
 
@@ -192,8 +192,8 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
         final mainPrice = issue.price?.trim();
         captions.add(
           mainPrice != null && mainPrice.isNotEmpty
-              ? "Main Cover • \$$mainPrice"
-              : "Main Cover",
+              ? "Main cover • \$$mainPrice"
+              : "Main cover",
         );
         continue;
       }

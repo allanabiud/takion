@@ -85,7 +85,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Get a Metron API Token"),
+        title: const Text("Get a Metron API token"),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,7 +102,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
             _helpStep(
               ctx,
               2,
-              "Go to your account page and create an API Token for the app.",
+              "Go to your account page and create an API token for the app.",
               null,
               null,
               theme,
@@ -252,7 +252,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
                         controller: _tokenController,
                         autofillHints: const [AutofillHints.password],
                         decoration: const InputDecoration(
-                          labelText: "Metron API Token",
+                          labelText: "Metron API token",
                           prefixIcon: Icon(Icons.key),
                         ),
                         obscureText: true,
@@ -262,7 +262,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
                       const SizedBox(height: 16),
                       TextButton(
                         onPressed: isOffline ? null : _showApiKeyHelp,
-                        child: const Text("Don't have a Metron API Token?"),
+                        child: const Text("Don't have a Metron API token?"),
                       ),
                     ],
                   ),

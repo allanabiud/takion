@@ -12,7 +12,7 @@ class CreatorBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<CreatorList>(
-      title: "Browse Creators",
+      title: "Browse creators",
       providerBuilder: (ref, filter) =>
           ref.watch(creatorBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>

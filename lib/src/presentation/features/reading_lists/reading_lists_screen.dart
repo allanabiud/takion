@@ -61,7 +61,7 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
                   ),
                 ),
               )
-            : const Text("Reading Lists"),
+            : const Text("Reading lists"),
         actions: [
           if (_isSearching)
             const SizedBox.shrink()
@@ -123,7 +123,7 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
             content = EmptyContentState(
               icon: Icons.list_alt_outlined,
               message: "No custom reading lists created.",
-              actionLabel: "Create List",
+              actionLabel: "Create list",
               onAction: () {
                 CreateOrImportLocalReadingListSheet.show(context);
               },

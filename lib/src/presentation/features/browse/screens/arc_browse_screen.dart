@@ -12,7 +12,7 @@ class ArcBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<ArcList>(
-      title: "Browse Story Arcs",
+      title: "Browse story arcs",
       providerBuilder: (ref, filter) => ref.watch(arcBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>
           ref.read(arcBrowseProvider(filter).notifier).refresh(),

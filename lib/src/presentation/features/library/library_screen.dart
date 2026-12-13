@@ -2,13 +2,14 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_suggestions_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/random_reading_list_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
@@ -17,160 +18,94 @@ class LibraryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statsAsync = ref.watch(collectionStatsProvider);
-    final suggestionAsync = ref.watch(readingSuggestionIssueProvider);
-    final rateSuggestionAsync = ref.watch(rateSuggestionIssueProvider);
+    final stats = ref.watch(collectionStatsProvider).value;
+    final listCount = ref.watch(localReadingListsProvider).value?.length;
+    final readingList = ref.watch(randomReadingListProvider);
 
-    final totalComics = statsAsync.hasValue
-        ? statsAsync.value!.totalQuantity.toString()
-        : (statsAsync.isLoading ? "--" : "!");
-    final totalRead = statsAsync.hasValue
-        ? statsAsync.value!.readCount.toString()
-        : (statsAsync.isLoading ? "--" : "!");
-    final totalWishlist = statsAsync.hasValue
-        ? statsAsync.value!.wishlistCount.toString()
-        : (statsAsync.isLoading ? "--" : "!");
-    final totalUnread = statsAsync.hasValue
-        ? statsAsync.value!.unreadCount.toString()
-        : (statsAsync.isLoading ? "--" : "!");
-    final totalUnrated = statsAsync.hasValue
-        ? statsAsync.value!.unratedCount.toString()
-        : (statsAsync.isLoading ? "--" : "!");
-    final readingListsAsync = ref.watch(localReadingListsProvider);
-    final totalReadingLists = readingListsAsync.hasValue
-        ? readingListsAsync.value!.length.toString()
-        : (readingListsAsync.isLoading ? "--" : "!");
+    void open(PageRouteInfo route) => context.pushRoute(route);
 
     return Scaffold(
-      appBar: (statsAsync.isLoading && !statsAsync.hasValue)
-          ? AppBar(
-              toolbarHeight: 0,
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(4),
-                child: LinearProgressIndicator(),
-              ),
-            )
-          : null,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.only(top: 4, bottom: 24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ActionCard(
-                      icon: Icons.inventory_2_outlined,
-                      value: totalComics,
-                      label: "Comics",
-                      onTap: () {
-                        context.pushRoute(const MyComicsRoute());
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ActionCard(
-                      icon: Icons.bookmark_added,
-                      value: totalRead,
-                      label: "Read",
-                      onTap: () {
-                        context.pushRoute(const ReadRoute());
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ActionCard(
-                      icon: Icons.turned_in_not,
-                      value: totalWishlist,
-                      label: "Wishlist",
-                      onTap: () {
-                        context.pushRoute(const WishlistRoute());
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+            _LibrarySummary(stats),
+            const SizedBox(height: 20),
             CompactListSection(
-              title: "Lists",
               items: [
                 CompactListSectionItem(
-                  icon: Icons.bookmark_added_outlined,
+                  icon: Icons.menu_book_outlined,
                   label: "Unread",
-                  value: totalUnread,
-                  onTap: () {
-                    context.pushRoute(const UnreadRoute());
-                  },
+                  value: stats?.unreadCount.toString(),
+                  onTap: () => open(const UnreadRoute()),
                 ),
                 CompactListSectionItem(
-                  icon: Icons.star_border_outlined,
-                  label: "Unrated",
-                  value: totalUnrated,
-                  onTap: () {
-                    context.pushRoute(const UnratedRoute());
-                  },
+                  icon: Icons.bookmark_added_outlined,
+                  label: "Read",
+                  value: stats?.readCount.toString(),
+                  onTap: () => open(ReadRoute()),
                 ),
+                CompactListSectionItem(
+                  icon: Icons.turned_in_not,
+                  label: "Wishlist",
+                  value: stats?.wishlistCount.toString(),
+                  onTap: () => open(const WishlistRoute()),
+                ),
+                CompactListSectionItem(
+                  icon: Icons.star_border_rounded,
+                  label: "Unrated",
+                  value: stats?.unratedCount.toString(),
+                  onTap: () => open(const UnratedRoute()),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            CompactListSection(
+              items: [
                 CompactListSectionItem(
                   icon: Icons.list_alt_outlined,
-                  label: "Reading Lists",
-                  value: totalReadingLists,
-                  onTap: () {
-                    context.pushRoute(const ReadingListsRoute());
-                  },
+                  label: "Reading lists",
+                  value: listCount?.toString(),
+                  onTap: () => open(const ReadingListsRoute()),
                 ),
                 CompactListSectionItem(
                   icon: Icons.favorite_border,
                   label: "Favorites",
-                  onTap: () {
-                    context.pushRoute(const FavoritesRoute());
-                  },
+                  onTap: () => open(const FavoritesRoute()),
+                ),
+                CompactListSectionItem(
+                  icon: Icons.history,
+                  label: "Reading history",
+                  onTap: () => open(const ReadingHistoryRoute()),
                 ),
               ],
             ),
-            _IssueSuggestionSection(
-              title: "Reading Suggestion",
-              subtitle: "Not sure what to read next?",
-              asyncSuggestion: suggestionAsync,
+            _IssueSuggestion(
+              title: "Read next",
+              subtitle: "From your unread comics",
+              provider: readingSuggestionIssueProvider,
+              onShuffle: () =>
+                  ref.read(readNextStepProvider.notifier).showAnother(),
             ),
-            Consumer(
-              builder: (context, ref, _) {
-                final suggestion = ref.watch(randomReadingListProvider);
-                if (suggestion == null) return const SizedBox.shrink();
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 24),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16.0),
-                      child: SectionSubtitleHeader(
-                        title: "Reading List Suggestion",
-                        subtitle: "Pick up where you left off!",
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ReadingListCard(
-                      list: suggestion,
-                      flat: true,
-                      onTap: () {
-                        context.pushRoute(
-                          ReadingListDetailsRoute(listId: suggestion.id),
-                        );
-                      },
-                    ),
-                  ],
-                );
-              },
-            ),
-            _IssueSuggestionSection(
-              title: "Rate Suggestion",
-              subtitle: "You read it, what did you think?",
-              asyncSuggestion: rateSuggestionAsync,
+            if (readingList != null) ...[
+              const SizedBox(height: 24),
+              const _SuggestionHeader(
+                title: "Reading list to continue",
+                subtitle: "Pick up where you left off",
+              ),
+              ReadingListCard(
+                list: readingList,
+                flat: true,
+                onTap: () =>
+                    open(ReadingListDetailsRoute(listId: readingList.id)),
+              ),
+            ],
+            _IssueSuggestion(
+              title: "Rate this one",
+              subtitle: "You read it. What did you think?",
+              provider: rateSuggestionIssueProvider,
+              onShuffle: () => ref.invalidate(rateSuggestionProvider),
             ),
           ],
         ),
@@ -179,82 +114,120 @@ class LibraryScreen extends ConsumerWidget {
   }
 }
 
-class _IssueSuggestionSection extends StatelessWidget {
-  const _IssueSuggestionSection({
+class _LibrarySummary extends StatelessWidget {
+  const _LibrarySummary(this.stats);
+
+  final CollectionStats? stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = this.stats;
+    final owned = stats?.totalQuantity ?? 0;
+    final read = stats?.readCount ?? 0;
+    final unread = stats?.unreadCount ?? 0;
+    return SummaryCard(
+      title: stats == null
+          ? "Your comics"
+          : owned == 1
+          ? "1 comic"
+          : "$owned comics",
+      subtitle: stats == null
+          ? "Counting your library"
+          : owned == 0 && read == 0
+          ? "Comics you collect or read show up here"
+          : "$read read, $unread to go",
+      progress: read + unread == 0 ? 0 : read / (read + unread),
+      primary: (
+        icon: Icons.inventory_2,
+        label: "My comics",
+        onTap: () => context.pushRoute(const MyComicsRoute()),
+      ),
+      secondary: (
+        icon: Icons.bar_chart_rounded,
+        label: "Stats",
+        onTap: () => context.pushRoute(ReadRoute(showStats: true)),
+      ),
+    );
+  }
+}
+
+class _SuggestionHeader extends StatelessWidget {
+  const _SuggestionHeader({
     required this.title,
     required this.subtitle,
-    required this.asyncSuggestion,
+    this.onShuffle,
   });
 
   final String title;
   final String subtitle;
-  final AsyncValue<SuggestionIssueTileData?> asyncSuggestion;
+  final VoidCallback? onShuffle;
 
   @override
-  Widget build(BuildContext context) {
-    if (asyncSuggestion.hasValue) {
-      final suggestion = asyncSuggestion.value;
-      if (suggestion == null) return const SizedBox.shrink();
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 12, 6),
+    child: Row(
+      children: [
+        Expanded(
+          child: SectionHeader(title: title, subtitle: subtitle),
+        ),
+        if (onShuffle != null)
+          IconButton.filledTonal(
+            tooltip: "Show another",
+            icon: const Icon(Icons.shuffle),
+            onPressed: onShuffle,
+          ),
+      ],
+    ),
+  );
+}
 
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: SectionSubtitleHeader(title: title, subtitle: subtitle),
-          ),
-          const SizedBox(height: 8),
-          IssueListTile(
-            issue: suggestion.issue,
-            isFirst: true,
-            isLast: true,
-            isCollected: suggestion.isCollected,
-            isRead: suggestion.isRead,
-            rating: suggestion.rating,
-          ),
-        ],
-      );
-    }
+class _IssueSuggestion extends ConsumerWidget {
+  const _IssueSuggestion({
+    required this.title,
+    required this.subtitle,
+    required this.provider,
+    required this.onShuffle,
+  });
 
-    if (asyncSuggestion.isLoading) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: SectionSubtitleHeader(title: title, subtitle: subtitle),
-          ),
-          const SizedBox(height: 8),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 16),
-            child: Center(child: StarLoader()),
-          ),
-        ],
-      );
-    }
+  final String title;
+  final String subtitle;
+  final FutureProvider<SuggestionIssueTileData?> provider;
+  final VoidCallback onShuffle;
 
-    return asyncSuggestion.maybeWhen(
-      error: (error, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: SectionSubtitleHeader(title: title, subtitle: subtitle),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Text(
-              TakionAlerts.cleanError(error, fallback: "Something went wrong"),
-              style: Theme.of(context).textTheme.bodyMedium,
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The last one stays until the next has loaded.
+    final suggestion = ref.watch(provider).value;
+    return AnimatedSize(
+      duration: AppMotion.of(context, AppMotion.standardDuration),
+      curve: AppMotion.standard,
+      alignment: Alignment.topCenter,
+      child: suggestion == null
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.only(top: 24),
+              child: Column(
+                children: [
+                  _SuggestionHeader(
+                    title: title,
+                    subtitle: subtitle,
+                    onShuffle: onShuffle,
+                  ),
+                  AnimatedSwitcher(
+                    duration: AppMotion.of(context, AppMotion.fadeDuration),
+                    child: IssueListTile(
+                      key: ValueKey(suggestion.issue.id),
+                      issue: suggestion.issue,
+                      isFirst: true,
+                      isLast: true,
+                      isCollected: suggestion.isCollected,
+                      isRead: suggestion.isRead,
+                      rating: suggestion.rating,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-      orElse: () => const SizedBox.shrink(),
     );
   }
 }

@@ -66,9 +66,12 @@ class ConnectedToggle extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.isChoice = false,
+    this.isButton = false,
     this.stacked = false,
     this.onColor,
     this.onForeground,
+    this.offColor,
+    this.offForeground,
   });
 
   final String label;
@@ -80,10 +83,15 @@ class ConnectedToggle extends StatelessWidget {
   /// Whether exactly one button of the group is on.
   final bool isChoice;
 
+  /// Whether it starts something, rather than being on or off.
+  final bool isButton;
+
   /// Puts the icon above the label.
   final bool stacked;
   final Color? onColor;
   final Color? onForeground;
+  final Color? offColor;
+  final Color? offForeground;
   final VoidCallback? onTap;
 
   @override
@@ -94,7 +102,7 @@ class ConnectedToggle extends StatelessWidget {
         ? colors.onSurface.withValues(alpha: 0.38)
         : isOn
         ? onForeground ?? colors.onPrimary
-        : colors.onSurfaceVariant;
+        : offForeground ?? colors.onSurfaceVariant;
     const outer = Radius.circular(AppRadius.group);
     const inner = Radius.circular(AppRadius.inner);
     final radius = isOn
@@ -118,7 +126,7 @@ class ConnectedToggle extends StatelessWidget {
 
     return Semantics(
       button: true,
-      toggled: isChoice ? null : isOn,
+      toggled: isChoice || isButton ? null : isOn,
       selected: isChoice ? isOn : null,
       inMutuallyExclusiveGroup: isChoice,
       enabled: onTap != null,
@@ -127,7 +135,9 @@ class ConnectedToggle extends StatelessWidget {
         duration: AppMotion.of(context, AppMotion.expressiveDuration),
         curve: AppMotion.expressive,
         builder: (context, shape, child) => Material(
-          color: isOn ? onColor ?? colors.primary : colors.surfaceContainerHigh,
+          color: isOn
+              ? onColor ?? colors.primary
+              : offColor ?? colors.surfaceContainerHigh,
           // The spring can overshoot below zero.
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(shape!.topLeft.x.clamp(0, 99)),

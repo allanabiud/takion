@@ -231,7 +231,7 @@ mixin IssueStatusEditor<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         HapticFeedback.heavyImpact();
         TakionAlerts.celebration(
           target,
-          "Series Complete! 🎉 You finished this run!",
+          "Series complete! You finished this run 🎉",
         );
       }
     } catch (e) {

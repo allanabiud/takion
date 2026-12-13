@@ -505,7 +505,7 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
           children: [
             IconButton(
               icon: const Icon(Icons.chevron_left),
-              tooltip: "Previous Issue",
+              tooltip: "Previous issue",
               style: IconButton.styleFrom(
                 backgroundColor: theme.colorScheme.surfaceContainerHighest
                     .withValues(alpha: 0.85),
@@ -532,7 +532,7 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
             const SizedBox(width: 10),
             IconButton(
               icon: const Icon(Icons.chevron_right),
-              tooltip: "Next Issue",
+              tooltip: "Next issue",
               style: IconButton.styleFrom(
                 backgroundColor: theme.colorScheme.surfaceContainerHighest
                     .withValues(alpha: 0.85),

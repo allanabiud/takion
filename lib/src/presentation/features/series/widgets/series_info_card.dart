@@ -36,10 +36,10 @@ class SeriesInfoCard extends StatelessWidget {
       if (details.volume != null)
         DetailPropertyItem(label: "Volume", value: "Vol. ${details.volume}"),
       if (years != null)
-        DetailPropertyItem(label: "Publication Run", value: years),
+        DetailPropertyItem(label: "Publication run", value: years),
       if (details.issueCount != null)
         DetailPropertyItem(
-          label: "Total Issues",
+          label: "Total issues",
           value: "${details.issueCount} issues",
         ),
       if (details.imprint?.name != null &&
@@ -53,6 +53,6 @@ class SeriesInfoCard extends StatelessWidget {
         ),
     ];
 
-    return DetailsPropertyCard(title: "DETAILS", items: contentItems);
+    return DetailsPropertyCard(title: "Details", items: contentItems);
   }
 }

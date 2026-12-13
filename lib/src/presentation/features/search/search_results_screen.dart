@@ -1,8 +1,13 @@
+import "dart:async";
+
 import "package:auto_route/auto_route.dart";
+import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
+import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/common/search_utils.dart";
 import "package:takion/src/domain/entities.dart";
@@ -13,6 +18,7 @@ import "package:takion/src/presentation/features/imprints/providers/imprint_sear
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_search_provider.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_search_provider.dart";
+import "package:takion/src/presentation/features/search/providers/library_search_provider.dart";
 import "package:takion/src/presentation/features/search/providers/search_state_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
@@ -22,6 +28,7 @@ import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 @RoutePage()
 class SearchResultsScreen extends ConsumerStatefulWidget {
@@ -32,6 +39,8 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
   });
 
   final String query;
+
+  /// The label of a [SearchTarget].
   final String searchChoice;
 
   @override
@@ -39,840 +48,488 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
       _SearchResultsScreenState();
 }
 
+/// One page of results of any type.
+typedef _ResultsPage<T> = (
+  AsyncValue<Object> state,
+  List<T>? results,
+  int? count,
+  SearchPageMixin? links,
+);
+
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
-  final TextEditingController _filterController = TextEditingController();
-  bool _isFiltering = false;
+  late final _controller = TextEditingController(text: widget.query);
+  final _chipKeys = {
+    for (final target in SearchTarget.values) target: GlobalKey(),
+  };
+  late String _query = widget.query.trim();
+  late SearchTarget _target = SearchTarget.values.firstWhere(
+    (target) => target.label.toLowerCase() == widget.searchChoice.toLowerCase(),
+    orElse: () => SearchTarget.issues,
+  );
   int _page = 1;
+
+  /// The results shown last, kept in view while the next page loads.
+  (SearchTarget, String, Object)? _lastPage;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      if (mounted && widget.query.trim().isNotEmpty) {
-        ref.read(searchStateProvider.notifier).addHistory(widget.query);
-      }
-    });
-  }
-
-  IssueSearchPage? _lastIssuePage;
-  SeriesSearchPage? _lastSeriesPage;
-  CharacterListPage? _lastCharacterPage;
-  CreatorListPage? _lastCreatorPage;
-  UniverseListPage? _lastUniversePage;
-  ImprintListPage? _lastImprintPage;
-  TeamListPage? _lastTeamPage;
-  ArcListPage? _lastArcPage;
-  PublisherListPage? _lastPublisherPage;
-  bool get _isSeriesSearch => widget.searchChoice.toLowerCase() == "series";
-  bool get _isCharacterSearch =>
-      widget.searchChoice.toLowerCase() == "characters";
-  bool get _isCreatorSearch => widget.searchChoice.toLowerCase() == "creators";
-  bool get _isUniverseSearch =>
-      widget.searchChoice.toLowerCase() == "universes";
-  bool get _isImprintSearch => widget.searchChoice.toLowerCase() == "imprints";
-  bool get _isTeamSearch => widget.searchChoice.toLowerCase() == "teams";
-  bool get _isPublisherSearch =>
-      widget.searchChoice.toLowerCase() == "publishers";
-  bool get _isArcSearch => widget.searchChoice.toLowerCase() == "arcs";
-
-  SearchArgs get _currentSearchArgs =>
-      SearchArgs(query: widget.query, page: _page);
-
-  Future<void> _forceRefreshResults() async {
-    if (_isCharacterSearch) {
-      await ref
-          .read(characterSearchProvider(_currentSearchArgs).notifier)
-          .refresh();
-    } else if (_isCreatorSearch) {
-      await ref
-          .read(creatorSearchProvider(_currentSearchArgs).notifier)
-          .refresh();
-    } else if (_isUniverseSearch) {
-      await ref
-          .read(universeSearchProvider(_currentSearchArgs).notifier)
-          .refresh();
-    } else if (_isImprintSearch) {
-      await ref
-          .read(imprintSearchProvider(_currentSearchArgs).notifier)
-          .refresh();
-    } else if (_isTeamSearch) {
-      await ref.read(teamSearchProvider(_currentSearchArgs).notifier).refresh();
-    } else if (_isPublisherSearch) {
-      await ref
-          .read(publisherSearchProvider(_currentSearchArgs).notifier)
-          .refresh();
-    } else if (_isArcSearch) {
-      await ref.read(arcSearchProvider(_currentSearchArgs).notifier).refresh();
-    } else if (_isSeriesSearch) {
-      try {
-        await ref
-            .read(seriesSearchProvider(_currentSearchArgs).notifier)
-            .refresh();
-      } catch (e) {
-        if (mounted) {
-          TakionAlerts.safeError(context, e, userMessage: "Refresh failed");
-        }
-      }
-    } else {
-      try {
-        await ref
-            .read(issueSearchProvider(_currentSearchArgs).notifier)
-            .refresh();
-      } catch (e) {
-        if (mounted) {
-          TakionAlerts.safeError(context, e, userMessage: "Refresh failed");
-        }
-      }
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant SearchResultsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.query != widget.query ||
-        oldWidget.searchChoice != widget.searchChoice) {}
+    Future.microtask(_remember);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showSelectedChip());
   }
 
   @override
   void dispose() {
-    _filterController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
-  List<IssueList> _applyFilter(List<IssueList> issues) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return issues;
-
-    return issues.where((issue) {
-      final issueName = issue.name.toLowerCase();
-      final seriesName = issue.series?.name.toLowerCase() ?? "";
-      return issueName.contains(filter) || seriesName.contains(filter);
-    }).toList();
-  }
-
-  List<SeriesList> _applySeriesFilter(List<SeriesList> series) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return series;
-
-    return series.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  int _estimatedTotalPages(IssueSearchPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  int _estimatedSeriesTotalPages(SeriesSearchPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  int _estimatedCharacterTotalPages(CharacterListPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  List<CharacterList> _applyCharacterFilter(List<CharacterList> characters) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return characters;
-
-    return characters.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  int _estimatedCreatorTotalPages(CreatorListPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  List<CreatorList> _applyCreatorFilter(List<CreatorList> creators) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return creators;
-
-    return creators.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  int _estimatedUniverseTotalPages(UniverseListPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  List<UniverseList> _applyUniverseFilter(List<UniverseList> universes) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return universes;
-
-    return universes.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  int _estimatedImprintTotalPages(ImprintListPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  List<ImprintList> _applyImprintFilter(List<ImprintList> imprints) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return imprints;
-
-    return imprints.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  int _estimatedTeamTotalPages(TeamListPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  List<TeamList> _applyTeamFilter(List<TeamList> teams) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return teams;
-
-    return teams.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  int _estimatedPublisherTotalPages(PublisherListPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  int _estimatedArcTotalPages(ArcListPage pageData) {
-    return (pageData.count / metronDefaultPageSize).ceil().clamp(1, 99999);
-  }
-
-  List<PublisherList> _applyPublisherFilter(List<PublisherList> publishers) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return publishers;
-
-    return publishers.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  List<ArcList> _applyArcFilter(List<ArcList> arcs) {
-    final filter = _filterController.text.trim().toLowerCase();
-    if (filter.isEmpty) return arcs;
-
-    return arcs.where((entry) {
-      final name = entry.name.toLowerCase();
-      return name.contains(filter);
-    }).toList();
-  }
-
-  Widget _buildPublisherBody(
-    AsyncValue<PublisherListPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
+  void _remember() {
+    if (mounted && _query.isNotEmpty) {
+      ref.read(searchStateProvider.notifier).addHistory(_query);
     }
-    final pageData = async.asData?.value ?? _lastPublisherPage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortPublishers(
-      _applyPublisherFilter(pageData.results),
-      sortOption,
-    );
-    return PagedSearchSection<PublisherList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedPublisherTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.business,
-      emptyMessage: "No publishers found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => EntityListTile(
-        entityType: "publisher",
-        entityId: item.id,
-        name: item.name,
-        isFirst: isFirst,
-        isLast: isLast,
-        imageWidth: 80,
-        imageHeight: 80,
-        imageBorderRadius: 10,
-        onTap: () =>
-            context.pushRoute(PublisherDetailsRoute(publisherId: item.id)),
-      ),
-    );
   }
 
-  Widget _buildArcBody(
-    AsyncValue<ArcListPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastArcPage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortArcs(_applyArcFilter(pageData.results), sortOption);
-    return PagedSearchSection<ArcList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedArcTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.auto_stories_outlined,
-      emptyMessage: "No arcs found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => EntityListTile(
-        entityType: "arc",
-        entityId: item.id,
-        name: item.name,
-        isFirst: isFirst,
-        isLast: isLast,
-        onTap: () => context.pushRoute(ArcDetailsRoute(arcId: item.id)),
-      ),
-    );
+  void _search(String text) {
+    final query = text.trim();
+    if (query.isEmpty || query == _query) return;
+    setState(() {
+      _query = query;
+      _page = 1;
+    });
+    _remember();
   }
 
-  Widget _buildUniverseBody(
-    AsyncValue<UniverseListPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastUniversePage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortUniverses(
-      _applyUniverseFilter(pageData.results),
-      sortOption,
-    );
-    return PagedSearchSection<UniverseList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedUniverseTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.language_outlined,
-      emptyMessage: "No universes found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => EntityListTile(
-        entityType: "universe",
-        entityId: item.id,
-        name: item.name,
-        isFirst: isFirst,
-        isLast: isLast,
-        onTap: () =>
-            context.pushRoute(UniverseDetailsRoute(universeId: item.id)),
-      ),
-    );
+  void _setTarget(SearchTarget target) {
+    if (target == _target) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _target = target;
+      _page = 1;
+    });
+    ref.read(searchStateProvider.notifier).setTarget(target);
+    _showSelectedChip();
   }
 
-  Widget _buildImprintBody(
-    AsyncValue<ImprintListPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastImprintPage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortImprints(
-      _applyImprintFilter(pageData.results),
-      sortOption,
-    );
-    return PagedSearchSection<ImprintList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedImprintTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.business_outlined,
-      emptyMessage: "No imprints found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => EntityListTile(
-        entityType: "imprint",
-        entityId: item.id,
-        name: item.name,
-        isFirst: isFirst,
-        isLast: isLast,
-        onTap: () => context.pushRoute(ImprintDetailsRoute(imprintId: item.id)),
-      ),
-    );
-  }
-
-  Widget _buildTeamBody(
-    AsyncValue<TeamListPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastTeamPage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortTeams(
-      _applyTeamFilter(pageData.results),
-      sortOption,
-    );
-    return PagedSearchSection<TeamList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedTeamTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.groups_outlined,
-      emptyMessage: "No teams found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => EntityListTile(
-        entityType: "team",
-        entityId: item.id,
-        name: item.name,
-        isFirst: isFirst,
-        isLast: isLast,
-        onTap: () => context.pushRoute(TeamDetailsRoute(teamId: item.id)),
-      ),
-    );
-  }
-
-  Widget _buildCreatorBody(
-    AsyncValue<CreatorListPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastCreatorPage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortCreators(
-      _applyCreatorFilter(pageData.results),
-      sortOption,
-    );
-    return PagedSearchSection<CreatorList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedCreatorTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.person_outline,
-      emptyMessage: "No creators found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => PersonListTile(
-        creatorId: item.id,
-        name: item.name,
-        isFirst: isFirst,
-        isLast: isLast,
-      ),
-    );
-  }
-
-  Widget _buildCharacterBody(
-    AsyncValue<CharacterListPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastCharacterPage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortCharacters(
-      _applyCharacterFilter(pageData.results),
-      sortOption,
-    );
-    return PagedSearchSection<CharacterList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedCharacterTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.people_outline,
-      emptyMessage: "No characters found.",
-      itemBuilder: (context, index, item, isFirst, isLast) => PersonListTile(
-        characterId: item.id,
-        name: item.name,
-        isFirst: isFirst,
-        isLast: isLast,
-      ),
-    );
-  }
-
-  Widget _buildSeriesBody(
-    AsyncValue<SeriesSearchPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastSeriesPage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortSeries(
-      _applySeriesFilter(pageData.results),
-      sortOption,
-    );
-    return PagedSearchSection<SeriesList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedSeriesTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() {
-              _page = pageData.previousPage!;
-            })
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() {
-              _page = pageData.nextPage!;
-            })
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.collections_bookmark_outlined,
-      emptyMessage: "No series found.",
-      itemBuilder: (context, index, item, isFirst, isLast) =>
-          SeriesListTile(series: item, isFirst: isFirst, isLast: isLast),
-    );
-  }
-
-  Widget _buildIssueBody(
-    AsyncValue<IssueSearchPage> async,
-    ContentSortOption sortOption,
-    SortPreferenceContext sortContext,
-  ) {
-    if (async.hasError) {
-      return const AsyncStatePanel.error(errorMessage: "Search failed");
-    }
-    final pageData = async.asData?.value ?? _lastIssuePage;
-    if (pageData == null) {
-      return const Center(child: StarLoader());
-    }
-    final sortedItems = sortIssues(_applyFilter(pageData.results), sortOption);
-    return PagedSearchSection<IssueList>(
-      items: sortedItems,
-      totalCount: pageData.count,
-      currentPage: _page,
-      totalPages: _estimatedTotalPages(pageData),
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPreviousPage: pageData.hasPrevious && pageData.previousPage != null
-          ? () => setState(() => _page = pageData.previousPage!)
-          : null,
-      onNextPage: pageData.hasNext && pageData.nextPage != null
-          ? () => setState(() => _page = pageData.nextPage!)
-          : null,
-      sortOption: sortOption,
-      sortContext: sortContext,
-      sortLabelFn: contentSortLabel,
-      onRefresh: _forceRefreshResults,
-      isFiltering: _isFiltering,
-      isLoading: async.isLoading,
-      emptyIcon: Icons.menu_book_outlined,
-      emptyMessage: "No issues found.",
-      itemBuilder: (context, index, item, isFirst, isLast) =>
-          IssueListTile(issue: item, isFirst: isFirst, isLast: isLast),
+  void _showSelectedChip() {
+    final chip = _chipKeys[_target]?.currentContext;
+    if (chip == null) return;
+    Scrollable.ensureVisible(
+      chip,
+      alignment: 0.5,
+      duration: AppMotion.of(context, AppMotion.standardDuration),
+      curve: AppMotion.standard,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final sortContext = _isCharacterSearch
-        ? SortPreferenceContext.searchCharacters
-        : _isCreatorSearch
-        ? SortPreferenceContext.searchCreators
-        : _isUniverseSearch
-        ? SortPreferenceContext.searchUniverses
-        : _isImprintSearch
-        ? SortPreferenceContext.searchImprints
-        : _isTeamSearch
-        ? SortPreferenceContext.searchTeams
-        : _isPublisherSearch
-        ? SortPreferenceContext.searchPublishers
-        : _isArcSearch
-        ? SortPreferenceContext.searchArcs
-        : _isSeriesSearch
-        ? SortPreferenceContext.searchSeries
-        : SortPreferenceContext.searchIssues;
-    final sortOption = ref.watch(sortPreferenceForContextProvider(sortContext));
-    final universeResultsAsync = _isUniverseSearch
-        ? ref.watch(universeSearchProvider(_currentSearchArgs))
-        : null;
-    final imprintResultsAsync = _isImprintSearch
-        ? ref.watch(imprintSearchProvider(_currentSearchArgs))
-        : null;
-    final teamResultsAsync = _isTeamSearch
-        ? ref.watch(teamSearchProvider(_currentSearchArgs))
-        : null;
-    final publisherResultsAsync = _isPublisherSearch
-        ? ref.watch(publisherSearchProvider(_currentSearchArgs))
-        : null;
-    final arcResultsAsync = _isArcSearch
-        ? ref.watch(arcSearchProvider(_currentSearchArgs))
-        : null;
-    final creatorResultsAsync = _isCreatorSearch
-        ? ref.watch(creatorSearchProvider(_currentSearchArgs))
-        : null;
-    final characterResultsAsync = _isCharacterSearch
-        ? ref.watch(characterSearchProvider(_currentSearchArgs))
-        : null;
-    final issueResultsAsync =
-        _isSeriesSearch ||
-            _isCharacterSearch ||
-            _isCreatorSearch ||
-            _isUniverseSearch ||
-            _isImprintSearch ||
-            _isTeamSearch ||
-            _isPublisherSearch ||
-            _isArcSearch
-        ? null
-        : ref.watch(issueSearchProvider(_currentSearchArgs));
-    final seriesResultsAsync = _isSeriesSearch
-        ? ref.watch(seriesSearchProvider(_currentSearchArgs))
-        : null;
-    final isLoading = _isCreatorSearch
-        ? creatorResultsAsync?.isLoading == true
-        : _isCharacterSearch
-        ? characterResultsAsync?.isLoading == true
-        : _isUniverseSearch
-        ? universeResultsAsync?.isLoading == true
-        : _isImprintSearch
-        ? imprintResultsAsync?.isLoading == true
-        : _isTeamSearch
-        ? teamResultsAsync?.isLoading == true
-        : _isPublisherSearch
-        ? publisherResultsAsync?.isLoading == true
-        : _isArcSearch
-        ? arcResultsAsync?.isLoading == true
-        : _isSeriesSearch
-        ? seriesResultsAsync?.isLoading == true
-        : issueResultsAsync?.isLoading == true;
-
-    if (_isCreatorSearch) {
-      if (creatorResultsAsync?.hasValue == true) {
-        _lastCreatorPage = creatorResultsAsync!.value;
-      }
-    } else if (_isCharacterSearch) {
-      if (characterResultsAsync?.hasValue == true) {
-        _lastCharacterPage = characterResultsAsync!.value;
-      }
-    } else if (_isUniverseSearch) {
-      if (universeResultsAsync?.hasValue == true) {
-        _lastUniversePage = universeResultsAsync!.value;
-      }
-    } else if (_isImprintSearch) {
-      if (imprintResultsAsync?.hasValue == true) {
-        _lastImprintPage = imprintResultsAsync!.value;
-      }
-    } else if (_isTeamSearch) {
-      if (teamResultsAsync?.hasValue == true) {
-        _lastTeamPage = teamResultsAsync!.value;
-      }
-    } else if (_isPublisherSearch) {
-      if (publisherResultsAsync?.hasValue == true) {
-        _lastPublisherPage = publisherResultsAsync!.value;
-      }
-    } else if (_isArcSearch) {
-      if (arcResultsAsync?.hasValue == true) {
-        _lastArcPage = arcResultsAsync!.value;
-      }
-    } else if (_isSeriesSearch) {
-      if (seriesResultsAsync?.hasValue == true) {
-        _lastSeriesPage = seriesResultsAsync!.value;
-      }
-    } else {
-      if (issueResultsAsync?.hasValue == true) {
-        _lastIssuePage = issueResultsAsync!.value;
-      }
-    }
-
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: !_isFiltering,
-        titleSpacing: _isFiltering ? 0 : null,
-        title: _isFiltering
-            ? TextField(
-                controller: _filterController,
-                autofocus: true,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: "Filter results...",
-                  border: InputBorder.none,
-                  isDense: true,
-                  filled: false,
-                  suffixIcon: IconButton(
-                    tooltip: "Close filter",
-                    iconSize: 28,
-                    padding: EdgeInsets.zero,
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      setState(() {
-                        _isFiltering = false;
-                        _filterController.clear();
-                      });
-                    },
-                  ),
-                ),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _SearchField(
+                controller: _controller,
+                hint: _target.hint,
+                onSubmitted: _search,
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                spacing: 8,
                 children: [
-                  const Text("Search Results"),
-                  Text(
-                    "${widget.query} - ${widget.searchChoice}",
-                    style: Theme.of(context).textTheme.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  for (final target in SearchTarget.values)
+                    ChoiceChip(
+                      key: _chipKeys[target],
+                      label: Text(target.label),
+                      selected: target == _target,
+                      onSelected: (_) => _setTarget(target),
+                    ),
                 ],
               ),
-        actions: _isFiltering
-            ? null
-            : [
-                IconButton(
-                  tooltip: "Search",
-                  onPressed: () {
-                    setState(() {
-                      _isFiltering = true;
-                    });
-                  },
-                  icon: const Icon(Icons.search),
-                ),
-              ],
-        bottom: isLoading
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(4),
-                child: LinearProgressIndicator(),
-              )
-            : null,
+            ),
+            Expanded(child: _buildResults()),
+          ],
+        ),
       ),
-      body: _isCreatorSearch
-          ? _buildCreatorBody(creatorResultsAsync!, sortOption, sortContext)
-          : _isCharacterSearch
-          ? _buildCharacterBody(characterResultsAsync!, sortOption, sortContext)
-          : _isUniverseSearch
-          ? _buildUniverseBody(universeResultsAsync!, sortOption, sortContext)
-          : _isImprintSearch
-          ? _buildImprintBody(imprintResultsAsync!, sortOption, sortContext)
-          : _isTeamSearch
-          ? _buildTeamBody(teamResultsAsync!, sortOption, sortContext)
-          : _isPublisherSearch
-          ? _buildPublisherBody(publisherResultsAsync!, sortOption, sortContext)
-          : _isArcSearch
-          ? _buildArcBody(arcResultsAsync!, sortOption, sortContext)
-          : _isSeriesSearch
-          ? _buildSeriesBody(seriesResultsAsync!, sortOption, sortContext)
-          : _buildIssueBody(issueResultsAsync!, sortOption, sortContext),
+    );
+  }
+
+  Widget _buildResults() {
+    final args = SearchArgs(query: _query, page: _page);
+    return switch (_target) {
+      SearchTarget.series => _section<SeriesList>(
+        page: switch (ref.watch(seriesSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () => ref.read(seriesSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchSeries,
+        sort: sortSeries,
+        tile: (item, isFirst, isLast) =>
+            SeriesListTile(series: item, isFirst: isFirst, isLast: isLast),
+        emptyIcon: Icons.collections_bookmark_outlined,
+        fromLibrary: [
+          if (ref.watch(librarySeriesSearchProvider(_query)).value
+              case final matches?)
+            for (final (i, match) in matches.indexed)
+              SeriesListTile(
+                series: match.series,
+                ownedCount: match.ownedCount,
+                showProgressBar: (match.series.issueCount ?? 0) > 0,
+                isFirst: i == 0,
+                isLast: i == matches.length - 1,
+              ),
+        ],
+      ),
+      SearchTarget.issues => _section<IssueList>(
+        page: switch (ref.watch(issueSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () => ref.read(issueSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchIssues,
+        sort: sortIssues,
+        tile: (item, isFirst, isLast) =>
+            IssueListTile(issue: item, isFirst: isFirst, isLast: isLast),
+        emptyIcon: Icons.menu_book_outlined,
+        fromLibrary: [
+          if (ref.watch(libraryIssueSearchProvider(_query)).value
+              case final matches?)
+            for (final (i, issue) in matches.indexed)
+              IssueListTile(
+                issue: issue,
+                allowRemoteHydration: false,
+                isFirst: i == 0,
+                isLast: i == matches.length - 1,
+              ),
+        ],
+      ),
+      SearchTarget.characters => _section<CharacterList>(
+        page: switch (ref.watch(characterSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () =>
+            ref.read(characterSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchCharacters,
+        sort: sortCharacters,
+        tile: (item, isFirst, isLast) => PersonListTile(
+          characterId: item.id,
+          name: item.name,
+          isFirst: isFirst,
+          isLast: isLast,
+        ),
+        emptyIcon: Icons.people_outline,
+      ),
+      SearchTarget.creators => _section<CreatorList>(
+        page: switch (ref.watch(creatorSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () => ref.read(creatorSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchCreators,
+        sort: sortCreators,
+        tile: (item, isFirst, isLast) => PersonListTile(
+          creatorId: item.id,
+          name: item.name,
+          isFirst: isFirst,
+          isLast: isLast,
+        ),
+        emptyIcon: Icons.brush_outlined,
+      ),
+      SearchTarget.universes => _section<UniverseList>(
+        page: switch (ref.watch(universeSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () =>
+            ref.read(universeSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchUniverses,
+        sort: sortUniverses,
+        tile: (item, isFirst, isLast) => EntityListTile(
+          entityType: "universe",
+          entityId: item.id,
+          name: item.name,
+          isFirst: isFirst,
+          isLast: isLast,
+          onTap: () =>
+              context.pushRoute(UniverseDetailsRoute(universeId: item.id)),
+        ),
+        emptyIcon: Icons.language_outlined,
+      ),
+      SearchTarget.imprints => _section<ImprintList>(
+        page: switch (ref.watch(imprintSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () => ref.read(imprintSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchImprints,
+        sort: sortImprints,
+        tile: (item, isFirst, isLast) => EntityListTile(
+          entityType: "imprint",
+          entityId: item.id,
+          name: item.name,
+          isFirst: isFirst,
+          isLast: isLast,
+          onTap: () =>
+              context.pushRoute(ImprintDetailsRoute(imprintId: item.id)),
+        ),
+        emptyIcon: Icons.local_offer_outlined,
+      ),
+      SearchTarget.teams => _section<TeamList>(
+        page: switch (ref.watch(teamSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () => ref.read(teamSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchTeams,
+        sort: sortTeams,
+        tile: (item, isFirst, isLast) => EntityListTile(
+          entityType: "team",
+          entityId: item.id,
+          name: item.name,
+          isFirst: isFirst,
+          isLast: isLast,
+          onTap: () => context.pushRoute(TeamDetailsRoute(teamId: item.id)),
+        ),
+        emptyIcon: Icons.groups_outlined,
+      ),
+      SearchTarget.publishers => _section<PublisherList>(
+        page: switch (ref.watch(publisherSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () =>
+            ref.read(publisherSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchPublishers,
+        sort: sortPublishers,
+        tile: (item, isFirst, isLast) => EntityListTile(
+          entityType: "publisher",
+          entityId: item.id,
+          name: item.name,
+          isFirst: isFirst,
+          isLast: isLast,
+          onTap: () =>
+              context.pushRoute(PublisherDetailsRoute(publisherId: item.id)),
+        ),
+        emptyIcon: Icons.business_outlined,
+      ),
+      SearchTarget.arcs => _section<ArcList>(
+        page: switch (ref.watch(arcSearchProvider(args))) {
+          final page => (
+            page,
+            page.value?.results,
+            page.value?.count,
+            page.value,
+          ),
+        },
+        refresh: () => ref.read(arcSearchProvider(args).notifier).refresh(),
+        sortContext: SortPreferenceContext.searchArcs,
+        sort: sortArcs,
+        tile: (item, isFirst, isLast) => EntityListTile(
+          entityType: "arc",
+          entityId: item.id,
+          name: item.name,
+          isFirst: isFirst,
+          isLast: isLast,
+          onTap: () => context.pushRoute(ArcDetailsRoute(arcId: item.id)),
+        ),
+        emptyIcon: Icons.auto_stories_outlined,
+      ),
+    };
+  }
+
+  Widget _section<T>({
+    required _ResultsPage<T> page,
+    required Future<void> Function() refresh,
+    required SortPreferenceContext sortContext,
+    required List<T> Function(List<T> items, ContentSortOption option) sort,
+    required Widget Function(T item, bool isFirst, bool isLast) tile,
+    required IconData emptyIcon,
+    List<Widget> fromLibrary = const [],
+  }) {
+    final (state, results, _, _) = page;
+    var shown = page;
+    if (results != null) {
+      _lastPage = (_target, _query, page);
+    } else if (_lastPage case (
+      final target,
+      final query,
+      final Object last,
+    ) when target == _target && query == _query) {
+      shown = last as _ResultsPage<T>;
+    }
+    final (_, items, count, links) = shown;
+    final noun = _target.label.toLowerCase();
+
+    final library = <Widget>[
+      if (fromLibrary.isNotEmpty && _page == 1) ...[
+        const _SectionTitle("In your library"),
+        SliverList.list(children: fromLibrary),
+        _SectionTitle("${_target.label} on Metron"),
+      ],
+    ];
+
+    if (items == null) {
+      final body = state.hasError
+          ? AsyncStatePanel.fromFailure(
+              failure: ErrorMapper.fromException(state.error!),
+              onRetry: () => unawaited(_refresh(refresh)),
+            )
+          : const RowsSkeleton();
+      return CustomScrollView(
+        slivers: [
+          ...library,
+          SliverFillRemaining(hasScrollBody: !state.hasError, child: body),
+        ],
+      );
+    }
+
+    final sortOption = ref.watch(sortPreferenceForContextProvider(sortContext));
+    final previous = links?.previousPage;
+    final next = links?.nextPage;
+    return PagedSearchSection<T>(
+      items: sort(items, sortOption),
+      totalCount: count ?? items.length,
+      currentPage: _page,
+      totalPages: ((count ?? 0) / metronDefaultPageSize).ceil().clamp(1, 99999),
+      hasPrevious: previous != null,
+      hasNext: next != null,
+      onPreviousPage: previous == null
+          ? null
+          : () => setState(() => _page = previous),
+      onNextPage: next == null ? null : () => setState(() => _page = next),
+      sortOption: sortOption,
+      sortContext: sortContext,
+      sortLabelFn: contentSortLabel,
+      onRefresh: () => _refresh(refresh),
+      isLoading: state.isLoading,
+      leading: library,
+      emptyIcon: emptyIcon,
+      emptyMessage: 'No $noun found for "$_query".',
+      itemBuilder: (context, index, item, isFirst, isLast) =>
+          tile(item, isFirst, isLast),
+    );
+  }
+
+  Future<void> _refresh(Future<void> Function() refresh) async {
+    try {
+      await refresh();
+    } catch (error) {
+      if (!mounted) return;
+      TakionAlerts.safeError(context, error, userMessage: "Refresh failed");
+    }
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    sliver: SliverToBoxAdapter(child: SectionHeader(title: title)),
+  );
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
+    required this.hint,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surfaceContainerHigh,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            const SizedBox(width: 4),
+            BackButton(color: colors.onSurfaceVariant),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                textInputAction: TextInputAction.search,
+                onSubmitted: onSubmitted,
+                decoration: InputDecoration(
+                  hintText: hint,
+                  border: InputBorder.none,
+                  filled: false,
+                  isDense: true,
+                ),
+              ),
+            ),
+            ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (context, value, _) => value.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      tooltip: "Clear",
+                      icon: const Icon(Icons.close),
+                      color: colors.onSurfaceVariant,
+                      onPressed: controller.clear,
+                    ),
+            ),
+            IconButton(
+              tooltip: "Scan barcode",
+              icon: const Icon(LucideIcons.scanBarcode),
+              color: colors.primary,
+              onPressed: () => context.pushRoute(const BarcodeScannerRoute()),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+      ),
     );
   }
 }

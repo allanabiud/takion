@@ -1,5 +1,5 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
 
@@ -23,7 +23,7 @@ void main() {
       expect(find.byIcon(Icons.favorite), findsOneWidget);
     });
 
-    testWidgets("renders cloud_upload icon when syncStatus is pending", (
+    testWidgets("keeps the cover clear while a change waits to be sent", (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -38,7 +38,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.cloud_upload_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_upload_outlined), findsNothing);
       expect(find.byIcon(Icons.sync_problem_outlined), findsNothing);
     });
 
@@ -71,14 +71,14 @@ void main() {
                 imageUrl: null,
                 placeholderLabel: "SM",
                 role: ItemRole.prologue,
-                syncStatus: "pending",
+                syncStatus: "failed",
               ),
             ),
           ),
         );
 
-        expect(find.text("PROLOGUE"), findsOneWidget);
-        expect(find.byIcon(Icons.cloud_upload_outlined), findsOneWidget);
+        expect(find.text("Prologue"), findsOneWidget);
+        expect(find.byIcon(Icons.sync_problem_outlined), findsOneWidget);
       },
     );
   });

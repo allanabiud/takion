@@ -12,7 +12,7 @@ class PublisherBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<PublisherList>(
-      title: "Browse Publishers",
+      title: "Browse publishers",
       providerBuilder: (ref, filter) =>
           ref.watch(publisherBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>

@@ -11,11 +11,19 @@ class ContinueReadingSuggestion {
     required this.seriesId,
     required this.issue,
     required this.lastReadAt,
+    this.readCount = 0,
+    this.issueCount,
   });
 
   final int seriesId;
   final IssueList issue;
   final DateTime lastReadAt;
+
+  /// Issues of the series that have been read.
+  final int readCount;
+
+  /// Issues in the whole series, when known.
+  final int? issueCount;
 }
 
 const _homeContinueReadingPreviewLimit = 5;
@@ -218,6 +226,19 @@ Future<List<ContinueReadingSuggestion>> _computeContinueReadingSuggestions(
       ? recentSeriesIds
       : recentSeriesIds.take(maxSeriesCount).toList();
 
+  final readPerSeries = <int, Set<int>>{};
+  for (final item in libraryItems) {
+    if (!item.isRead) continue;
+    readPerSeries
+        .putIfAbsent(item.metronSeriesId, () => {})
+        .add(item.metronIssueId);
+  }
+  final db = ref.read(driftDatabaseProvider);
+  final seriesRows = await (db.select(
+    db.metronSeries,
+  )..where((t) => t.id.isIn(seriesIdsToResolve))).get();
+  final issueCounts = {for (final row in seriesRows) row.id: row.issueCount};
+
   final suggestionResults = await Future.wait(
     seriesIdsToResolve.map((seriesId) async {
       final lastReadIssueId = latestReadIssueIdBySeries[seriesId];
@@ -233,6 +254,8 @@ Future<List<ContinueReadingSuggestion>> _computeContinueReadingSuggestions(
         seriesId: seriesId,
         issue: nextIssue,
         lastReadAt: latestReadAtBySeries[seriesId]!,
+        readCount: readPerSeries[seriesId]?.length ?? 0,
+        issueCount: issueCounts[seriesId],
       );
     }),
   );

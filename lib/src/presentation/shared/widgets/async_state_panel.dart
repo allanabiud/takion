@@ -60,7 +60,7 @@ class AsyncStatePanel extends StatelessWidget {
   const AsyncStatePanel.staleOffline({
     super.key,
     this.message = "Viewing cached content while offline.",
-    this.title = "Offline Mode",
+    this.title = "Offline mode",
     this.onRetry,
     this.retryLabel = "Refresh",
     this.icon = Icons.cloud_off_outlined,
@@ -76,10 +76,10 @@ class AsyncStatePanel extends StatelessWidget {
     required int waitSeconds,
     this.onRetry,
     this.padding = const EdgeInsets.all(24),
-  }) : title = "Rate Limit Reached",
+  }) : title = "Rate limit reached",
        message = null,
        errorMessage = "Please wait $waitSeconds seconds before retrying.",
-       retryLabel = "Retry Now",
+       retryLabel = "Retry now",
        icon = Icons.speed_outlined,
        _isLoading = false,
        _isInline = false,
@@ -119,41 +119,41 @@ class AsyncStatePanel extends StatelessWidget {
     switch (failure) {
       case NetworkFailure():
         icon = Icons.wifi_off_outlined;
-        title = "No Connection";
+        title = "No connection";
         customAction ??= "Retry";
       case AuthFailure():
         icon = Icons.lock_outline;
         title = failure.isExpired
-            ? "Session Expired"
-            : "Authentication Required";
-        customAction ??= "Log In";
+            ? "Session expired"
+            : "Authentication required";
+        customAction ??= "Log in";
       case RateLimitFailure():
         icon = Icons.speed_outlined;
-        title = "Rate Limit Reached";
+        title = "Rate limit reached";
         customAction ??= "Retry";
       case ServerFailure(:final statusCode):
         icon = Icons.cloud_off_outlined;
-        title = "Server Error ($statusCode)";
+        title = "Server error ($statusCode)";
         customAction ??= "Retry";
       case NotFoundFailure():
         icon = Icons.search_off_outlined;
-        title = "Not Found";
+        title = "Not found";
         customAction ??= "Back";
       case DriveQuotaFailure():
         icon = Icons.disc_full_outlined;
-        title = "Drive Full";
+        title = "Drive full";
         customAction = null;
       case DriveAuthFailure():
         icon = Icons.account_circle_outlined;
-        title = "Drive Authentication";
-        customAction ??= "Sign In";
+        title = "Drive authentication";
+        customAction ??= "Sign in";
       case CacheFailure():
         icon = Icons.storage_outlined;
-        title = "Cache Error";
+        title = "Cache error";
         customAction ??= "Retry";
       case ValidationFailure():
         icon = Icons.rule_outlined;
-        title = "Invalid Request";
+        title = "Invalid request";
         customAction = null;
       case UnknownFailure():
         icon = Icons.error_outline;

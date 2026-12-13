@@ -14,12 +14,17 @@ class ScrobbleIssueContext {
     this.seriesName,
     this.issueNumber,
     this.imageUrl,
+    this.canFetchMissing = true,
   });
 
   final int? seriesId;
   final String? seriesName;
   final String? issueNumber;
   final String? imageUrl;
+
+  /// Whether to ask Metron for a missing name or cover. Turn it off when
+  /// saving many issues, or each one could cost a request.
+  final bool canFetchMissing;
 }
 
 final scrobbleIssueProvider = NotifierProvider.autoDispose
@@ -350,9 +355,11 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
       String issueNumber = ctx?.issueNumber ?? "#$_issueId";
       String? imageUrl = ctx?.imageUrl;
 
-      if (imageUrl == null ||
+      final isIncomplete =
+          imageUrl == null ||
           imageUrl.isEmpty ||
-          seriesName == "Unknown Series") {
+          seriesName == "Unknown Series";
+      if (isIncomplete && (ctx?.canFetchMissing ?? true)) {
         try {
           final catalogRepository = ref.read(catalogRepositoryProvider);
           final details = await catalogRepository.getIssueDetails(_issueId);

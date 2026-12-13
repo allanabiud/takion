@@ -284,30 +284,30 @@ class IssueAboutContent extends StatelessWidget {
           label: "Rating",
           badge: ContentRatingBadge(rating: rating),
         ),
-      if (price != null) DetailPropertyItem(label: "Cover Price", value: price),
+      if (price != null) DetailPropertyItem(label: "Cover price", value: price),
       if (pages != null)
-        DetailPropertyItem(label: "Page Count", value: "$pages pages"),
+        DetailPropertyItem(label: "Page count", value: "$pages pages"),
       if (issue.series?.volume != null)
         DetailPropertyItem(
           label: "Volume",
           value: "Vol. ${issue.series!.volume}",
         ),
       if (issue.altNumber != null && issue.altNumber!.trim().isNotEmpty)
-        DetailPropertyItem(label: "Alt Issue Number", value: issue.altNumber!),
+        DetailPropertyItem(label: "Alt issue number", value: issue.altNumber!),
       // Dates
       if (issue.storeDate != null)
         DetailPropertyItem(
-          label: "In-Store Date",
+          label: "In-Store date",
           value: formatDate(issue.storeDate)!,
         ),
       if (issue.coverDate != null)
         DetailPropertyItem(
-          label: "Cover Date",
+          label: "Cover date",
           value: formatDate(issue.coverDate)!,
         ),
       if (issue.focDate != null)
         DetailPropertyItem(
-          label: "FOC Date",
+          label: "FOC date",
           value: formatDate(issue.focDate)!,
         ),
       // Product codes
@@ -327,7 +327,7 @@ class IssueAboutContent extends StatelessWidget {
 
     if (allItems.isEmpty) return const SizedBox.shrink();
 
-    return DetailsPropertyCard(title: "DETAILS", items: allItems);
+    return DetailsPropertyCard(title: "Details", items: allItems);
   }
 
   Widget _buildImprintSection(BuildContext context) {

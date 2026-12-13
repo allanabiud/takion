@@ -1,9 +1,8 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/presentation/providers/providers.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
-
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 Future<void> showSortBottomSheet(
@@ -18,7 +17,7 @@ Future<void> showSortBottomSheet(
 
   await TakionBottomSheet.show(
     context: context,
-    title: "Sort Options",
+    title: "Sort options",
     child: RadioGroup<ContentSortOption>(
       groupValue: currentOption,
       onChanged: (value) {

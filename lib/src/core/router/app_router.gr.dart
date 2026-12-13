@@ -1230,18 +1230,51 @@ class PublisherSeriesRouteArgs {
 
 /// generated route for
 /// [_i31.ReadScreen]
-class ReadRoute extends _i53.PageRouteInfo<void> {
-  const ReadRoute({List<_i53.PageRouteInfo>? children})
-    : super(ReadRoute.name, initialChildren: children);
+class ReadRoute extends _i53.PageRouteInfo<ReadRouteArgs> {
+  ReadRoute({
+    _i54.Key? key,
+    bool showStats = false,
+    List<_i53.PageRouteInfo>? children,
+  }) : super(
+         ReadRoute.name,
+         args: ReadRouteArgs(key: key, showStats: showStats),
+         initialChildren: children,
+       );
 
   static const String name = 'ReadRoute';
 
   static _i53.PageInfo page = _i53.PageInfo(
     name,
     builder: (data) {
-      return const _i31.ReadScreen();
+      final args = data.argsAs<ReadRouteArgs>(
+        orElse: () => const ReadRouteArgs(),
+      );
+      return _i31.ReadScreen(key: args.key, showStats: args.showStats);
     },
   );
+}
+
+class ReadRouteArgs {
+  const ReadRouteArgs({this.key, this.showStats = false});
+
+  final _i54.Key? key;
+
+  final bool showStats;
+
+  @override
+  String toString() {
+    return 'ReadRouteArgs{key: $key, showStats: $showStats}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ReadRouteArgs) return false;
+    return key == other.key && showStats == other.showStats;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ showStats.hashCode;
 }
 
 /// generated route for

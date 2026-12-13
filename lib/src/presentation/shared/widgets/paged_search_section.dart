@@ -18,11 +18,11 @@ class PagedSearchSection<T> extends ConsumerStatefulWidget {
     required this.sortContext,
     required this.sortLabelFn,
     required this.onRefresh,
-    required this.isFiltering,
     required this.isLoading,
     required this.emptyIcon,
     required this.emptyMessage,
     required this.itemBuilder,
+    this.leading = const [],
   });
 
   final List<T> items;
@@ -37,7 +37,9 @@ class PagedSearchSection<T> extends ConsumerStatefulWidget {
   final SortPreferenceContext sortContext;
   final String Function(ContentSortOption) sortLabelFn;
   final Future<void> Function() onRefresh;
-  final bool isFiltering;
+
+  /// Shown above the results.
+  final List<Widget> leading;
   final bool isLoading;
   final IconData emptyIcon;
   final String emptyMessage;
@@ -87,21 +89,20 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
-                      if (!widget.isFiltering)
-                        PinnedListHeader(
-                          child: ListHeader(
-                            count: widget.totalCount,
-                            unit: "result",
-                            pageCount: widget.items.length,
-                            sortLabel: widget.sortLabelFn(widget.sortOption),
-                            onSortTap: () => showSortBottomSheet(
-                              context,
-                              ref,
-                              widget.sortContext,
-                              widget.sortLabelFn,
-                            ),
+                      ...widget.leading,
+                      PinnedListHeader(
+                        child: ListHeader(
+                          count: widget.totalCount,
+                          unit: "result",
+                          sortLabel: widget.sortLabelFn(widget.sortOption),
+                          onSortTap: () => showSortBottomSheet(
+                            context,
+                            ref,
+                            widget.sortContext,
+                            widget.sortLabelFn,
                           ),
                         ),
+                      ),
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: Padding(
@@ -123,37 +124,34 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
-                      if (!widget.isFiltering)
-                        PinnedListHeader(
-                          child: ListHeader(
-                            count: widget.totalCount,
-                            unit: "result",
-                            pageCount: widget.items.length,
-                            sortLabel: widget.sortLabelFn(widget.sortOption),
-                            onSortTap: widget.isLoading
-                                ? null
-                                : () => showSortBottomSheet(
-                                    context,
-                                    ref,
-                                    widget.sortContext,
-                                    widget.sortLabelFn,
-                                  ),
+                      ...widget.leading,
+                      PinnedListHeader(
+                        child: ListHeader(
+                          count: widget.totalCount,
+                          unit: "result",
+                          sortLabel: widget.sortLabelFn(widget.sortOption),
+                          onSortTap: widget.isLoading
+                              ? null
+                              : () => showSortBottomSheet(
+                                  context,
+                                  ref,
+                                  widget.sortContext,
+                                  widget.sortLabelFn,
+                                ),
+                        ),
+                      ),
+                      SliverStale(
+                        isStale: widget.isLoading,
+                        sliver: SliverList.builder(
+                          itemCount: widget.items.length,
+                          itemBuilder: (context, index) => widget.itemBuilder(
+                            context,
+                            index,
+                            widget.items[index],
+                            index == 0,
+                            index == widget.items.length - 1,
                           ),
                         ),
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final item = widget.items[index];
-                          return Opacity(
-                            opacity: widget.isLoading ? 0.6 : 1.0,
-                            child: widget.itemBuilder(
-                              context,
-                              index,
-                              item,
-                              index == 0,
-                              index == widget.items.length - 1,
-                            ),
-                          );
-                        }, childCount: widget.items.length),
                       ),
                     ],
                   ),
@@ -173,33 +171,16 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
       body: body,
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       bottomNavigationBar: hasPagination
-          ? BottomAppBar(
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: widget.isLoading || !widget.hasPrevious
-                        ? null
-                        : () => changePage(widget.onPreviousPage),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        "Page ${widget.currentPage} of ${widget.totalPages}",
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: widget.isLoading || !widget.hasNext
-                        ? null
-                        : () => changePage(widget.onNextPage),
-                  ),
-                ],
-              ),
+          ? PageBar(
+              currentPage: widget.currentPage,
+              totalPages: widget.totalPages,
+              isLoading: widget.isLoading,
+              onPrevious: widget.hasPrevious
+                  ? () => changePage(widget.onPreviousPage)
+                  : null,
+              onNext: widget.hasNext
+                  ? () => changePage(widget.onNextPage)
+                  : null,
             )
           : null,
     );

@@ -162,7 +162,7 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
           ),
         ListTile(
           leading: const Icon(Icons.playlist_add),
-          title: const Text("Add to Reading List"),
+          title: const Text("Add to reading list"),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => AddToLocalReadingListBottomSheet.show(
             context: callerContext,
@@ -173,14 +173,14 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
         if (isCollected)
           ListTile(
             leading: const Icon(Icons.library_books_outlined),
-            title: const Text("My Details"),
+            title: const Text("My details"),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showEditMyDetailsSheet(callerContext, ref, issueId),
           ),
         if (isRead)
           ListTile(
             leading: const Icon(Icons.history),
-            title: const Text("Reading History"),
+            title: const Text("Reading history"),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showReadingHistorySheet(callerContext, ref, issueId),
           ),
@@ -297,7 +297,7 @@ class _SubscribeTileState extends ConsumerState<_SubscribeTile> {
               color: subscribed ? Theme.of(context).colorScheme.error : null,
             ),
       title: Text(
-        subscribed ? "Unsubscribe from Series" : "Subscribe to Series",
+        subscribed ? "Unsubscribe from series" : "Subscribe to series",
         style: subscribed
             ? TextStyle(color: Theme.of(context).colorScheme.error)
             : null,

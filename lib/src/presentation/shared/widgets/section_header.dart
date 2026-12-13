@@ -8,6 +8,7 @@ class SectionHeader extends StatelessWidget {
     required this.title,
     this.count,
     this.badge,
+    this.subtitle,
     this.onViewAll,
     this.isExpanded,
   });
@@ -15,6 +16,7 @@ class SectionHeader extends StatelessWidget {
   final String title;
   final int? count;
   final String? badge;
+  final String? subtitle;
   final VoidCallback? onViewAll;
   final bool? isExpanded;
 
@@ -23,29 +25,46 @@ class SectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final row = Row(
       children: [
-        Flexible(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Semantics(
+                  header: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (subtitle case final subtitle?)
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              if (count != null || badge != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  badge ?? "$count",
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        if (count != null || badge != null) ...[
-          const SizedBox(width: 8),
-          Text(
-            badge ?? "$count",
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
         if (onViewAll != null) ...[
-          const Spacer(),
           const SizedBox(width: 8),
           AnimatedRotation(
             turns: isExpanded ?? false ? 0.5 : 0,

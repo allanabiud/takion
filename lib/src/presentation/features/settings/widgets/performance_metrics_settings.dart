@@ -34,17 +34,17 @@ String _formatWait(Duration d) {
 void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
     context: context,
-    title: "Performance & Diagnostics",
+    title: "Performance & diagnostics",
     actions: [
       IconButton(
         onPressed: () => _copyDiagnosticsReport(context, ref),
         icon: const Icon(Icons.copy),
-        tooltip: "Copy Diagnostics Report",
+        tooltip: "Copy diagnostics report",
       ),
       IconButton(
         onPressed: () => ref.read(performanceMetricsProvider).clear(),
         icon: const Icon(Icons.refresh),
-        tooltip: "Reset Metrics",
+        tooltip: "Reset metrics",
       ),
     ],
     child: Consumer(
@@ -76,13 +76,13 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                 children: [
                   _buildRateQuotaGroup(context, rateState),
                   const SizedBox(height: 16),
-                  buildSettingsGroup(context, "Network Health", [
+                  buildSettingsGroup(context, "Network health", [
                     buildSettingsRow(
-                      "Total Requests",
+                      "Total requests",
                       "${metrics.totalApiRequests}",
                     ),
                     buildSettingsRow(
-                      "Rate Limit Hits",
+                      "Rate limit hits",
                       "${metrics.http429Count}",
                       color: metrics.http429Count > 0 ? Colors.red : null,
                     ),
@@ -91,19 +91,19 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                       "${metrics.retryAfter429Count}",
                     ),
                     buildSettingsRow(
-                      "Time Spent Throttled",
+                      "Time spent throttled",
                       _formatWait(metrics.rateLimitThrottleDuration),
                     ),
                   ]),
                   const SizedBox(height: 16),
-                  buildSettingsGroup(context, "Cache Efficiency", [
+                  buildSettingsGroup(context, "Cache efficiency", [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("Hit Rate (incl. 304)"),
+                            const Text("Hit rate (incl. 304)"),
                             Text(
                               "${(cacheEfficiency * 100).toStringAsFixed(1)}%",
                               style: const TextStyle(
@@ -124,7 +124,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                     ),
                     const SizedBox(height: 12),
                     buildSettingsRow(
-                      "Cache Hits",
+                      "Cache hits",
                       "${outcomes[CacheOutcome.cacheHit] ?? 0}",
                     ),
                     buildSettingsRow(
@@ -136,11 +136,11 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                       "${outcomes[CacheOutcome.network200Fresh] ?? 0}",
                     ),
                     buildSettingsRow(
-                      "Cache Misses",
+                      "Cache misses",
                       "${outcomes[CacheOutcome.cacheMiss] ?? 0}",
                     ),
-                    buildSettingsRow("Tracked Hits", "$cacheHitRate"),
-                    buildSettingsRow("Tracked Misses", "$cacheMissRate"),
+                    buildSettingsRow("Tracked hits", "$cacheHitRate"),
+                    buildSettingsRow("Tracked misses", "$cacheMissRate"),
                   ]),
                   const SizedBox(height: 16),
                   _buildSyncHealthGroup(
@@ -152,7 +152,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                   const SizedBox(height: 16),
                   buildSettingsGroup(
                     context,
-                    "Recent Network Activity",
+                    "Recent network activity",
                     metrics.recentApiRecords.isEmpty
                         ? [
                             const Text(
@@ -214,7 +214,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                   const SizedBox(height: 16),
                   buildSettingsGroup(
                     context,
-                    "Provider Latency",
+                    "Provider latency",
                     metrics.providerCalls.isEmpty
                         ? [
                             const Text(
@@ -247,7 +247,7 @@ Widget _buildRateQuotaGroup(BuildContext context, RateLimitState rateState) {
   final now = DateTime.now().toUtc();
   final wait = blockedUntil?.difference(now);
 
-  return buildSettingsGroup(context, "Metron Rate Quota", [
+  return buildSettingsGroup(context, "Metron rate quota", [
     buildSettingsRow(
       "Burst (per minute)",
       "${rateState.burstRemaining} / ${rateState.burstLimit}",
@@ -258,7 +258,7 @@ Widget _buildRateQuotaGroup(BuildContext context, RateLimitState rateState) {
     ),
     if (blockedUntil != null)
       buildSettingsRow(
-        "Rate Limited Until",
+        "Rate limited until",
         "${blockedUntil.toLocal().toIso8601String().substring(11, 19)}"
             " (${_formatWait(wait ?? Duration.zero)})",
         color: Colors.red,
@@ -274,19 +274,19 @@ Widget _buildSyncHealthGroup(
   required AsyncValue<int> pendingJobs,
   required int conflictCount,
 }) {
-  return buildSettingsGroup(context, "Sync Health", [
+  return buildSettingsGroup(context, "Sync health", [
     outboxTelemetry.when(
       loading: () => buildSettingsRow("Outbox", "Loading…"),
       error: (e, _) => buildSettingsRow("Outbox", "Unavailable"),
       data: (telemetry) => Column(
         children: [
           buildSettingsRow(
-            "Outbox Pending",
+            "Outbox pending",
             "${telemetry.pendingCount}",
             color: telemetry.pendingCount > 0 ? Colors.orange : null,
           ),
           buildSettingsRow(
-            "Oldest Pending",
+            "Oldest pending",
             telemetry.pendingCount == 0
                 ? "-"
                 : _formatWait(telemetry.oldestAge),
@@ -295,16 +295,16 @@ Widget _buildSyncHealthGroup(
       ),
     ),
     pendingJobs.when(
-      loading: () => buildSettingsRow("Pending Sync Jobs", "Loading…"),
-      error: (e, _) => buildSettingsRow("Pending Sync Jobs", "Unavailable"),
+      loading: () => buildSettingsRow("Pending sync jobs", "Loading…"),
+      error: (e, _) => buildSettingsRow("Pending sync jobs", "Unavailable"),
       data: (count) => buildSettingsRow(
-        "Pending Sync Jobs",
+        "Pending sync jobs",
         "$count",
         color: count > 0 ? Colors.orange : null,
       ),
     ),
     buildSettingsRow(
-      "Conflicts Resolved",
+      "Conflicts resolved",
       "$conflictCount",
       color: conflictCount > 0 ? Colors.orange : null,
     ),

@@ -45,26 +45,26 @@ class WelcomePage extends StatelessWidget {
         children: [
           _FeatureCard(
             icon: Icons.shopping_bag_outlined,
-            title: "Track Pulls",
+            title: "Track pulls",
             description:
                 "Add comics to your pull list and never miss an issue.",
           ),
           SizedBox(height: 12),
           _FeatureCard(
             icon: Icons.inventory_2_outlined,
-            title: "Manage Collection",
+            title: "Manage collection",
             description: "Keep track of every comic you own with ease.",
           ),
           SizedBox(height: 12),
           _FeatureCard(
             icon: Icons.notifications_outlined,
-            title: "Release Alerts",
+            title: "Release alerts",
             description: "Get notified when new issues are released.",
           ),
           SizedBox(height: 12),
           _FeatureCard(
             icon: Icons.explore_outlined,
-            title: "Discover Comics",
+            title: "Discover comics",
             description: "Browse new releases and explore the catalogue.",
           ),
         ],
@@ -75,7 +75,7 @@ class WelcomePage extends StatelessWidget {
           height: 56,
           child: FilledButton(
             onPressed: onNext,
-            child: const Text("Get Started"),
+            child: const Text("Get started"),
           ),
         ),
       ],

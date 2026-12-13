@@ -180,7 +180,12 @@ class _PeriodReading extends StatelessWidget {
             padded: false,
             child: Column(
               children: [
-                for (final read in stats.recent) _RecentReadTile(read),
+                for (final (i, read) in stats.recent.indexed)
+                  _RecentReadTile(
+                    read,
+                    isFirst: i == 0,
+                    isLast: i == stats.recent.length - 1,
+                  ),
               ],
             ),
           ),
@@ -190,9 +195,15 @@ class _PeriodReading extends StatelessWidget {
 }
 
 class _RecentReadTile extends StatelessWidget {
-  const _RecentReadTile(this.read);
+  const _RecentReadTile(
+    this.read, {
+    required this.isFirst,
+    required this.isLast,
+  });
 
   final RecentRead read;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -212,6 +223,8 @@ class _RecentReadTile extends StatelessWidget {
         storeDate: read.storeDate,
         modified: null,
       ),
+      isFirst: isFirst,
+      isLast: isLast,
       isCollected: read.isOwned,
       isRead: true,
       rating: read.rating,
@@ -290,7 +303,7 @@ class _ReadingHistoryTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "Reading History",
+                        "Reading history",
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),

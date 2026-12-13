@@ -1,0 +1,139 @@
+import "package:auto_route/auto_route.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/common/string_extensions.dart";
+import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
+
+/// The next comic of each series being read, with how far along it is.
+class ContinueReadingCards extends ConsumerWidget {
+  const ContinueReadingCards({super.key, required this.suggestions});
+
+  final List<ContinueReadingSuggestion> suggestions;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final screen = MediaQuery.sizeOf(context).width;
+    // The next card shows at the edge when there is one.
+    final width = screen - (suggestions.length > 1 ? 56 : 32);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            for (final suggestion in suggestions)
+              SizedBox(
+                key: ValueKey(suggestion.seriesId),
+                width: width,
+                child: _ContinueReadingCard(suggestion),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ContinueReadingCard extends ConsumerWidget {
+  const _ContinueReadingCard(this.suggestion);
+
+  final ContinueReadingSuggestion suggestion;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final issue = suggestion.issue;
+    final id = issue.id;
+    final total = suggestion.issueCount ?? 0;
+    final hasTotal = total > 0 && total >= suggestion.readCount;
+
+    return CoverHero(
+      tag: id == null ? null : "issue-cover-$id",
+      imageUrl: issue.image,
+      onTap: id == null
+          ? null
+          : () => context.pushRoute(
+              IssueDetailsRoute(issueId: id, initialImageUrl: issue.image),
+            ),
+      builder: (context, hero, onTap) => Material(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: id == null
+              ? null
+              : () {
+                  Feedback.forLongPress(context);
+                  showScrobbleSheet(
+                    context: context,
+                    ref: ref,
+                    issueId: id,
+                    sheetTitle: issue.displayTitle,
+                    seriesId: issue.series?.id,
+                    seriesName: issue.series?.name,
+                    issueNumber: issue.number,
+                    imageUrl: issue.image,
+                    releaseDate: issue.storeDate ?? issue.coverDate,
+                  );
+                },
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                hero(
+                  EntityCover(
+                    imageUrl: issue.image,
+                    placeholderLabel: initials(issue.displayTitle),
+                    width: 72,
+                    height: 108,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        issue.displayTitle,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 10),
+                      if (hasTotal) ...[
+                        WavyProgress(value: suggestion.readCount / total),
+                        const SizedBox(height: 6),
+                      ],
+                      Text(
+                        hasTotal
+                            ? "${suggestion.readCount} of $total issues read"
+                            : "${suggestion.readCount} read",
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

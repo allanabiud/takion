@@ -87,11 +87,11 @@ class TakionAlerts {
   }
 
   static void authLoginSuccess(BuildContext context) {
-    success(context, "Logged In");
+    success(context, "Logged in");
   }
 
   static void authLogoutSuccess(BuildContext context) {
-    info(context, "Logged Out");
+    info(context, "Logged out");
   }
 
   static void authMissingCredentials(BuildContext context) {
@@ -152,15 +152,15 @@ class TakionAlerts {
   }
 
   static void libraryAddedToCollection(BuildContext context) {
-    success(context, "Added to Collection");
+    success(context, "Added to collection");
   }
 
   static void libraryMarkedAsRead(BuildContext context) {
-    success(context, "Marked as Read");
+    success(context, "Marked as read");
   }
 
   static void libraryUpdated(BuildContext context) {
-    success(context, "Library Updated");
+    success(context, "Library updated");
   }
 
   static void noLinkedSeriesForIssue(BuildContext context) {

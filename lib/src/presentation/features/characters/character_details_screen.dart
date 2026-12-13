@@ -436,7 +436,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AppRadius.inner),
                     ),
                     child: Text(
-                      "FIRST APPEARANCE",
+                      "First appearance",
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w700,

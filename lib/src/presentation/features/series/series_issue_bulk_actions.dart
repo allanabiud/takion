@@ -2,6 +2,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -308,7 +309,7 @@ Future<void> applySeriesIssueBulkAction({
       }
     }
 
-    await ref.read(driftDatabaseProvider).transaction(() async {
+    Future<int> save() async {
       if (itemsToUpsert.isNotEmpty) {
         await libraryRepository.batchUpsertItems(seriesId, itemsToUpsert);
       }
@@ -342,19 +343,28 @@ Future<void> applySeriesIssueBulkAction({
           type: ActivityEventType.read,
         );
       }
-    });
-
-    if (context.mounted) {
-      final actionText = switch (operation) {
-        SeriesIssueBulkOperation.addToCollection => "Added to Collection",
-        SeriesIssueBulkOperation.removeFromCollection =>
-          "Removed from Collection",
-        SeriesIssueBulkOperation.markAsRead => "Marked as Read",
-        SeriesIssueBulkOperation.markAsUnread => "Marked as Unread",
-      };
-      TakionAlerts.success(context, "$affected $actionText");
-      Navigator.of(context).pop();
+      return affected;
     }
+
+    if (!context.mounted) return;
+    final succeeded = await editIssuesWithUndo(
+      context: context,
+      container: ProviderScope.containerOf(context, listen: false),
+      issueIds: affectedIssueIds,
+      edit: save,
+      message: (count) {
+        final comics = count == 1 ? "1 comic" : "$count comics";
+        return switch (operation) {
+          SeriesIssueBulkOperation.addToCollection =>
+            "$comics added to your collection",
+          SeriesIssueBulkOperation.removeFromCollection =>
+            "$comics removed from your collection",
+          SeriesIssueBulkOperation.markAsRead => "$comics marked as read",
+          SeriesIssueBulkOperation.markAsUnread => "$comics marked as unread",
+        };
+      },
+    );
+    if (succeeded && context.mounted) Navigator.of(context).pop();
   } catch (error) {
     if (context.mounted) {
       TakionAlerts.safeError(
@@ -464,13 +474,13 @@ Future<void> showSeriesIssueBulkActionsSheet({
         String operationLabel(SeriesIssueBulkOperation value) {
           switch (value) {
             case SeriesIssueBulkOperation.addToCollection:
-              return "Add to Collection";
+              return "Add to collection";
             case SeriesIssueBulkOperation.removeFromCollection:
-              return "Remove from Collection";
+              return "Remove from collection";
             case SeriesIssueBulkOperation.markAsRead:
-              return "Mark as Read";
+              return "Mark as read";
             case SeriesIssueBulkOperation.markAsUnread:
-              return "Mark as Unread";
+              return "Mark as unread";
           }
         }
 

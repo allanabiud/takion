@@ -33,7 +33,7 @@ class CreateOrImportLocalReadingListSheet extends ConsumerStatefulWidget {
   }) {
     return TakionBottomSheet.show<void>(
       context: context,
-      title: "Create Reading List",
+      title: "Create reading list",
       child: CreateOrImportLocalReadingListSheet(
         showModeToggle: false,
         initialContentType: initialContentType,
@@ -84,7 +84,7 @@ class _CreateOrImportLocalReadingListSheetState
     );
 
     ref.read(localReadingListsProvider.notifier).addList(newList);
-    TakionAlerts.success(context, "Reading List Created");
+    TakionAlerts.success(context, "Reading list created");
     Navigator.pop(context);
   }
 
@@ -102,7 +102,7 @@ class _CreateOrImportLocalReadingListSheetState
       }
       await ref.read(localReadingListsProvider.notifier).addList(list);
       if (mounted) {
-        TakionAlerts.success(context, "Reading List Imported");
+        TakionAlerts.success(context, "Reading list imported");
         Navigator.pop(context);
       }
     } else {
@@ -171,7 +171,7 @@ class _CreateOrImportLocalReadingListSheetState
           ),
           const SizedBox(height: 16),
           const Text(
-            "Content Type",
+            "Content type",
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
@@ -186,7 +186,7 @@ class _CreateOrImportLocalReadingListSheetState
           const SizedBox(height: 16),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text("Ordered List"),
+            title: const Text("Ordered list"),
             value: _isOrdered,
             onChanged: (v) => setState(() => _isOrdered = v),
           ),
@@ -195,7 +195,7 @@ class _CreateOrImportLocalReadingListSheetState
             width: double.infinity,
             child: FilledButton(
               onPressed: _submitCreate,
-              child: const Text("Create List"),
+              child: const Text("Create list"),
             ),
           ),
         ],
@@ -212,7 +212,7 @@ class _CreateOrImportLocalReadingListSheetState
           child: OutlinedButton.icon(
             onPressed: _importFile,
             icon: const Icon(Icons.file_upload_outlined),
-            label: const Text("Select File"),
+            label: const Text("Select file"),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
             ),

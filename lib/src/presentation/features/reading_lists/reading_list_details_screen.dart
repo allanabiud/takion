@@ -147,7 +147,7 @@ class _ReadingListDetailsScreenState
       await ref.read(localReadingListsProvider.notifier).addList(list);
 
       if (mounted) {
-        TakionAlerts.success(context, "Reading List Followed & Cached Offline");
+        TakionAlerts.success(context, "Reading list followed & cached offline");
       }
     } catch (e) {
       if (mounted) {
@@ -167,14 +167,14 @@ class _ReadingListDetailsScreenState
     LocalReadingList list,
   ) async {
     final isMetron = list.isMetronImported;
-    final titleText = isMetron ? "Remove from Library" : "Delete Reading List";
+    final titleText = isMetron ? "Remove from library" : "Delete reading list";
     final contentText = isMetron
         ? 'Are you sure you want to remove "${list.title}" from your library?'
         : 'Are you sure you want to delete "${list.title}"?';
     final actionText = isMetron ? "Remove" : "Delete";
     final successText = isMetron
-        ? "Removed from Library"
-        : "Reading List Deleted";
+        ? "Removed from library"
+        : "Reading list deleted";
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -251,7 +251,7 @@ class _ReadingListDetailsScreenState
       if (mounted) {
         TakionAlerts.success(
           context,
-          "Added $addedCount missing ${addedCount == 1 ? 'issue' : 'issues'} to Wishlist",
+          "Added $addedCount missing ${addedCount == 1 ? 'issue' : 'issues'} to wishlist",
         );
       }
     } catch (e) {
@@ -324,7 +324,7 @@ class _ReadingListDetailsScreenState
           icon: _isLoadingFollow
               ? spinner
               : const Icon(Icons.bookmark_add_outlined),
-          label: const Text("Follow List"),
+          label: const Text("Follow list"),
         ),
         secondary: [
           DetailIconAction(
@@ -348,14 +348,14 @@ class _ReadingListDetailsScreenState
               icon: _isAddingMissingToWishlist
                   ? spinner
                   : const Icon(Icons.playlist_add_check),
-              label: const Text("Wishlist Missing"),
+              label: const Text("Wishlist missing"),
             )
           : FilledButton.icon(
               style: style,
               onPressed: () =>
                   AddLocalReadingListItemsBottomSheet.show(context, list),
               icon: const Icon(Icons.add),
-              label: const Text("Add Items"),
+              label: const Text("Add items"),
             ),
       secondary: [
         DetailIconAction(
@@ -628,7 +628,7 @@ class _ReadingListDetailsScreenState
                             list.metronAttributionUrl != null)
                           const PopupMenuItem(
                             value: _ReadingListMenuAction.browser,
-                            child: Text("Open in Browser"),
+                            child: Text("Open in browser"),
                           ),
                         if (_resolvedMetronId != null)
                           const PopupMenuItem(
@@ -640,7 +640,7 @@ class _ReadingListDetailsScreenState
                             value: _ReadingListMenuAction.delete,
                             child: Text(
                               list.isMetronImported
-                                  ? "Remove from Library"
+                                  ? "Remove from library"
                                   : "Delete",
                             ),
                           ),
@@ -718,8 +718,8 @@ class _ReadingListDetailsScreenState
             ),
             child: SectionHeader(
               title: list.contentType == ListContentType.series
-                  ? "SERIES"
-                  : "ISSUES",
+                  ? "Series"
+                  : "Issues",
               count: items.length,
             ),
           ),

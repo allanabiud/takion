@@ -37,7 +37,7 @@ class RestoreBackupPage extends StatelessWidget {
         ),
       ),
       title: Text(
-        restoreCompleted ? "Backup Restored" : "Restore from Backup",
+        restoreCompleted ? "Backup restored" : "Restore from backup",
         style: theme.textTheme.headlineMedium?.copyWith(
           fontWeight: FontWeight.bold,
         ),
@@ -59,7 +59,7 @@ class RestoreBackupPage extends StatelessWidget {
                   child: FilledButton.tonalIcon(
                     onPressed: onLocalRestore,
                     icon: const Icon(Icons.folder_open_outlined),
-                    label: const Text("Restore from Local File"),
+                    label: const Text("Restore from local file"),
                     style: FilledButton.styleFrom(
                       alignment: Alignment.centerLeft,
                     ),

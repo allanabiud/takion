@@ -47,7 +47,7 @@ Future<void> showBulkScanActionsSheet(
   bool isApplying = false;
   TakionBottomSheet.show<void>(
     context: context,
-    title: "Bulk Actions (${issueIds.length} issues)",
+    title: "Bulk actions (${issueIds.length} issues)",
     isScrollControlled: true,
     child: StatefulBuilder(
       builder: (context, setSheetState) {
@@ -58,7 +58,7 @@ Future<void> showBulkScanActionsSheet(
             children: [
               _ActionCheckboxTile(
                 icon: Icons.notifications_outlined,
-                title: "Subscribe to Series",
+                title: "Subscribe to series",
                 selected: actionsState[BulkAction.subscribeToSeries]!.selected,
                 onChanged: (value) {
                   setSheetState(() {
@@ -69,7 +69,7 @@ Future<void> showBulkScanActionsSheet(
               ),
               _ActionCheckboxTile(
                 icon: Icons.inventory_2_outlined,
-                title: "Add to Collection",
+                title: "Add to collection",
                 selected: actionsState[BulkAction.addToCollection]!.selected,
                 onChanged: (value) {
                   setSheetState(() {
@@ -82,7 +82,7 @@ Future<void> showBulkScanActionsSheet(
               ),
               _ActionCheckboxTile(
                 icon: Icons.bookmark_added_outlined,
-                title: "Mark as Read",
+                title: "Mark as read",
                 selected: actionsState[BulkAction.markAsRead]!.selected,
                 onChanged: (value) {
                   setSheetState(() {
@@ -92,7 +92,7 @@ Future<void> showBulkScanActionsSheet(
               ),
               _ActionCheckboxTile(
                 icon: Icons.turned_in_not,
-                title: "Add to Wishlist",
+                title: "Add to wishlist",
                 selected: actionsState[BulkAction.addToWishlist]!.selected,
                 onChanged: (value) {
                   setSheetState(() {
@@ -166,7 +166,7 @@ Future<void> showBulkScanActionsSheet(
                           child: StarLoader(color: Colors.white),
                         )
                       : const Icon(Icons.check),
-                  label: Text(isApplying ? "Applying..." : "APPLY"),
+                  label: Text(isApplying ? "Applying..." : "Apply"),
                 ),
               ),
               const SizedBox(height: 16),

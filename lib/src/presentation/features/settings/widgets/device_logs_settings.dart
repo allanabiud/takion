@@ -20,7 +20,7 @@ import "package:talker/talker.dart";
 void showDeviceLogs(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
     context: context,
-    title: "Device Logs",
+    title: "Device logs",
     child: _DeviceLogsBody(),
   );
 }
@@ -53,7 +53,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
     final info = await PackageInfo.fromPlatform();
     final historyLength = talker.history.length;
     final buffer = StringBuffer();
-    buffer.writeln("Takion Debug Logs");
+    buffer.writeln("Takion debug logs");
     buffer.writeln("=" * 50);
     buffer.writeln();
     buffer.writeln("App Version: ${info.version}+${info.buildNumber}");
@@ -124,8 +124,8 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
-          subject: "Takion Debug Logs",
-          text: "Takion Debug Logs",
+          subject: "Takion debug logs",
+          text: "Takion debug logs",
         ),
       );
     } catch (e) {
@@ -174,7 +174,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           buildSettingsGroup(context, "Overview", [
-            _statRow(context, "Total Entries", "$historyLength"),
+            _statRow(context, "Total entries", "$historyLength"),
             if (isCapped)
               _statRow(context, "Retention", "Capped at $maxHistory"),
             if (oldest != null)
@@ -199,7 +199,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
                 color: theme.colorScheme.primary,
               ),
               title: const Text(
-                "Share Log File",
+                "Share log file",
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
@@ -228,7 +228,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
                 color: theme.colorScheme.primary,
               ),
               title: const Text(
-                "Copy Logs to Clipboard",
+                "Copy logs to clipboard",
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
@@ -287,15 +287,15 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
     final diagnosticsAsync = ref.watch(syncDiagnosticsProvider);
     final diagnostics = diagnosticsAsync.value;
 
-    return buildSettingsGroup(context, "Recent Logs", [
+    return buildSettingsGroup(context, "Recent logs", [
       if (diagnostics != null && diagnostics.lastErrorTime != null) ...[
         _statRow(
           context,
-          "Last Failure",
+          "Last failure",
           DateFormatter.relativeDetailed(diagnostics.lastErrorTime!),
         ),
         if (diagnostics.lastPhase != null)
-          _statRow(context, "Failed During", diagnostics.lastPhase!),
+          _statRow(context, "Failed during", diagnostics.lastPhase!),
         if (diagnostics.lastError != null)
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 4),

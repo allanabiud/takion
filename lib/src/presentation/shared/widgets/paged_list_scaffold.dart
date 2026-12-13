@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
+import "package:takion/src/presentation/shared/widgets/paging.dart";
 import "package:takion/src/presentation/shared/widgets/pinned_list_header.dart";
 import "package:takion/src/presentation/shared/widgets/scroll_to_top_fab.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
@@ -96,46 +97,17 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Stack(
-        children: [
-          body,
-          if (showInlineLoading)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ColoredBox(color: Colors.black.withValues(alpha: 0.02)),
-              ),
-            ),
-        ],
-      ),
+      body: body,
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       bottomNavigationBar: hasPagination
-          ? BottomAppBar(
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: widget.isLoading || !widget.hasPrevious
-                        ? null
-                        : () => _changePage(widget.onPrevious),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        "Page ${widget.currentPage} of ${widget.totalPages}",
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: widget.isLoading || !widget.hasNext
-                        ? null
-                        : () => _changePage(widget.onNext),
-                  ),
-                ],
-              ),
+          ? PageBar(
+              currentPage: widget.currentPage,
+              totalPages: widget.totalPages,
+              isLoading: widget.isLoading,
+              onPrevious: widget.hasPrevious
+                  ? () => _changePage(widget.onPrevious)
+                  : null,
+              onNext: widget.hasNext ? () => _changePage(widget.onNext) : null,
             )
           : null,
     );
@@ -167,7 +139,7 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
           controller: _scrollController,
           slivers: [
             PinnedListHeader(child: widget.header!),
-            grid,
+            SliverStale(isStale: showInlineLoading, sliver: grid),
             SliverToBoxAdapter(child: SizedBox(height: widget.bottomSpacing)),
           ],
         );
@@ -177,33 +149,26 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          grid,
+          SliverStale(isStale: showInlineLoading, sliver: grid),
           SliverToBoxAdapter(child: SizedBox(height: widget.bottomSpacing)),
         ],
       );
     }
 
-    if (widget.header != null) {
-      return CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          PinnedListHeader(child: widget.header!),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              widget.itemBuilder,
-              childCount: widget.itemCount,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return ListView.builder(
+    return CustomScrollView(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 12),
-      itemCount: widget.itemCount,
-      itemBuilder: widget.itemBuilder,
+      slivers: [
+        if (widget.header case final header?) PinnedListHeader(child: header),
+        SliverStale(
+          isStale: showInlineLoading,
+          sliver: SliverList.builder(
+            itemCount: widget.itemCount,
+            itemBuilder: widget.itemBuilder,
+          ),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: widget.bottomSpacing)),
+      ],
     );
   }
 }

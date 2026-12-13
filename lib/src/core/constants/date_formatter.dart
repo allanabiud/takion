@@ -9,6 +9,21 @@ class DateFormatter {
     return _comicDateFmt.format(date.toLocal());
   }
 
+  /// A weekday and date without the year, such as "Wednesday 16 December".
+  static String weekdayDate(DateTime date) =>
+      DateFormat("EEEE d MMMM").format(date);
+
+  /// The days of a week, such as "13 to 19 December".
+  static String dayRange(DateTime from, DateTime to) {
+    final end = DateFormat(
+      to.year == DateTime.now().year ? "d MMMM" : "d MMMM y",
+    ).format(to);
+    final start = from.month == to.month
+        ? "${from.day}"
+        : DateFormat("d MMMM").format(from);
+    return "$start to $end";
+  }
+
   static String comicDateTime(DateTime date) {
     return _comicDateTimeFmt.format(date.toLocal());
   }

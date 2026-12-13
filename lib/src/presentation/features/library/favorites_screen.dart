@@ -47,7 +47,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
               Tab(text: "Series"),
               Tab(text: "Characters"),
               Tab(text: "Creators"),
-              Tab(text: "Reading Lists"),
+              Tab(text: "Reading lists"),
             ],
           ),
         ),
@@ -99,7 +99,7 @@ class _FavoriteSeriesTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite series",
         onRetry: () => ref.invalidate(favoriteSeriesListProvider),
@@ -140,7 +140,7 @@ class _FavoriteIssuesTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite issues",
         onRetry: () => ref.invalidate(favoriteIssuesListProvider),
@@ -182,7 +182,7 @@ class _FavoriteReadingListsTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite reading lists",
         onRetry: () => ref.invalidate(favoriteReadingListsListProvider),
@@ -224,7 +224,7 @@ class _FavoriteCreatorsTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite creators",
         onRetry: () => ref.invalidate(favoriteCreatorsListProvider),
@@ -266,7 +266,7 @@ class _FavoriteCharactersTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite characters",
         onRetry: () => ref.invalidate(favoriteCharactersListProvider),

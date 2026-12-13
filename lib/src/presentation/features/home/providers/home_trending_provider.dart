@@ -1,12 +1,12 @@
 import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/cache/cache_policy.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/performance/performance_metrics.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/home/providers/home_content_cache.dart";
-import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
-import "package:takion/src/core/logging/app_logger.dart";
+import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 
 class HomeTrendingEntry {
   const HomeTrendingEntry({required this.issue, required this.reason});
@@ -65,7 +65,7 @@ List<Map<String, dynamic>> _scoreTrendingEntries(Map<String, dynamic> input) {
       final isPulledSeries = pulledSeriesNames.contains(key);
       final isHot = (seriesFrequency[key] ?? 0) >= 2;
       bestReasons[key] = isPulledSeries
-          ? "In Pulls"
+          ? "On your pull list"
           : (isHot ? "Hot this week" : "Trending");
     }
   }

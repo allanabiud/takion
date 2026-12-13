@@ -12,7 +12,7 @@ class TopCharactersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Top Characters")),
+      appBar: AppBar(title: const Text("Top characters")),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: characters.length,

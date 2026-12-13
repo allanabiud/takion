@@ -1,8 +1,8 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:intl/intl.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/catalog/entities/issue_list.dart";
@@ -11,8 +11,7 @@ import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
-import "package:takion/src/presentation/shared/widgets/section_header.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 enum HistoryFilter { day, week, month, year }
 
@@ -108,7 +107,7 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Reading History"),
+        title: const Text("Reading history"),
         actions: [
           if (entries.isNotEmpty)
             IconButton(
@@ -119,7 +118,7 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
         ],
       ),
       body: historyAsync.when(
-        loading: () => const AsyncStatePanel.loading(),
+        loading: () => const RowsSkeleton(),
         error: (error, _) => AsyncStatePanel.error(
           errorMessage: TakionAlerts.cleanError(
             error,
@@ -152,28 +151,20 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Row(
-                    children: HistoryFilter.values
-                        .map(
-                          (f) => Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(
-                                f.name[0].toUpperCase() + f.name.substring(1),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              selected: _filter == f,
-                              onSelected: (_) => _onFilterChanged(f),
-                              shape: const StadiumBorder(),
-                            ),
-                          ),
-                        )
-                        .toList(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: ConnectedButtonGroup(
+                    buttons: [
+                      for (final filter in HistoryFilter.values)
+                        ConnectedButton(
+                          value: filter,
+                          label:
+                              filter.name[0].toUpperCase() +
+                              filter.name.substring(1),
+                        ),
+                    ],
+                    selected: _filter,
+                    onSelected: _onFilterChanged,
                   ),
                 ),
               ),

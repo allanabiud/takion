@@ -29,9 +29,13 @@ class SeriesProgressCards extends ConsumerWidget {
       return const ShimmerWidget(
         child: Row(
           children: [
-            Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+            Expanded(
+              child: SkeletonBox(height: 64, borderRadius: AppRadius.cover),
+            ),
             SizedBox(width: 12),
-            Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+            Expanded(
+              child: SkeletonBox(height: 64, borderRadius: AppRadius.cover),
+            ),
           ],
         ),
       );
@@ -43,7 +47,7 @@ class SeriesProgressCards extends ConsumerWidget {
           child: ProgressStatCard(
             value: owned,
             total: total,
-            label: "COLLECTED",
+            label: "Collected",
             icon: Icons.inventory_2,
           ),
         ),
@@ -52,7 +56,7 @@ class SeriesProgressCards extends ConsumerWidget {
           child: ProgressStatCard(
             value: read,
             total: total,
-            label: "READ",
+            label: "Read",
             icon: Icons.bookmark_added,
           ),
         ),
@@ -143,7 +147,6 @@ class ProgressStatCard extends StatelessWidget {
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
-                    letterSpacing: 0.6,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

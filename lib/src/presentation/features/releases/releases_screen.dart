@@ -1,13 +1,14 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
-import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
 
 @RoutePage()
 class ReleasesScreen extends ConsumerWidget {
@@ -15,205 +16,95 @@ class ReleasesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentIssuesAsync = ref.watch(weeklyReleasesProvider());
-    final pullsCountAsync = ref.watch(currentWeekPullsCountProvider);
-    final pullsAsync = ref.watch(currentWeekPullsProvider);
-    final subscriptionsAsync = ref.watch(activeSubscriptionsProvider);
-    final subscriptionsCount = ref.watch(activeSubscriptionsCountProvider);
+    final releases = ref.watch(weeklyReleasesProvider());
+    final pulls = ref.watch(currentWeekPullsProvider).value;
+    final subscriptions = ref.watch(activeSubscriptionsProvider).value?.length;
+
+    void openThisWeek(PageRouteInfo route) {
+      ref.read(selectedWeekProvider.notifier).setDate(DateTime.now());
+      context.pushRoute(route);
+    }
+
+    final week = weekStart(DateTime.now());
+    final wednesday = DateFormatter.weekdayDate(
+      DateTime(week.year, week.month, week.day + 3),
+    );
+    final out = switch (releases) {
+      AsyncValue(:final value?) => "${value.length} comics out, $wednesday",
+      AsyncError() => "Releases could not be loaded",
+      _ => wednesday,
+    };
 
     return Scaffold(
-      appBar:
-          (currentIssuesAsync.isLoading && !currentIssuesAsync.hasValue) ||
-              (pullsAsync.isLoading && !pullsAsync.hasValue)
-          ? AppBar(
-              toolbarHeight: 0,
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(4),
-                child: LinearProgressIndicator(),
-              ),
-            )
-          : null,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.only(top: 4, bottom: 24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ActionCard(
-                      icon: Icons.new_releases_outlined,
-                      value: currentIssuesAsync.when(
-                        data: (issues) => issues.length.toString(),
-                        loading: () => "--",
-                        error: (_, _) => "!",
-                      ),
-                      label: "This Week",
-                      onTap: () {
-                        ref
-                            .read(selectedWeekProvider.notifier)
-                            .setDate(DateTime.now());
-                        context.pushRoute(const WeeklyReleasesRoute());
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: ActionCard(
-                      icon: Icons.notifications_outlined,
-                      value: subscriptionsAsync.isLoading
-                          ? "--"
-                          : subscriptionsCount.toString(),
-                      label: "Subscriptions",
-                      onTap: () {
-                        context.pushRoute(const SubscriptionsRoute());
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: ActionCard(
-                      icon: Icons.shopping_bag_outlined,
-                      value: pullsAsync.isLoading && !pullsAsync.hasValue
-                          ? "--"
-                          : pullsCountAsync.toString(),
-                      label: "Pulls",
-                      onTap: () {
-                        ref
-                            .read(selectedWeekProvider.notifier)
-                            .setDate(DateTime.now());
-                        context.pushRoute(const MyPullsRoute());
-                      },
-                    ),
-                  ),
-                ],
+            SummaryCard(
+              title: switch (pulls?.length) {
+                null => "This week",
+                0 => "No pulls this week",
+                1 => "1 pull this week",
+                final count => "$count pulls this week",
+              },
+              subtitle: out,
+              primary: (
+                icon: Icons.shopping_bag,
+                label: "My pulls",
+                onTap: () => openThisWeek(const MyPullsRoute()),
               ),
+              secondary: (
+                icon: Icons.new_releases_outlined,
+                label: "All releases",
+                onTap: () => openThisWeek(const WeeklyReleasesRoute()),
+              ),
+            ),
+            AnimatedSize(
+              duration: AppMotion.of(context, AppMotion.standardDuration),
+              curve: AppMotion.standard,
+              alignment: Alignment.topCenter,
+              child: pulls == null || pulls.isEmpty
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                            child: SectionHeader(
+                              title: "Your pulls",
+                              onViewAll: () =>
+                                  openThisWeek(const MyPullsRoute()),
+                            ),
+                          ),
+                          IssueStrip(issues: pulls),
+                        ],
+                      ),
+                    ),
             ),
             const SizedBox(height: 24),
             CompactListSection(
-              title: "Browse",
               items: [
                 CompactListSectionItem(
-                  icon: Icons.new_releases_outlined,
+                  icon: Icons.notifications_outlined,
+                  label: "Subscriptions",
+                  value: subscriptions?.toString(),
+                  onTap: () => context.pushRoute(const SubscriptionsRoute()),
+                ),
+                CompactListSectionItem(
+                  icon: Icons.looks_one_outlined,
                   label: "New #1s",
-                  onTap: () {
-                    ref
-                        .read(selectedWeekProvider.notifier)
-                        .setDate(DateTime.now());
-                    context.pushRoute(const NewFirstIssuesRoute());
-                  },
+                  onTap: () => openThisWeek(const NewFirstIssuesRoute()),
                 ),
                 CompactListSectionItem(
                   icon: Icons.calendar_month_outlined,
-                  label: "FOC Calendar",
-                  onTap: () {
-                    ref
-                        .read(selectedWeekProvider.notifier)
-                        .setDate(DateTime.now());
-                    context.pushRoute(const FocReleasesRoute());
-                  },
+                  label: "FOC calendar",
+                  onTap: () => openThisWeek(const FocReleasesRoute()),
                 ),
               ],
             ),
-            if (pullsCountAsync > 0)
-              pullsAsync.when(
-                // Keeps the strip in place while it updates.
-                skipLoadingOnReload: true,
-                data: (issues) {
-                  if (issues.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-
-                  final previewIssues = issues.take(10).toList();
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 24),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                        child: Text.rich(
-                          TextSpan(
-                            text: "$pullsCountAsync",
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: pullsCountAsync == 1
-                                    ? " Pull This Week"
-                                    : " Pulls This Week",
-                                style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 260,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          scrollDirection: Axis.horizontal,
-                          itemCount: previewIssues.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 12),
-                          itemBuilder: (context, index) {
-                            final issue = previewIssues[index];
-                            final issueId = issue.id;
-
-                            return IssueCard(
-                              issueId: issueId,
-                              imageUrl: issue.image,
-                              title: issue.name,
-                              seriesId: issue.series?.id,
-                              seriesName: issue.series?.name,
-                              issueNumber: issue.number,
-                              releaseDate: issue.storeDate ?? issue.coverDate,
-                              onTap: issueId == null
-                                  ? null
-                                  : () {
-                                      context.pushRoute(
-                                        IssueDetailsRoute(
-                                          issueId: issueId,
-                                          initialImageUrl: issue.image,
-                                        ),
-                                      );
-                                    },
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  );
-                },
-                loading: () => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: SizedBox(
-                    height: 232,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: 5,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (_, _) =>
-                          const ShimmerWidget(child: IssueCardSkeleton()),
-                    ),
-                  ),
-                ),
-                error: (_, _) => const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Text("Could not load pulls preview."),
-                ),
-              ),
           ],
         ),
       ),

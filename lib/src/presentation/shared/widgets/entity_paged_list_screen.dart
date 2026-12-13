@@ -144,7 +144,7 @@ class _EntityPagedListScreenState<T, TItem>
         if (lastPage != null) {
           return _buildContent(lastPage, sortOption, isLoading: true);
         }
-        return const AsyncStatePanel.loading();
+        return const RowsSkeleton();
       },
       error: (error, _) => AsyncStatePanel.fromFailure(
         failure: ErrorMapper.fromException(error),
@@ -176,12 +176,7 @@ class _EntityPagedListScreenState<T, TItem>
           ],
         ),
         actions: widget.appBarActions,
-        bottom: isLoading
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(2),
-                child: LinearProgressIndicator(minHeight: 2),
-              )
-            : null,
+        bottom: AppBarLoadingLine(isLoading: isLoading && _lastPage != null),
       ),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: widget.enableRefresh
@@ -197,33 +192,14 @@ class _EntityPagedListScreenState<T, TItem>
             )
           : body,
       bottomNavigationBar: _totalPages > 1
-          ? BottomAppBar(
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: isLoading || !_pageHasPrevious
-                        ? null
-                        : () => _changePage(_page - 1),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        "Page $_page of $_totalPages",
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: isLoading || !_pageHasNext
-                        ? null
-                        : () => _changePage(_page + 1),
-                  ),
-                ],
-              ),
+          ? PageBar(
+              currentPage: _page,
+              totalPages: _totalPages,
+              isLoading: isLoading,
+              onPrevious: _pageHasPrevious
+                  ? () => _changePage(_page - 1)
+                  : null,
+              onNext: _pageHasNext ? () => _changePage(_page + 1) : null,
             )
           : null,
     );
@@ -276,19 +252,17 @@ class _EntityPagedListScreenState<T, TItem>
                         message: widget.emptyMessage,
                       ),
               )
-            : SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final item = results[index];
-                  return Opacity(
-                    opacity: isLoading ? 0.6 : 1.0,
-                    child: widget.tileBuilder(
-                      context,
-                      item,
-                      isFirst: index == 0,
-                      isLast: index == results.length - 1,
-                    ),
-                  );
-                }, childCount: results.length),
+            : SliverStale(
+                isStale: isLoading,
+                sliver: SliverList.builder(
+                  itemCount: results.length,
+                  itemBuilder: (context, index) => widget.tileBuilder(
+                    context,
+                    results[index],
+                    isFirst: index == 0,
+                    isLast: index == results.length - 1,
+                  ),
+                ),
               ),
       ],
     );

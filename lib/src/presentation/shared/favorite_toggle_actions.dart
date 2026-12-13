@@ -1,5 +1,5 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 
 /// Shared favorite toggle with undo snackbar for entity detail screens.
@@ -21,7 +21,7 @@ mixin FavoriteToggleActions {
         final added = !wasFavorite;
         (added ? TakionAlerts.successWithUndo : TakionAlerts.infoWithUndo)(
           context,
-          added ? "Added to Favourites" : "Removed from Favourites",
+          added ? "Added to favourites" : "Removed from favourites",
           icon: Icons.favorite,
           actionLabel: "Undo",
           onUndo: () async {

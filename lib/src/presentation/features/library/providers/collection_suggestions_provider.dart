@@ -1,10 +1,10 @@
 import "dart:math";
 
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/core/logging/app_logger.dart";
 
 class SuggestionIssueTileData {
   const SuggestionIssueTileData({
@@ -41,7 +41,8 @@ LibraryItem _randomLibraryItemByPredicate(
   throw StateError(emptyError);
 }
 
-LibraryItem _pickStableUnreadSuggestion(List<LibraryItem> items) {
+/// The first unread comic of one series. [step] moves on to the next series.
+LibraryItem _pickUnreadSuggestion(List<LibraryItem> items, int step) {
   final unread = items.where((item) {
     final isCollected = item.ownershipStatus == LibraryOwnershipStatus.owned;
     final isWishlisted =
@@ -70,7 +71,7 @@ LibraryItem _pickStableUnreadSuggestion(List<LibraryItem> items) {
     if (bySeries != 0) return bySeries;
     return a.metronIssueId.compareTo(b.metronIssueId);
   });
-  return candidates.first;
+  return candidates[step % candidates.length];
 }
 
 Future<IssueList> _toSuggestionIssueList(Ref ref, LibraryItem item) async {
@@ -169,10 +170,23 @@ Future<SuggestionIssueTileData> _toSuggestionTileData(
   );
 }
 
+/// How often the user asked for another comic to read.
+class ReadNextStep extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void showAnother() => state++;
+}
+
+final readNextStepProvider = NotifierProvider<ReadNextStep, int>(
+  ReadNextStep.new,
+);
+
 final readingSuggestionProvider = FutureProvider<LibraryItem?>((ref) async {
+  final step = ref.watch(readNextStepProvider);
   final items = await ref.watch(allLibraryItemsProvider.future);
   try {
-    return _pickStableUnreadSuggestion(items);
+    return _pickUnreadSuggestion(items, step);
   } on StateError {
     return null;
   }

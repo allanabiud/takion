@@ -108,7 +108,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  "API Token",
+                  "API token",
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
@@ -148,14 +148,14 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                 ),
                 onPressed: widget.onDisconnect,
                 icon: const Icon(LucideIcons.unlink, size: 16),
-                label: const Text("Disconnect Account"),
+                label: const Text("Disconnect account"),
               ),
             )
           else
             FilledButton.icon(
               onPressed: widget.onConnect,
               icon: const Icon(LucideIcons.link, size: 16),
-              label: const Text("Connect Account"),
+              label: const Text("Connect account"),
             ),
         ],
       ),

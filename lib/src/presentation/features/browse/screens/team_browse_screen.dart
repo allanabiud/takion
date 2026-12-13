@@ -12,7 +12,7 @@ class TeamBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<TeamList>(
-      title: "Browse Teams",
+      title: "Browse teams",
       providerBuilder: (ref, filter) => ref.watch(teamBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>
           ref.read(teamBrowseProvider(filter).notifier).refresh(),

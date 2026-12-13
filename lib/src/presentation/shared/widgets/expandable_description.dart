@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -50,8 +51,8 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
               ? () => setState(() => _isExpanded = !_isExpanded)
               : null,
           child: AnimatedSize(
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeInOut,
+            duration: AppMotion.of(context, AppMotion.standardDuration),
+            curve: AppMotion.standard,
             alignment: Alignment.topCenter,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,9 +61,9 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
                 const SizedBox(height: 8),
                 ClipRect(
                   child: AnimatedAlign(
-                    duration: const Duration(milliseconds: 500),
-                    curve: Curves.easeInOut,
-                    alignment: Alignment.topCenter,
+                    duration: AppMotion.of(context, AppMotion.standardDuration),
+                    curve: AppMotion.standard,
+                    alignment: AlignmentDirectional.topStart,
                     heightFactor: _isExpanded ? 1.0 : heightFactor,
                     child: Text(description, style: textStyle),
                   ),
@@ -70,7 +71,7 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
                 if (isOverflowing) ...[
                   const SizedBox(height: 4),
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 500),
+                    duration: AppMotion.of(context, AppMotion.standardDuration),
                     transitionBuilder: (child, animation) => FadeTransition(
                       opacity: animation,
                       child: SizeTransition(

@@ -1,7 +1,7 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:intl/date_symbol_data_local.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/collection/entities/collection_analytics.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
@@ -162,7 +162,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text("Reading Goal"), findsOneWidget);
+      expect(find.text("Reading goal"), findsOneWidget);
     });
   });
 }

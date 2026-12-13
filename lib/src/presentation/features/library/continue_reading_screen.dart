@@ -40,10 +40,10 @@ class _ContinueReadingScreenState extends ConsumerState<ContinueReadingScreen> {
     final suggestionsAsync = ref.watch(continueReadingAllSuggestionsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Continue Reading")),
+      appBar: AppBar(title: const Text("Continue reading")),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: suggestionsAsync.when(
-        loading: () => const AsyncStatePanel.loading(),
+        loading: () => const RowsSkeleton(),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load continue reading",
         ),

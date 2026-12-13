@@ -33,11 +33,10 @@ class SeriesSubscriptionCard extends ConsumerWidget {
 
     final subAsync = ref.watch(seriesSubscriptionProvider(series.id));
     final sub = subAsync.asData?.value;
-    final isPendingSync = sub?.syncStatus == "pending";
     final isFailedSync = sub?.syncStatus == "failed";
 
     return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.cover),
+      borderRadius: BorderRadius.circular(AppRadius.group),
       onTap: effectiveOnTap,
       child: Card(
         margin: EdgeInsets.zero,
@@ -69,28 +68,20 @@ class SeriesSubscriptionCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (isPendingSync || isFailedSync)
+                if (isFailedSync)
                   Positioned(
                     top: 8,
                     left: 8,
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color:
-                            (isFailedSync
-                                    ? theme.colorScheme.errorContainer
-                                    : theme.colorScheme.surface)
-                                .withValues(alpha: 0.9),
+                        color: theme.colorScheme.errorContainer,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        isFailedSync
-                            ? Icons.sync_problem_outlined
-                            : Icons.cloud_upload_outlined,
+                        Icons.sync_problem_outlined,
                         size: 14,
-                        color: isFailedSync
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.primary,
+                        color: theme.colorScheme.error,
                       ),
                     ),
                   ),
@@ -174,7 +165,7 @@ class _NextReleaseBadge extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             child: Text(
-              "NEXT",
+              "Next",
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface,
                 fontSize: 12,
@@ -189,7 +180,7 @@ class _NextReleaseBadge extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  DateFormatter.monthAbbrev(date).toUpperCase(),
+                  DateFormatter.monthAbbrev(date),
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,

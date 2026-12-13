@@ -224,7 +224,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        title: const Text("Barcode Scanner"),
+        title: const Text("Barcode scanner"),
         actions: [
           IconButton(
             tooltip: "Enter UPC manually",
@@ -315,7 +315,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                         ),
                         const SizedBox(width: 12),
                         Text(
-                          "Awaiting Scan...",
+                          "Awaiting scan...",
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
@@ -409,7 +409,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
             TextButton.icon(
               onPressed: scannedIssues.isEmpty ? null : _clearAll,
               icon: const Icon(Icons.clear_all),
-              label: const Text("CLEAR"),
+              label: const Text("Clear"),
             ),
             const Spacer(),
             TextButton.icon(
@@ -417,7 +417,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
               icon: const Icon(Icons.more_horiz),
               label: Text(
                 scannedIssues.isEmpty
-                    ? "BULK ACTIONS"
+                    ? "Bulk actions"
                     : "BULK ACTIONS (${scannedIssues.length})",
               ),
             ),

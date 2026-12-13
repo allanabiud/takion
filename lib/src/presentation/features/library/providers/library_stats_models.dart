@@ -4,7 +4,7 @@ enum LibraryFilter {
   week("Week"),
   month("Month"),
   year("Year"),
-  allTime("All-Time");
+  allTime("All time");
 
   const LibraryFilter(this.label);
 

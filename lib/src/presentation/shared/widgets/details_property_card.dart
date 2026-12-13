@@ -29,7 +29,7 @@ class DetailPropertyItem {
 class DetailsPropertyCard extends StatelessWidget {
   const DetailsPropertyCard({
     super.key,
-    this.title = "DETAILS",
+    this.title = "Details",
     required this.items,
     this.headerAction,
   });

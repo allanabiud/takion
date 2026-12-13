@@ -32,7 +32,7 @@ Future<void> showEditMyDetailsSheet(
 
   await TakionBottomSheet.show<void>(
     context: context,
-    title: "My Details",
+    title: "My details",
     child: Consumer(
       builder: (context, ref, _) {
         final saveState = ref.watch(issueMyDetailsControllerProvider(issueId));
@@ -47,7 +47,7 @@ Future<void> showEditMyDetailsSheet(
                   children: [
                     Row(
                       children: [
-                        const Text("Quantity Owned"),
+                        const Text("Quantity owned"),
                         const Spacer(),
                         IconButton(
                           onPressed: saveState.isLoading
@@ -108,7 +108,7 @@ Future<void> showEditMyDetailsSheet(
                               }
                             },
                       decoration: const InputDecoration(
-                        labelText: "Purchase Date",
+                        labelText: "Purchase date",
                         suffixIcon: Icon(Icons.calendar_today_outlined),
                       ),
                     ),
@@ -156,7 +156,7 @@ Future<void> showEditMyDetailsSheet(
                               decimal: true,
                             ),
                             decoration: const InputDecoration(
-                              labelText: "Price Paid",
+                              labelText: "Price paid",
                             ),
                           ),
                         ),
@@ -167,7 +167,7 @@ Future<void> showEditMyDetailsSheet(
                       controller: conditionController,
                       enabled: !saveState.isLoading,
                       decoration: const InputDecoration(
-                        labelText: "Condition Grade",
+                        labelText: "Condition grade",
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -177,7 +177,7 @@ Future<void> showEditMyDetailsSheet(
                       minLines: 2,
                       maxLines: 5,
                       decoration: const InputDecoration(
-                        labelText: "Additional Notes",
+                        labelText: "Additional notes",
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -253,7 +253,7 @@ Future<void> showEditMyDetailsSheet(
                                   height: 16,
                                   child: StarLoader(),
                                 )
-                              : const Text("Save Details"),
+                              : const Text("Save details"),
                         ),
                       ],
                     ),
@@ -271,7 +271,7 @@ Future<void> showEditMyDetailsSheet(
                   if (item != null) ...[
                     _detailTile(
                       icon: Icons.inventory_2_outlined,
-                      label: "Quantity Owned",
+                      label: "Quantity owned",
                       value: item.quantityOwned.toString(),
                       theme: theme,
                     ),
@@ -286,14 +286,14 @@ Future<void> showEditMyDetailsSheet(
                     if (item.pricePaid != null)
                       _detailTile(
                         icon: Icons.attach_money,
-                        label: "Price Paid",
+                        label: "Price paid",
                         value: "\$${item.pricePaid!.toStringAsFixed(2)}",
                         theme: theme,
                       ),
                     if (item.purchaseDate != null)
                       _detailTile(
                         icon: Icons.calendar_month_outlined,
-                        label: "Purchase Date",
+                        label: "Purchase date",
                         value: DateFormatter.comicDate(item.purchaseDate!),
                         theme: theme,
                       ),
@@ -301,7 +301,7 @@ Future<void> showEditMyDetailsSheet(
                         item.conditionGrade!.trim().isNotEmpty)
                       _detailTile(
                         icon: Icons.checklist_outlined,
-                        label: "Condition Grade",
+                        label: "Condition grade",
                         value: item.conditionGrade!.trim(),
                         theme: theme,
                       ),
@@ -394,7 +394,7 @@ Widget _detailTile({
 void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
   TakionBottomSheet.show<void>(
     context: context,
-    title: "Reading History",
+    title: "Reading history",
     child: Consumer(
       builder: (context, ref, _) {
         final detailsAsync = ref.watch(issueMyDetailsProvider(issueId));
@@ -456,7 +456,7 @@ void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
                     onPressed: () => showLogReadPicker(context, ref, issueId),
                     icon: const Icon(Icons.add, size: 18, weight: 700),
                     label: const Text(
-                      "Log Read",
+                      "Log read",
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),

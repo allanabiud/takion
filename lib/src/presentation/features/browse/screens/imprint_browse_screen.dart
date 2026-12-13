@@ -12,7 +12,7 @@ class ImprintBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<ImprintList>(
-      title: "Browse Imprints",
+      title: "Browse imprints",
       providerBuilder: (ref, filter) =>
           ref.watch(imprintBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>

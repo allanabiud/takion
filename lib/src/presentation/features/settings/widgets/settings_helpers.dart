@@ -11,7 +11,7 @@ Widget buildSettingsGroup(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        title.toUpperCase(),
+        title,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           letterSpacing: 1.2,
           fontWeight: FontWeight.bold,

@@ -6,11 +6,11 @@ import "package:package_info_plus/package_info_plus.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sync/periodic_sync_manager.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
 import "package:takion/src/presentation/features/search/providers/search_state_provider.dart";
+import "package:takion/src/presentation/features/sync/sync_pill.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/presentation/providers/rate_limit_status_provider.dart";
-import "package:takion/src/presentation/shared/widgets/animated_app_bar_title.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
@@ -24,7 +24,8 @@ class MainScreen extends ConsumerStatefulWidget {
 
 class MainScreenState extends ConsumerState<MainScreen>
     with SingleTickerProviderStateMixin {
-  final titles = const ["Home", "Releases", "Library"];
+  static const _headerHeight = 64.0;
+  static const titles = ["Home", "Releases", "Library"];
 
   late AnimationController _animController;
   late CurvedAnimation _anim;
@@ -66,19 +67,10 @@ class MainScreenState extends ConsumerState<MainScreen>
     if (query.isEmpty) return;
     final target = ref.read(searchStateProvider).target;
     ref.read(searchStateProvider.notifier).addHistory(query);
-    final choice = switch (target) {
-      SearchTarget.series => "Series",
-      SearchTarget.issues => "Issues",
-      SearchTarget.characters => "Characters",
-      SearchTarget.creators => "Creators",
-      SearchTarget.universes => "Universes",
-      SearchTarget.imprints => "Imprints",
-      SearchTarget.teams => "Teams",
-      SearchTarget.publishers => "Publishers",
-      SearchTarget.arcs => "Arcs",
-    };
     _searchFocusNode.unfocus();
-    context.pushRoute(SearchResultsRoute(query: query, searchChoice: choice));
+    context.pushRoute(
+      SearchResultsRoute(query: query, searchChoice: target.label),
+    );
   }
 
   void _onSearchChanged() {
@@ -149,25 +141,15 @@ class MainScreenState extends ConsumerState<MainScreen>
     final bodyHeight = MediaQuery.of(context).size.height;
     final bodyWidth = MediaQuery.of(context).size.width;
     final topPadding = MediaQuery.of(context).padding.top;
-    final searchBarTop = topPadding + kToolbarHeight;
+    final searchBarTop = topPadding + _headerHeight;
 
     final mainContent = AutoTabsRouter(
       routes: const [HomeRoute(), ReleasesRoute(), LibraryRoute()],
+      duration: AppMotion.of(context, AppMotion.fadeDuration),
+      transitionBuilder: (context, child, animation) =>
+          FadeTransition(opacity: animation, child: child),
       builder: (context, child) {
         final tabsRouter = context.tabsRouter;
-        final syncState = ref.watch(driveSyncProvider);
-        final metronSyncStateAsync = ref.watch(metronSyncStateProvider);
-        final metronSyncManager = ref.watch(metronSyncManagerProvider);
-        final metronSyncState =
-            metronSyncStateAsync.value ?? metronSyncManager.currentState;
-        final pendingCount =
-            ref.watch(pendingOfflineWritesCountProvider).value ?? 0;
-        final isMetronSyncing = metronSyncState.isSyncing;
-        final rateLimitState = ref.watch(rateLimitStatusProvider);
-        final connectivityState = ref.watch(connectivityStatusProvider);
-        final isOffline =
-            connectivityState.asData?.value == AppConnectivityStatus.offline;
-
         return PopScope(
           canPop: tabsRouter.activeIndex == 0,
           onPopInvokedWithResult: (didPop, _) {
@@ -177,138 +159,39 @@ class MainScreenState extends ConsumerState<MainScreen>
           },
           child: Scaffold(
             appBar: AppBar(
-              leading: Padding(
-                padding: const EdgeInsets.only(left: 12.0),
-                child: Center(
-                  child: SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: SvgPicture.asset(
-                      "assets/branding/takion_logo.svg",
-                      fit: BoxFit.contain,
-                      colorFilter: ColorFilter.mode(
-                        Theme.of(context).colorScheme.primary,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              title: AnimatedAppBarTitle(
-                title: titles[tabsRouter.activeIndex],
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: "Rubik",
-                ),
-              ),
+              toolbarHeight: _headerHeight,
+              titleSpacing: 16,
+              title: _HeaderTitle(titles[tabsRouter.activeIndex]),
               actions: [
+                const SyncPill(),
+                const SizedBox(width: 4),
                 IconButton(
+                  tooltip: "Settings",
                   icon: const Icon(Icons.settings_outlined),
                   onPressed: () => context.pushRoute(const SettingsRoute()),
                 ),
+                const SizedBox(width: 4),
               ],
             ),
             body: child,
-            bottomNavigationBar: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  child: isOffline
-                      ? Container(
-                          width: double.infinity,
-                          color: Theme.of(context).colorScheme.errorContainer,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.wifi_off_outlined,
-                                size: 16,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onErrorContainer,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  pendingCount > 0
-                                      ? "You are offline · $pendingCount change${pendingCount == 1 ? '' : 's'} not synced"
-                                      : "You are offline",
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onErrorContainer,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity, height: 0),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: tabsRouter.activeIndex,
+              onDestinationSelected: tabsRouter.setActiveIndex,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home),
+                  label: "Home",
                 ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  child: _buildMigrationBanner(context, ref),
+                NavigationDestination(
+                  icon: Icon(Icons.new_releases_outlined),
+                  selectedIcon: Icon(Icons.new_releases),
+                  label: "Releases",
                 ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  child: isMetronSyncing || syncState.isSyncing
-                      ? Container(
-                          width: double.infinity,
-                          color: Theme.of(context).colorScheme.surfaceContainer,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 6,
-                                ),
-                                child: Text(
-                                  isMetronSyncing
-                                      ? (rateLimitState.burstRemaining <= 0
-                                            ? "Metron sync paused (rate limit) · Resuming shortly"
-                                            : (metronSyncState.currentPhase ??
-                                                  "Syncing with Metron..."))
-                                      : "Backing up to Google Drive",
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                              ),
-                              const LinearProgressIndicator(minHeight: 2),
-                            ],
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity, height: 0),
-                ),
-                NavigationBar(
-                  selectedIndex: tabsRouter.activeIndex,
-                  onDestinationSelected: tabsRouter.setActiveIndex,
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      selectedIcon: Icon(Icons.home),
-                      label: "Home",
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.new_releases_outlined),
-                      selectedIcon: Icon(Icons.new_releases),
-                      label: "Releases",
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.collections_bookmark_outlined),
-                      selectedIcon: Icon(Icons.collections_bookmark),
-                      label: "Library",
-                    ),
-                  ],
+                NavigationDestination(
+                  icon: Icon(Icons.collections_bookmark_outlined),
+                  selectedIcon: Icon(Icons.collections_bookmark),
+                  label: "Library",
                 ),
               ],
             ),
@@ -383,55 +266,6 @@ class MainScreenState extends ConsumerState<MainScreen>
     );
   }
 
-  String _searchHintForTarget(SearchTarget target) {
-    return switch (target) {
-      SearchTarget.series => "Search series...",
-      SearchTarget.issues => "Search issues...",
-      SearchTarget.characters => "Search characters...",
-      SearchTarget.creators => "Search creators...",
-      SearchTarget.universes => "Search universes...",
-      SearchTarget.imprints => "Search imprints...",
-      SearchTarget.teams => "Search teams...",
-      SearchTarget.publishers => "Search publishers...",
-      SearchTarget.arcs => "Search arcs...",
-    };
-  }
-
-  Widget _buildMigrationBanner(BuildContext context, WidgetRef ref) {
-    final migrationAsync = ref.watch(migrationProgressProvider);
-    final progress = migrationAsync.value;
-    if (progress == null || !progress.isMigrating) {
-      return const SizedBox(width: double.infinity, height: 0);
-    }
-
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      color: theme.colorScheme.tertiaryContainer,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Text(
-              progress.currentStep ?? "Migrating data to Metron...",
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onTertiaryContainer,
-              ),
-            ),
-          ),
-          LinearProgressIndicator(
-            value: progress.progressFraction,
-            minHeight: 2,
-            color: theme.colorScheme.tertiary,
-            backgroundColor: theme.colorScheme.tertiaryContainer,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSearchFieldRow() {
     final showClearButton = _searchController.text.isNotEmpty;
     final target = ref.watch(searchStateProvider).target;
@@ -451,7 +285,7 @@ class MainScreenState extends ConsumerState<MainScreen>
             focusNode: _searchFocusNode,
             textAlignVertical: TextAlignVertical.center,
             decoration: InputDecoration(
-              hintText: _searchHintForTarget(target),
+              hintText: target.hint,
               border: InputBorder.none,
               filled: false,
               isDense: true,
@@ -508,46 +342,21 @@ class MainScreenState extends ConsumerState<MainScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(
-            "Search in:",
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: List.generate(SearchTarget.values.length, (i) {
               final t = SearchTarget.values[i];
-              final label = switch (t) {
-                SearchTarget.series => "Series",
-                SearchTarget.issues => "Issues",
-                SearchTarget.characters => "Characters",
-                SearchTarget.creators => "Creators",
-                SearchTarget.universes => "Universes",
-                SearchTarget.imprints => "Imprints",
-                SearchTarget.teams => "Teams",
-                SearchTarget.publishers => "Publishers",
-                SearchTarget.arcs => "Arcs",
-              };
               return Padding(
                 padding: EdgeInsets.only(
                   right: i < SearchTarget.values.length - 1 ? 8 : 0,
                 ),
                 child: ChoiceChip(
                   key: _chipKeys[t] ??= GlobalKey(),
-                  label: Text(
-                    label,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  label: Text(t.label),
                   selected: state.target == t,
-                  shape: const StadiumBorder(),
                   onSelected: (_) {
                     ref.read(searchStateProvider.notifier).setTarget(t);
                   },
@@ -606,6 +415,65 @@ class MainScreenState extends ConsumerState<MainScreen>
                     );
                   },
                 ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The star and the name of the tab, which slides a little when it changes.
+class _HeaderTitle extends StatelessWidget {
+  const _HeaderTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        SvgPicture.asset(
+          "assets/branding/takion_logo.svg",
+          width: 30,
+          height: 30,
+          colorFilter: ColorFilter.mode(
+            theme.colorScheme.primary,
+            BlendMode.srcIn,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: AnimatedSwitcher(
+            duration: AppMotion.of(context, AppMotion.standardDuration),
+            switchInCurve: AppMotion.standard,
+            switchOutCurve: AppMotion.fade,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [...previous, ?current],
+            ),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, 0.25),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: FittedBox(
+              key: ValueKey(title),
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );

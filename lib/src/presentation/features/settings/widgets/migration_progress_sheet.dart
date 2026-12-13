@@ -1,5 +1,5 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/migration/migration_state.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -95,7 +95,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 const SizedBox(height: 12),
                 Center(
                   child: Text(
-                    "Migration Complete",
+                    "Migration complete",
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -115,8 +115,8 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 Center(
                   child: Text(
                     progress.hasFailed
-                        ? "Migration Failed"
-                        : "Migration Cancelled",
+                        ? "Migration failed"
+                        : "Migration cancelled",
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -175,7 +175,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                         setState(() {});
                       }
                     },
-                    child: const Text("Retry Failed Items"),
+                    child: const Text("Retry failed items"),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -217,7 +217,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                           setState(() {});
                         }
                       },
-                      child: const Text("Start Migration"),
+                      child: const Text("Start migration"),
                     ),
                   ),
                 ],

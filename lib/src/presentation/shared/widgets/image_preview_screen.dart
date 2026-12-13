@@ -99,7 +99,7 @@ class _ImagePreviewScreenState extends State<ImagePreviewScreen> {
       }
 
       if (!mounted) return;
-      TakionAlerts.success(context, "Image Saved");
+      TakionAlerts.success(context, "Image saved");
     } catch (e) {
       if (!mounted) return;
       TakionAlerts.safeError(context, e, userMessage: "Failed to save image");

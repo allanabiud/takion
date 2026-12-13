@@ -68,7 +68,7 @@ class _LocalReadingListEditScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Remove Selected Items"),
+        title: const Text("Remove selected items"),
         content: Text(
           "Are you sure you want to remove ${_selectedIds.length} items?",
         ),
@@ -204,7 +204,7 @@ class _LocalReadingListEditScreenState
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.bookmark_added_outlined),
-            title: const Text("Mark as Read"),
+            title: const Text("Mark as read"),
             onTap: () {
               Navigator.pop(context);
               _markSelectedRead(true);
@@ -213,7 +213,7 @@ class _LocalReadingListEditScreenState
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.bookmark_remove_outlined),
-            title: const Text("Mark as Unread"),
+            title: const Text("Mark as unread"),
             onTap: () {
               Navigator.pop(context);
               _markSelectedRead(false);
@@ -225,7 +225,7 @@ class _LocalReadingListEditScreenState
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                "Change Role",
+                "Change role",
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: Theme.of(context).colorScheme.primary,
                 ),
@@ -236,8 +236,7 @@ class _LocalReadingListEditScreenState
             spacing: 8,
             runSpacing: 8,
             children: ItemRole.values.map((role) {
-              String label = role.name.toUpperCase();
-              if (role == ItemRole.tieIn) label = "TIE-IN";
+              final label = RoleBadge.label(role);
 
               return ActionChip(
                 label: Text(
@@ -285,7 +284,7 @@ class _LocalReadingListEditScreenState
         children: [
           TextField(
             controller: _titleController,
-            decoration: const InputDecoration(labelText: "List Title"),
+            decoration: const InputDecoration(labelText: "List title"),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -370,7 +369,7 @@ class _LocalReadingListEditScreenState
                         key: const ValueKey("editing"),
                         children: [
                           Text(
-                            "Editing List",
+                            "Editing list",
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.onPrimaryContainer,
@@ -511,7 +510,7 @@ class _LocalReadingListEditScreenState
                         localReadingListDetailsProvider(widget.listId),
                       );
                       if (context.mounted) {
-                        TakionAlerts.success(context, "Changes Saved");
+                        TakionAlerts.success(context, "Changes saved");
                         context.router.maybePop();
                       }
                     },

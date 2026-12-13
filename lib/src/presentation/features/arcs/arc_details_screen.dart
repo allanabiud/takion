@@ -60,7 +60,7 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
       await ref.read(localReadingListsProvider.notifier).addList(list);
 
       if (mounted) {
-        TakionAlerts.success(context, "Reading List Imported");
+        TakionAlerts.success(context, "Reading list imported");
       }
     } catch (e) {
       if (mounted) {
@@ -79,7 +79,7 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Remove from Library"),
+        title: const Text("Remove from library"),
         content: Text(
           'Are you sure you want to remove "${localList.title}" from your library?',
         ),
@@ -106,7 +106,7 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
     await ref.read(localReadingListsProvider.notifier).deleteList(localList.id);
 
     if (mounted) {
-      TakionAlerts.success(context, "Removed from Library");
+      TakionAlerts.success(context, "Removed from library");
     }
   }
 
@@ -126,7 +126,7 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
         ),
         onPressed: () => _removeFromLibrary(localList),
         icon: const Icon(Icons.delete_outline),
-        label: const Text("Remove from Library"),
+        label: const Text("Remove from library"),
       );
     }
     return FilledButton.icon(
@@ -135,7 +135,7 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
       icon: _isLoadingImport
           ? const SizedBox.square(dimension: 20, child: StarLoader())
           : const Icon(Icons.add),
-      label: const Text("Add to Library"),
+      label: const Text("Add to library"),
     );
   }
 

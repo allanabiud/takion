@@ -12,7 +12,7 @@ class CharacterBrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GenericBrowseScreen<CharacterList>(
-      title: "Browse Characters",
+      title: "Browse characters",
       providerBuilder: (ref, filter) =>
           ref.watch(characterBrowseProvider(filter)),
       refreshNotifierGetter: (ref, filter) =>
