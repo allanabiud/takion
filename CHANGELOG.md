@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Search shows your own library first.
 - Progress shown as a row of comics, or in words for a series with just one.
 - Zoom in on covers, and browse a comic's other covers.
+- New welcome pages. You can use the app while your library is still being fetched.
 
 ### Changed
 

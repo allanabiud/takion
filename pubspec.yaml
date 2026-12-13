@@ -71,6 +71,7 @@ flutter:
 
   assets:
     - assets/branding/takion_logo.svg
+    - assets/images/onboarding/
     - assets/fonts/Lucide-LICENSE.txt
     - CHANGELOG.md
 

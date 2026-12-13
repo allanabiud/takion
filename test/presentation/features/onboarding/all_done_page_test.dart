@@ -2,103 +2,97 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_covers_provider.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/all_done_page.dart";
+import "package:takion/src/presentation/features/onboarding/widgets/onboarding_counts.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
 
 void main() {
-  group("AllDonePage", () {
-    testWidgets(
-      "renders live counts and spinner for active phase and checkmark for completed phase",
-      (tester) async {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              metronConnectionProvider.overrideWith(
-                (ref) => Future.value(true),
-              ),
-              metronSyncStateProvider.overrideWith(
-                (ref) => Stream.value(
-                  const MetronSyncState(
-                    status: SyncStatus.syncing,
-                    currentPhase: "Syncing collection",
-                    collectionItemsSynced: 42,
-                    pullListSeriesSynced: 0,
-                    wishlistItemsSynced: 0,
-                  ),
-                ),
-              ),
-              activeSubscriptionsCountProvider.overrideWithValue(0),
-              onboardingOwnedCountProvider.overrideWith(
-                (ref) => Stream.value(0),
-              ),
-              onboardingWishlistCountProvider.overrideWith(
-                (ref) => Stream.value(0),
-              ),
-            ],
-            child: MaterialApp(
-              home: Scaffold(body: AllDonePage(onFinish: () {})),
-            ),
+  Future<void> pumpPage(
+    WidgetTester tester,
+    MetronSyncState state, {
+    VoidCallback? onFinish,
+    bool isConnected = true,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          metronConnectionProvider.overrideWith(
+            (ref) => Future.value(isConnected),
           ),
-        );
+          metronSyncStateProvider.overrideWith((ref) => Stream.value(state)),
+          activeSubscriptionsCountProvider.overrideWithValue(0),
+          onboardingOwnedCountProvider.overrideWith((ref) => Stream.value(0)),
+          onboardingWishlistCountProvider.overrideWith(
+            (ref) => Stream.value(0),
+          ),
+          shelfCoversProvider.overrideWith((ref, shelf) => Stream.value([])),
+        ],
+        child: MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(800, 600),
+              disableAnimations: true,
+            ),
+            child: Scaffold(body: AllDonePage(onFinish: onFinish ?? () {})),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
 
-        await tester.pump();
-
-        expect(find.text("Syncing your comics..."), findsOneWidget);
-        expect(find.text("Collected issues"), findsOneWidget);
-        expect(find.text("42"), findsOneWidget);
-      },
+  testWidgets("lets people into the app while the library is fetched", (
+    tester,
+  ) async {
+    var finished = false;
+    await pumpPage(
+      tester,
+      const MetronSyncState(
+        status: SyncStatus.syncing,
+        currentPhase: "Syncing collection",
+        collectionItemsSynced: 42,
+      ),
+      onFinish: () => finished = true,
     );
 
-    testWidgets(
-      "renders all completed counts and finish button when sync finishes",
-      (tester) async {
-        var finished = false;
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              metronConnectionProvider.overrideWith(
-                (ref) => Future.value(true),
-              ),
-              metronSyncStateProvider.overrideWith(
-                (ref) => Stream.value(
-                  const MetronSyncState(
-                    status: SyncStatus.success,
-                    currentPhase: "Idle",
-                    collectionItemsSynced: 150,
-                    pullListSeriesSynced: 12,
-                    wishlistItemsSynced: 8,
-                  ),
-                ),
-              ),
-              activeSubscriptionsCountProvider.overrideWithValue(0),
-              onboardingOwnedCountProvider.overrideWith(
-                (ref) => Stream.value(0),
-              ),
-              onboardingWishlistCountProvider.overrideWith(
-                (ref) => Stream.value(0),
-              ),
-            ],
-            child: MaterialApp(
-              home: Scaffold(
-                body: AllDonePage(onFinish: () => finished = true),
-              ),
-            ),
-          ),
-        );
+    expect(find.text("Getting your library"), findsOneWidget);
+    expect(find.text("42"), findsOneWidget);
+    await tester.tap(find.text("Go to Takion"));
+    expect(finished, isTrue);
+  });
 
-        await tester.pumpAndSettle();
-
-        expect(find.text("All done!"), findsOneWidget);
-        expect(find.text("150"), findsOneWidget);
-        expect(find.text("12"), findsOneWidget);
-        expect(find.text("8"), findsOneWidget);
-        expect(find.text("Finish setup"), findsOneWidget);
-
-        await tester.tap(find.text("Finish setup"));
-        expect(finished, isTrue);
-      },
+  testWidgets("shows what was fetched when the sync is done", (tester) async {
+    var finished = false;
+    await pumpPage(
+      tester,
+      const MetronSyncState(
+        status: SyncStatus.success,
+        collectionItemsSynced: 150,
+        pullListSeriesSynced: 12,
+        wishlistItemsSynced: 8,
+      ),
+      onFinish: () => finished = true,
     );
+
+    expect(find.text("You are all set"), findsOneWidget);
+    expect(find.text("Your library is here and up to date."), findsOneWidget);
+    for (final count in ["150", "12", "8"]) {
+      expect(find.text(count), findsOneWidget);
+    }
+    await tester.tap(find.text("Open Takion"));
+    expect(finished, isTrue);
+  });
+
+  testWidgets("does not claim to be up to date after a failed sync", (
+    tester,
+  ) async {
+    await pumpPage(tester, const MetronSyncState(status: SyncStatus.error));
+
+    expect(find.text("You are all set"), findsOneWidget);
+    expect(find.text("Your library is here and up to date."), findsNothing);
   });
 }

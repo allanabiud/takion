@@ -1,9 +1,9 @@
-import "package:flutter_svg/flutter_svg.dart";
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/core/theme/app_spacing.dart";
-import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/features/onboarding/widgets/cover_wall.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
+import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key, required this.onNext});
@@ -12,117 +12,97 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
     return OnboardingPageScaffold(
-      icon: SvgPicture.asset(
-        "assets/branding/takion_logo.svg",
-        height: 48,
-        colorFilter: ColorFilter.mode(
-          theme.colorScheme.primary,
-          BlendMode.srcIn,
-        ),
-      ),
-      title: Text.rich(
-        TextSpan(
-          text: "Welcome to ",
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: theme.colorScheme.onSurface,
-          ),
-          children: [
-            TextSpan(
-              text: "Takion",
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ],
-        ),
-      ),
-      subtitle:
-          "Track your pulls, manage your collection and never miss a release.",
-      content: const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      wall: const CoverWall(),
+      title: TextSpan(
+        text: "Welcome to ",
         children: [
-          _FeatureCard(
-            icon: Icons.shopping_bag_outlined,
-            title: "Track pulls",
-            description:
-                "Add comics to your pull list and never miss an issue.",
-          ),
-          VGap(12),
-          _FeatureCard(
-            icon: Icons.inventory_2_outlined,
-            title: "Manage collection",
-            description: "Keep track of every comic you own with ease.",
-          ),
-          VGap(12),
-          _FeatureCard(
-            icon: Icons.notifications_outlined,
-            title: "Release alerts",
-            description: "Get notified when new issues are released.",
-          ),
-          VGap(12),
-          _FeatureCard(
-            icon: Icons.explore_outlined,
-            title: "Discover comics",
-            description: "Browse new releases and explore the catalogue.",
+          TextSpan(
+            text: "Takion",
+            style: TextStyle(color: colors.primary),
           ),
         ],
       ),
-      buttons: [
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: FilledButton(
-            onPressed: onNext,
-            child: const Text("Get started"),
+      subtitle: "Keep track of your pulls, your collection and your wishlist.",
+      content: SpacedPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: GroupedSurface.gap,
+            children: [
+              const _Feature(
+                label: "Pulls",
+                icon: OnboardingIcon(Icons.shopping_bag),
+                isFirst: true,
+              ),
+              _Feature(
+                label: "Collection",
+                icon: OnboardingIcon(
+                  Icons.inventory_2,
+                  color: colors.primaryContainer,
+                  foreground: colors.onPrimaryContainer,
+                ),
+              ),
+              _Feature(
+                label: "Wishlist",
+                icon: OnboardingIcon(
+                  Icons.bookmark,
+                  color: colors.tertiaryContainer,
+                  foreground: colors.onTertiaryContainer,
+                ),
+                isLast: true,
+              ),
+            ],
           ),
         ),
-      ],
+      ),
+      actions: OnboardingActions(label: "Get started", onPressed: onNext),
     );
   }
 }
 
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({
+class _Feature extends StatelessWidget {
+  const _Feature({
+    required this.label,
     required this.icon,
-    required this.title,
-    required this.description,
+    this.isFirst = false,
+    this.isLast = false,
   });
 
-  final IconData icon;
-  final String title;
-  final String description;
+  final String label;
+  final Widget icon;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: context.spaced(const EdgeInsets.all(16)),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.cover),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 28, color: theme.colorScheme.primary),
-          const HGap(16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(description, style: theme.textTheme.bodySmall),
-              ],
-            ),
+    const outer = Radius.circular(AppRadius.group);
+    const inner = Radius.circular(AppRadius.inner);
+    return Expanded(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.horizontal(
+            left: isFirst ? outer : inner,
+            right: isLast ? outer : inner,
           ),
-        ],
+        ),
+        child: SpacedPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+          child: Column(
+            children: [
+              icon,
+              const VGap(8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, style: theme.textTheme.labelLarge),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

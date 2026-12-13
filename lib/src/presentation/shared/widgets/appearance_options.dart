@@ -13,7 +13,11 @@ import "package:takion/src/presentation/shared/widgets/settings_row.dart";
 /// The theme mode, color and pure black choices, shared by Settings and the
 /// welcome screens.
 class AppearanceOptions extends ConsumerWidget {
-  const AppearanceOptions({super.key});
+  const AppearanceOptions({super.key, this.isShort = false});
+
+  /// Leaves out the names under the colors and the explanations, and puts the
+  /// colors right after the theme.
+  final bool isShort;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,121 +33,156 @@ class AppearanceOptions extends ConsumerWidget {
         ? AppAccent.green
         : saved;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Label("Theme"),
-        ConnectedButtonGroup(
-          buttons: const [
-            ConnectedButton(
-              value: ThemeMode.system,
-              label: "Auto",
-              icon: Icons.brightness_auto_outlined,
-            ),
-            ConnectedButton(
-              value: ThemeMode.light,
-              label: "Light",
-              icon: Icons.light_mode_outlined,
-            ),
-            ConnectedButton(
-              value: ThemeMode.dark,
-              label: "Dark",
-              icon: Icons.dark_mode_outlined,
-            ),
-          ],
-          selected: settings.themeMode,
-          onSelected: ref.read(themeProvider.notifier).setThemeMode,
+    final theme = ConnectedButtonGroup(
+      buttons: const [
+        ConnectedButton(
+          value: ThemeMode.system,
+          label: "Auto",
+          icon: Icons.brightness_auto_outlined,
         ),
-        const VGap(24),
-        const _Label("Spacing"),
-        ConnectedButtonGroup(
-          buttons: const [
-            ConnectedButton(
-              value: false,
-              label: "Comfortable",
-              icon: Icons.view_agenda_outlined,
-            ),
-            ConnectedButton(
-              value: true,
-              label: "Compact",
-              icon: Icons.view_headline,
-            ),
-          ],
-          selected: settings.compactSpacing,
-          onSelected: ref.read(themeProvider.notifier).setCompactSpacing,
+        ConnectedButton(
+          value: ThemeMode.light,
+          label: "Light",
+          icon: Icons.light_mode_outlined,
         ),
-        const VGap(24),
-        const _Label("Color"),
-        _Group(
-          padding: context.spaced(
-            const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
-              final columns = (constraints.maxWidth / (68 * scale))
-                  .floor()
-                  // Twelve colors fill each row with up to four.
-                  .clamp(2, 4);
-              return Wrap(
-                runSpacing: 4,
-                children: [
-                  for (final accent in AppAccent.values)
-                    if (accent != AppAccent.wallpaper || wallpaper != null)
-                      SizedBox(
-                        width: constraints.maxWidth / columns,
-                        child: _AccentOption(
-                          accent: accent,
-                          colors: accent == AppAccent.wallpaper
-                              ? wallpaper!
-                              : accent.colors,
-                          selected: accent == selected,
-                          onTap: () => ref
-                              .read(accentProvider.notifier)
-                              .setAccent(accent),
-                        ),
-                      ),
-                ],
-              );
-            },
-          ),
-        ),
-        const VGap(24),
-        const _Label("Dark mode"),
-        _Group(
-          child: SettingsSwitchRow(
-            icon: Icons.dark_mode_outlined,
-            title: "Pure black",
-            subtitle: "Use a black background in dark mode",
-            value: settings.darkIsTrueBlack,
-            onChanged: ref.read(themeProvider.notifier).setDarkIsTrueBlack,
-          ),
+        ConnectedButton(
+          value: ThemeMode.dark,
+          label: "Dark",
+          icon: Icons.dark_mode_outlined,
         ),
       ],
+      selected: settings.themeMode,
+      onSelected: ref.read(themeProvider.notifier).setThemeMode,
+    );
+    final spacing = ConnectedButtonGroup(
+      buttons: const [
+        ConnectedButton(
+          value: false,
+          label: "Comfortable",
+          icon: Icons.view_agenda_outlined,
+        ),
+        ConnectedButton(
+          value: true,
+          label: "Compact",
+          icon: Icons.view_headline,
+        ),
+      ],
+      selected: settings.compactSpacing,
+      onSelected: ref.read(themeProvider.notifier).setCompactSpacing,
+    );
+    final color = _Group(
+      padding: context.spaced(
+        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+          // Twelve colors fill each row with up to four, or with six.
+          final columns = isShort
+              ? (constraints.maxWidth >= 6 * 50 ? 6 : 4)
+              : (constraints.maxWidth / (68 * scale)).floor().clamp(2, 4);
+          return Wrap(
+            runSpacing: 4,
+            children: [
+              for (final accent in AppAccent.values)
+                if (accent != AppAccent.wallpaper || wallpaper != null)
+                  SizedBox(
+                    width: constraints.maxWidth / columns,
+                    child: _AccentOption(
+                      accent: accent,
+                      colors: accent == AppAccent.wallpaper
+                          ? wallpaper!
+                          : accent.colors,
+                      selected: accent == selected,
+                      hasName: !isShort,
+                      onTap: () =>
+                          ref.read(accentProvider.notifier).setAccent(accent),
+                    ),
+                  ),
+            ],
+          );
+        },
+      ),
+    );
+    final pureBlack = _Group(
+      child: SettingsSwitchRow(
+        icon: Icons.dark_mode_outlined,
+        title: isShort ? "Pure black in dark mode" : "Pure black",
+        subtitle: isShort ? null : "Use a black background in dark mode",
+        value: settings.darkIsTrueBlack,
+        onChanged: ref.read(themeProvider.notifier).setDarkIsTrueBlack,
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: isShort
+          ? [
+              const _Label("Theme"),
+              theme,
+              const VGap(16),
+              _Label("Color", value: selected.label),
+              color,
+              const VGap(16),
+              const _Label("Spacing"),
+              spacing,
+              const VGap(16),
+              pureBlack,
+            ]
+          : [
+              const _Label("Theme"),
+              theme,
+              const VGap(24),
+              const _Label("Spacing"),
+              spacing,
+              const VGap(24),
+              const _Label("Color"),
+              color,
+              const VGap(24),
+              const _Label("Dark mode"),
+              pureBlack,
+            ],
     );
   }
 }
 
 class _Label extends StatelessWidget {
-  const _Label(this.text);
+  const _Label(this.text, {this.value});
 
   final String text;
+
+  /// What is chosen, at the end of the line.
+  final String? value;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SpacedPadding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: theme.colorScheme.primary,
-          ),
+    final label = Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: theme.colorScheme.primary,
         ),
       ),
+    );
+    return SpacedPadding(
+      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8),
+      child: value == null
+          ? label
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                label,
+                Text(
+                  value!,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -170,12 +209,16 @@ class _AccentOption extends StatelessWidget {
     required this.accent,
     required this.colors,
     required this.selected,
+    required this.hasName,
     required this.onTap,
   });
 
   final AppAccent accent;
   final AccentColors colors;
   final bool selected;
+
+  /// Whether its name is shown, and not only read aloud.
+  final bool hasName;
   final VoidCallback onTap;
 
   static const _size = 48.0;
@@ -190,11 +233,12 @@ class _AccentOption extends StatelessWidget {
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
+      label: hasName ? null : accent.label,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.cover),
         child: SpacedPadding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.symmetric(vertical: hasName ? 8 : 4),
           child: Column(
             children: [
               TweenAnimationBuilder<double>(
@@ -245,18 +289,20 @@ class _AccentOption extends StatelessWidget {
                   ),
                 ),
               ),
-              const VGap(6),
-              Text(
-                accent.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: selected ? FontWeight.w600 : null,
-                  color: selected
-                      ? theme.colorScheme.onSurface
-                      : theme.colorScheme.onSurfaceVariant,
+              if (hasName) ...[
+                const VGap(6),
+                Text(
+                  accent.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: selected ? FontWeight.w600 : null,
+                    color: selected
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

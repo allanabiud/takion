@@ -6,7 +6,6 @@ import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:takion/src/core/sync/outbox/queue_unsent_library.dart";
 import "package:takion/src/core/theme/app_motion.dart";
-import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
@@ -42,9 +41,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   int _currentPage = 0;
 
-  bool _restoreCompleted = false;
-  bool _isDriveRestoring = false;
-  bool _isLocalRestoring = false;
+  RestoreStatus _restore = RestoreStatus.waiting;
 
   @override
   void initState() {
@@ -100,7 +97,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _restoreFromDrive() async {
     AppLogger.info("Drive restore started during onboarding");
-    setState(() => _isDriveRestoring = true);
+    setState(() => _restore = RestoreStatus.fromDrive);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       final driveService = ref.read(driveSyncServiceProvider);
@@ -108,7 +105,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         final account = await driveService.signIn();
         if (account == null) {
           if (mounted) {
-            setState(() => _isDriveRestoring = false);
+            setState(() => _restore = RestoreStatus.waiting);
             TakionAlerts.info(
               context,
               "Sign in to Google Drive to restore your backup.",
@@ -143,10 +140,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         AppLogger.info("Drive restore completed");
         AppLogger.info("Onboarding completed");
         if (mounted) {
-          setState(() {
-            _restoreCompleted = true;
-            _isDriveRestoring = false;
-          });
+          setState(() => _restore = RestoreStatus.restored);
         }
       } else {
         try {
@@ -161,19 +155,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         }
         AppLogger.info("Onboarding completed");
         if (mounted) {
-          setState(() {
-            _restoreCompleted = true;
-            _isDriveRestoring = false;
-          });
-          TakionAlerts.info(
-            context,
-            "No backup file found. Sync has been enabled - your data will be backed up to Drive.",
-          );
+          setState(() => _restore = RestoreStatus.nothingFound);
         }
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isDriveRestoring = false);
+        setState(() => _restore = RestoreStatus.waiting);
         final msg = e.toString().contains("No sync data")
             ? "No backup file found"
             : "Drive restore failed";
@@ -188,13 +175,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _restoreFromLocalFile() async {
     AppLogger.info("Local restore started during onboarding");
-    setState(() => _isLocalRestoring = true);
+    setState(() => _restore = RestoreStatus.fromFile);
     final container = ProviderScope.containerOf(context, listen: false);
 
     try {
       final file = await FilePicker.pickFile(type: FileType.any);
       if (file == null) {
-        if (mounted) setState(() => _isLocalRestoring = false);
+        if (mounted) setState(() => _restore = RestoreStatus.waiting);
         return;
       }
 
@@ -214,14 +201,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
       AppLogger.info("Local restore completed");
       if (mounted) {
-        setState(() {
-          _restoreCompleted = true;
-          _isLocalRestoring = false;
-        });
+        setState(() => _restore = RestoreStatus.restored);
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLocalRestoring = false);
+        setState(() => _restore = RestoreStatus.waiting);
         TakionAlerts.safeError(
           context,
           e,
@@ -237,59 +221,54 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return const Scaffold(body: Center(child: StarLoader()));
     }
 
-    final theme = Theme.of(context);
-
-    final pages = <Widget>[
-      WelcomePage(onNext: () => _goToPage(1)),
-      AppearancePage(onContinue: () => _goToPage(2)),
-      MetronInfoPage(onContinue: () => _goToPage(3)),
-      RestoreBackupPage(
-        restoreCompleted: _restoreCompleted,
-        isDriveRestoring: _isDriveRestoring,
-        isLocalRestoring: _isLocalRestoring,
+    final page = switch (_currentPage) {
+      0 => WelcomePage(onNext: () => _goToPage(1)),
+      1 => AppearancePage(
+        onContinue: () => _goToPage(2),
+        onBack: () => _goToPage(0),
+      ),
+      2 => MetronInfoPage(
+        onContinue: () => _goToPage(3),
+        onBack: () => _goToPage(1),
+      ),
+      3 => RestoreBackupPage(
+        status: _restore,
         onLocalRestore: _restoreFromLocalFile,
         onDriveRestore: _restoreFromDrive,
         onContinue: () => _goToPage(4),
+        onBack: () => _goToPage(2),
       ),
-      AllDonePage(onFinish: _finishSetup),
-    ];
+      _ => AllDonePage(onFinish: _finishSetup),
+    };
 
     return PopScope(
       canPop: _currentPage == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _currentPage > 0) {
+        if (!didPop && _currentPage > 0 && !_restore.isRunning) {
           _goToPage(_currentPage - 1);
         }
       },
       child: Scaffold(
-        backgroundColor: theme.colorScheme.surface,
-        body: Column(
+        body: Stack(
           children: [
-            SafeArea(
-              bottom: false,
-              child: SpacedPadding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                child: OnboardingProgressBar(currentPage: _currentPage),
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: AppMotion.of(context, AppMotion.fadeDuration),
+                switchInCurve: Curves.easeIn,
+                child: KeyedSubtree(key: ValueKey(_currentPage), child: page),
               ),
             ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: AppMotion.of(
-                  context,
-                  const Duration(milliseconds: 180),
-                ),
-                transitionBuilder: (child, animation) {
-                  return FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: animation,
-                      curve: Curves.easeIn,
-                    ),
-                    child: child,
-                  );
-                },
-                child: KeyedSubtree(
-                  key: ValueKey(_currentPage),
-                  child: pages[_currentPage],
+            Positioned(
+              left: 0,
+              top: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: OnboardingProgressBar(currentPage: _currentPage),
+                  ),
                 ),
               ),
             ),
