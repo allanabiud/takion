@@ -24,17 +24,7 @@ class SettingsScreen extends ConsumerWidget {
     final debugEnabled = ref.watch(debugModeProvider).value ?? false;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          "Settings",
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            fontFamily: "Rubik",
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-      ),
+      appBar: AppBar(title: const Text("Settings")),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
@@ -42,6 +32,7 @@ class SettingsScreen extends ConsumerWidget {
           SettingsNavTile(
             icon: Icons.palette_outlined,
             title: "Appearance",
+            isFirst: true,
             subtitle: "App theme and colors",
             onTap: () => showAppearanceSettings(context),
           ),
@@ -51,19 +42,18 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: "Defaults and content preferences",
             onTap: () => showCollectionSettings(context, ref),
           ),
-          const SizedBox(height: 16),
-          buildSettingsSectionHeader(context, "Notifications"),
           SettingsNavTile(
             icon: Icons.notifications_outlined,
             title: "Notifications",
+            isLast: true,
             subtitle: "Weekly pull notifications",
             onTap: () => showNotificationSettings(context, ref),
           ),
-          const SizedBox(height: 16),
           buildSettingsSectionHeader(context, "Account and data"),
           SettingsNavTile(
             icon: LucideIcons.atom,
             title: "Metron",
+            isFirst: true,
             subtitle: "Account connection status",
             onTap: () => showMetronConnectionSettings(context, ref),
           ),
@@ -76,30 +66,33 @@ class SettingsScreen extends ConsumerWidget {
           SettingsNavTile(
             icon: Icons.storage_outlined,
             title: "Data & storage",
+            isLast: true,
             subtitle: "Cache and data management",
             onTap: () => showDataStorageSettings(context, ref),
           ),
           if (debugEnabled) ...[
-            const SizedBox(height: 16),
             buildSettingsSectionHeader(context, "Advanced"),
             SettingsNavTile(
               icon: Icons.analytics_outlined,
               title: "Performance metrics",
+              isFirst: true,
               subtitle: "System timing and cache stats",
               onTap: () => showPerformanceMetrics(context, ref),
             ),
             SettingsNavTile(
               icon: Icons.bug_report_outlined,
               title: "Device logs",
+              isLast: true,
               subtitle: "View and share debug logs",
               onTap: () => showDeviceLogs(context, ref),
             ),
           ],
-          const SizedBox(height: 16),
           buildSettingsSectionHeader(context, "About"),
           SettingsNavTile(
             icon: Icons.info_outline,
             title: "About",
+            isFirst: true,
+            isLast: true,
             subtitle: "Takion version and info",
             onTap: () => showAboutSettings(context, ref),
           ),

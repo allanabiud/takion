@@ -197,7 +197,7 @@ class _LocalReadingListEditScreenState
   void _showBulkActions(BuildContext context) {
     TakionBottomSheet.show(
       context: context,
-      title: "Bulk Actions (${_selectedIds.length} items)",
+      title: "${_selectedIds.length} selected",
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -243,11 +243,11 @@ class _LocalReadingListEditScreenState
                   label,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                backgroundColor: _getRoleColor(
+                backgroundColor: RoleBadge.accent(
                   context,
                   role,
                 ).withValues(alpha: 0.1),
-                side: BorderSide(color: _getRoleColor(context, role)),
+                side: BorderSide(color: RoleBadge.accent(context, role)),
                 onPressed: () {
                   Navigator.pop(context);
                   _changeSelectedRole(role);
@@ -258,22 +258,6 @@ class _LocalReadingListEditScreenState
         ],
       ),
     );
-  }
-
-  Color _getRoleColor(BuildContext context, ItemRole role) {
-    final theme = Theme.of(context);
-    switch (role) {
-      case ItemRole.core:
-        return Colors.red;
-      case ItemRole.prologue:
-        return Colors.orange;
-      case ItemRole.tieIn:
-        return Colors.blue;
-      case ItemRole.epilogue:
-        return Colors.purple;
-      case ItemRole.standard:
-        return theme.colorScheme.primary;
-    }
   }
 
   Widget _buildEditHeader(LocalReadingList list) {
@@ -336,9 +320,6 @@ class _LocalReadingListEditScreenState
           },
           child: Scaffold(
             appBar: AppBar(
-              backgroundColor: hasSelection
-                  ? theme.colorScheme.secondaryContainer
-                  : theme.colorScheme.primaryContainer,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
                 onPressed: hasSelection
@@ -359,34 +340,35 @@ class _LocalReadingListEditScreenState
                 child: hasSelection
                     ? Text(
                         key: const ValueKey("selected"),
-                        "${_selectedIds.length} Selected",
+                        "${_selectedIds.length} selected",
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSecondaryContainer,
+                          color: theme.colorScheme.onSurface,
                         ),
                       )
                     : Column(
                         key: const ValueKey("editing"),
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             "Editing list",
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onPrimaryContainer,
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                           Text(
                             list.title,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer
-                                  .withValues(alpha: 0.7),
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.7,
+                              ),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
               ),
-              centerTitle: true,
               actions: [
                 if (hasSelection)
                   IconButton(
@@ -435,54 +417,20 @@ class _LocalReadingListEditScreenState
               ],
             ),
             bottomNavigationBar: hasSelection
-                ? BottomAppBar(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        TextButton.icon(
-                          onPressed: _deleteSelected,
-                          icon: Icon(
-                            Icons.delete_outline,
-                            size: 20,
-                            color: theme.colorScheme.onErrorContainer,
-                          ),
-                          label: Text(
-                            "Delete",
-                            style: TextStyle(
-                              color: theme.colorScheme.onErrorContainer,
-                            ),
-                          ),
-                          style: TextButton.styleFrom(
-                            backgroundColor: theme.colorScheme.errorContainer,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.group,
-                              ),
-                            ),
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _showBulkActions(context),
-                          icon: Icon(
-                            Icons.playlist_add_check_rounded,
-                            size: 20,
-                            color: theme.colorScheme.primary,
-                          ),
-                          label: Text(
-                            "Bulk",
-                            style: TextStyle(color: theme.colorScheme.primary),
-                          ),
-                          style: TextButton.styleFrom(
-                            backgroundColor: theme.colorScheme.primaryContainer,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.group,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                ? SelectionToolbar(
+                    isEnabled: true,
+                    actions: [
+                      (
+                        icon: Icons.delete_outline,
+                        label: "Remove",
+                        onTap: _deleteSelected,
+                      ),
+                      (
+                        icon: Icons.edit_outlined,
+                        label: "Change",
+                        onTap: () => _showBulkActions(context),
+                      ),
+                    ],
                   )
                 : null,
             floatingActionButton: AnimatedSlide(
@@ -568,7 +516,7 @@ class _LocalReadingListEditScreenState
       },
       itemBuilder: (context, index) {
         final item = items[index];
-        final roleColor = _getRoleColor(context, item.role);
+        final roleColor = RoleBadge.accent(context, item.role);
         final isSelected = _selectedIds.contains(item.targetId);
         return ReadingListTimelineTile(
           key: ValueKey(item.targetId),

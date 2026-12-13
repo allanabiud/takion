@@ -175,6 +175,8 @@ class _FavoriteReadingListsTab extends ConsumerWidget {
             final list = readingLists[index];
             return ReadingListCard(
               list: list,
+              isFirst: index == 0,
+              isLast: index == readingLists.length - 1,
               onTap: () {
                 context.pushRoute(ReadingListDetailsRoute(listId: list.id));
               },

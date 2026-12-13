@@ -96,7 +96,6 @@ class LibraryScreen extends ConsumerWidget {
               ),
               ReadingListCard(
                 list: readingList,
-                flat: true,
                 onTap: () =>
                     open(ReadingListDetailsRoute(listId: readingList.id)),
               ),

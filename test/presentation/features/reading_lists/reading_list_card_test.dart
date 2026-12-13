@@ -1,6 +1,6 @@
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
@@ -155,7 +155,8 @@ void main() {
 
       expect(find.text("Secret Wars"), findsOneWidget);
       expect(find.text("Added"), findsNothing);
-      expect(find.text("EVENT • CMRO"), findsOneWidget);
+      expect(find.text("Event"), findsOneWidget);
+      expect(find.text("CMRO"), findsOneWidget);
     },
   );
 }

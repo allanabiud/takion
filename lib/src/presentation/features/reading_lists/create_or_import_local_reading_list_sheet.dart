@@ -22,7 +22,7 @@ class CreateOrImportLocalReadingListSheet extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context) {
     return TakionBottomSheet.show<void>(
       context: context,
-      title: "Create/Import Reading List",
+      title: "New reading list",
       child: const CreateOrImportLocalReadingListSheet(showModeToggle: true),
     );
   }

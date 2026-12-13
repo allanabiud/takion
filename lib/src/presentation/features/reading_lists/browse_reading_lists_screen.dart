@@ -80,190 +80,186 @@ class _BrowseReadingListsScreenState
         importedListsAsync.value ?? const <LocalReadingList>[];
     final previewItemsMap = ref.watch(metronListPreviewItemsProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text("Browse reading lists")),
-      body: BrowsePagedListScreen<MetronReadingList>(
-        title: "",
-        pageAsync: async,
-        onRefresh: () async {
-          ref.invalidate(metronReadingListBrowseProvider(_filter));
-        },
-        onPrevious: () => setState(() => _page--),
-        onNext: () => setState(() => _page++),
-        emptyMessage: "No reading lists found.",
-        emptyIcon: Icons.list_alt_outlined,
-        errorPrefix: "Failed to load",
-        header: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 16),
-                    Icon(
-                      Icons.search,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        decoration: const InputDecoration(
-                          hintText: "Search Metron curated reading lists...",
-                          border: InputBorder.none,
-                          isDense: true,
-                          filled: false,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        style: theme.textTheme.bodyLarge,
-                        onChanged: (value) {
-                          _searchDebounce?.cancel();
-                          _searchDebounce = Timer(
-                            const Duration(milliseconds: 400),
-                            () {
-                              if (mounted) {
-                                setState(() => _page = 1);
-                              }
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                    if (_searchController.text.isNotEmpty)
-                      IconButton(
-                        icon: const Icon(Icons.clear, size: 20),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _page = 1);
-                        },
-                      ),
-                    const SizedBox(width: 4),
-                  ],
-                ),
+    return BrowsePagedListScreen<MetronReadingList>(
+      title: "Browse reading lists",
+      pageAsync: async,
+      onRefresh: () async {
+        ref.invalidate(metronReadingListBrowseProvider(_filter));
+      },
+      onPrevious: () => setState(() => _page--),
+      onNext: () => setState(() => _page++),
+      emptyMessage: "No reading lists found.",
+      emptyIcon: Icons.list_alt_outlined,
+      errorPrefix: "Failed to load",
+      header: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      height: 44,
-                      alignment: Alignment.centerLeft,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(AppRadius.cover),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String?>(
-                          value: _selectedListType,
-                          isExpanded: true,
-                          hint: const Text("Type"),
-                          items: _listTypes.map((t) {
-                            return DropdownMenuItem(
-                              value: t,
-                              child: Text(_listTypeLabel(t)),
-                            );
-                          }).toList(),
-                          onChanged: (v) => setState(() {
-                            _selectedListType = v;
-                            _page = 1;
-                          }),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: 16),
+                  Icon(Icons.search, color: theme.colorScheme.onSurfaceVariant),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      height: 44,
-                      alignment: Alignment.centerLeft,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(AppRadius.cover),
+                    child: TextField(
+                      controller: _searchController,
+                      decoration: const InputDecoration(
+                        hintText: "Search reading lists",
+                        border: InputBorder.none,
+                        isDense: true,
+                        filled: false,
+                        contentPadding: EdgeInsets.zero,
                       ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String?>(
-                          value: _selectedAttribution,
-                          isExpanded: true,
-                          hint: const Text("Source"),
-                          items: _attributionSources.map((s) {
-                            return DropdownMenuItem(
-                              value: s,
-                              child: Text(_attributionLabel(s)),
-                            );
-                          }).toList(),
-                          onChanged: (v) => setState(() {
-                            _selectedAttribution = v;
-                            _page = 1;
-                          }),
-                        ),
-                      ),
+                      style: theme.textTheme.bodyLarge,
+                      onChanged: (value) {
+                        _searchDebounce?.cancel();
+                        _searchDebounce = Timer(
+                          const Duration(milliseconds: 400),
+                          () {
+                            if (mounted) {
+                              setState(() => _page = 1);
+                            }
+                          },
+                        );
+                      },
                     ),
                   ),
+                  if (_searchController.text.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.clear, size: 20),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _page = 1);
+                      },
+                    ),
+                  const SizedBox(width: 4),
                 ],
               ),
             ),
-          ],
-        ),
-        itemBuilder: (context, list, index, total) {
-          final localList = importedLists.cast<LocalReadingList?>().firstWhere(
-            (l) => l?.metronSourceId == list.id,
-            orElse: () => null,
-          );
-
-          final previewItems =
-              previewItemsMap[list.id]
-                  ?.map(
-                    (item) => LocalReadingListItem(
-                      targetId: "issue-${item.issueId}",
-                      isSeries: false,
-                      role: ItemRole.standard,
-                      isRead: false,
-                      seriesName: item.seriesName,
-                      seriesVolume: item.seriesVolume,
-                      issueNumber: item.issueNumber,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    height: 44,
+                    alignment: Alignment.centerLeft,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(AppRadius.group),
                     ),
-                  )
-                  .toList() ??
-              const [];
-
-          final displayList =
-              localList ??
-              LocalReadingList(
-                id: "metron-${list.id}",
-                title: list.name,
-                description: "",
-                isOrdered: true,
-                contentType: ListContentType.issue,
-                createdAt: list.modified ?? DateTime.now(),
-                updatedAt: list.modified ?? DateTime.now(),
-                items: previewItems,
-                metronSourceId: list.id,
-                metronAttributionSource: list.attributionSource,
-                metronListType: list.listType,
-              );
-
-          return ReadingListCard(
-            list: displayList,
-            alreadyExists: localList != null,
-            isMetronBrowse: true,
-            averageRating: list.averageRating,
-            ratingCount: list.ratingCount,
-            onTap: () {
-              context.pushRoute(ReadingListDetailsRoute(id: list.id));
-            },
-          );
-        },
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String?>(
+                        value: _selectedListType,
+                        isExpanded: true,
+                        hint: const Text("Type"),
+                        items: _listTypes.map((t) {
+                          return DropdownMenuItem(
+                            value: t,
+                            child: Text(_listTypeLabel(t)),
+                          );
+                        }).toList(),
+                        onChanged: (v) => setState(() {
+                          _selectedListType = v;
+                          _page = 1;
+                        }),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    height: 44,
+                    alignment: Alignment.centerLeft,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(AppRadius.group),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String?>(
+                        value: _selectedAttribution,
+                        isExpanded: true,
+                        hint: const Text("Source"),
+                        items: _attributionSources.map((s) {
+                          return DropdownMenuItem(
+                            value: s,
+                            child: Text(_attributionLabel(s)),
+                          );
+                        }).toList(),
+                        onChanged: (v) => setState(() {
+                          _selectedAttribution = v;
+                          _page = 1;
+                        }),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
+      itemBuilder: (context, list, index, total) {
+        final localList = importedLists.cast<LocalReadingList?>().firstWhere(
+          (l) => l?.metronSourceId == list.id,
+          orElse: () => null,
+        );
+
+        final previewItems =
+            previewItemsMap[list.id]
+                ?.map(
+                  (item) => LocalReadingListItem(
+                    targetId: "issue-${item.issueId}",
+                    isSeries: false,
+                    role: ItemRole.standard,
+                    isRead: false,
+                    seriesName: item.seriesName,
+                    seriesVolume: item.seriesVolume,
+                    issueNumber: item.issueNumber,
+                  ),
+                )
+                .toList() ??
+            const [];
+
+        final displayList =
+            localList ??
+            LocalReadingList(
+              id: "metron-${list.id}",
+              title: list.name,
+              description: "",
+              isOrdered: true,
+              contentType: ListContentType.issue,
+              createdAt: list.modified ?? DateTime.now(),
+              updatedAt: list.modified ?? DateTime.now(),
+              items: previewItems,
+              metronSourceId: list.id,
+              metronAttributionSource: list.attributionSource,
+              metronListType: list.listType,
+            );
+
+        return ReadingListCard(
+          list: displayList,
+          alreadyExists: localList != null,
+          isMetronBrowse: true,
+          isFirst: index == 0,
+          isLast: index == total - 1,
+          averageRating: list.averageRating,
+          ratingCount: list.ratingCount,
+          onTap: () {
+            context.pushRoute(ReadingListDetailsRoute(id: list.id));
+          },
+        );
+      },
     );
   }
 }

@@ -226,10 +226,9 @@ class _AddToLocalReadingListBottomSheetState
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.of(context).size.height * 0.4,
                   ),
-                  child: ListView.separated(
+                  child: ListView.builder(
                     shrinkWrap: true,
                     itemCount: filteredLists.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final list = filteredLists[index];
                       final isSelected = _selectedListIds.contains(list.id);
@@ -239,8 +238,9 @@ class _AddToLocalReadingListBottomSheetState
 
                       return ReadingListCard(
                         list: list,
-                        compact: true,
-                        flat: true,
+                        horizontalMargin: 0,
+                        isFirst: index == 0,
+                        isLast: index == filteredLists.length - 1,
                         alreadyExists: alreadyExists,
                         onTap: () {
                           if (alreadyExists) {

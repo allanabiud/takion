@@ -1,12 +1,13 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:timelines_plus/timelines_plus.dart";
 
 class ReadingListTimelineTile extends ConsumerWidget {
@@ -159,6 +160,7 @@ class ReadingListTimelineTile extends ConsumerWidget {
 
         return IssueListTile(
           issue: issue,
+          selected: isSelected,
           horizontalPadding: 0,
           role: item.role,
           allowRemoteHydration: false,
@@ -210,140 +212,44 @@ class ReadingListTimelineTile extends ConsumerWidget {
 
     if (isEditing) {
       return AnimatedSize(
-        duration: const Duration(milliseconds: 300),
+        duration: AppMotion.of(context, AppMotion.fadeDuration),
         child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 300),
+          duration: AppMotion.of(context, AppMotion.fadeDuration),
           opacity: isRemoving ? 0 : 1,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            child: AnimatedScale(
-              scale: isSelected ? 0.95 : 1.0,
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? theme.colorScheme.primaryContainer.withValues(
-                              alpha: 0.3,
-                            )
-                          : theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.cover),
-                      border: Border.all(
-                        color: isSelected
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.outlineVariant.withValues(
-                                alpha: 0.5,
-                              ),
-                        width: isSelected ? 1.5 : 1,
-                      ),
-                    ),
-                    child: IntrinsicHeight(
-                      child: Row(
-                        children: [
-                          ReorderableDragStartListener(
-                            index: index - 1,
-                            child: Container(
-                              width: 36,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest
-                                    .withValues(alpha: 0.5),
-                                borderRadius: const BorderRadius.horizontal(
-                                  left: Radius.circular(AppRadius.cover),
-                                ),
-                              ),
-                              child: Center(
-                                child: Icon(
-                                  Icons.drag_indicator_rounded,
-                                  size: 24,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: InkWell(
-                                onTap: onSelected,
-                                child: IgnorePointer(child: contents),
-                              ),
-                            ),
-                          ),
-                          if (onRemove != null)
-                            GestureDetector(
-                              onTap: onRemove,
-                              child: Container(
-                                width: 36,
-                                decoration: BoxDecoration(
-                                  color: theme
-                                      .colorScheme
-                                      .surfaceContainerHighest
-                                      .withValues(alpha: 0.5),
-                                  borderRadius: const BorderRadius.horizontal(
-                                    right: Radius.circular(AppRadius.cover),
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 20,
-                                    color: theme.colorScheme.error,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+          child: GroupedSurface(
+            isFirst: index == 1,
+            isLast: index == list.items.length,
+            selected: isSelected,
+            onTap: onSelected,
+            child: Row(
+              children: [
+                ReorderableDragStartListener(
+                  index: index - 1,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 24),
+                    child: Icon(Icons.drag_indicator_rounded),
                   ),
-                  if (isSelected)
-                    Positioned(
-                      top: -4,
-                      right: -4,
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: Checkbox(
-                          value: true,
-                          onChanged: (_) => onSelected?.call(),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.inner,
-                            ),
-                          ),
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                ),
+                Expanded(child: IgnorePointer(child: contents)),
+                if (onRemove != null)
+                  IconButton(
+                    tooltip: "Remove from list",
+                    icon: const Icon(Icons.delete_outline),
+                    color: theme.colorScheme.error,
+                    onPressed: onRemove,
+                  )
+                else
+                  SelectionMark(isSelected: isSelected),
+                const SizedBox(width: 4),
+              ],
             ),
           ),
         ),
       );
     }
 
-    Color getRoleColor(ItemRole role) {
-      switch (role) {
-        case ItemRole.core:
-          return Colors.red;
-        case ItemRole.prologue:
-          return Colors.orange;
-        case ItemRole.tieIn:
-          return Colors.blue;
-        case ItemRole.epilogue:
-          return Colors.purple;
-        case ItemRole.standard:
-          return theme.colorScheme.primary;
-      }
-    }
-
     final nextRoleColor = index < list.items.length
-        ? getRoleColor(list.items[index].role)
+        ? RoleBadge.accent(context, list.items[index].role)
         : null;
 
     return Padding(
@@ -359,7 +265,7 @@ class ReadingListTimelineTile extends ConsumerWidget {
               width: 2,
             ),
             child: isRead
-                ? const Icon(Icons.check, size: 16, color: Colors.white)
+                ? Icon(Icons.check, size: 16, color: theme.colorScheme.surface)
                 : Center(
                     child: Text(
                       "$index",

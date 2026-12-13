@@ -10,17 +10,13 @@ Widget buildSettingsGroup(
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        title,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          letterSpacing: 1.2,
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.primary,
-        ),
+      Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: _groupTitle(context, title),
       ),
       const SizedBox(height: 8),
       Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(AppRadius.group),
         child: Padding(
           padding: padding ?? const EdgeInsets.all(16),
@@ -39,7 +35,7 @@ Widget buildSettingsRow(String label, String value, {Color? color}) {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: 14),
             maxLines: 2,
             softWrap: true,
             overflow: TextOverflow.clip,
@@ -52,8 +48,8 @@ Widget buildSettingsRow(String label, String value, {Color? color}) {
             value,
             textAlign: TextAlign.right,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
               color: color,
             ),
           ),
@@ -63,16 +59,19 @@ Widget buildSettingsRow(String label, String value, {Color? color}) {
   );
 }
 
+Widget _groupTitle(BuildContext context, String title) {
+  final theme = Theme.of(context);
+  return Text(
+    title,
+    style: theme.textTheme.titleSmall?.copyWith(
+      color: theme.colorScheme.primary,
+    ),
+  );
+}
+
 Widget buildSettingsSectionHeader(BuildContext context, String title) {
   return Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-    child: Text(
-      title,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: Theme.of(context).colorScheme.primary,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 1.1,
-      ),
-    ),
+    padding: const EdgeInsets.fromLTRB(20, 20, 16, 8),
+    child: _groupTitle(context, title),
   );
 }

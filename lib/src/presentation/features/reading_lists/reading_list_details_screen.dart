@@ -736,7 +736,7 @@ class _ReadingListDetailsScreenState
           SliverList(
             delegate: SliverChildBuilderDelegate((context, index) {
               final item = items[index];
-              final roleColor = _getRoleColor(context, item.role);
+              final roleColor = RoleBadge.accent(context, item.role);
 
               return ReadingListTimelineTile(
                 list: list.copyWith(items: items),
@@ -1117,21 +1117,5 @@ class _ReadingListDetailsScreenState
   bool _hasStoredDisplayData(LocalReadingListItem item) {
     return item.seriesName?.trim().isNotEmpty == true ||
         item.issueNumber?.trim().isNotEmpty == true;
-  }
-
-  Color _getRoleColor(BuildContext context, ItemRole role) {
-    final theme = Theme.of(context);
-    switch (role) {
-      case ItemRole.core:
-        return Colors.red;
-      case ItemRole.prologue:
-        return Colors.orange;
-      case ItemRole.tieIn:
-        return Colors.blue;
-      case ItemRole.epilogue:
-        return Colors.purple;
-      case ItemRole.standard:
-        return theme.colorScheme.primary;
-    }
   }
 }

@@ -187,27 +187,12 @@ class PublicationStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lower = status.trim().toLowerCase();
-    Color dotColor;
-    Color bgColor;
-
-    if (lower.contains("ongoing") || lower.contains("active")) {
-      dotColor = const Color(0xFF2E7D32);
-      bgColor = const Color(0xFF2E7D32).withValues(alpha: 0.12);
-    } else if (lower.contains("completed") || lower.contains("ended")) {
-      dotColor = const Color(0xFF1565C0);
-      bgColor = const Color(0xFF1565C0).withValues(alpha: 0.12);
-    } else if (lower.contains("cancelled") || lower.contains("canceled")) {
-      dotColor = const Color(0xFFC62828);
-      bgColor = const Color(0xFFC62828).withValues(alpha: 0.12);
-    } else if (lower.contains("one-shot") ||
-        lower.contains("oneshot") ||
-        lower.contains("limited")) {
-      dotColor = const Color(0xFF6A1B9A);
-      bgColor = const Color(0xFF6A1B9A).withValues(alpha: 0.12);
-    } else {
-      dotColor = Theme.of(context).colorScheme.primary;
-      bgColor = dotColor.withValues(alpha: 0.12);
-    }
+    final colors = Theme.of(context).colorScheme;
+    final (bgColor, dotColor) = lower.contains("cancel")
+        ? (colors.errorContainer, colors.onErrorContainer)
+        : lower.contains("ongoing") || lower.contains("active")
+        ? (colors.primaryContainer, colors.onPrimaryContainer)
+        : (colors.secondaryContainer, colors.onSecondaryContainer);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -248,30 +233,20 @@ class ContentRatingBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final lower = rating.toLowerCase();
-
-    Color color;
-    if (lower.contains("mature") ||
+    final colors = theme.colorScheme;
+    final isMature =
+        lower.contains("mature") ||
         lower.contains("18+") ||
-        lower.contains("explicit")) {
-      color = const Color(0xFFD32F2F);
-    } else if (lower.contains("teen") ||
-        lower.contains("13+") ||
-        lower.contains("12+")) {
-      color = const Color(0xFFE65100);
-    } else if (lower.contains("all") ||
-        lower.contains("everyone") ||
-        lower.contains("kids")) {
-      color = const Color(0xFF2E7D32);
-    } else {
-      color = theme.colorScheme.primary;
-    }
+        lower.contains("explicit");
+    final (fill, color) = isMature
+        ? (colors.errorContainer, colors.onErrorContainer)
+        : (colors.secondaryContainer, colors.onSecondaryContainer);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
+        color: fill,
         borderRadius: BorderRadius.circular(AppRadius.inner),
-        border: Border.all(color: color.withValues(alpha: 0.4), width: 1),
       ),
       child: Text(
         rating,

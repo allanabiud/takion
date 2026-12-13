@@ -16,6 +16,16 @@ class RoleBadge extends StatelessWidget {
     ItemRole.epilogue => "Epilogue",
   };
 
+  /// The color of the list's path beside an item.
+  static Color accent(BuildContext context, ItemRole role) {
+    final colors = Theme.of(context).colorScheme;
+    return switch (role) {
+      ItemRole.core || ItemRole.standard => colors.primary,
+      ItemRole.tieIn => colors.secondary,
+      ItemRole.prologue || ItemRole.epilogue => colors.tertiary,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;

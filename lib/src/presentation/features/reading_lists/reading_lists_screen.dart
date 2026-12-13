@@ -2,12 +2,12 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/create_or_import_local_reading_list_sheet.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 enum _MyListsFilter { all, custom, followed }
@@ -75,6 +75,7 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
       ),
       body: _buildListsBody(context, listsAsync),
       floatingActionButton: FloatingActionButton(
+        tooltip: "New reading list",
         onPressed: () => CreateOrImportLocalReadingListSheet.show(context),
         child: const Icon(Icons.add),
       ),
@@ -144,15 +145,15 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
             );
           }
         } else {
-          content = ListView.separated(
+          content = ListView.builder(
             padding: const EdgeInsets.only(bottom: 80),
             itemCount: filtered.length,
-            separatorBuilder: (context, index) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final list = filtered[index];
               return ReadingListCard(
                 list: list,
-                flat: true,
+                isFirst: index == 0,
+                isLast: index == filtered.length - 1,
                 onTap: () {
                   context.pushRoute(ReadingListDetailsRoute(listId: list.id));
                 },
@@ -185,153 +186,14 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen> {
           ],
         );
       },
-      loading: _buildSkeletonList,
-      error: (e, _) => Center(
-        child: Text(
-          TakionAlerts.cleanError(e, fallback: "Failed to load reading lists"),
+      loading: () => const RowsSkeleton(),
+      error: (error, _) => AsyncStatePanel.error(
+        errorMessage: TakionAlerts.cleanError(
+          error,
+          fallback: "Could not load your reading lists",
         ),
+        onRetry: () => ref.invalidate(localReadingListsProvider),
       ),
-    );
-  }
-
-  Widget _buildSkeletonList() {
-    const double coverWidth = 60;
-    const double coverHeight = 85;
-    const double peekOffset = 14;
-    const double stackedWidth = coverWidth + peekOffset * 2;
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: ShimmerWidget(
-            child: Row(
-              children: List.generate(3, (i) {
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: i > 0 ? 8 : 0,
-                      right: i < 2 ? 8 : 0,
-                    ),
-                    child: Container(
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(AppRadius.group),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ),
-        Expanded(
-          child: ShimmerWidget(
-            child: ListView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: 5,
-              padding: const EdgeInsets.only(bottom: 8),
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    top: index == 0 ? 12 : 2,
-                    bottom: index == 4 ? 12 : 0,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: stackedWidth,
-                        height: coverHeight,
-                        child: Stack(
-                          children: [
-                            const Positioned(
-                              left: 0,
-                              child: SkeletonBox(
-                                width: coverWidth * 0.85,
-                                height: coverHeight * 0.9,
-                                borderRadius: 6,
-                              ),
-                            ),
-                            const Positioned(
-                              right: 0,
-                              child: SkeletonBox(
-                                width: coverWidth * 0.85,
-                                height: coverHeight * 0.9,
-                                borderRadius: 6,
-                              ),
-                            ),
-                            Positioned(
-                              child: Container(
-                                width: coverWidth,
-                                height: coverHeight,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.smallCover,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: SkeletonBox(
-                                    height: 16,
-                                    width: double.infinity,
-                                  ),
-                                ),
-                                SizedBox(width: 8),
-                                SkeletonBox(
-                                  width: 16,
-                                  height: 16,
-                                  borderRadius: 3,
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: 6),
-                            SkeletonBox(height: 14, width: 120),
-                            SizedBox(height: 12),
-                            SkeletonBox(
-                              height: 6,
-                              width: double.infinity,
-                              borderRadius: 3,
-                            ),
-                            SizedBox(height: 4),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: SkeletonBox(
-                                height: 12,
-                                width: 60,
-                                borderRadius: 2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

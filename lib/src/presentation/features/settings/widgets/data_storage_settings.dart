@@ -86,11 +86,11 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     Icons.image_outlined,
                     color: Theme.of(context).colorScheme.error,
                   ),
-                  title: const Text(
+                  title: Text(
                     "Clear image cache",
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: Colors.red,
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                   subtitle: const Text(
@@ -140,11 +140,11 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     Icons.delete_sweep_rounded,
                     color: Theme.of(context).colorScheme.error,
                   ),
-                  title: const Text(
+                  title: Text(
                     "Rebuild cache",
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: Colors.red,
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                   subtitle: const Text(

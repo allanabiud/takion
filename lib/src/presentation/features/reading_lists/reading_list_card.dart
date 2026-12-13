@@ -5,324 +5,183 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_cover.dart";
-import "package:takion/src/presentation/shared/widgets/wavy_progress.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
+/// A reading list as a row of a grouped list.
 class ReadingListCard extends ConsumerWidget {
   final LocalReadingList list;
   final VoidCallback onTap;
-  final bool? isSelected;
+  final bool isSelected;
+
+  /// Whether the list is in the library, or the comic is in the list.
   final bool alreadyExists;
-  final ValueChanged<bool?>? onSelected;
-  final bool compact;
-  final bool flat;
   final double? averageRating;
   final int? ratingCount;
   final bool isMetronBrowse;
+  final bool isFirst;
+  final bool isLast;
+  final double horizontalMargin;
 
   const ReadingListCard({
     super.key,
     required this.list,
     required this.onTap,
-    this.isSelected,
+    this.isSelected = false,
     this.alreadyExists = false,
-    this.onSelected,
-    this.compact = false,
-    this.flat = false,
     this.averageRating,
     this.ratingCount,
     this.isMetronBrowse = false,
+    this.isFirst = true,
+    this.isLast = true,
+    this.horizontalMargin = 16,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statusAsync = ref.watch(readingListEffectiveStatusProvider(list));
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final status =
-        statusAsync.value ??
+        ref.watch(readingListEffectiveStatusProvider(list)).value ??
         (readCount: 0, totalCount: list.items.length, progress: 0.0);
-    final progress = status.progress;
-    final isCompleted = progress >= 1.0;
-    final isFavoriteAsync = ref.watch(isReadingListFavoriteProvider(list.id));
-    final isFavorite = isFavoriteAsync.value ?? false;
+    final isFavorite =
+        ref.watch(isReadingListFavoriteProvider(list.id)).value ?? false;
 
-    String contentTypeLabel;
-    switch (list.contentType) {
-      case ListContentType.series:
-        contentTypeLabel = "Series";
-        break;
-      case ListContentType.issue:
-        contentTypeLabel = "Issues";
-        break;
-    }
+    final source = list.metronAttributionSource?.trim() ?? "";
+    final type = list.metronListType?.trim() ?? "";
+    final rating = averageRating ?? 0;
+    final isPreview = isMetronBrowse && !alreadyExists;
+    final isPicker = alreadyExists && !isMetronBrowse;
 
-    final itemCount = list.items.length;
-    final unitLabel = list.contentType == ListContentType.series
-        ? "Series"
-        : "Issues";
+    final unit = list.contentType == ListContentType.series
+        ? "series"
+        : status.totalCount == 1
+        ? "issue"
+        : "issues";
+    final ink = isSelected ? colors.onPrimaryContainer : null;
+    final meta = theme.textTheme.bodyMedium?.copyWith(
+      color: ink ?? colors.onSurfaceVariant,
+    );
 
-    final attributionSource = list.metronAttributionSource?.trim();
-    final hasAttributionSource =
-        attributionSource != null && attributionSource.isNotEmpty;
-    final metronListType = list.metronListType?.trim();
-
-    final cardChild = Stack(
-      children: [
-        InkWell(
-          onTap: onTap,
-          child: Opacity(
-            opacity: alreadyExists && !isMetronBrowse ? 0.6 : 1.0,
-            child: Padding(
-              padding: compact
-                  ? const EdgeInsets.all(8)
-                  : const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  ReadingListCover(
-                    list: list,
-                    peekOffset: 6,
-                    allowRemoteCoverFetch: false,
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    return GroupedSurface(
+      isFirst: isFirst,
+      isLast: isLast,
+      horizontalMargin: horizontalMargin,
+      selected: isSelected,
+      onTap: onTap,
+      child: Opacity(
+        opacity: isPicker ? 0.6 : 1,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ReadingListCover(
+                list: list,
+                peekOffset: 6,
+                allowRemoteCoverFetch: false,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      list.title,
+                      style: theme.textTheme.titleMedium?.copyWith(color: ink),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                list.title,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.bold),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            if (alreadyExists)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.secondaryContainer,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.inner,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    "Added",
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSecondaryContainer,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            if (isFavorite)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: Container(
-                                  width: 22,
-                                  height: 22,
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.inner,
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.favorite,
-                                    size: 13,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimaryContainer,
-                                  ),
-                                ),
-                              ),
-                            Icon(
-                              list.isOrdered
-                                  ? Icons.account_tree_outlined
-                                  : Icons.grid_view_outlined,
-                              size: 16,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Text(
-                              isMetronBrowse && !alreadyExists
-                                  ? [
-                                      if (metronListType != null &&
-                                          metronListType.isNotEmpty)
-                                        metronListType,
-                                      if (hasAttributionSource)
-                                        attributionSource,
-                                    ].join(" • ")
-                                  : "$itemCount $unitLabel • $contentTypeLabel",
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                        if (hasAttributionSource &&
-                            (!isMetronBrowse || alreadyExists)) ...[
-                          const SizedBox(height: 4),
+                        if (!isPreview)
+                          Text(
+                            status.totalCount == 0
+                                ? "Empty"
+                                : status.progress >= 1
+                                ? "All ${status.totalCount} $unit read"
+                                : "${status.readCount} of "
+                                      "${status.totalCount} $unit read",
+                            style: meta,
+                          ),
+                        if (isPreview && type.isNotEmpty)
+                          Text(_sentenceCase(type), style: meta),
+                        if (source.isNotEmpty) Text(source, style: meta),
+                        if (isPreview && rating > 0)
                           Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.tertiaryContainer,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.inner,
-                                  ),
-                                ),
-                                child: Text(
-                                  attributionSource,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onTertiaryContainer,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                              Icon(Icons.star, size: 16, color: colors.primary),
+                              Text(
+                                "${rating.toStringAsFixed(1)}"
+                                "${(ratingCount ?? 0) > 0 ? " ($ratingCount)" : ""}",
+                                style: meta,
                               ),
                             ],
                           ),
-                        ],
-                        const SizedBox(height: 12),
-                        if (isMetronBrowse && !alreadyExists)
-                          if (averageRating != null && averageRating! > 0)
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.star,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  "${averageRating!.toStringAsFixed(1)}"
-                                  '${ratingCount != null && ratingCount! > 0 ? " ($ratingCount)" : ""}',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                            )
-                          else
-                            const SizedBox.shrink()
-                        else if (isCompleted)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.inner,
-                              ),
-                            ),
-                            child: Text(
-                              "Completed",
-                              style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          )
-                        else
-                          Column(
-                            children: [
-                              WavyProgress(value: progress),
-                              const SizedBox(height: 4),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  "${(progress * 100).toInt()}% Done",
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                            ],
+                        if (alreadyExists) const _Tag("Added"),
+                        if (isFavorite)
+                          Icon(
+                            Icons.favorite,
+                            size: 18,
+                            color: ink ?? colors.primary,
+                            semanticLabel: "Favorite",
                           ),
                       ],
                     ),
-                  ),
-                ],
+                    if (!isPreview)
+                      WavyProgress(
+                        value: status.progress,
+                        color: ink,
+                        semanticsLabel: "Read",
+                      ),
+                  ],
+                ),
               ),
-            ),
+              if (isSelected || isPicker) ...[
+                const SizedBox(width: 12),
+                Icon(
+                  Icons.check_circle,
+                  color: isSelected
+                      ? colors.onPrimaryContainer
+                      : colors.outline,
+                ),
+              ],
+            ],
           ),
         ),
-        if (isSelected == true || (alreadyExists && !isMetronBrowse))
-          Positioned(
-            left: 4,
-            top: 4,
-            child: Icon(
-              isSelected == true
-                  ? Icons.check_circle
-                  : Icons.check_circle_outline,
-              color: alreadyExists
-                  ? Theme.of(context).colorScheme.outline
-                  : Theme.of(context).colorScheme.primary,
-              size: 24,
-            ),
-          ),
-      ],
-    );
-
-    if (flat) {
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.cover),
-          border: isSelected == true
-              ? Border.all(
-                  color: Theme.of(context).colorScheme.primary,
-                  width: 2,
-                )
-              : Border.all(color: Colors.transparent),
-        ),
-        margin: EdgeInsets.zero,
-        child: cardChild,
-      );
-    }
-
-    return Card(
-      margin: compact
-          ? const EdgeInsets.symmetric(horizontal: 4, vertical: 4)
-          : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.cover),
-        side: isSelected == true
-            ? BorderSide(color: Theme.of(context).colorScheme.primary, width: 2)
-            : BorderSide.none,
       ),
-      child: cardChild,
+    );
+  }
+}
+
+/// Metron sends some list types in capitals.
+String _sentenceCase(String text) =>
+    text[0].toUpperCase() + text.substring(1).toLowerCase();
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSecondaryContainer,
+        ),
+      ),
     );
   }
 }

@@ -92,7 +92,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
-                    "Auto-Collect on read",
+                    "Collect when read",
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
@@ -107,7 +107,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
-                    "Auto-Pull to collection",
+                    "Collect pulls",
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
