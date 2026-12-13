@@ -2,6 +2,7 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/logging/app_logger.dart";
@@ -288,10 +289,16 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                   ),
                 ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 400),
+                duration: AppMotion.of(
+                  context,
+                  const Duration(milliseconds: 400),
+                ),
                 curve: Curves.easeInOutCubic,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 450),
+                  duration: AppMotion.of(
+                    context,
+                    const Duration(milliseconds: 450),
+                  ),
                   switchInCurve: Curves.easeOutBack,
                   switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, animation) {
@@ -373,7 +380,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                       ? const SizedBox(
                           height: 24,
                           width: 24,
-                          child: StarLoader(color: Colors.white),
+                          child: StarLoader(),
                         )
                       : Text(isConnected ? "Continue" : "Connect Metron"),
                 ),

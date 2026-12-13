@@ -148,6 +148,17 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
           yearBegan: item.seriesYearBegan,
         ),
     ]);
+    await _db.metronEntityDao.addMissingIssues([
+      for (final item in items)
+        (
+          id: item.issueId,
+          seriesId: item.seriesId,
+          number: item.issueNumber,
+          coverDate: item.coverDate,
+          storeDate: item.storeDate,
+          imageUrl: item.imageUrl,
+        ),
+    ]);
     final existingByIssue = {
       for (final row in await _wishlistDao.getByIssueIds([
         for (final item in items) item.issueId,
@@ -184,12 +195,16 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
           storeDate: Value(
             item.storeDate != null ? DateTime.tryParse(item.storeDate!) : null,
           ),
-          imageUrl: Value(item.imageUrl),
+          // Metron's list leaves these out, which does not mean that they
+          // are gone.
+          imageUrl: Value.absentIfNull(item.imageUrl),
           priority: Value(item.priority),
           desiredGrade: Value(item.desiredGrade),
-          maxPrice: Value(item.maxPrice),
-          maxPriceCurrency: Value(item.maxPriceCurrency),
-          notes: Value(item.notes),
+          maxPrice: Value.absentIfNull(item.maxPrice),
+          maxPriceCurrency: item.maxPrice == null
+              ? const Value.absent()
+              : Value(item.maxPriceCurrency),
+          notes: Value.absentIfNull(item.notes),
           addedOn: Value(addedOnDate),
           syncStatus: const Value("synced"),
           createdAt: Value(existing?.createdAt ?? addedOnIso),

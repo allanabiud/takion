@@ -2,9 +2,7 @@ import "package:drift/drift.dart" hide isNull, isNotNull;
 import "package:drift/native.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
-import "package:takion/src/core/cache/cache_mode.dart";
 import "package:takion/src/core/commands/outbox_constants.dart";
-import "package:takion/src/core/network/conditional_interceptor.dart";
 import "package:takion/src/core/network/remote_page.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
@@ -70,60 +68,6 @@ void main() {
     tearDown(() async {
       await db.close();
     });
-
-    // -------------------------------------------------------------------------
-    // 2. 304 list decoding
-    // -------------------------------------------------------------------------
-    test(
-      "Failure Case 2: 304 response restores cached body so JSON decoders never encounter empty body",
-      () async {
-        const cacheKey = "/api/collection/";
-        const cachedJson = '{"count": 1, "results": [{"id": 42}]}';
-
-        await db.remoteCacheDao.upsertEntry(
-          accountId: "default",
-          cacheKey: cacheKey,
-          etag: '"etag-123"',
-          payloadJson: cachedJson,
-          fetchedAt: DateTime.now().toUtc(),
-          staleAt: DateTime.now().toUtc().add(const Duration(hours: 1)),
-        );
-
-        final interceptor = ConditionalRequestInterceptor(
-          db,
-          defaultAccountId: "default",
-        );
-        final requestOptions = RequestOptions(
-          method: "GET",
-          path: "https://metron.cloud$cacheKey",
-          extra: const CacheRequestOptions(
-            cacheKey: cacheKey,
-            accountId: "default",
-          ).toExtra(),
-        );
-
-        final reqHandler = CapturingRequestHandler();
-        await interceptor.onRequest(requestOptions, reqHandler);
-
-        // Simulate 304 Not Modified response with empty body from server
-        final response304 = Response<dynamic>(
-          requestOptions: reqHandler.captured ?? requestOptions,
-          statusCode: 304,
-          data: "",
-          headers: Headers.fromMap({
-            "etag": ['"etag-123"'],
-          }),
-        );
-
-        final handler = CapturingResponseHandler();
-        await interceptor.onResponse(response304, handler);
-
-        expect(handler.captured, isNotNull);
-        // Body was transparently restored from cached entry rather than returning empty ""
-        expect(handler.captured!.data, isA<Map<String, dynamic>>());
-        expect((handler.captured!.data as Map)["count"], 1);
-      },
-    );
 
     // -------------------------------------------------------------------------
     // 5. Create -> Edit identity dependency

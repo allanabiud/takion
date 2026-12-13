@@ -1,6 +1,9 @@
+import "dart:async";
+
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/network/entry_lookup_guard.dart";
+import "package:takion/src/core/network/request_priority.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/library/providers/library_items_serialization.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 
@@ -16,8 +19,8 @@ final favoriteSeriesIdsSetProvider = Provider<Set<int>>((ref) {
   );
 });
 
-/// Loads favorites from the local database in one go, and asks Metron only for
-/// those that have never been stored. Ones that cannot be loaded are left out.
+/// Loads favorites from the local database in one go, and asks Metron about a
+/// few of those that have never been stored. The others follow another time.
 Future<List<T>> _loadFavorites<T>({
   required String label,
   required List<int> ids,
@@ -29,13 +32,17 @@ Future<List<T>> _loadFavorites<T>({
     for (final id in ids)
       if (!found.containsKey(id)) id,
   ];
-  await mapWithConcurrency(missing, (id) async {
+  for (final id in missing.take(3)) {
     try {
-      found[id] = await remote(id);
+      found[id] = await runZoned(
+        () => remote(id),
+        zoneValues: {backgroundZoneKey: true},
+      );
     } catch (e) {
       AppLogger.warning("Failed to load $label favorite $id", error: e);
+      if (EntryLookupLimitException.of(e) != null) break;
     }
-  });
+  }
   return [for (final id in ids) ?found[id]];
 }
 

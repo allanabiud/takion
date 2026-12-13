@@ -392,9 +392,12 @@ class SyncDeltaApplier {
       }
     }
 
-    await _db.customStatement("DELETE FROM $tableName WHERE $pkSqlName = ?", [
-      parsedPk,
-    ]);
+    await _db.customUpdate(
+      "DELETE FROM $tableName WHERE $pkSqlName = ?",
+      variables: [Variable(parsedPk)],
+      updates: {_getTable(tableName)},
+      updateKind: UpdateKind.delete,
+    );
   }
 }
 

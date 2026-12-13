@@ -28,7 +28,6 @@ final syncSummaryProvider = Provider.autoDispose<SyncSummary>((ref) {
       ref.watch(metronSyncManagerProvider).currentState;
   final waiting = ref.watch(pendingOfflineWritesCountProvider).value ?? 0;
   final failed = ref.watch(failedOfflineWritesCountProvider).value ?? 0;
-  final migration = ref.watch(migrationProgressProvider).value;
   final isOffline =
       ref.watch(connectivityStatusProvider).value ==
       AppConnectivityStatus.offline;
@@ -59,13 +58,6 @@ final syncSummaryProvider = Provider.autoDispose<SyncSummary>((ref) {
     progress: null,
   );
 
-  if (migration != null && migration.isMigrating) {
-    return busy(
-      "Moving",
-      migration.currentStep ?? "Moving your library to Metron",
-      migration.progressFraction,
-    );
-  }
   if (isOffline) {
     return idle(
       Icons.cloud_off_outlined,

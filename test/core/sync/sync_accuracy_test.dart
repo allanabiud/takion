@@ -512,6 +512,45 @@ void main() {
     expect(await db.wishlistDao.getByIssueId(1), isNull);
   });
 
+  test("a wishlist sync keeps what Metron's list leaves out", () async {
+    await db.wishlistDao.upsert(
+      WishlistItemsCompanion.insert(
+        id: const Value(800),
+        issueId: 1,
+        seriesId: 5,
+        seriesName: "Saga",
+        issueNumber: "1",
+        notes: const Value("The first printing"),
+        syncStatus: const Value("synced"),
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      ),
+    );
+    when(
+      () => wishlistRemote.getWishListPage(pageUrl: any(named: "pageUrl")),
+    ).thenAnswer(
+      (_) async => _page([
+        const WishListItemDto(
+          id: 800,
+          issueId: 1,
+          seriesId: 5,
+          seriesName: "Saga",
+          issueNumber: "1",
+        ),
+      ]),
+    );
+
+    await WishlistSnapshotAdapter(
+      db: db,
+      remoteDataSource: wishlistRemote,
+      wishlistDao: db.wishlistDao,
+      cursorDao: db.syncCursorDao,
+    ).sync(accountId: "local-user", budget: SyncBudget());
+
+    final item = await db.wishlistDao.getByIssueId(1);
+    expect(item!.notes, "The first printing");
+  });
+
   group("engine", () {
     late SyncEngine engine;
     late Map<String, _FakeAdapter> adapters;

@@ -13,12 +13,9 @@ class TeamBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<TeamList>(
       title: "Browse teams",
-      providerBuilder: (ref, filter) => ref.watch(teamBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(teamBrowseProvider(filter).notifier).refresh(),
+      provider: teamBrowseProvider.call,
       emptyMessage: "No teams found.",
       emptyIcon: Icons.search_off,
-      errorPrefix: "Failed to load teams",
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "team",
         entityId: item.id,

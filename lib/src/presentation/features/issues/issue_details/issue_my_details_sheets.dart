@@ -113,54 +113,45 @@ Future<void> showEditMyDetailsSheet(
                       ),
                     ),
                     const VGap(10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<LibraryItemFormat?>(
-                            isExpanded: true,
-                            initialValue: format,
-                            decoration: const InputDecoration(
-                              labelText: "Format",
-                            ),
-                            hint: const Text("Select format"),
-                            items: const [
-                              DropdownMenuItem(
-                                value: null,
-                                child: Text("Not set"),
-                              ),
-                              DropdownMenuItem(
-                                value: LibraryItemFormat.print,
-                                child: Text("Print"),
-                              ),
-                              DropdownMenuItem(
-                                value: LibraryItemFormat.digital,
-                                child: Text("Digital"),
-                              ),
-                              DropdownMenuItem(
-                                value: LibraryItemFormat.both,
-                                child: Text("Both"),
-                              ),
-                            ],
-                            onChanged: saveState.isLoading
-                                ? null
-                                : (value) =>
-                                      setSheetState(() => format = value),
-                          ),
+                    Text(
+                      "Format",
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const VGap(8),
+                    ConnectedButtonGroup<LibraryItemFormat?>(
+                      buttons: const [
+                        ConnectedButton(
+                          value: LibraryItemFormat.print,
+                          label: "Print",
                         ),
-                        const HGap(10),
-                        Expanded(
-                          child: TextFormField(
-                            controller: priceController,
-                            enabled: !saveState.isLoading,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: "Price paid",
-                            ),
-                          ),
+                        ConnectedButton(
+                          value: LibraryItemFormat.digital,
+                          label: "Digital",
+                        ),
+                        ConnectedButton(
+                          value: LibraryItemFormat.both,
+                          label: "Both",
                         ),
                       ],
+                      selected: format,
+                      onSelected: (value) {
+                        if (saveState.isLoading) return;
+                        // Choosing it again leaves the format open.
+                        setSheetState(
+                          () => format = value == format ? null : value,
+                        );
+                      },
+                    ),
+                    const VGap(14),
+                    TextFormField(
+                      controller: priceController,
+                      enabled: !saveState.isLoading,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: "Price paid",
+                      ),
                     ),
                     const VGap(10),
                     TextFormField(

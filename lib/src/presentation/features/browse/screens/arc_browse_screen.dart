@@ -13,12 +13,9 @@ class ArcBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<ArcList>(
       title: "Browse story arcs",
-      providerBuilder: (ref, filter) => ref.watch(arcBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(arcBrowseProvider(filter).notifier).refresh(),
+      provider: arcBrowseProvider.call,
       emptyMessage: "No story arcs found.",
       emptyIcon: Icons.search_off,
-      errorPrefix: "Failed to load story arcs",
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "arc",
         entityId: item.id,

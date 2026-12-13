@@ -14,12 +14,9 @@ class SeriesBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<SeriesList>(
       title: "Browse series",
-      providerBuilder: (ref, filter) => ref.watch(seriesBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(seriesBrowseProvider(filter).notifier).refresh(),
+      provider: seriesBrowseProvider.call,
       emptyMessage: "No series found.",
       emptyIcon: Icons.search_off,
-      errorPrefix: "Failed to load series",
       itemBuilder: (context, item, index, total) => SeriesListTile(
         series: item,
         isFirst: index == 0,

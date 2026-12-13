@@ -1,4 +1,5 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/utils/stored_date.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/data/common/drift/daos/subscription_dao.dart";
@@ -16,9 +17,9 @@ final activeSubscriptionsProvider =
             syncStatus: row.syncStatus,
             isActive: row.isActive,
             autoAddToPullList: row.autoAddPull,
-            subscribedAt: DateTime.parse(row.subscribedAt),
-            createdAt: DateTime.parse(row.createdAt),
-            updatedAt: DateTime.parse(row.updatedAt),
+            subscribedAt: storedDate(row.subscribedAt),
+            createdAt: storedDate(row.createdAt),
+            updatedAt: storedDate(row.updatedAt),
           );
         }).toList(),
       );
@@ -46,6 +47,7 @@ class SubscribedSeries {
     required this.series,
     required this.isEnded,
     required this.isQuiet,
+    this.hasName = true,
   });
 
   factory SubscribedSeries.fromRow(SubscribedSeriesRow row, DateTime today) {
@@ -65,6 +67,7 @@ class SubscribedSeries {
         volume: row.volume,
         issueCount: row.issueCount,
       ),
+      hasName: name.isNotEmpty,
       // The last comics of a series are still on their way for a while.
       isEnded: hasStopped && !isComing,
       isQuiet:
@@ -76,6 +79,7 @@ class SubscribedSeries {
   }
 
   final SeriesList series;
+  final bool hasName;
 
   /// Whether it has finished or was cancelled, and nothing more is coming.
   final bool isEnded;

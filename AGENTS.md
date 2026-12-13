@@ -87,7 +87,7 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Releases and Library are made of `ShelfTile`s in a `TileGroup`: a place to go, shown by a `CoverFan` of what is in it and its number. Build rows with `ShelfTile.arrange`, which puts entries without covers last, as low tiles, so no tile keeps room for covers it does not have. The covers come from `shelfCoversProvider`, and null means they are not known yet. Reading lists show theirs with `ReadingListCover`.
 - Home is made of `HomeSection`s, which people reorder and turn off in `showHomeCustomizeSheet`. Add a section to the enum and to `HomeScreen._buildSection`, and return null when it has nothing to show. The enum names are saved, so do not rename them.
 - The actions of the tabs' app bar leave little room for the title. Do not add more to it.
-- Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of a list, a few lists at a time.
+- Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of the lists on screen.
 - All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages.
 - Rows in sheets are `SettingsRow` and `SettingsSwitchRow`, in a `buildSettingsGroup` in settings and in `SheetRows` elsewhere. Use `buildSettingsPanel` for plain text and numbers.
 - Sync state belongs in `SyncPill`, not in banners, which move the page. Its label goes away `SyncPill.labelTime` after a change, unless something needs attention.
@@ -106,7 +106,7 @@ Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `
 - Metron has no series images, so covers come from a series' issues. Use `SeriesList.coverImage` where the list query already provides it, and `seriesCoverImageProvider` otherwise. Do not request covers per tile directly; `SeriesCoverFetcher` limits and cancels them. A first sync and reading lists store comics without covers, so use `watchIssueCover` where one may be missing. `IssueCard` and `IssueListTile` already do.
 - Details screens share one layout. Use `DetailSheetHeader` for the title, meta lines, `FavoriteToggleButton` and actions, `DetailSection` for each section below it, and `DetailLayout` for sizes. `DetailScreenShell` does this for catalog screens. Section order: summary, issues or series, people and groups, details, database IDs. Do not repeat the title or meta lines in the details card.
 - Compute totals and filters in SQL, not by loading whole tables into Dart. `test/benchmark/library_performance_benchmark_test.dart` guards this with a 5,000-comic library.
-- `SubscribedSeries` decides from Metron's status and the known release dates whether a series has ended. Stored details are kept for good, so `SubscriptionCardsHydrater.refreshStatuses` asks again about quiet series, at most once in 30 days each.
+- `SubscribedSeries` decides from Metron's status and the known release dates whether a series has ended. Stored details are kept for good, so `SubscriptionCardsHydrater` asks again about quiet series, at most three on each visit and once in 30 days each.
 - Stats for a chosen period come from `PeriodStatsEngine`. Anything that counts reading must use `readsCte` (`reads_sql.dart`), which merges sessions with first-read dates, counts a comic once a day and uses local days. Keep fixed totals out of the period sections.
 - Routes live in `core/router/app_router.dart` (AutoRoute). Screens that need a Metron account take `guards: [authGuard]`.
 
@@ -121,6 +121,23 @@ The schema is in `data/common/drift/database.dart`, with one DAO per concern in 
 5. If it holds user data, check that backup and Drive sync include it (`data/common/services/`).
 
 Group related writes in one `transaction`. Partial writes trigger several stream updates and make the UI flicker.
+
+## Never walk Metron's IDs
+
+The maintainer's account was banned because Metron took the app for a bot: too many requests for one numbered entry after another (`/issue/101/`, `/issue/102/`, ...). Every user of the app can be banned the same way, so treat this as the most important rule here.
+
+**As an agent:** never send requests to metron.cloud, neither the API nor the website, with curl, scripts, tests or a browser. Use the docs in `assets/docs/Metron/`, the fixtures in `test/`, or Metron's source on GitHub (`Metron-Project/metron`, where `fail2ban/jail.d/metron.conf` lists what gets an address banned). If only the live API can answer something, ask the user.
+
+**In the app:**
+
+- Never loop over series, comics, lists or favorites and ask about each. Not on launch, after a sync, for a visible list, nor "a few at a time".
+- Look for another way first: what is stored already, what a sync sends anyway (the pull list comes with covers), or one filtered list (`issue/?series_id=`, `modified_gt`, date ranges).
+- Details are fetched when the user opens that page, and are then kept.
+- If a list really lacks something, let the rows on screen ask through `SeriesCoverFetcher`, in the background zone. Show something sensible until it arrives, which can take a while.
+- `EntryLookupGuard` refuses numbered requests beyond 8 automatic ones in ten minutes (150 a day) and 40 in all. It is a safety net, not a budget to use up. Do not raise the limits or go around it. Requests outside the background zone count as opened by the user, so wrap everything automatic in it.
+- To name something in the activity log or after a bulk edit, use `storedIssueNames`, never a request.
+- Metron also bans for 3 refused sign-ins in 5 minutes, 20 closed connections in a minute, 20 missing pages in 2 minutes, and requests without a `User-Agent`. `MetronAuthInterceptor` sends nothing without a token and tries an unknown one once. A request that was sent is finished even if its page closes.
+- Add a test that counts the requests for any new feature that fetches.
 
 ## Network and sync
 
@@ -138,7 +155,10 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 - Queued operations need the real Metron issue or series ID in the payload; local IDs such as `lib-12` are only a fallback. `test/core/sync/outbox_delivery_test.dart` checks the actual requests.
 - Metron only accepts rating edits on a collection item. Reads go through the scrobble endpoint. Other fields are sent once, when the item is added.
 - `LibraryItemDao.getByIssueId` hides items with `deleted_at` set (removed, but not yet sent). Sync code must use `getByIssueIds`, or a pull brings them back.
-- `core/sync/offline_queue/` is an older write queue that some repositories still use. Prefer the outbox for new work.
+- The outbox stops at the first change that cannot be sent because there is no connection or the token was refused. `SessionCoordinator.onReconnected` sends the rest later. Only changes that Metron itself rejects are marked as failed.
+- Metron's lists leave out some fields, such as the notes of a wishlist item. Store those with `Value.absentIfNull`, and let the device's value win for fields that Metron does not let the app change after adding an item.
+- Catalog lists and details are loaded with `_page` and `_details` in `metron_repository_impl.dart`, which take care of storage, age, sharing and offline use. `ConditionalRequestInterceptor` is for details only, so a sync never gets an old answer.
+- `StorageCleanup` removes old answers once a day. Keep it in step with new tables that only hold copies of Metron's data.
 - Background sync runs in a separate Workmanager isolate (`periodic_sync_manager.dart`). Riverpod providers and app state are not available there, so it builds its own database and clients. A change to foreground sync wiring usually needs the same change there.
 - Pull reminders are one notification per week, up to four weeks ahead (`weekly_pull_reminders.dart`), rescheduled after foreground and background syncs. Do not use a repeating notification: its text is fixed when it is scheduled.
 - A Drive backup that cannot be downloaded or read must stop the sync, never count as "no backup", or the next upload replaces it.

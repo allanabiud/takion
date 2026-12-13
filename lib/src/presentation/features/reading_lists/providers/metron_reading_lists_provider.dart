@@ -1,105 +1,61 @@
+import "package:dio/dio.dart";
+import "package:takion/src/core/constants/durations.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/presentation/providers/keep_alive_for.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/reading_list/services/metron_list_import.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
-final metronReadingListsProvider =
-    FutureProvider.family<List<MetronReadingList>, MetronReadingListFilter>((
-      ref,
-      filter,
-    ) async {
-      final repository = ref.read(metronRepositoryProvider);
-      final page = await repository.searchReadingLists(
-        page: filter.page,
-        name: filter.name,
-        listType: filter.listType,
-        attributionSource: filter.attributionSource,
-        publisher: filter.publisher,
-      );
-      return page.results;
-    });
+/// Which of Metron's lists to show, and which page of them.
+typedef MetronListFilter = ({
+  String name,
+  String? type,
+  String? source,
+  int page,
+});
 
-final metronReadingListBrowseProvider =
-    FutureProvider.family<
-      BrowsePagedData<MetronReadingList>,
-      MetronReadingListFilter
-    >((ref, filter) async {
-      final repository = ref.read(metronRepositoryProvider);
-      final page = await repository.searchReadingLists(
-        page: filter.page,
-        name: filter.name,
-        listType: filter.listType,
-        attributionSource: filter.attributionSource,
-        publisher: filter.publisher,
-      );
-      return BrowsePagedData(
-        results: page.results,
-        count: page.count,
-        currentPage: filter.page,
-        hasPrevious: page.hasPrevious,
-        hasNext: page.hasNext,
-        previousPage: page.previousPage,
-        nextPage: page.nextPage,
-      );
-    });
+class MetronReadingLists extends AsyncNotifier<CatalogPage<MetronReadingList>> {
+  MetronReadingLists(this.filter);
 
-class MetronReadingListFilter {
-  const MetronReadingListFilter({
-    this.page = 1,
-    this.name,
-    this.listType,
-    this.attributionSource,
-    this.publisher,
-  });
-
-  final int page;
-  final String? name;
-  final String? listType;
-  final String? attributionSource;
-  final String? publisher;
+  final MetronListFilter filter;
 
   @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is MetronReadingListFilter &&
-        other.page == page &&
-        other.name == name &&
-        other.listType == listType &&
-        other.attributionSource == attributionSource &&
-        other.publisher == publisher;
+  Future<CatalogPage<MetronReadingList>> build() async {
+    final cancelToken = CancelToken();
+    ref.onDispose(cancelToken.cancel);
+    final page = await _load(cancelToken: cancelToken);
+    if (ref.mounted) ref.keepAliveFor(AppDurations.defaultKeepAlive);
+    return page;
   }
 
-  @override
-  int get hashCode =>
-      Object.hash(page, name, listType, attributionSource, publisher);
-
-  MetronReadingListFilter copyWith({
-    int? page,
-    String? name,
-    String? listType,
-    String? attributionSource,
-    String? publisher,
-  }) {
-    return MetronReadingListFilter(
-      page: page ?? this.page,
-      name: name ?? this.name,
-      listType: listType ?? this.listType,
-      attributionSource: attributionSource ?? this.attributionSource,
-      publisher: publisher ?? this.publisher,
-    );
+  /// Asks Metron again, also when the page is stored.
+  Future<void> refresh() async {
+    final page = await _load(forceRefresh: true);
+    if (ref.mounted) state = AsyncData(page);
   }
 
-  MetronReadingListFilter resetPage() {
-    return copyWith(page: 1);
-  }
-
-  MetronReadingListFilter nextPage() {
-    return copyWith(page: page + 1);
-  }
+  Future<CatalogPage<MetronReadingList>> _load({
+    CancelToken? cancelToken,
+    bool forceRefresh = false,
+  }) => ref
+      .read(metronRepositoryProvider)
+      .searchReadingLists(
+        page: filter.page,
+        name: filter.name,
+        listType: filter.type,
+        attributionSource: filter.source,
+        cancelToken: cancelToken,
+        forceRefresh: forceRefresh,
+      );
 }
+
+final metronReadingListsProvider = AsyncNotifierProvider.autoDispose
+    .family<
+      MetronReadingLists,
+      CatalogPage<MetronReadingList>,
+      MetronListFilter
+    >(MetronReadingLists.new);
 
 final metronReadingListDetailProvider =
     FutureProvider.family<MetronReadingListDetailData, int>((ref, id) async {

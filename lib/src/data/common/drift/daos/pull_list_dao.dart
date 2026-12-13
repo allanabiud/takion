@@ -97,18 +97,21 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     if (entries.isEmpty) return;
     await batch((b) {
       b.insertAllOnConflictUpdate(attachedDatabase.pullListEntries, entries);
-    });
-    for (final entry in entries) {
-      if (entry.id.present) {
-        await attachedDatabase.syncMetaDao.deleteByKey(
-          "delete:pull_list_entries:${entry.id.value}",
+      for (final entry in entries) {
+        if (!entry.id.present) continue;
+        b.deleteWhere(
+          attachedDatabase.syncMeta,
+          (t) => t.key.equals("delete:pull_list_entries:${entry.id.value}"),
         );
       }
-    }
+    });
   }
 
   /// Upserts pull list entries originating from an active subscription.
-  /// Preserves the existing status and createdAt of entries that already exist.
+  ///
+  /// An entry that is there already keeps its status, such as skipped, and is
+  /// only written when its release date changed. This runs for every list of
+  /// issues that is loaded.
   Future<void> upsertSubscriptionEntries(
     List<({int metronSeriesId, int metronIssueId, DateTime? releaseDate})>
     entries,
@@ -118,8 +121,17 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     final now = DateTime.now().toUtc();
     final companions = <PullListEntriesCompanion>[];
 
+    final existingByIssue = await getByIssueIds([
+      for (final item in entries) item.metronIssueId,
+    ]);
     for (final item in entries) {
-      final existing = await getByIssueId(item.metronIssueId);
+      final existing = existingByIssue[item.metronIssueId];
+      final releaseDate = item.releaseDate ?? existing?.releaseDate;
+      if (existing != null &&
+          (releaseDate == null ||
+              (existing.releaseDate?.isAtSameMomentAs(releaseDate) ?? false))) {
+        continue;
+      }
       final id = existing?.id ?? "pull-${item.metronIssueId}";
       final createdAt = existing != null
           ? existing.createdAt
@@ -133,8 +145,8 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
           metronIssueId: Value(item.metronIssueId),
           metronSeriesId: Value(item.metronSeriesId),
           entryStatus: Value(status),
-          releaseDate: Value(item.releaseDate),
-          source: const Value("subscription"),
+          releaseDate: Value(releaseDate),
+          source: Value(existing?.source ?? "subscription"),
           generatedAt: Value(now.toIso8601String()),
           createdAt: Value(createdAt),
           updatedAt: Value(now.toIso8601String()),
@@ -170,9 +182,10 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
   }
 
   Future<PullListEntry?> getByIssueId(int metronIssueId) async {
-    return (select(
-      attachedDatabase.pullListEntries,
-    )..where((t) => t.metronIssueId.equals(metronIssueId))).getSingleOrNull();
+    return (select(attachedDatabase.pullListEntries)
+          ..where((t) => t.metronIssueId.equals(metronIssueId))
+          ..limit(1))
+        .getSingleOrNull();
   }
 
   Future<Map<int, PullListEntry>> getByIssueIds(

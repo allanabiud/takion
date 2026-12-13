@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
@@ -27,7 +28,7 @@ class RestoreBackupPage extends StatelessWidget {
     final theme = Theme.of(context);
     return OnboardingPageScaffold(
       icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
+        duration: AppMotion.of(context, const Duration(milliseconds: 300)),
         transitionBuilder: (child, animation) =>
             ScaleTransition(scale: animation, child: child),
         child: Icon(

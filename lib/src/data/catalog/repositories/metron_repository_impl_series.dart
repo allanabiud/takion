@@ -59,13 +59,16 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
     fromDto: (dto) => dto.toEntity(),
   );
 
-  Future<void> refreshSeriesDetailsOlderThan(
+  Future<bool> refreshSeriesDetailsOlderThan(
     int seriesId,
     Duration maxAge,
   ) async {
     final cachedAt = await _local.seriesDetails.cachedAt(seriesId);
-    if (cachedAt != null && _now().difference(cachedAt) < maxAge) return;
+    if (cachedAt != null && _now().difference(cachedAt) < maxAge) {
+      return false;
+    }
     await getSeriesDetails(seriesId, forceRefresh: true);
+    return true;
   }
 
   Future<CatalogPage<IssueList>> getSeriesIssueList(

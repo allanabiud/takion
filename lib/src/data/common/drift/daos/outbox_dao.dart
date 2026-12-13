@@ -226,6 +226,24 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     return query.go();
   }
 
+  /// The error of changes that could not be sent without a connection.
+  static const offlineError = "NETWORK_ERROR";
+
+  /// Lets changes that waited for a connection, or for the user to sign in
+  /// again, be sent right away.
+  Future<int> retryWaitingEntries() =>
+      (update(attachedDatabase.outboxOperations)..where(
+            (t) =>
+                t.state.equals(OutboxState.retry) &
+                t.lastErrorCode.isIn(const [offlineError, "NOT_CONNECTED"]),
+          ))
+          .write(
+            const OutboxOperationsCompanion(
+              attemptCount: Value(0),
+              notBefore: Value(null),
+            ),
+          );
+
   Future<int> retryFailedEntries({String? accountId}) {
     final query = update(attachedDatabase.outboxOperations)
       ..where(

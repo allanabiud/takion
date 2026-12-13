@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:flutter/services.dart";
 
 class RatingPicker extends StatelessWidget {
@@ -102,7 +103,10 @@ class RatingPicker extends StatelessWidget {
                     : null,
                 icon: AnimatedScale(
                   scale: starValue <= selectedRating ? 1.15 : 1.0,
-                  duration: const Duration(milliseconds: 150),
+                  duration: AppMotion.of(
+                    context,
+                    const Duration(milliseconds: 150),
+                  ),
                   curve: Curves.easeOutBack,
                   child: Icon(
                     starValue <= selectedRating

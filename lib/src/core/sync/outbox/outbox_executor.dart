@@ -140,18 +140,25 @@ class OutboxExecutor {
             continue;
           }
 
-          if (_isNetworkConnectivityError(e)) {
+          // Nothing else would get through either, and Metron bans clients
+          // that keep knocking with a refused token. The changes wait until
+          // there is a connection or the user has signed in again.
+          final isRefused =
+              statusCode == 401 || (statusCode == null && !_isOffline(e));
+          if (statusCode == null || isRefused) {
             retries++;
-            final delay = _calculateBackoff(op.attemptCount);
-            final notBefore = DateTime.now().toUtc().add(delay);
             await _outboxDao.finishAttempt(
               op.id,
               state: OutboxState.retry,
-              notBefore: notBefore,
-              errorCode: "NETWORK_ERROR",
-              errorMessage: e.message ?? "Network connectivity error",
+              notBefore: DateTime.now().toUtc().add(
+                isRefused
+                    ? const Duration(minutes: 15)
+                    : _calculateBackoff(op.attemptCount),
+              ),
+              errorCode: isRefused ? "NOT_CONNECTED" : OutboxDao.offlineError,
+              errorMessage: e.message ?? "No connection",
             );
-            continue;
+            break;
           }
 
           if (statusCode == 409) {
@@ -181,7 +188,7 @@ class OutboxExecutor {
             continue;
           }
 
-          // Permanent client / validation / authorization errors (400, 401, 403, 422)
+          // Permanent client / validation / authorization errors (400, 403, 422)
           blocked++;
           final errorMsg = _cleanErrorMessage(e);
           AppLogger.error(
@@ -192,7 +199,7 @@ class OutboxExecutor {
           await _outboxDao.finishAttempt(
             op.id,
             state: OutboxState.blocked,
-            errorCode: statusCode?.toString() ?? "CLIENT_ERROR",
+            errorCode: statusCode.toString(),
             errorMessage: errorMsg,
           );
         } else {
@@ -277,7 +284,7 @@ class OutboxExecutor {
     return null;
   }
 
-  bool _isNetworkConnectivityError(DioException e) {
+  bool _isOffline(DioException e) {
     return e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout ||

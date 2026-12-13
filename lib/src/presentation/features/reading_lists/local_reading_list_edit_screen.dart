@@ -5,6 +5,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_event_names.dart";
 import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
@@ -185,10 +186,12 @@ class _LocalReadingListEditScreenState
         if (item.isSeries) {
           issues.addAll(await catalog.getAllSeriesIssues(item.metronId));
         } else {
-          var seriesId = item.seriesId;
-          seriesId ??= (await catalog.getIssueDetails(
-            item.metronId,
-          )).series?.id;
+          final seriesId =
+              item.seriesId ??
+              (await storedIssueNames(
+                ref.read(driftDatabaseProvider),
+                item.metronId,
+              )).seriesId;
           if (seriesId == null) continue;
           issues.add(
             IssueList(

@@ -2,6 +2,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/commands/issue_undo_service.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_event_names.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_my_details_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_series_resolver.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
@@ -14,17 +15,12 @@ class ScrobbleIssueContext {
     this.seriesName,
     this.issueNumber,
     this.imageUrl,
-    this.canFetchMissing = true,
   });
 
   final int? seriesId;
   final String? seriesName;
   final String? issueNumber;
   final String? imageUrl;
-
-  /// Whether to ask Metron for a missing name or cover. Turn it off when
-  /// saving many issues, or each one could cost a request.
-  final bool canFetchMissing;
 }
 
 final scrobbleIssueProvider = NotifierProvider.autoDispose
@@ -124,7 +120,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         final readLogs = await libraryRepository.getReadLogsByIssueId(_issueId);
 
         // Resolve metadata before opening database transaction so network is not held inside tx.
-        final metadata = await _resolveIssueMetadata();
+        final metadata = await _eventNames();
         final db = ref.read(driftDatabaseProvider);
 
         Future<void> deleteFirstRead() async {
@@ -178,7 +174,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
               isRead: false,
               wasRating: existing?.rating,
               isRating: null,
-              resolvedMetadata: metadata,
+              resolvedNames: metadata,
             );
             AppLogger.info("Scrobble: deleted item for issue #$_issueId");
             return;
@@ -249,7 +245,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
             isRead: targetIsRead,
             wasRating: existing?.rating,
             isRating: rating,
-            resolvedMetadata: metadata,
+            resolvedNames: metadata,
           );
         }
 
@@ -279,10 +275,9 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     required bool isRead,
     int? wasRating,
     int? isRating,
-    _IssueMetadata? resolvedMetadata,
+    IssueEventNames? resolvedNames,
   }) async {
-    final metadata = resolvedMetadata ?? await _resolveIssueMetadata();
-    if (metadata == null) return;
+    final metadata = resolvedNames ?? await _eventNames();
 
     final repository = ref.read(activityRepositoryProvider);
 
@@ -347,58 +342,22 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<_IssueMetadata?> _resolveIssueMetadata() async {
-    try {
-      // Prefer metadata passed in from the UI layer.
-      final ctx = _context;
-      String seriesName = ctx?.seriesName ?? "Unknown Series";
-      String issueNumber = ctx?.issueNumber ?? "#$_issueId";
-      String? imageUrl = ctx?.imageUrl;
-
-      final isIncomplete =
-          imageUrl == null ||
-          imageUrl.isEmpty ||
-          seriesName == "Unknown Series";
-      if (isIncomplete && (ctx?.canFetchMissing ?? true)) {
-        try {
-          final catalogRepository = ref.read(catalogRepositoryProvider);
-          final details = await catalogRepository.getIssueDetails(_issueId);
-          seriesName = details.series?.name ?? seriesName;
-          if (details.number.isNotEmpty) {
-            issueNumber = details.number;
-          }
-          imageUrl ??= details.image;
-        } catch (e) {
-          AppLogger.debug(
-            "Failed to load issue details for scrobble metadata",
-            error: e,
-          );
-        }
-      }
-
-      return _IssueMetadata(
-        seriesName: seriesName,
-        issueNumber: issueNumber,
-        imageUrl: imageUrl,
-      );
-    } catch (_) {
-      return null;
-    }
+  /// The names the page already shows, completed with what is stored.
+  Future<IssueEventNames> _eventNames() async {
+    final stored = await storedIssueNames(
+      ref.read(driftDatabaseProvider),
+      _issueId,
+    );
+    final cover = _context?.imageUrl;
+    return (
+      seriesId: stored.seriesId,
+      seriesName: _context?.seriesName ?? stored.seriesName,
+      issueNumber: _context?.issueNumber ?? stored.issueNumber,
+      imageUrl: cover == null || cover.isEmpty ? stored.imageUrl : cover,
+    );
   }
 
   void reset() {
     state = const AsyncValue.data(null);
   }
-}
-
-class _IssueMetadata {
-  const _IssueMetadata({
-    required this.seriesName,
-    required this.issueNumber,
-    this.imageUrl,
-  });
-
-  final String seriesName;
-  final String issueNumber;
-  final String? imageUrl;
 }

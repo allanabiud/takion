@@ -1,64 +1,10 @@
 import "package:drift/native.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:takion/src/core/sync/periodic_sync_manager.dart";
 import "package:takion/src/core/sync/sync_journal.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/presentation/providers/drive_sync_provider.dart";
 
 void main() {
-  group("isRestartBackupDue (weekly cadence)", () {
-    final now = DateTime.utc(2026, 9, 23, 9);
-
-    test("is due when no backup has ever been recorded", () {
-      expect(isRestartBackupDue(lastBackup: null, now: now), isTrue);
-    });
-
-    test("is due once the last backup is 7 days old or older", () {
-      expect(
-        isRestartBackupDue(
-          lastBackup: now.subtract(const Duration(days: 7)),
-          now: now,
-        ),
-        isTrue,
-      );
-      expect(
-        isRestartBackupDue(
-          lastBackup: now.subtract(const Duration(days: 30)),
-          now: now,
-        ),
-        isTrue,
-      );
-    });
-
-    test("is not due within the 7-day window", () {
-      expect(
-        isRestartBackupDue(
-          lastBackup: now.subtract(const Duration(days: 6, hours: 23)),
-          now: now,
-        ),
-        isFalse,
-      );
-      expect(
-        isRestartBackupDue(
-          lastBackup: now.subtract(const Duration(days: 2)),
-          now: now,
-        ),
-        isFalse,
-      );
-      expect(
-        isRestartBackupDue(
-          lastBackup: now.subtract(const Duration(hours: 3)),
-          now: now,
-        ),
-        isFalse,
-      );
-    });
-
-    test("the cadence constant is weekly", () {
-      expect(restartBackupInterval, const Duration(days: 7));
-    });
-  });
-
   group("SyncInterval weekly default", () {
     test("days7 parses from stored labels", () {
       expect(SyncInterval.fromString("7 days"), SyncInterval.days7);

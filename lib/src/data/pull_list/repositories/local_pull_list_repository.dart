@@ -1,4 +1,5 @@
 import "package:drift/drift.dart";
+import "package:takion/src/core/utils/stored_date.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/repositories.dart";
@@ -69,9 +70,9 @@ class LocalPullListRepository implements PullListRepository {
       releaseDate: d.releaseDate,
       entryStatus: _statusFromRaw(d.entryStatus),
       source: _sourceFromRaw(d.source),
-      generatedAt: DateTime.parse(d.generatedAt),
-      createdAt: DateTime.parse(d.createdAt),
-      updatedAt: DateTime.parse(d.updatedAt),
+      generatedAt: storedDate(d.generatedAt),
+      createdAt: storedDate(d.createdAt),
+      updatedAt: storedDate(d.updatedAt),
     );
   }
 
@@ -117,7 +118,7 @@ class LocalPullListRepository implements PullListRepository {
       entryStatus: entryStatus,
       source: PullListEntrySource.manual,
       generatedAt: now,
-      createdAt: existing != null ? DateTime.parse(existing.createdAt) : now,
+      createdAt: existing != null ? storedDate(existing.createdAt) : now,
       updatedAt: now,
     );
 

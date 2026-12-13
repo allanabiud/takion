@@ -2,10 +2,10 @@ import "dart:math";
 
 import "package:clock/clock.dart";
 import "package:dio/dio.dart";
-import "package:takion/src/core/cache/cache_header_store.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/conditional_interceptor.dart";
+import "package:takion/src/core/network/metron_auth_interceptor.dart";
 import "package:takion/src/core/network/rate_limit_interceptor.dart";
 import "package:takion/src/core/network/rate_limit_state_store.dart";
 import "package:takion/src/core/performance/performance_metrics.dart";
@@ -29,7 +29,6 @@ import "package:takion/src/data/common/drift/database.dart";
 Dio buildMetronDio({
   required Future<String?> Function() readToken,
   AppDatabase? db,
-  CacheHeaderStore? cacheHeaderStore,
   RateLimitInterceptor? rateLimitInterceptor,
   RateLimitStateStore? rateLimitStateStore,
   void Function()? onAuthFailure,
@@ -60,7 +59,17 @@ Dio buildMetronDio({
       : rateLimitStateStore;
   final limiter =
       rateLimitInterceptor ?? RateLimitInterceptor(stateStore: effectiveStore);
-  dio.interceptors.add(limiter);
+  dio.interceptors
+    ..add(
+      MetronAuthInterceptor(
+        readToken: readToken,
+        onRefused: () async {
+          await db?.settingsDao.deleteByKey(SettingsKeys.metronApiToken);
+          onAuthFailure?.call();
+        },
+      ),
+    )
+    ..add(limiter);
 
   if (db != null) {
     dio.interceptors.add(ConditionalRequestInterceptor(db));
@@ -68,16 +77,8 @@ Dio buildMetronDio({
 
   dio.interceptors.add(
     InterceptorsWrapper(
-      onRequest: (options, handler) async {
+      onRequest: (options, handler) {
         options.extra["start_time"] = DateTime.now().millisecondsSinceEpoch;
-        final token = await readToken();
-        final trimmedToken = token?.trim();
-        if (trimmedToken != null && trimmedToken.isNotEmpty) {
-          options.headers.putIfAbsent(
-            "Authorization",
-            () => "Bearer $trimmedToken",
-          );
-        }
         return handler.next(options);
       },
       onResponse: (response, handler) {
@@ -120,15 +121,6 @@ Dio buildMetronDio({
           AppLogger.warning(
             "HTTP 401 received for ${error.requestOptions.path}",
           );
-          final hadToken = error.requestOptions.headers.containsKey(
-            "Authorization",
-          );
-          if (hadToken) {
-            if (db != null) {
-              await db.settingsDao.deleteByKey(SettingsKeys.metronApiToken);
-            }
-            onAuthFailure?.call();
-          }
           handler.next(error);
           return;
         }

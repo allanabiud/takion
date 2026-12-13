@@ -2,131 +2,57 @@ import "dart:async";
 
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/logging/app_logger.dart";
-import "package:takion/src/core/network/dio_client.dart";
-import "package:takion/src/core/network/request_priority.dart"
-    show backgroundZoneKey;
-import "package:takion/src/presentation/features/library/providers/library_items_serialization.dart";
+import "package:takion/src/core/network/request_priority.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
+/// Completes what is known about the subscribed series, a few on each visit.
+///
+/// The sync already stores the names, and covers are fetched for the cards on
+/// screen. What is left are series without a name, and whether one has ended.
 class SubscriptionCardsHydrater {
   SubscriptionCardsHydrater(this.ref);
 
-  static const _maxHydrationConcurrency = 4;
-  static const _issueFetchLimit = 200;
-  static const _minBurstRemainingToHydrate = 5;
-  static const _retryDelay = Duration(seconds: 60);
-  static const _maxRetryAttempts = 3;
+  static const _maxPerVisit = 3;
   static const _statusAge = Duration(days: 30);
 
   final Ref ref;
+  bool _isRunning = false;
 
-  final Map<int, int> _retryAttempts = {};
-  final Set<int> _pendingRetry = {};
-  Timer? _retryTimer;
-  bool _isRefreshingStatuses = false;
-
-  Future<void> hydrate(List<int> seriesIds) async {
-    if (seriesIds.isEmpty) return;
-
-    final status = ref.read(connectivityStatusProvider).value;
-    if (status == AppConnectivityStatus.offline) return;
-
-    if (!_hasBudget()) {
-      _scheduleRetry(seriesIds);
+  /// Fetches the details of [nameless] series, then asks which of the [quiet]
+  /// ones have ended, at most once in [_statusAge] for each.
+  Future<void> run({
+    required Iterable<int> nameless,
+    required Iterable<int> quiet,
+  }) async {
+    if (_isRunning ||
+        ref.read(connectivityStatusProvider).value ==
+            AppConnectivityStatus.offline) {
       return;
     }
-
-    final localCatalog = ref.read(localCatalogRepositoryProvider);
+    _isRunning = true;
     final repository = ref.read(metronRepositoryProvider);
-
-    final missingIds = <int>[];
-    for (final seriesId in seriesIds) {
-      final series = await localCatalog.getSeries(seriesId);
-      final issues = await localCatalog.getIssuesBySeries(seriesId, limit: 1);
-      if (series == null || series.name.trim().isEmpty || issues.isEmpty) {
-        missingIds.add(seriesId);
-      } else {
-        _retryAttempts.remove(seriesId);
-      }
-    }
-    if (missingIds.isEmpty) return;
-
-    final failedIds = <int>[];
-    await _runInBackground(
-      () => mapWithConcurrency(missingIds, (seriesId) async {
-        try {
-          await repository.getSeriesDetails(seriesId);
-          await repository.getSeriesIssueList(
-            seriesId,
-            page: 1,
-            limit: _issueFetchLimit,
-            ordering: "-cover_date",
-          );
-          _retryAttempts.remove(seriesId);
-        } catch (e) {
-          failedIds.add(seriesId);
-          AppLogger.warning(
-            "Failed to hydrate subscription card for series $seriesId",
-            error: e,
-          );
-        }
-      }, maxConcurrency: _maxHydrationConcurrency),
-    );
-
-    if (failedIds.isNotEmpty) {
-      _scheduleRetry(failedIds);
-    }
-  }
-
-  /// Finds out which of these series have ended, at most once in [_statusAge]
-  /// for each. Those that cannot be asked about now are left for next time.
-  Future<void> refreshStatuses(Iterable<int> seriesIds) async {
-    if (_isRefreshingStatuses) return;
-    _isRefreshingStatuses = true;
-    final repository = ref.read(metronRepositoryProvider);
+    var left = _maxPerVisit;
     try {
-      for (final seriesId in seriesIds) {
-        if (ref.read(connectivityStatusProvider).value ==
-                AppConnectivityStatus.offline ||
-            !_hasBudget()) {
-          return;
+      await runZoned(() async {
+        for (final seriesId in nameless.take(left)) {
+          await repository.getSeriesDetails(seriesId);
+          left--;
         }
-        await _runInBackground(
-          () => repository.refreshSeriesDetailsOlderThan(seriesId, _statusAge),
-        );
-      }
-    } catch (e) {
-      AppLogger.debug("Could not check which series have ended", error: e);
+        for (final seriesId in quiet) {
+          if (left <= 0) return;
+          final hasAsked = await repository.refreshSeriesDetailsOlderThan(
+            seriesId,
+            _statusAge,
+          );
+          if (hasAsked) left--;
+        }
+      }, zoneValues: {backgroundZoneKey: true});
+    } catch (error) {
+      // The rest follows on another visit.
+      AppLogger.debug("Subscriptions not completed", error: error);
     } finally {
-      _isRefreshingStatuses = false;
+      _isRunning = false;
     }
-  }
-
-  void _scheduleRetry(Iterable<int> seriesIds) {
-    final due = <int>[];
-    for (final seriesId in seriesIds) {
-      final attempts = _retryAttempts[seriesId] ?? 0;
-      if (attempts >= _maxRetryAttempts) continue;
-      _retryAttempts[seriesId] = attempts + 1;
-      due.add(seriesId);
-    }
-    if (due.isEmpty) return;
-    _pendingRetry.addAll(due);
-    _retryTimer ??= Timer(_retryDelay, () {
-      _retryTimer = null;
-      final batch = _pendingRetry.toList(growable: false);
-      _pendingRetry.clear();
-      unawaited(hydrate(batch));
-    });
-  }
-
-  bool _hasBudget() {
-    final interceptor = ref.read(rateLimitInterceptorProvider);
-    return interceptor.state.burstRemaining >= _minBurstRemainingToHydrate;
-  }
-
-  Future<T> _runInBackground<T>(Future<T> Function() task) {
-    return runZoned(() => task(), zoneValues: {backgroundZoneKey: true});
   }
 }
 

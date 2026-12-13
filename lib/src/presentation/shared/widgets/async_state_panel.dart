@@ -7,7 +7,6 @@ import "package:takion/src/presentation/shared/widgets/status_indicator_icons.da
 
 class AsyncStatePanel extends StatelessWidget {
   final bool _isLoading;
-  final bool _isInline;
   final bool _isError;
   final bool _isEmpty;
   final String? message;
@@ -28,21 +27,6 @@ class AsyncStatePanel extends StatelessWidget {
        retryLabel = "Retry",
        icon = null,
        _isLoading = true,
-       _isInline = false,
-       _isError = false,
-       _isEmpty = false;
-
-  const AsyncStatePanel.inlineLoading({
-    super.key,
-    this.message,
-    this.padding = const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-  }) : title = null,
-       errorMessage = null,
-       onRetry = null,
-       retryLabel = "Retry",
-       icon = null,
-       _isLoading = true,
-       _isInline = true,
        _isError = false,
        _isEmpty = false;
 
@@ -56,37 +40,7 @@ class AsyncStatePanel extends StatelessWidget {
     this.padding = const EdgeInsets.all(24),
   }) : message = null,
        _isLoading = false,
-       _isInline = false,
        _isError = true,
-       _isEmpty = false;
-
-  const AsyncStatePanel.staleOffline({
-    super.key,
-    this.message = "Viewing cached content while offline.",
-    this.title = "Offline mode",
-    this.onRetry,
-    this.retryLabel = "Refresh",
-    this.icon = Icons.cloud_off_outlined,
-    this.padding = const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-  }) : errorMessage = message,
-       _isLoading = false,
-       _isInline = true,
-       _isError = false,
-       _isEmpty = false;
-
-  const AsyncStatePanel.rateLimitWait({
-    super.key,
-    required int waitSeconds,
-    this.onRetry,
-    this.padding = const EdgeInsets.all(24),
-  }) : title = "Rate limit reached",
-       message = null,
-       errorMessage = "Please wait $waitSeconds seconds before retrying.",
-       retryLabel = "Retry now",
-       icon = Icons.speed_outlined,
-       _isLoading = false,
-       _isInline = false,
-       _isError = false,
        _isEmpty = false;
 
   const AsyncStatePanel.empty({
@@ -102,7 +56,6 @@ class AsyncStatePanel extends StatelessWidget {
        onRetry = onAction,
        retryLabel = actionLabel,
        _isLoading = false,
-       _isInline = false,
        _isError = false,
        _isEmpty = true;
 
@@ -110,90 +63,26 @@ class AsyncStatePanel extends StatelessWidget {
     Key? key,
     required AppFailure failure,
     VoidCallback? onRetry,
-    VoidCallback? onAction,
-    String? actionLabel,
     EdgeInsetsGeometry padding = const EdgeInsets.all(24),
-  }) {
-    IconData icon;
-    String title;
-    String? customAction = actionLabel;
-    final VoidCallback? customCallback = onAction ?? onRetry;
-
-    switch (failure) {
-      case NetworkFailure():
-        icon = Icons.wifi_off_outlined;
-        title = "No connection";
-        customAction ??= "Retry";
-      case AuthFailure():
-        icon = Icons.lock_outline;
-        title = failure.isExpired
-            ? "Session expired"
-            : "Authentication required";
-        customAction ??= "Log in";
-      case RateLimitFailure():
-        icon = Icons.speed_outlined;
-        title = "Rate limit reached";
-        customAction ??= "Retry";
-      case ServerFailure(:final statusCode):
-        icon = Icons.cloud_off_outlined;
-        title = "Server error ($statusCode)";
-        customAction ??= "Retry";
-      case NotFoundFailure():
-        icon = Icons.search_off_outlined;
-        title = "Not found";
-        customAction ??= "Back";
-      case DriveQuotaFailure():
-        icon = Icons.disc_full_outlined;
-        title = "Drive full";
-        customAction = null;
-      case DriveAuthFailure():
-        icon = Icons.account_circle_outlined;
-        title = "Drive authentication";
-        customAction ??= "Sign in";
-      case CacheFailure():
-        icon = Icons.storage_outlined;
-        title = "Cache error";
-        customAction ??= "Retry";
-      case ValidationFailure():
-        icon = Icons.rule_outlined;
-        title = "Invalid request";
-        customAction = null;
-      case UnknownFailure():
-        icon = Icons.error_outline;
-        title = "Something went wrong";
-        customAction ??= "Retry";
-    }
-
-    return AsyncStatePanel.error(
-      key: key,
-      title: title,
-      errorMessage: failure.userMessage,
-      icon: icon,
-      onRetry: customCallback,
-      retryLabel: customAction ?? "Retry",
-      padding: padding,
-    );
-  }
+  }) => AsyncStatePanel.error(
+    key: key,
+    title: failure.title,
+    errorMessage: failure.userMessage,
+    icon: switch (failure) {
+      NetworkFailure() => Icons.wifi_off_outlined,
+      AuthFailure() => Icons.lock_outline,
+      RateLimitFailure() => Icons.speed_outlined,
+      ServerFailure() => Icons.cloud_off_outlined,
+      NotFoundFailure() => Icons.search_off_outlined,
+      UnknownFailure() => Icons.error_outline,
+    },
+    onRetry: onRetry,
+    padding: padding,
+  );
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    if (_isInline && _isLoading) {
-      return Padding(
-        padding: padding,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const SizedBox(width: 18, height: 18, child: StarLoader()),
-            if (message != null) ...[
-              const HGap(12),
-              Text(message!, style: theme.textTheme.bodySmall),
-            ],
-          ],
-        ),
-      );
-    }
 
     final Color effectiveIconColor;
     final Color effectiveIconBg;

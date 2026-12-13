@@ -5,6 +5,7 @@ import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
@@ -326,7 +327,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
           error: (error, stack) => Scaffold(
             appBar: AppBar(),
             body: AsyncStatePanel.fromFailure(
-              failure: ErrorMapper.fromException(error, stack),
+              failure: ErrorMapper.fromException(error),
               onRetry: () {
                 ref.invalidate(issueDetailsProvider(_currentIssueId));
               },
@@ -356,7 +357,10 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                 fit: StackFit.expand,
                 children: [
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 400),
+                    duration: AppMotion.of(
+                      context,
+                      const Duration(milliseconds: 400),
+                    ),
                     switchInCurve: Curves.easeIn,
                     switchOutCurve: Curves.easeOut,
                     child: KeyedSubtree(
@@ -518,7 +522,10 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
               ],
               builder: (context, scrollController) {
                 return AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
+                  duration: AppMotion.of(
+                    context,
+                    const Duration(milliseconds: 250),
+                  ),
                   switchInCurve: Curves.easeOut,
                   switchOutCurve: Curves.easeIn,
                   child: KeyedSubtree(

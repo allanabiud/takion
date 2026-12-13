@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/logging/app_logger.dart";
+import "package:takion/src/core/network/entry_lookup_guard.dart";
 import "package:takion/src/core/network/request_priority.dart";
 import "package:takion/src/presentation/providers/keep_alive_for.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -11,6 +12,8 @@ import "package:takion/src/presentation/providers/providers.dart";
 ///
 /// A long list can ask for many at once, so requests run a few at a time, in
 /// the background, and are dropped if everything that asked scrolls away first.
+/// [EntryLookupGuard] lets few of them through, so the rest wait for their turn
+/// for as long as they are on screen.
 class SeriesCoverFetcher {
   SeriesCoverFetcher(this._fetch);
 
@@ -26,6 +29,7 @@ class SeriesCoverFetcher {
   final _attempts = <int, int>{};
   final _retries = <int, Timer>{};
   final _finishing = <int, Completer<void>>{};
+  Timer? _pause;
   bool _isDisposed = false;
 
   /// [asker] is whatever needs it, when more than one thing can.
@@ -67,7 +71,18 @@ class SeriesCoverFetcher {
     if (!_active.contains(seriesId)) _finishing.remove(seriesId)?.complete();
   }
 
+  void _waitUntil(DateTime time) {
+    if (_isDisposed) return;
+    final wait = time.difference(DateTime.now()) + const Duration(seconds: 1);
+    _pause?.cancel();
+    _pause = Timer(wait.isNegative ? _retryDelay : wait, () {
+      _pause = null;
+      _startNext();
+    });
+  }
+
   void _startNext() {
+    if (_pause != null) return;
     while (_active.length < _maxConcurrent && _waiting.isNotEmpty) {
       final seriesId = _waiting.first;
       _waiting.remove(seriesId);
@@ -84,6 +99,13 @@ class SeriesCoverFetcher {
       );
       _finish(seriesId);
     } catch (e) {
+      if (EntryLookupLimitException.of(e) case final limit?) {
+        if (_finishing.containsKey(seriesId) || _askers[seriesId] != null) {
+          _waiting.add(seriesId);
+        }
+        _waitUntil(limit.retryAt);
+        return;
+      }
       AppLogger.debug("Could not fetch a cover for series $seriesId", error: e);
       final attempts = (_attempts[seriesId] ?? 0) + 1;
       _attempts[seriesId] = attempts;
@@ -103,6 +125,7 @@ class SeriesCoverFetcher {
 
   void dispose() {
     _isDisposed = true;
+    _pause?.cancel();
     _waiting.clear();
     for (final timer in _retries.values) {
       timer.cancel();

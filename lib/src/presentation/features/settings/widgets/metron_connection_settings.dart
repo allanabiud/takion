@@ -1,10 +1,12 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/auth/auth_provider.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sync/periodic_sync_manager.dart";
@@ -90,10 +92,16 @@ class _MetronConnectionContentState
               ),
               const VGap(8),
               AnimatedSize(
-                duration: const Duration(milliseconds: 400),
+                duration: AppMotion.of(
+                  context,
+                  const Duration(milliseconds: 400),
+                ),
                 curve: Curves.easeInOutCubic,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 450),
+                  duration: AppMotion.of(
+                    context,
+                    const Duration(milliseconds: 450),
+                  ),
                   switchInCurve: Curves.easeOutBack,
                   switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, animation) {
@@ -200,9 +208,10 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
       final result = await syncManager.syncAll(forceFullSync: true);
       if (!mounted) return;
       if (result.hasError) {
+        AppLogger.warning("Manual sync failed", error: result.errorMessage);
         TakionAlerts.error(
           context,
-          result.errorMessage ?? "Sync completed with errors",
+          "Not everything could be synced. Try again in a moment.",
         );
       } else {
         TakionAlerts.success(context, "Metron sync complete");

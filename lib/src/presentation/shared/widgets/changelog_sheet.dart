@@ -3,6 +3,7 @@ import "package:flutter_markdown_plus/flutter_markdown_plus.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:markdown/markdown.dart" as md;
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
@@ -47,7 +48,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
     if (_sheetController.size > _collapsedSize + 0.01) {
       _sheetController.animateTo(
         _collapsedSize,
-        duration: const Duration(milliseconds: 220),
+        duration: AppMotion.of(context, const Duration(milliseconds: 220)),
         curve: Curves.easeOutCubic,
       );
     } else {

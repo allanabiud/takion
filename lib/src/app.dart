@@ -146,6 +146,13 @@ class _TakionAppState extends ConsumerState<TakionApp>
       });
     }
 
+    ref.listen(connectivityStatusProvider, (previous, next) {
+      if (previous?.value == AppConnectivityStatus.offline &&
+          next.value == AppConnectivityStatus.online) {
+        ref.read(sessionCoordinatorProvider).onReconnected();
+      }
+    });
+
     ref.listen(authStateProvider, (previous, next) async {
       if (!next.isLoading && previous?.value != next.value) {
         _appRouter.reevaluateGuards();

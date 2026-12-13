@@ -178,6 +178,26 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
 
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final companions = <PullListEntriesCompanion>[];
+    await _db.metronEntityDao.addMissingSeries([
+      for (final issue in remoteIssues)
+        (
+          id: issue.seriesId,
+          name: issue.seriesName,
+          volume: null,
+          yearBegan: null,
+        ),
+    ]);
+    await _db.metronEntityDao.addMissingIssues([
+      for (final issue in remoteIssues)
+        (
+          id: issue.issueId,
+          seriesId: issue.seriesId,
+          number: issue.issueNumber,
+          coverDate: issue.coverDate,
+          storeDate: issue.storeDate,
+          imageUrl: issue.imageUrl,
+        ),
+    ]);
     final existingByIssue = await _pullListDao.getByIssueIds([
       for (final issue in remoteIssues) issue.issueId,
     ]);

@@ -13,13 +13,9 @@ class PublisherBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<PublisherList>(
       title: "Browse publishers",
-      providerBuilder: (ref, filter) =>
-          ref.watch(publisherBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(publisherBrowseProvider(filter).notifier).refresh(),
+      provider: publisherBrowseProvider.call,
       emptyMessage: "No publishers found.",
       emptyIcon: Icons.search_off,
-      errorPrefix: "Failed to load publishers",
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "publisher",
         entityId: item.id,

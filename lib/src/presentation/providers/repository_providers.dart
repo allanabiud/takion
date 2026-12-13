@@ -1,7 +1,5 @@
-import "dart:math";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/network/dio_client.dart";
-import "package:takion/src/core/network/metron_request_scheduler.dart";
 import "package:takion/src/core/storage/drift_database_provider.dart";
 export "package:takion/src/core/storage/drift_database_provider.dart";
 import "package:takion/src/data/catalog/datasources/local/metron_local_data_source.dart";
@@ -30,20 +28,13 @@ import "package:takion/src/data/catalog/repositories/metron_repository_impl.dart
 import "package:takion/src/data/collection/repositories/metron_collection_repository_impl.dart";
 import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
-import "package:takion/src/core/migration/collection_migrator.dart";
-import "package:takion/src/core/migration/migration_manager.dart";
-import "package:takion/src/core/migration/migration_state.dart";
-import "package:takion/src/core/migration/pull_list_migrator.dart";
-import "package:takion/src/core/migration/wishlist_migrator.dart";
 import "package:takion/src/core/sync/adapters/adapters.dart";
-import "package:takion/src/core/sync/connectivity_monitor.dart";
 import "package:takion/src/core/sync/metron_sync_manager.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
 import "package:takion/src/core/sync/outbox/outbox_executor.dart";
 import "package:takion/src/core/sync/outbox/outbox_projection_applier.dart";
 import "package:takion/src/core/sync/outbox/outbox_remote_dispatcher.dart";
 import "package:takion/src/core/sync/sync_engine.dart";
-import "package:takion/src/core/cache/cache_pinning_service.dart";
 import "package:takion/src/data/common/drift/daos/sync_conflict_dao.dart";
 import "package:takion/src/data/common/drift/daos/sync_cursor_dao.dart";
 import "package:takion/src/data/common/drift/daos/sync_job_dao.dart";
@@ -217,26 +208,6 @@ final wishlistRepositoryProvider = Provider<WishlistRepository>((ref) {
   return ref.watch(localWishlistRepositoryProvider);
 });
 
-final connectivityMonitorProvider = Provider<ConnectivityMonitor>((ref) {
-  final monitor = ConnectivityMonitor();
-  final syncEngine = ref.watch(syncEngineProvider);
-  final random = Random();
-
-  monitor.startMonitoring(
-    onReconnected: () {
-      final jitterSeconds = 1 + random.nextInt(4);
-      syncEngine.scheduleSync(
-        debounce: Duration(seconds: jitterSeconds),
-        reason: "reconnect",
-        pull: SyncPull.ifStale,
-      );
-    },
-  );
-
-  ref.onDispose(monitor.dispose);
-  return monitor;
-});
-
 final syncLeaseDaoProvider = Provider<SyncLeaseDao>((ref) {
   final db = ref.watch(driftDatabaseProvider);
   return db.syncLeaseDao;
@@ -360,63 +331,6 @@ final metronSyncStateProvider = StreamProvider<MetronSyncState>((ref) {
   return manager.stateStream;
 });
 
-final collectionMigratorProvider = Provider<CollectionMigrator>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  final remote = ref.watch(metronCollectionRemoteDataSourceProvider);
-  final interceptor = ref.watch(rateLimitInterceptorProvider);
-  return CollectionMigrator(
-    database: db,
-    remoteDataSource: remote,
-    rateLimitDelay: () =>
-        rateLimitDelayFromBurstLimit(interceptor.state.burstLimit),
-  );
-});
-
-final pullListMigratorProvider = Provider<PullListMigrator>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  final remote = ref.watch(metronPullListRemoteDataSourceProvider);
-  final interceptor = ref.watch(rateLimitInterceptorProvider);
-  return PullListMigrator(
-    database: db,
-    remoteDataSource: remote,
-    rateLimitDelay: () =>
-        rateLimitDelayFromBurstLimit(interceptor.state.burstLimit),
-  );
-});
-
-final wishlistMigratorProvider = Provider<WishlistMigrator>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  final remote = ref.watch(metronWishlistRemoteDataSourceProvider);
-  final interceptor = ref.watch(rateLimitInterceptorProvider);
-  return WishlistMigrator(
-    database: db,
-    remoteDataSource: remote,
-    rateLimitDelay: () =>
-        rateLimitDelayFromBurstLimit(interceptor.state.burstLimit),
-  );
-});
-
-final migrationManagerProvider = Provider<MigrationManager>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  final colMigrator = ref.watch(collectionMigratorProvider);
-  final pullMigrator = ref.watch(pullListMigratorProvider);
-  final wishMigrator = ref.watch(wishlistMigratorProvider);
-
-  final manager = MigrationManager(
-    database: db,
-    collectionMigrator: colMigrator,
-    pullListMigrator: pullMigrator,
-    wishlistMigrator: wishMigrator,
-  );
-  ref.onDispose(manager.dispose);
-  return manager;
-});
-
-final migrationProgressProvider = StreamProvider<MigrationProgress>((ref) {
-  final manager = ref.watch(migrationManagerProvider);
-  return manager.progressStream;
-});
-
 final pendingOfflineWritesCountProvider = StreamProvider<int>((ref) {
   final db = ref.watch(driftDatabaseProvider);
   return db.outboxDao.watchPendingCount();
@@ -425,9 +339,4 @@ final pendingOfflineWritesCountProvider = StreamProvider<int>((ref) {
 final failedOfflineWritesCountProvider = StreamProvider<int>((ref) {
   final db = ref.watch(driftDatabaseProvider);
   return db.outboxDao.watchFailedCount();
-});
-
-final cachePinningServiceProvider = Provider<CachePinningService>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  return CachePinningService(db);
 });

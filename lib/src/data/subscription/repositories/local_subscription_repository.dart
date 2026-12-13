@@ -1,3 +1,4 @@
+import "package:takion/src/core/utils/stored_date.dart";
 import "package:takion/src/core/commands/pull_list_command_service.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/entities.dart";
@@ -21,9 +22,9 @@ class LocalSubscriptionRepository implements SubscriptionRepository {
       syncStatus: d.syncStatus,
       isActive: d.isActive,
       autoAddToPullList: d.autoAddPull,
-      subscribedAt: DateTime.parse(d.subscribedAt),
-      createdAt: DateTime.parse(d.createdAt),
-      updatedAt: DateTime.parse(d.updatedAt),
+      subscribedAt: storedDate(d.subscribedAt),
+      createdAt: storedDate(d.createdAt),
+      updatedAt: storedDate(d.updatedAt),
     );
   }
 

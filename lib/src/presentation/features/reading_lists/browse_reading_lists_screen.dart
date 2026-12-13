@@ -1,10 +1,7 @@
-import "dart:async";
-
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
@@ -22,11 +19,7 @@ class BrowseReadingListsScreen extends ConsumerStatefulWidget {
 
 class _BrowseReadingListsScreenState
     extends ConsumerState<BrowseReadingListsScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  Timer? _searchDebounce;
-  String? _selectedListType;
-  String? _selectedAttribution;
-  int _page = 1;
+  MetronListFilter _filter = (name: "", type: null, source: null, page: 1);
 
   static const _listTypes = [
     null,
@@ -55,15 +48,6 @@ class _BrowseReadingListsScreenState
 
   String _attributionLabel(String? s) => s ?? "All sources";
 
-  MetronReadingListFilter get _filter => MetronReadingListFilter(
-    page: _page,
-    name: _searchController.text.trim().isEmpty
-        ? null
-        : _searchController.text.trim(),
-    listType: _selectedListType,
-    attributionSource: _selectedAttribution,
-  );
-
   void _choose({
     required String title,
     required List<String?> values,
@@ -83,93 +67,57 @@ class _BrowseReadingListsScreenState
           selected: {selected},
           onSelected: (value) {
             Navigator.pop(context);
-            setState(() {
-              onSelected(value);
-              _page = 1;
-            });
+            onSelected(value);
           },
         ),
       ),
     );
   }
 
-  @override
-  void dispose() {
-    _searchDebounce?.cancel();
-    _searchController.dispose();
-    super.dispose();
+  void _show({
+    String? name,
+    String? Function()? type,
+    String? Function()? source,
+  }) {
+    setState(() {
+      _filter = (
+        name: name ?? _filter.name,
+        type: type == null ? _filter.type : type(),
+        source: source == null ? _filter.source : source(),
+        page: 1,
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final async = ref.watch(metronReadingListBrowseProvider(_filter));
-    final importedListsAsync = ref.watch(localReadingListsProvider);
-    final importedLists =
-        importedListsAsync.value ?? const <LocalReadingList>[];
+    final provider = metronReadingListsProvider(_filter);
+    final imported = {
+      for (final list
+          in ref.watch(localReadingListsProvider).value ??
+              const <LocalReadingList>[])
+        ?list.metronSourceId: list,
+    };
 
     return BrowsePagedListScreen<MetronReadingList>(
       title: "Browse reading lists",
-      pageAsync: async,
-      onRefresh: () async {
-        ref.invalidate(metronReadingListBrowseProvider(_filter));
-      },
-      onPrevious: () => setState(() => _page--),
-      onNext: () => setState(() => _page++),
+      pageAsync: ref.watch(provider),
+      onRefresh: ref.read(provider.notifier).refresh,
+      onPage: (page) => setState(
+        () => _filter = (
+          name: _filter.name,
+          type: _filter.type,
+          source: _filter.source,
+          page: page,
+        ),
+      ),
       emptyMessage: "No reading lists found.",
       emptyIcon: Icons.list_alt_outlined,
-      errorPrefix: "Failed to load",
       header: Column(
         children: [
-          SpacedPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Row(
-                children: [
-                  const HGap(16),
-                  Icon(Icons.search, color: theme.colorScheme.onSurfaceVariant),
-                  const HGap(12),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: const InputDecoration(
-                        hintText: "Search reading lists",
-                        border: InputBorder.none,
-                        isDense: true,
-                        filled: false,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      style: theme.textTheme.bodyLarge,
-                      onChanged: (value) {
-                        _searchDebounce?.cancel();
-                        _searchDebounce = Timer(
-                          const Duration(milliseconds: 400),
-                          () {
-                            if (mounted) {
-                              setState(() => _page = 1);
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  if (_searchController.text.isNotEmpty)
-                    IconButton(
-                      icon: const Icon(Icons.clear, size: 20),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _page = 1);
-                      },
-                    ),
-                  const SizedBox(width: 4),
-                ],
-              ),
-            ),
+          ListSearchField(
+            hint: "Search reading lists",
+            onChanged: (name) => _show(name: name),
           ),
           SpacedPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -181,15 +129,15 @@ class _BrowseReadingListsScreenState
                     isFirst: true,
                     isLast: false,
                     isButton: true,
-                    isOn: _selectedListType != null,
+                    isOn: _filter.type != null,
                     icon: Icons.expand_more,
-                    label: _listTypeLabel(_selectedListType),
+                    label: _listTypeLabel(_filter.type),
                     onTap: () => _choose(
                       title: "Type",
                       values: _listTypes,
                       labelOf: _listTypeLabel,
-                      selected: _selectedListType,
-                      onSelected: (value) => _selectedListType = value,
+                      selected: _filter.type,
+                      onSelected: (value) => _show(type: () => value),
                     ),
                   ),
                 ),
@@ -198,15 +146,15 @@ class _BrowseReadingListsScreenState
                     isFirst: false,
                     isLast: true,
                     isButton: true,
-                    isOn: _selectedAttribution != null,
+                    isOn: _filter.source != null,
                     icon: Icons.expand_more,
-                    label: _attributionLabel(_selectedAttribution),
+                    label: _attributionLabel(_filter.source),
                     onTap: () => _choose(
                       title: "Source",
                       values: _attributionSources,
                       labelOf: _attributionLabel,
-                      selected: _selectedAttribution,
-                      onSelected: (value) => _selectedAttribution = value,
+                      selected: _filter.source,
+                      onSelected: (value) => _show(source: () => value),
                     ),
                   ),
                 ),
@@ -216,11 +164,7 @@ class _BrowseReadingListsScreenState
         ],
       ),
       itemBuilder: (context, list, index, total) {
-        final localList = importedLists.cast<LocalReadingList?>().firstWhere(
-          (l) => l?.metronSourceId == list.id,
-          orElse: () => null,
-        );
-
+        final localList = imported[list.id];
         final displayList =
             localList ??
             LocalReadingList(

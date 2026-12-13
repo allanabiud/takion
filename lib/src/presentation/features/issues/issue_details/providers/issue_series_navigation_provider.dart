@@ -40,6 +40,14 @@ class IssueSeriesNavResult {
   final String? nextNumber;
 }
 
+/// How much of a series may be read to find one comic in it. The estimates
+/// rarely need more than two pages.
+const _maxPages = 6;
+
+class _TooManyPages implements Exception {
+  const _TooManyPages();
+}
+
 final issueSeriesNavigationProvider = FutureProvider.autoDispose
     .family<IssueSeriesNavResult, IssueSeriesNavArgs>((ref, args) async {
       final repository = ref.watch(catalogRepositoryProvider);
@@ -48,7 +56,9 @@ final issueSeriesNavigationProvider = FutureProvider.autoDispose
       final fetched = <int, Future<CatalogPage<IssueList>>>{};
       Future<CatalogPage<IssueList>> fetchPage(int page) => fetched.putIfAbsent(
         page,
-        () => repository.getSeriesIssueList(args.seriesId, page: page),
+        () => fetched.length < _maxPages
+            ? repository.getSeriesIssueList(args.seriesId, page: page)
+            : throw const _TooManyPages(),
       );
 
       int? findIssue(List<IssueList> issues) {
@@ -248,8 +258,12 @@ final issueSeriesNavigationProvider = FutureProvider.autoDispose
         return null;
       }
 
-      final result = await search();
-      if (result != null) return result;
+      try {
+        final result = await search();
+        if (result != null) return result;
+      } on _TooManyPages {
+        return const IssueSeriesNavResult();
+      }
 
       // The stored list can be older than the issue. New issues are added at
       // the end, so update the first page, which has the count, the page that
@@ -271,5 +285,9 @@ final issueSeriesNavigationProvider = FutureProvider.autoDispose
       for (final page in {storedLastPage, newLastPage}) {
         if (page > 1 && page <= newLastPage) await refreshPage(page);
       }
-      return await search() ?? const IssueSeriesNavResult();
+      try {
+        return await search() ?? const IssueSeriesNavResult();
+      } on _TooManyPages {
+        return const IssueSeriesNavResult();
+      }
     });

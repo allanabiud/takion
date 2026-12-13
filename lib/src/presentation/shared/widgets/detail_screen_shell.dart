@@ -5,6 +5,7 @@ import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/logging/app_logger.dart";
@@ -398,7 +399,10 @@ class DetailScreenShell<T> extends ConsumerWidget {
                             ),
                             child: Center(
                               child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 250),
+                                duration: AppMotion.of(
+                                  context,
+                                  const Duration(milliseconds: 250),
+                                ),
                                 padding: context.spaced(
                                   const EdgeInsets.symmetric(
                                     horizontal: 10,

@@ -624,7 +624,8 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
     );
   }
 
-  /// Like [addMissingSeries], for issues.
+  /// Like [addMissingSeries], for issues. A known issue without a cover gets
+  /// the one that came with it.
   Future<void> addMissingIssues(
     Iterable<
       ({
@@ -633,6 +634,7 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
         String number,
         String? coverDate,
         String? storeDate,
+        String? imageUrl,
       })
     >
     issues,
@@ -645,14 +647,27 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
     final table = attachedDatabase.metronIssues;
     final known =
         await (selectOnly(table)
-              ..addColumns([table.id])
+              ..addColumns([table.id, table.imageUrl])
               ..where(table.id.isIn(byId.keys)))
-            .map((row) => row.read(table.id))
+            .map((row) => (row.read(table.id), row.read(table.imageUrl)))
             .get();
-    known.forEach(byId.remove);
-    if (byId.isEmpty) return;
-    await batch(
-      (b) => b.insertAll(table, [
+    final newCovers = <int, String>{};
+    for (final (id, cover) in known) {
+      final newCover = byId.remove(id)?.imageUrl;
+      if (id != null && cover == null && newCover != null) {
+        newCovers[id] = newCover;
+      }
+    }
+    if (byId.isEmpty && newCovers.isEmpty) return;
+    await batch((b) {
+      for (final MapEntry(key: id, value: cover) in newCovers.entries) {
+        b.update(
+          table,
+          MetronIssuesCompanion(imageUrl: Value(cover)),
+          where: (row) => row.id.equals(id),
+        );
+      }
+      b.insertAll(table, [
         for (final issue in byId.values)
           MetronIssuesCompanion.insert(
             id: Value(issue.id),
@@ -660,9 +675,10 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
             seriesId: Value(issue.seriesId > 0 ? issue.seriesId : null),
             coverDate: Value(issue.coverDate),
             storeDate: Value(issue.storeDate),
+            imageUrl: Value(issue.imageUrl),
           ),
-      ], mode: InsertMode.insertOrIgnore),
-    );
+      ], mode: InsertMode.insertOrIgnore);
+    });
   }
 
   Future<void> upsertSeriesStub(

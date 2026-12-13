@@ -5,7 +5,6 @@ import "dart:io";
 import "package:flutter/painting.dart";
 import "package:flutter_cache_manager/flutter_cache_manager.dart";
 import "package:path_provider/path_provider.dart";
-import "package:takion/src/core/network/dio_client.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_details_provider.dart";
@@ -169,9 +168,8 @@ class SettingsNotifier extends _$SettingsNotifier {
 
   /// Rebuilds the metadata and image caches.
   ///
-  /// This is a safe escape hatch: it clears `remote_cache_entries`,
-  /// HTTP validator metadata, and in-memory/disk image caches, then
-  /// invalidates cache-backed providers. It NEVER touches user data -
+  /// This is a safe escape hatch: it clears `remote_cache_entries`, which
+  /// hold the ETags too, and in-memory/disk image caches, then invalidates cache-backed providers. It NEVER touches user data -
   /// `library_items`, `wishlist_items`, `pull_list_entries`,
   /// `series_subscriptions`, `activity_events`, `reading_lists`, or
   /// pending `outbox_operations` are all preserved.
@@ -190,7 +188,6 @@ class SettingsNotifier extends _$SettingsNotifier {
 
     try {
       final db = ref.read(driftDatabaseProvider);
-      final cacheHeaderStore = ref.read(cacheHeaderStoreProvider);
 
       // 1. Evict remote metadata cache (pinned entries optionally kept).
       await db.remoteCacheDao.clearAll(
@@ -198,10 +195,7 @@ class SettingsNotifier extends _$SettingsNotifier {
         includePinned: !keepPinned,
       );
 
-      // 2. Clear HTTP validator metadata (ETag / Last-Modified).
-      await cacheHeaderStore.clear(db);
-
-      // 3. Clear in-memory and on-disk cover image caches. Best-effort: a
+      // 2. Clear in-memory and on-disk cover image caches. Best-effort: a
       // disk-cache failure must not roll back the metadata rebuild that
       // already succeeded.
       try {
@@ -213,7 +207,7 @@ class SettingsNotifier extends _$SettingsNotifier {
         AppLogger.warning("Failed to clear image cache during rebuild: $e");
       }
 
-      // 4. Invalidate cache-backed providers so they re-render from SQLite.
+      // 3. Invalidate cache-backed providers so they re-render from SQLite.
       _invalidateCacheBackedProviders();
 
       state = state.copyWith(

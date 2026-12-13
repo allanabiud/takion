@@ -24,32 +24,6 @@ import "package:takion/src/presentation/providers/drive_sync_provider.dart";
 const String periodicSyncTaskName = "com.takion.app.periodic_sync";
 const String metronSyncTaskName = "com.takion.app.metron_sync";
 
-/// Weekly automatic Drive backup cadence (plan §3: "Workmanager: Every 7
-/// Days" and §6: "weekly automatic backup as the default").
-const Duration restartBackupInterval = Duration(days: 7);
-
-/// Whether the automatic Drive backup should run on app restart.
-///
-/// Due when no successful backup has been recorded, or when the last one is
-/// [restartBackupInterval] or older. A missing or corrupt timestamp fails
-/// open: a redundant backup is cheap, a missed one is not.
-bool isRestartBackupDue({DateTime? lastBackup, DateTime? now}) {
-  if (lastBackup == null) return true;
-  final reference = now ?? DateTime.now();
-  return reference.difference(lastBackup) >= restartBackupInterval;
-}
-
-/// Reads the Drive-specific backup timestamp, falling back to the Drive
-/// journal watermark for installs that predate the dedicated key so existing
-/// users keep their cadence. Never reads the Metron sync keys
-/// (`metron_last_*`) - Drive backup and Metron sync stay independent.
-Future<DateTime?> _readLastBackupTime(AppDatabase db) async {
-  final raw = await db.syncMetaDao.get(SyncJournal.driveLastBackupTimestampKey);
-  if (raw != null) return DateTime.tryParse(raw);
-  final legacy = await db.syncMetaDao.get("last_sync_timestamp");
-  return legacy == null ? null : DateTime.tryParse(legacy);
-}
-
 @pragma("vm:entry-point")
 void callbackDispatcher() {
   Workmanager().executeTask((taskName, inputData) async {
@@ -408,45 +382,6 @@ class PeriodicSyncManager {
       AppLogger.info("Cancelled Metron background sync task");
     } catch (e) {
       AppLogger.warning("Failed to cancel Metron sync task", error: e);
-    }
-  }
-
-  Future<void> backupOnRestart({
-    required AppDatabase db,
-    required DriveSyncService driveService,
-  }) async {
-    try {
-      final enabled = await db.settingsDao.getBool(
-        SettingsKeys.driveSyncEnabled,
-        defaultValue: false,
-      );
-      if (!enabled) return;
-
-      final autoBackup = await db.settingsDao.getBool(
-        SettingsKeys.driveAutoBackupOnRestart,
-        defaultValue: true,
-      );
-      if (!autoBackup) return;
-
-      final lastBackup = await _readLastBackupTime(db);
-      if (!isRestartBackupDue(lastBackup: lastBackup)) {
-        final elapsed = DateTime.now().difference(lastBackup!);
-        AppLogger.info(
-          "Skipping auto backup: last backup was ${elapsed.inDays}d ago (< 7d)",
-        );
-        return;
-      }
-
-      final account = await driveService.signInSilently();
-      if (account == null) {
-        AppLogger.info("Skipping auto backup: user not signed in");
-        return;
-      }
-
-      AppLogger.info("Running automatic backup on app restart");
-      await driveService.triggerSync(ignoreThrottle: true);
-    } catch (e) {
-      AppLogger.warning("Auto backup on restart failed", error: e);
     }
   }
 }

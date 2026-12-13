@@ -4,10 +4,9 @@ import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/core/sync/periodic_sync_manager.dart";
 import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
-import "package:takion/src/data/common/services/drive_backup_service.dart";
 import "package:takion/src/presentation/features/search/providers/search_state_provider.dart";
 import "package:takion/src/presentation/features/sync/sync_pill.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -88,10 +87,7 @@ class MainScreenState extends ConsumerState<MainScreen>
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 350),
-    );
+    _animController = AnimationController(vsync: this);
     _anim = CurvedAnimation(
       parent: _animController,
       curve: Curves.easeInOutCubic,
@@ -119,16 +115,16 @@ class MainScreenState extends ConsumerState<MainScreen>
         if (!mounted) return;
         showChangelogSheet(context);
       }
-
-      try {
-        final driveService = ref.read(driveSyncServiceProvider);
-        final db = ref.read(driftDatabaseProvider);
-        await PeriodicSyncManager.instance.backupOnRestart(
-          db: db,
-          driveService: driveService,
-        );
-      } catch (_) {}
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _animController.duration = AppMotion.of(
+      context,
+      const Duration(milliseconds: 350),
+    );
   }
 
   @override
@@ -243,7 +239,7 @@ class MainScreenState extends ConsumerState<MainScreen>
                   rect: Rect.lerp(_searchOrigin, page, t)!,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(
-                      _searchOrigin.width / 2 * (1 - t),
+                      AppRadius.coverCard * (1 - t),
                     ),
                     child: Material(
                       color: Color.lerp(

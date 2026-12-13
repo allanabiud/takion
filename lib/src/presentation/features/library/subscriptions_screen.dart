@@ -51,16 +51,21 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
     super.dispose();
   }
 
-  /// Fetches names, covers and whether a series has ended, where they are not
-  /// known. The page updates as they arrive.
+  /// Fetches names and whether a series has ended, where they are not known.
+  /// The page updates as they arrive.
   Future<void> _fetchMissing() async {
     final hydrater = ref.read(subscriptionCardsHydraterProvider);
     final subscribed = await ref.read(subscribedSeriesProvider.future);
-    await hydrater.hydrate([for (final item in subscribed) item.series.id]);
-    await hydrater.refreshStatuses([
-      for (final item in subscribed)
-        if (item.isQuiet) item.series.id,
-    ]);
+    await hydrater.run(
+      nameless: [
+        for (final item in subscribed)
+          if (!item.hasName) item.series.id,
+      ],
+      quiet: [
+        for (final item in subscribed)
+          if (item.isQuiet) item.series.id,
+      ],
+    );
   }
 
   @override

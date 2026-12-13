@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_model.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_event_names.dart";
 import "package:takion/src/presentation/features/library/providers/collection_status_cache_provider.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
@@ -157,7 +158,7 @@ Future<void> showBulkScanActionsSheet(
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: StarLoader(color: Colors.white),
+                          child: StarLoader(),
                         )
                       : const Icon(Icons.check),
                   label: Text(isApplying ? "Applying..." : "Apply"),
@@ -183,7 +184,6 @@ Future<void> _applyBulkActions(
   var successCount = 0;
   var errorCount = 0;
   final totalCount = issueIds.length;
-  final errorMessages = <String>[];
   final cacheUpdates = <MapEntry<int, IssueCollectionStatus>>[];
 
   final selectedActions = actions.entries
@@ -197,7 +197,7 @@ Future<void> _applyBulkActions(
   try {
     final libraryRepo = ref.read(libraryRepositoryProvider);
     final pullRepo = ref.read(pullListRepositoryProvider);
-    final catalogRepo = ref.read(catalogRepositoryProvider);
+    final db = ref.read(driftDatabaseProvider);
     final now = DateTime.now().toUtc();
     final subscribedSeriesIds = <int>{};
 
@@ -217,19 +217,10 @@ Future<void> _applyBulkActions(
           seriesId = libItem?.metronSeriesId;
         }
         if (seriesId == null || seriesId <= 0) {
-          try {
-            final details = await catalogRepo.getIssueDetails(issueId);
-            seriesId = details.series?.id;
-          } catch (e) {
-            AppLogger.debug(
-              "Failed to resolve series for bulk scan issue $issueId",
-              error: e,
-            );
-          }
+          seriesId = (await storedIssueNames(db, issueId)).seriesId;
         }
         if (seriesId == null || seriesId <= 0) {
           errorCount++;
-          errorMessages.add("Issue $issueId: no linked series");
           continue;
         }
 
@@ -294,20 +285,8 @@ Future<void> _applyBulkActions(
           }
 
           final activityRepo = ref.read(activityRepositoryProvider);
-          String seriesName = "Unknown Series";
-          String issueNumber = "#$issueId";
-          String? imageUrl;
-          try {
-            final details = await catalogRepo.getIssueDetails(issueId);
-            seriesName = details.series?.name ?? "Unknown Series";
-            issueNumber = details.number;
-            imageUrl = details.image;
-          } catch (e) {
-            AppLogger.debug(
-              "Failed to load issue details during bulk scan",
-              error: e,
-            );
-          }
+          final (seriesId: _, :seriesName, :issueNumber, :imageUrl) =
+              await storedIssueNames(db, issueId);
 
           if (wantCollection &&
               existing?.ownershipStatus != LibraryOwnershipStatus.owned) {
@@ -379,7 +358,7 @@ Future<void> _applyBulkActions(
         successCount++;
       } catch (e) {
         errorCount++;
-        errorMessages.add("Issue $issueId: $e");
+        AppLogger.warning("Bulk action failed for $issueId", error: e);
       }
     }
 
@@ -405,10 +384,9 @@ Future<void> _applyBulkActions(
       }
       TakionAlerts.success(context, "$successCount/$totalCount issues updated");
     } else {
-      final sample = errorMessages.take(3).join("\n");
       TakionAlerts.error(
         context,
-        "$successCount updated, $errorCount failed\n$sample",
+        "$successCount updated, $errorCount could not be changed",
       );
     }
   } catch (e) {

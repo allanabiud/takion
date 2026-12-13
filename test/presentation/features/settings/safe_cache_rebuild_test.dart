@@ -4,9 +4,7 @@ import "package:drift/native.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/core/cache/cache_header_store.dart";
 import "package:takion/src/core/commands/outbox_constants.dart";
-import "package:takion/src/core/network/dio_client.dart";
 import "package:takion/src/core/storage/drift_database_provider.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
@@ -19,7 +17,6 @@ void main() {
   late AppDatabase db;
   late Directory tempDir;
   late ProviderContainer container;
-  late CacheHeaderStore cacheHeaderStore;
   late Directory sharedTempDir;
 
   setUpAll(() {
@@ -38,12 +35,8 @@ void main() {
           (call) async => tempDir.path,
         );
 
-    cacheHeaderStore = CacheHeaderStore();
     container = ProviderContainer(
-      overrides: [
-        driftDatabaseProvider.overrideWithValue(db),
-        cacheHeaderStoreProvider.overrideWithValue(cacheHeaderStore),
-      ],
+      overrides: [driftDatabaseProvider.overrideWithValue(db)],
     );
     // settingsProvider is autoDispose; keep it alive for the test body.
     final subscription = container.listen(settingsProvider, (_, _) {});
@@ -85,12 +78,6 @@ void main() {
       fetchedAt: now,
       staleAt: now.add(const Duration(hours: 1)),
       isPinned: true,
-    );
-    await cacheHeaderStore.store(
-      db,
-      "https://metron.cloud/api/collection/",
-      etag: '"abc"',
-      lastModified: "Wed, 21 Oct 2026 07:28:00 GMT",
     );
     // Rate-limit state lives in SyncMeta too and must survive a rebuild.
     await db.syncMetaDao.set("ratelimit:$local", '{"burstRemaining":7}');
@@ -146,17 +133,7 @@ void main() {
       final remaining = await remainingCacheKeys();
       expect(remaining, ["issue/42"]);
 
-      // HTTP validators cleared, rate-limit state untouched.
-      expect(
-        cacheHeaderStore.getEtag("https://metron.cloud/api/collection/"),
-        isNull,
-      );
-      expect(
-        cacheHeaderStore.getLastModified(
-          "https://metron.cloud/api/collection/",
-        ),
-        isNull,
-      );
+      // Rate-limit state is untouched.
       expect(await db.syncMetaDao.get("ratelimit:$local"), isNotNull);
 
       // User tables are untouched.

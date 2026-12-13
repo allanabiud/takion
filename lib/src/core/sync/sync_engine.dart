@@ -280,7 +280,7 @@ class SyncEngine {
         "SyncEngine: Rate-limited until $blockedUntil — yielding run "
         "(job: ${jobId ?? "none"}).",
       );
-      return _yieldRateLimit(jobId: jobId, retryAt: blockedUntil);
+      return _yieldRateLimit(jobId: jobId, retryAt: blockedUntil, pull: pull);
     }
 
     final leaseName = "metron:$accountId";
@@ -334,7 +334,11 @@ class SyncEngine {
         AppLogger.warning(
           "SyncEngine: Outbox drain stopped due to rate limit quota.",
         );
-        return _yieldRateLimit(jobId: jobId, outboxResult: drainResult);
+        return _yieldRateLimit(
+          jobId: jobId,
+          outboxResult: drainResult,
+          pull: pull,
+        );
       }
 
       // 2. Run resource pull adapters
@@ -353,6 +357,7 @@ class SyncEngine {
         OutboxEntityType.subscription,
       );
 
+      var stoppedEarly = false;
       for (final adapter in targetAdapters) {
         final isAffected = adapter.resource == "pull_issues" && pullListChanged;
         if (!isAffected &&
@@ -366,6 +371,7 @@ class SyncEngine {
           AppLogger.info(
             "SyncEngine: Budget reached during adapter run (${adapter.resource})",
           );
+          stoppedEarly = true;
           break;
         }
 
@@ -421,6 +427,17 @@ class SyncEngine {
       }
 
       final hasErrors = adapterResults.values.any((r) => !r.isSuccess);
+
+      // A large library takes more than one run. The next one continues where
+      // this one stopped.
+      if (!hasErrors &&
+          (stoppedEarly || adapterResults.values.any((r) => !r.isComplete))) {
+        scheduleSync(
+          debounce: const Duration(minutes: 1),
+          reason: "continue",
+          pull: SyncPull.ifStale,
+        );
+      }
       final now = DateTime.now().toUtc();
 
       _emit(
@@ -474,6 +491,7 @@ class SyncEngine {
     String? jobId,
     DateTime? retryAt,
     OutboxDrainResult? outboxResult,
+    required SyncPull pull,
   }) async {
     final until =
         retryAt ??
@@ -492,10 +510,13 @@ class SyncEngine {
       _currentState.copyWith(
         status: SyncStatus.error,
         currentPhase: "Rate limit reached",
-        errorMessage:
-            "Rate limit reached; sync resumes automatically "
-            "at ${until.toIso8601String()}.",
+        errorMessage: "Metron asked for a pause. Syncing goes on by itself.",
       ),
+    );
+    scheduleSync(
+      debounce: until.difference(DateTime.now()) + const Duration(seconds: 2),
+      reason: "rate_limit_over",
+      pull: pull == SyncPull.none ? pull : SyncPull.ifStale,
     );
 
     return SyncEngineRunResult(

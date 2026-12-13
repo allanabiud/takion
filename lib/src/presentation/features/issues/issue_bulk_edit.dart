@@ -109,7 +109,6 @@ Future<bool> applyToIssues({
               seriesName: issue.series?.name,
               issueNumber: issue.number,
               imageUrl: issue.image,
-              canFetchMissing: false,
             ),
           );
         await editor.scrobble(

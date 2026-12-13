@@ -13,13 +13,9 @@ class CreatorBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<CreatorList>(
       title: "Browse creators",
-      providerBuilder: (ref, filter) =>
-          ref.watch(creatorBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(creatorBrowseProvider(filter).notifier).refresh(),
+      provider: creatorBrowseProvider.call,
       emptyMessage: "No creators found.",
       emptyIcon: Icons.search_off,
-      errorPrefix: "Failed to load creators",
       itemBuilder: (context, item, index, total) => PersonListTile(
         creatorId: item.id,
         name: item.name,

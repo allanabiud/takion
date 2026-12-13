@@ -90,7 +90,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
     }
     _controller.animateToItem(
       (_controller.leadingItem + 1) % count,
-      duration: const Duration(milliseconds: 700),
+      duration: AppMotion.of(context, const Duration(milliseconds: 700)),
       curve: Curves.easeInOutCubicEmphasized,
     );
   }

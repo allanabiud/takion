@@ -141,4 +141,22 @@ void main() {
     final entry = await db.pullListDao.getByIssueId(501);
     expect(entry, isNull);
   });
+
+  test("seeing a known issue again leaves its pull entry alone", () async {
+    final repo = buildRepo(FakeMetronRemoteDataSource());
+    await LocalSubscriptionRepository(
+      db,
+    ).subscribe(metronSeriesId: 900, autoAddToPullList: true);
+    await repo.getSeriesIssueList(900);
+    await db.customStatement(
+      "UPDATE pull_list_entries SET entry_status = 'skipped', "
+      "updated_at = '2026-01-01T00:00:00.000Z'",
+    );
+
+    await repo.getSeriesIssueList(900, forceRefresh: true);
+
+    final entry = await db.pullListDao.getByIssueId(501);
+    expect(entry!.entryStatus, "skipped");
+    expect(entry.updatedAt, "2026-01-01T00:00:00.000Z");
+  });
 }

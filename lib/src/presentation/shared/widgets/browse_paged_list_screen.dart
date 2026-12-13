@@ -2,57 +2,34 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
+import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
-class BrowsePagedData<T> {
-  const BrowsePagedData({
-    required this.results,
-    required this.count,
-    required this.currentPage,
-    required this.hasPrevious,
-    required this.hasNext,
-    required this.previousPage,
-    required this.nextPage,
-  });
-
-  final List<T> results;
-  final int count;
-  final int currentPage;
-  final bool hasPrevious;
-  final bool hasNext;
-  final int? previousPage;
-  final int? nextPage;
-}
-
+/// A list from Metron, one page at a time, below a [header] that filters it.
 class BrowsePagedListScreen<T> extends StatefulWidget {
   const BrowsePagedListScreen({
     super.key,
     required this.title,
     required this.pageAsync,
     required this.onRefresh,
-    required this.onPrevious,
-    required this.onNext,
+    required this.onPage,
     required this.itemBuilder,
     required this.emptyMessage,
     required this.emptyIcon,
-    required this.errorPrefix,
-    this.appBarActions,
-    this.header,
+    required this.header,
   });
 
   final String title;
-  final AsyncValue<BrowsePagedData<T>> pageAsync;
+  final AsyncValue<CatalogPage<T>> pageAsync;
   final Future<void> Function() onRefresh;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
+  final ValueChanged<int> onPage;
   final Widget Function(BuildContext context, T item, int index, int total)
   itemBuilder;
   final String emptyMessage;
   final IconData emptyIcon;
-  final String errorPrefix;
-  final List<Widget>? appBarActions;
-  final Widget? header;
+  final Widget header;
 
   @override
   State<BrowsePagedListScreen<T>> createState() =>
@@ -60,84 +37,87 @@ class BrowsePagedListScreen<T> extends StatefulWidget {
 }
 
 class _BrowsePagedListScreenState<T> extends State<BrowsePagedListScreen<T>> {
-  BrowsePagedData<T>? _lastData;
+  /// Stays in view while the next page loads.
+  CatalogPage<T>? _shown;
+  int _pageSize = metronDefaultPageSize;
+
+  @override
+  void initState() {
+    super.initState();
+    _keep();
+  }
 
   @override
   void didUpdateWidget(covariant BrowsePagedListScreen<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.pageAsync.hasValue) {
-      _lastData = widget.pageAsync.value;
+    _keep();
+  }
+
+  void _keep() {
+    final page = widget.pageAsync.value;
+    if (page == null) return;
+    _shown = page;
+    // The last page does not tell how long a full one is.
+    _pageSize = page.realPageSize ?? _pageSize;
+  }
+
+  Future<void> _refresh() async {
+    try {
+      await widget.onRefresh();
+    } catch (error) {
+      if (!mounted) return;
+      TakionAlerts.safeError(
+        context,
+        error,
+        userMessage: "Could not refresh the list",
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final pageAsync = widget.pageAsync;
-    final data = pageAsync.value ?? _lastData;
-
-    final childContent = pageAsync.when(
-      loading: () {
-        if (data != null) {
-          return _buildScaffold(data, isLoading: true);
-        }
-        return const RowsSkeleton();
-      },
-      error: (error, _) => AsyncStatePanel.fromFailure(
-        failure: ErrorMapper.fromException(error),
-        onRetry: () => widget.onRefresh(),
-      ),
-      data: (pageData) {
-        return _buildScaffold(pageData, isLoading: false);
-      },
-    );
-
-    final showInlineLoading = pageAsync.isLoading && data != null;
-
+    final page = _shown;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
-        actions: widget.appBarActions,
-        bottom: AppBarLoadingLine(isLoading: showInlineLoading),
+        bottom: AppBarLoadingLine(
+          isLoading: pageAsync.isLoading && page != null,
+        ),
       ),
-      body: widget.header != null
-          ? Column(
-              children: [
-                widget.header!,
-                Expanded(child: childContent),
-              ],
-            )
-          : childContent,
+      body: Column(
+        children: [
+          widget.header,
+          Expanded(
+            child: switch (pageAsync) {
+              AsyncError(:final error) when !pageAsync.isLoading =>
+                AsyncStatePanel.fromFailure(
+                  failure: ErrorMapper.fromException(error),
+                  onRetry: _refresh,
+                ),
+              _ when page == null => const RowsSkeleton(),
+              _ => _buildList(page, isLoading: pageAsync.isLoading),
+            },
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildScaffold(
-    BrowsePagedData<T> pageData, {
-    required bool isLoading,
-  }) {
-    final pageSize = metronDefaultPageSize;
-    final totalPages = (pageData.count / pageSize).ceil().clamp(1, 9999);
-
+  Widget _buildList(CatalogPage<T> page, {required bool isLoading}) {
+    final items = page.results;
     return PagedListScaffold(
-      onRefresh: widget.onRefresh,
-      currentPage: pageData.currentPage,
-      totalPages: totalPages,
-      hasPrevious: pageData.hasPrevious,
-      hasNext: pageData.hasNext,
-      onPrevious: widget.onPrevious,
-      onNext: widget.onNext,
-      itemCount: pageData.results.length,
-      header: null,
+      onRefresh: _refresh,
+      currentPage: page.currentPage,
+      totalPages: (page.count / _pageSize).ceil().clamp(page.currentPage, 9999),
+      hasPrevious: page.hasPrevious,
+      hasNext: page.hasNext,
+      onPrevious: () => widget.onPage(page.currentPage - 1),
+      onNext: () => widget.onPage(page.currentPage + 1),
+      itemCount: items.length,
       isLoading: isLoading,
-      skeleton: const RowsSkeleton(),
-      itemBuilder: (context, index) {
-        final item = pageData.results[index];
-        return widget.itemBuilder(
-          context,
-          item,
-          index,
-          pageData.results.length,
-        );
-      },
+      itemBuilder: (context, index) =>
+          widget.itemBuilder(context, items[index], index, items.length),
       emptyMessage: widget.emptyMessage,
       emptyIcon: widget.emptyIcon,
     );

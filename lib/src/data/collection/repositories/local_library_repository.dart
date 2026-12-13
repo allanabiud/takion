@@ -1,4 +1,5 @@
 import "package:drift/drift.dart";
+import "package:takion/src/core/utils/stored_date.dart";
 import "package:takion/src/core/commands/collection_command_service.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/entities.dart";
@@ -88,8 +89,8 @@ class LocalLibraryRepository implements LibraryRepository {
           ? DateTime.tryParse(d.acquiredOn!)
           : null,
       notes: d.notes,
-      createdAt: DateTime.parse(d.createdAt),
-      updatedAt: DateTime.parse(d.updatedAt),
+      createdAt: storedDate(d.createdAt),
+      updatedAt: storedDate(d.updatedAt),
     );
   }
 
@@ -98,9 +99,9 @@ class LocalLibraryRepository implements LibraryRepository {
       id: d.id,
       userId: d.userId,
       collectionItemId: d.collectionItemId,
-      readAt: DateTime.parse(d.readAt),
+      readAt: storedDate(d.readAt),
       notes: d.notes,
-      createdAt: DateTime.parse(d.createdAt),
+      createdAt: storedDate(d.createdAt),
     );
   }
 

@@ -267,6 +267,7 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           number: item.issueNumber,
           coverDate: item.coverDate,
           storeDate: item.storeDate,
+          imageUrl: null,
         ),
     ]);
 
@@ -310,18 +311,26 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           metronCollectionId: Value(item.id),
           syncStatus: const Value("synced"),
           rating: Value(item.rating),
-          purchaseDate: Value(item.purchaseDate),
+          // Metron does not accept changes to these once an item was added,
+          // so what was chosen on this device wins over the old value there.
+          purchaseDate: Value(existing?.purchaseDate ?? item.purchaseDate),
           pricePaid: Value(item.purchasePrice ?? existing?.pricePaid),
-          quantityOwned: Value(item.quantity),
-          format: Value(item.bookFormat.toLowerCase()),
+          quantityOwned: Value(
+            existing != null && existing.quantityOwned > 1
+                ? existing.quantityOwned
+                : item.quantity,
+          ),
+          format: Value(
+            existing != null && existing.format != "print"
+                ? existing.format
+                : item.bookFormat.toLowerCase(),
+          ),
           firstReadAt: Value(
             existing?.firstReadAt ??
                 (item.isRead ? _earliest(reads[itemId]!) : null),
           ),
           conditionGrade: Value(
-            item.grade != null
-                ? item.grade.toString()
-                : existing?.conditionGrade,
+            existing?.conditionGrade ?? item.grade?.toString(),
           ),
           acquiredOn: Value(existing?.acquiredOn),
           notes: Value(item.notes ?? existing?.notes),

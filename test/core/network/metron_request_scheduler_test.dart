@@ -236,35 +236,7 @@ void main() {
       });
     });
 
-    test("burst limit infers from burst-remaining plus dispatched count", () {
-      fakeAsync((async) {
-        scheduler = MetronRequestScheduler(
-          maxRequestsPerMinute: 20,
-          maxConcurrent: 8,
-        );
-
-        // Dispatch 3 requests to fill the window
-        final r1 = enqueue(RequestPriority.normal, path: "/1");
-        final r2 = enqueue(RequestPriority.normal, path: "/2");
-        final r3 = enqueue(RequestPriority.normal, path: "/3");
-        async.flushMicrotasks();
-        expect(r1.sent, isTrue);
-        expect(r2.sent, isTrue);
-        expect(r3.sent, isTrue);
-        completeRequest();
-        completeRequest();
-        completeRequest();
-
-        // Server says 42 remaining, we dispatched 3 -> limit is 45
-        scheduler.onResponse({
-          "x-ratelimit-burst-remaining": ["42"],
-        });
-
-        expect(scheduler.burstLimit, 45);
-      });
-    });
-
-    test("burst limit never decreases from inference", () {
+    test("what is left does not change the known limit", () {
       fakeAsync((async) {
         scheduler = MetronRequestScheduler(
           maxRequestsPerMinute: 20,
@@ -277,7 +249,6 @@ void main() {
         });
         expect(scheduler.burstLimit, 50);
 
-        // Infer from remaining (42 + 0 dispatched = 42) should NOT decrease from 50
         scheduler.onResponse({
           "x-ratelimit-burst-remaining": ["42"],
         });

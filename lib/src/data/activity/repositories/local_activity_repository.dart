@@ -1,6 +1,7 @@
 import "dart:convert";
 
 import "package:drift/drift.dart";
+import "package:takion/src/core/utils/stored_date.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/repositories.dart";
@@ -10,17 +11,28 @@ class LocalActivityRepository implements ActivityRepository {
 
   final db.AppDatabase _database;
 
-  LibraryActivityEvent _toDomain(db.ActivityEvent d) {
+  /// Leaves out events of a kind this version does not know, which a backup
+  /// of a later one can contain.
+  static List<LibraryActivityEvent> _toDomain(List<db.ActivityEvent> rows) => [
+    for (final row in rows)
+      if (ActivityEventType.values.asNameMap()[row.eventType] case final type?)
+        _event(row, type),
+  ];
+
+  static LibraryActivityEvent _event(
+    db.ActivityEvent d,
+    ActivityEventType type,
+  ) {
     return LibraryActivityEvent(
       id: d.id,
       userId: d.userId,
-      type: ActivityEventType.values.firstWhere((t) => t.name == d.eventType),
+      type: type,
       issueId: d.issueId ?? 0,
       seriesId: d.seriesId ?? 0,
       seriesName: d.seriesName,
       issueNumber: d.issueNumber,
       imageUrl: d.imageUrl,
-      timestamp: DateTime.parse(d.timestamp),
+      timestamp: storedDate(d.timestamp),
       batchId: d.batchId,
       metadata: d.metadata != null && d.metadata!.isNotEmpty
           ? jsonDecode(d.metadata!) as Map<String, dynamic>
@@ -87,7 +99,7 @@ class LocalActivityRepository implements ActivityRepository {
     ActivityEventType? typeFilter,
   }) async {
     final rows = await _database.activityDao.watchAll().first;
-    var events = rows.map(_toDomain).toList();
+    var events = _toDomain(rows);
     if (typeFilter != null) {
       events = events.where((e) => e.type == typeFilter).toList();
     }
@@ -99,21 +111,17 @@ class LocalActivityRepository implements ActivityRepository {
   @override
   Future<List<LibraryActivityEvent>> getEventsBySeries(int seriesId) async {
     final rows = await _database.activityDao.watchBySeriesId(seriesId).first;
-    return rows.map(_toDomain).toList();
+    return _toDomain(rows);
   }
 
   @override
   Stream<List<LibraryActivityEvent>> watchRecent({int limit = 100}) {
-    return _database.activityDao
-        .watchRecent(limit: limit)
-        .map((rows) => rows.map(_toDomain).toList());
+    return _database.activityDao.watchRecent(limit: limit).map(_toDomain);
   }
 
   @override
   Stream<List<LibraryActivityEvent>> watchBySeriesId(int seriesId) {
-    return _database.activityDao
-        .watchBySeriesId(seriesId)
-        .map((rows) => rows.map(_toDomain).toList());
+    return _database.activityDao.watchBySeriesId(seriesId).map(_toDomain);
   }
 
   @override

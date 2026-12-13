@@ -4,6 +4,8 @@ import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
+import "package:takion/src/core/sync/outbox/queue_unsent_library.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/logging/app_logger.dart";
@@ -136,7 +138,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         final isMetronConnected =
             ref.read(metronConnectionProvider).value == true;
         if (isMetronConnected) {
-          ref.read(migrationManagerProvider).runMigration();
+          await queueUnsentLibrary(ref.read(driftDatabaseProvider));
         }
         AppLogger.info("Drive restore completed");
         AppLogger.info("Onboarding completed");
@@ -207,7 +209,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final isMetronConnected =
           ref.read(metronConnectionProvider).value == true;
       if (isMetronConnected) {
-        ref.read(migrationManagerProvider).runMigration();
+        await queueUnsentLibrary(ref.read(driftDatabaseProvider));
       }
 
       AppLogger.info("Local restore completed");
@@ -272,7 +274,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             Expanded(
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
+                duration: AppMotion.of(
+                  context,
+                  const Duration(milliseconds: 180),
+                ),
                 transitionBuilder: (child, animation) {
                   return FadeTransition(
                     opacity: CurvedAnimation(

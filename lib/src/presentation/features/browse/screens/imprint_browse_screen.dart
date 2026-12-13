@@ -13,13 +13,9 @@ class ImprintBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<ImprintList>(
       title: "Browse imprints",
-      providerBuilder: (ref, filter) =>
-          ref.watch(imprintBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(imprintBrowseProvider(filter).notifier).refresh(),
+      provider: imprintBrowseProvider.call,
       emptyMessage: "No imprints found.",
       emptyIcon: Icons.search_off,
-      errorPrefix: "Failed to load imprints",
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "imprint",
         entityId: item.id,

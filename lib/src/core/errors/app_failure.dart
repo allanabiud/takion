@@ -1,96 +1,74 @@
-/// Base class for typed application failures across network, cache, auth, and sync boundaries.
+/// Why something could not be loaded, in words for the user.
 sealed class AppFailure {
   const AppFailure();
 
+  String get title;
   String get userMessage;
 }
 
 class NetworkFailure extends AppFailure {
-  final String message;
-  const NetworkFailure(this.message);
+  const NetworkFailure();
 
   @override
-  String get userMessage =>
-      "Network connection issue. Please check your internet connection.";
+  String get title => "No connection";
+
+  @override
+  String get userMessage => "Check your internet connection and try again.";
 }
 
 class AuthFailure extends AppFailure {
-  final bool isExpired;
-  const AuthFailure({this.isExpired = false});
+  const AuthFailure();
 
   @override
-  String get userMessage => isExpired
-      ? "Your session has expired. Please re-authenticate."
-      : "Authentication failed. Please check your credentials.";
+  String get title => "Not connected to Metron";
+
+  @override
+  String get userMessage => "Connect your Metron account in settings.";
 }
 
+/// Metron, or the app on its behalf, wants fewer requests.
 class RateLimitFailure extends AppFailure {
-  final int remaining;
-  final DateTime? resetAt;
-  const RateLimitFailure({this.remaining = 0, this.resetAt});
+  const RateLimitFailure({this.retryIn});
+
+  final Duration? retryIn;
 
   @override
-  String get userMessage =>
-      "Rate limit exceeded. Please wait a moment before trying again.";
-}
-
-class ValidationFailure extends AppFailure {
-  final String message;
-  const ValidationFailure(this.message);
+  String get title => "Too many requests";
 
   @override
-  String get userMessage =>
-      message.isNotEmpty ? message : "Invalid request data.";
+  String get userMessage {
+    final minutes = ((retryIn?.inSeconds ?? 0) / 60).ceil();
+    return "Metron limits how much can be opened in a short time. "
+        "Try again in ${minutes <= 1 ? "a minute" : "$minutes minutes"}.";
+  }
 }
 
 class NotFoundFailure extends AppFailure {
-  final String resourceType;
-  final int? resourceId;
-  const NotFoundFailure(this.resourceType, [this.resourceId]);
+  const NotFoundFailure();
 
   @override
-  String get userMessage => resourceId != null
-      ? "$resourceType #$resourceId was not found."
-      : "$resourceType was not found.";
+  String get title => "Not found";
+
+  @override
+  String get userMessage => "Metron does not have this any more.";
 }
 
 class ServerFailure extends AppFailure {
-  final int statusCode;
-  const ServerFailure(this.statusCode);
+  const ServerFailure();
 
   @override
-  String get userMessage =>
-      "Server error ($statusCode). Please try again later.";
-}
-
-class CacheFailure extends AppFailure {
-  final String message;
-  const CacheFailure(this.message);
+  String get title => "Metron is not responding";
 
   @override
-  String get userMessage => "Unable to load cached data.";
-}
-
-class DriveAuthFailure extends AppFailure {
-  const DriveAuthFailure();
-
-  @override
-  String get userMessage =>
-      "Google Drive authentication failed. Please sign in again.";
-}
-
-class DriveQuotaFailure extends AppFailure {
-  const DriveQuotaFailure();
-
-  @override
-  String get userMessage => "Google Drive storage quota exceeded.";
+  String get userMessage => "Try again later.";
 }
 
 class UnknownFailure extends AppFailure {
-  final String message;
-  final StackTrace? stackTrace;
-  const UnknownFailure(this.message, [this.stackTrace]);
+  const UnknownFailure();
 
   @override
-  String get userMessage => "An unexpected error occurred.";
+  String get title => "Something went wrong";
+
+  @override
+  String get userMessage => "This could not be loaded.";
 }

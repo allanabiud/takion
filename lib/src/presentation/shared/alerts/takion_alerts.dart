@@ -4,6 +4,7 @@ import "package:dio/dio.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/app_failure.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
+import "package:takion/src/core/network/entry_lookup_guard.dart";
 import "package:takion/src/presentation/shared/alerts/takion_flash.dart";
 
 class TakionAlerts {
@@ -109,10 +110,12 @@ class TakionAlerts {
     Object? error, {
     String fallback = "Something went wrong",
   }) {
-    if (error is DioException || error is SocketException) {
+    if (error is DioException ||
+        error is SocketException ||
+        error is EntryLookupLimitException) {
       return switch (ErrorMapper.fromException(error!)) {
         NetworkFailure() => "No connection. Check your internet and try again",
-        RateLimitFailure() => "Metron is busy. Try again in a minute",
+        RateLimitFailure(:final userMessage) => userMessage,
         ServerFailure() => "Metron is not responding. Try again later",
         _ => fallback,
       };

@@ -13,13 +13,9 @@ class CharacterBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<CharacterList>(
       title: "Browse characters",
-      providerBuilder: (ref, filter) =>
-          ref.watch(characterBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(characterBrowseProvider(filter).notifier).refresh(),
+      provider: characterBrowseProvider.call,
       emptyMessage: "No characters found.",
       emptyIcon: Icons.person_off,
-      errorPrefix: "Failed to load characters",
       itemBuilder: (context, item, index, total) => PersonListTile(
         characterId: item.id,
         name: item.name,

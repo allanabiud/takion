@@ -1,3 +1,4 @@
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:material_ui/material_ui.dart";
 
@@ -59,7 +60,7 @@ class OnboardingPageScaffold extends StatelessWidget {
           const VGap(28),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.0, end: 1.0),
-            duration: const Duration(milliseconds: 700),
+            duration: AppMotion.of(context, const Duration(milliseconds: 700)),
             curve: Curves.elasticOut,
             builder: (context, value, child) =>
                 Transform.scale(scale: value, child: child),
@@ -108,7 +109,7 @@ class OnboardingProgressBar extends StatelessWidget {
       children: List.generate(5, (index) {
         return Expanded(
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 400),
+            duration: AppMotion.of(context, const Duration(milliseconds: 400)),
             margin: const EdgeInsets.symmetric(horizontal: 2),
             height: 4,
             decoration: BoxDecoration(

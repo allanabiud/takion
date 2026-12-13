@@ -13,13 +13,9 @@ class UniverseBrowseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GenericBrowseScreen<UniverseList>(
       title: "Browse universes",
-      providerBuilder: (ref, filter) =>
-          ref.watch(universeBrowseProvider(filter)),
-      refreshNotifierGetter: (ref, filter) =>
-          ref.read(universeBrowseProvider(filter).notifier).refresh(),
+      provider: universeBrowseProvider.call,
       emptyMessage: "No universes found.",
       emptyIcon: Icons.search_off,
-      errorPrefix: "Failed to load universes",
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "universe",
         entityId: item.id,

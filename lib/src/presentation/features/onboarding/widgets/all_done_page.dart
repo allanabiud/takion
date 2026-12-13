@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
@@ -96,7 +97,10 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
             ? const SizedBox(width: 56, height: 56, child: StarLoader())
             : TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0.0, end: 1.0),
-                duration: const Duration(milliseconds: 900),
+                duration: AppMotion.of(
+                  context,
+                  const Duration(milliseconds: 900),
+                ),
                 curve: Curves.elasticOut,
                 builder: (context, value, child) => Transform.scale(
                   scale: value,

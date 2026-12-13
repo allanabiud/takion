@@ -1,6 +1,7 @@
 import "package:flutter/gestures.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
@@ -220,10 +221,10 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
           ? "Your Metron account is linked."
           : "Enter your Metron API token to fetch comic data.",
       content: AnimatedSize(
-        duration: const Duration(milliseconds: 400),
+        duration: AppMotion.of(context, const Duration(milliseconds: 400)),
         curve: Curves.easeInOutCubic,
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 450),
+          duration: AppMotion.of(context, const Duration(milliseconds: 450)),
           switchInCurve: Curves.easeOutBack,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) {
@@ -287,7 +288,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
                       ? const SizedBox(
                           height: 24,
                           width: 24,
-                          child: StarLoader(color: Colors.white),
+                          child: StarLoader(),
                         )
                       : const Text("Connect Metron"),
                 ),

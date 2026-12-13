@@ -10,6 +10,7 @@ import "package:takion/src/core/commands/wishlist_command_service.dart";
 import "package:takion/src/core/sync/outbox/outbox_executor.dart";
 import "package:takion/src/core/sync/outbox/outbox_projection_applier.dart";
 import "package:takion/src/core/sync/outbox/outbox_remote_dispatcher.dart";
+import "package:takion/src/core/sync/outbox/queue_unsent_library.dart";
 import "package:takion/src/core/sync/sync_engine.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source_impl.dart";
 import "package:takion/src/data/common/drift/database.dart";
@@ -303,6 +304,106 @@ void main() {
     await drain();
 
     expect(requests.map((r) => r.method), ["DELETE", "POST"]);
+  });
+
+  group("when nothing can be sent", () {
+    Future<void> queueThree() async {
+      for (final id in [5, 6, 8]) {
+        await pullList.subscribe(seriesId: id);
+      }
+    }
+
+    Future<List<OutboxOperation>> stored() =>
+        db.select(db.outboxOperations).get();
+
+    test("a refused token stops the queue, and no change is lost", () async {
+      await queueThree();
+      responses["POST pull_list/series/add/"] = (
+        401,
+        '{"detail": "Invalid token."}',
+      );
+
+      final result = await drain();
+
+      expect(requests, hasLength(1));
+      expect(result.blockedCount, 0);
+      await drain();
+      // Two more tries would get the address banned.
+      expect(requests.length, lessThanOrEqualTo(2));
+      expect(
+        (await stored()).map((operation) => operation.state),
+        isNot(contains(OutboxState.blocked)),
+      );
+    });
+
+    test("changes made offline are sent once there is a connection", () async {
+      await queueThree();
+      onRequest = () => throw DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionError,
+      );
+      await drain();
+      expect(requests, hasLength(1));
+
+      onRequest = null;
+      requests.clear();
+      await db.outboxDao.retryWaitingEntries();
+      final result = await drain();
+
+      expect(requests, hasLength(3));
+      expect(result.completedCount, 3);
+    });
+  });
+
+  group("a library Metron does not know", () {
+    test("is sent once", () async {
+      await db.libraryItemDao.upsert(
+        LibraryItemsCompanion.insert(
+          id: "lib-7",
+          userId: "local-user",
+          metronIssueId: 7,
+          metronSeriesId: 5,
+          ownershipStatus: "owned",
+          isRead: false,
+          quantityOwned: const Value(2),
+          format: "print",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        ),
+      );
+      await db.wishlistDao.upsert(
+        WishlistItemsCompanion.insert(
+          id: const Value(-8),
+          issueId: 8,
+          seriesId: 5,
+          seriesName: "Saga",
+          issueNumber: "8",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        ),
+      );
+      responses["POST wish_list/items/add/"] = (
+        201,
+        '{"id": 800, "issue": {"id": 8}}',
+      );
+
+      expect(await queueUnsentLibrary(db), 2);
+      expect(await queueUnsentLibrary(db), 0);
+      expect((await libraryItem())!.syncStatus, "pending");
+      await drain();
+
+      expect(requests.map((request) => request.path), {
+        "collection/add/",
+        "wish_list/items/add/",
+      });
+      expect((await libraryItem())!.metronCollectionId, 900);
+      expect(await queueUnsentLibrary(db), 0);
+    });
+
+    test("does not include what came from Metron", () async {
+      await seedSyncedItem();
+      expect(await queueUnsentLibrary(db), 0);
+    });
   });
 
   test("the engine sends a held change by itself when the wait ends", () async {

@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/series/providers/all_series_issues_provider.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
@@ -39,41 +40,23 @@ Future<List<SeriesIssueBulkCandidate>> allSeriesIssues(
   WidgetRef ref,
   int seriesId,
 ) async {
-  final metronRepository = ref.read(metronRepositoryProvider);
-  var page = 1;
-  var orderIndex = 1;
-  final issues = <SeriesIssueBulkCandidate>[];
-  final visitedPages = <int>{};
-
-  while (true) {
-    if (!visitedPages.add(page)) break;
-    final issuePage = await metronRepository.getSeriesIssueList(
-      seriesId,
-      page: page,
-    );
-    if (issuePage.results.isEmpty) break;
-
-    for (final issue in issuePage.results) {
-      final issueId = issue.id;
-      if (issueId != null) {
-        issues.add(
-          SeriesIssueBulkCandidate(
-            issueId: issueId,
-            orderIndex: orderIndex,
-            issueNumber: issue.number,
-            storeDate: issue.storeDate,
-            imageUrl: issue.image,
-          ),
-        );
-        orderIndex++;
-      }
-    }
-    final nextPage = issuePage.nextPage;
-    if (nextPage == null || nextPage <= page) break;
-    page = nextPage;
-  }
-
-  return issues;
+  final issues = await ref
+      .read(catalogRepositoryProvider)
+      .getAllSeriesIssues(seriesId);
+  final known = [
+    for (final issue in issues)
+      if (issue.id != null) issue,
+  ];
+  return [
+    for (final (index, issue) in known.indexed)
+      SeriesIssueBulkCandidate(
+        issueId: issue.id!,
+        orderIndex: index + 1,
+        issueNumber: issue.number,
+        storeDate: issue.storeDate,
+        imageUrl: issue.image,
+      ),
+  ];
 }
 
 bool matchesSubset({
