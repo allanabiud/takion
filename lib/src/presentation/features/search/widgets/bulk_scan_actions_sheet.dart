@@ -97,8 +97,8 @@ Future<void> showBulkScanActionsSheet(
                   if (isOn) actionsState[other]?.selected = false;
                 }),
               ),
-              const SizedBox(height: 16),
-              Padding(
+              const VGap(16),
+              SpacedPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: RatingPicker(
                   selectedRating: actionsState[BulkAction.rate]!.rating.clamp(
@@ -121,8 +121,8 @@ Future<void> showBulkScanActionsSheet(
                   iconSize: 40,
                 ),
               ),
-              const SizedBox(height: 24),
-              Padding(
+              const VGap(24),
+              SpacedPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: FilledButton.icon(
                   onPressed: isApplying
@@ -163,7 +163,7 @@ Future<void> showBulkScanActionsSheet(
                   label: Text(isApplying ? "Applying..." : "Apply"),
                 ),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
             ],
           ),
         );

@@ -1,5 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
@@ -39,7 +41,17 @@ class ReadingListCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final sourceId = this.list.metronSourceId;
+    // Metron's lists do not say what is in them.
+    final list = isMetronBrowse && this.list.items.isEmpty && sourceId != null
+        ? this.list.copyWith(
+            items:
+                ref.watch(metronListPreviewProvider(sourceId)).value ??
+                const [],
+          )
+        : this.list;
     final colors = theme.colorScheme;
+    final spacing = AppSpacing.of(context);
     final status =
         ref.watch(readingListEffectiveStatusProvider(list)).value ??
         (readCount: 0, totalCount: list.items.length, progress: 0.0);
@@ -51,6 +63,12 @@ class ReadingListCard extends ConsumerWidget {
     final rating = averageRating ?? 0;
     final isPreview = isMetronBrowse && !alreadyExists;
     final isPicker = alreadyExists && !isMetronBrowse;
+
+    final first = list.items.firstOrNull;
+    final start = [
+      first?.seriesName,
+      if (first?.issueNumber case final number?) "#$number",
+    ].nonNulls.join(" ");
 
     final ink = isSelected ? colors.onPrimaryContainer : null;
     final meta = theme.textTheme.bodyMedium?.copyWith(
@@ -69,10 +87,10 @@ class ReadingListCard extends ConsumerWidget {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
-                ReadingListCover.widthFor() + 14,
-                12,
-                14,
-                12,
+                ReadingListCover.widthFor() + spacing.size(14),
+                spacing.size(12),
+                spacing.size(14),
+                spacing.size(12),
               ),
               child: Row(
                 children: [
@@ -94,6 +112,13 @@ class ReadingListCard extends ConsumerWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (isPreview && start.isNotEmpty)
+                            Text(
+                              "Starts with $start",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: meta,
+                            ),
                           Wrap(
                             spacing: 12,
                             runSpacing: 4,
@@ -141,7 +166,7 @@ class ReadingListCard extends ConsumerWidget {
                     ),
                   ),
                   if (isSelected || isPicker) ...[
-                    const SizedBox(width: 12),
+                    const HGap(12),
                     Icon(
                       Icons.check_circle,
                       color: isSelected
@@ -178,7 +203,9 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: context.spaced(
+        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(AppRadius.inner),

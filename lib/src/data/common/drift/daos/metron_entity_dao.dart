@@ -2,6 +2,14 @@ import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/common/drift/series_cover_query.dart";
 
+/// A comic in the preview of a Metron reading list.
+typedef ReadingListPreviewRow = ({
+  int issueId,
+  String? number,
+  int? seriesId,
+  String? seriesName,
+});
+
 /// CRUD and stream queries for the Metron catalog tables, one method family
 /// per entity (issues, series, creators, characters, arcs, teams, universes,
 /// publishers, imprints, reading lists) plus batched stub upserts.
@@ -515,6 +523,44 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
             (t) => OrderingTerm(expression: t.order, mode: OrderingMode.asc),
           ]))
         .get();
+  }
+
+  /// The first comics of a Metron reading list, as far as they are stored.
+  Stream<List<ReadingListPreviewRow>> watchReadingListPreview(
+    int listId, {
+    int limit = 3,
+  }) {
+    final db = attachedDatabase;
+    return db
+        .customSelect(
+          """
+          SELECT r.target_id, i.number, i.series_id, s.name
+          FROM metron_reading_list_items r
+          LEFT JOIN metron_issues i ON i.id = r.target_id
+          LEFT JOIN metron_series s ON s.id = i.series_id
+          WHERE r.list_id = ?
+          ORDER BY r."order"
+          LIMIT ?
+          """,
+          variables: [Variable(listId), Variable(limit)],
+          readsFrom: {
+            db.metronReadingListItems,
+            db.metronIssues,
+            db.metronSeries,
+          },
+        )
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              (
+                issueId: row.read<int>("target_id"),
+                number: row.readNullable<String>("number"),
+                seriesId: row.readNullable<int>("series_id"),
+                seriesName: row.readNullable<String>("name"),
+              ),
+          ],
+        );
   }
 
   /// Stores what a brief mention of an issue says about it, without losing

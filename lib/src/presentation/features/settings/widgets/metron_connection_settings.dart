@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/auth/auth_provider.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
@@ -87,7 +88,7 @@ class _MetronConnectionContentState
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const VGap(8),
               AnimatedSize(
                 duration: const Duration(milliseconds: 400),
                 curve: Curves.easeInOutCubic,
@@ -123,9 +124,9 @@ class _MetronConnectionContentState
             ],
           ),
           if (isConnected) ...[
-            const SizedBox(height: 24),
+            const VGap(24),
             const _MetronSyncCard(),
-            const SizedBox(height: 24),
+            const VGap(24),
             const _ApiUsageCard(),
           ],
         ],
@@ -380,7 +381,9 @@ class _ApiUsageCard extends ConsumerWidget {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: context.spaced(
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
             decoration: BoxDecoration(
               color: progressColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(AppRadius.smallCover),
@@ -395,10 +398,10 @@ class _ApiUsageCard extends ConsumerWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
+      const VGap(12),
       WavyProgress(value: ratio, color: progressColor),
       if (state.sustainedReset > 0)
-        Padding(
+        SpacedPadding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(
             children: [
@@ -487,13 +490,13 @@ class _FailedChangesSheetContentState
 
     if (_isLoading) {
       return const Center(
-        child: Padding(padding: EdgeInsets.all(24), child: StarLoader()),
+        child: SpacedPadding(padding: EdgeInsets.all(24), child: StarLoader()),
       );
     }
 
     final entries = _failedEntries ?? [];
     if (entries.isEmpty) {
-      return const Padding(
+      return const SpacedPadding(
         padding: EdgeInsets.all(16),
         child: Center(child: Text("No failed changes in queue")),
       );
@@ -510,7 +513,7 @@ class _FailedChangesSheetContentState
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
+        const VGap(12),
         ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.45,
@@ -547,7 +550,7 @@ class _FailedChangesSheetContentState
             },
           ),
         ),
-        const SizedBox(height: 16),
+        const VGap(16),
         Row(
           children: [
             Expanded(
@@ -560,7 +563,7 @@ class _FailedChangesSheetContentState
                 child: const Text("Clear all"),
               ),
             ),
-            const SizedBox(width: 12),
+            const HGap(12),
             Expanded(
               child: FilledButton(
                 onPressed: () async {

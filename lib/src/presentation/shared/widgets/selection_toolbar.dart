@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/connected_button_group.dart";
 import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
@@ -69,7 +70,7 @@ class SelectionMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.all(6),
       child: Icon(
         isSelected ? Icons.check_circle : Icons.radio_button_unchecked,

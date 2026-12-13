@@ -6,6 +6,7 @@ import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:path_provider/path_provider.dart";
 import "package:share_plus/share_plus.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/logging/talker_setup.dart";
 import "package:takion/src/core/sync/sync_diagnostics.dart";
@@ -188,7 +189,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
                 DateFormatter.relativeDetailed(newest),
               ),
           ]),
-          const SizedBox(height: 16),
+          const VGap(16),
           buildSettingsGroup(context, "Actions", [
             SettingsRow(
               icon: Icons.share_outlined,
@@ -205,7 +206,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
               onTap: _copyLogs,
             ),
           ]),
-          const SizedBox(height: 16),
+          const VGap(16),
           _buildRecentLogsSection(context),
         ],
       ),
@@ -346,7 +347,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxHeight: 300),
-      padding: const EdgeInsets.all(12),
+      padding: context.spaced(const EdgeInsets.all(12)),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(AppRadius.smallCover),
@@ -404,7 +405,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
           ),
         );
       default:
-        return const Padding(
+        return const SpacedPadding(
           padding: EdgeInsets.symmetric(vertical: 8),
           child: Center(
             child: SizedBox(width: 20, height: 20, child: StarLoader()),

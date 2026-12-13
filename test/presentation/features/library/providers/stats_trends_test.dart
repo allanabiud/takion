@@ -41,6 +41,16 @@ void main() {
     },
   );
 
+  test("all time names each year once, where there is room", () {
+    List<String> years(DateTime first) => [
+      for (final point in buildTrend({first: 4}, LibraryFilter.allTime, now))
+        if (point.year.isNotEmpty) point.year,
+    ];
+    expect(years(DateTime(2024, 8)), ["2024", "2025", "2026"]);
+    // It would run into the next one.
+    expect(years(DateTime(2024, 11)), ["2025", "2026"]);
+  });
+
   test("totals by weekday start on Monday", () {
     final totals = totalsByWeekday({
       DateTime(2026, 9, 21): 2,

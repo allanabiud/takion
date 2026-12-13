@@ -218,8 +218,8 @@ class _TakionAppState extends ConsumerState<TakionApp>
                     ? Brightness.dark
                     : Brightness.light,
               ),
-          // flash, fl_chart, talker_flutter, timelines_plus and markdown still use
-          // the legacy flutter/material.dart theme, so mirror ours into it.
+          // flash, talker_flutter and markdown still use the legacy
+          // flutter/material.dart theme, so mirror ours into it.
           // ignore: deprecated_member_use
           child: MaterialUiCompatibilityBridge(child: child!),
         );

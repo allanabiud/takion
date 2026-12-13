@@ -1,5 +1,6 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
 import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
@@ -49,7 +50,7 @@ class ShelfTile extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          child: Padding(
+          child: SpacedPadding(
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -147,7 +148,7 @@ class PageLinkTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             spacing: 8,
@@ -200,7 +201,7 @@ class TileGroup extends StatelessWidget {
     Radius radius({required bool isOuter}) =>
         Radius.circular(isOuter ? AppRadius.group : AppRadius.inner);
 
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         spacing: 3,

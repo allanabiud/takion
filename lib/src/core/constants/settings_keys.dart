@@ -13,6 +13,7 @@ abstract class SettingsKeys {
   static const String debugModeEnabled = "debug_mode_enabled";
   static const String themeMode = "theme_mode";
   static const String darkIsTrueBlack = "dark_is_true_black";
+  static const String compactSpacing = "compact_spacing";
   static const String accentScheme = "accent_scheme";
   static const String autoAddSubscribedSeriesToPulls =
       "auto_add_subscribed_series_to_pulls";

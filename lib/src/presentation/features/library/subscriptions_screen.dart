@@ -3,6 +3,7 @@ import "dart:async";
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
@@ -218,16 +219,18 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
 
 /// Covers two to a row, or more on a wide screen.
 SliverGridDelegate _gridDelegate(BuildContext context, Iterable<String> names) {
-  final width = MediaQuery.sizeOf(context).width - 32;
+  final gap = CoverCard.gapOf(context);
+  final width =
+      MediaQuery.sizeOf(context).width - 2 * AppSpacing.of(context).size(16);
   final columns = (width / 200).ceil().clamp(2, 6);
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: columns,
-    mainAxisSpacing: CoverCard.gap,
-    crossAxisSpacing: CoverCard.gap,
+    mainAxisSpacing: gap,
+    crossAxisSpacing: gap,
     mainAxisExtent: CoverCard.heightFor(
       context,
       names: names,
-      width: (width - CoverCard.gap * (columns - 1)) / columns,
+      width: (width - gap * (columns - 1)) / columns,
     ),
   );
 }
@@ -238,7 +241,7 @@ class _SubscriptionSkeletonContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GridView.builder(
     physics: const NeverScrollableScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(16, 60, 16, 0),
+    padding: context.spaced(const EdgeInsets.fromLTRB(16, 60, 16, 0)),
     gridDelegate: _gridDelegate(context, const ["Series"]),
     itemCount: 6,
     itemBuilder: (_, _) => const SkeletonBox(borderRadius: AppRadius.coverCard),

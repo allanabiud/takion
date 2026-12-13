@@ -92,7 +92,7 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
                   ),
                 ),
               ]),
-              const SizedBox(height: 16),
+              const VGap(16),
             ],
           ),
         );

@@ -60,7 +60,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                   }),
                 ),
               ]),
-              const SizedBox(height: 24),
+              const VGap(24),
               buildSettingsGroup(context, "Free up space", [
                 SettingsRow(
                   icon: Icons.hide_image_outlined,
@@ -153,7 +153,7 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                         },
                 ),
               ]),
-              const SizedBox(height: 24),
+              const VGap(24),
               buildSettingsGroup(context, "Export", [
                 SettingsRow(
                   icon: Icons.file_download_outlined,

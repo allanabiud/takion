@@ -85,7 +85,7 @@ Future<void> showEditMyDetailsSheet(
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const VGap(10),
                     TextFormField(
                       readOnly: true,
                       controller: TextEditingController(
@@ -112,7 +112,7 @@ Future<void> showEditMyDetailsSheet(
                         suffixIcon: Icon(Icons.calendar_today_outlined),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const VGap(10),
                     Row(
                       children: [
                         Expanded(
@@ -147,7 +147,7 @@ Future<void> showEditMyDetailsSheet(
                                       setSheetState(() => format = value),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const HGap(10),
                         Expanded(
                           child: TextFormField(
                             controller: priceController,
@@ -162,7 +162,7 @@ Future<void> showEditMyDetailsSheet(
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const VGap(10),
                     TextFormField(
                       controller: conditionController,
                       enabled: !saveState.isLoading,
@@ -170,7 +170,7 @@ Future<void> showEditMyDetailsSheet(
                         labelText: "Condition grade",
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const VGap(10),
                     TextFormField(
                       controller: notesController,
                       enabled: !saveState.isLoading,
@@ -180,7 +180,7 @@ Future<void> showEditMyDetailsSheet(
                         labelText: "Additional notes",
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const VGap(16),
                     Row(
                       children: [
                         TextButton(
@@ -313,7 +313,7 @@ Future<void> showEditMyDetailsSheet(
                         theme: theme,
                       ),
                   ] else ...[
-                    Padding(
+                    SpacedPadding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Center(
                         child: Text(
@@ -323,7 +323,7 @@ Future<void> showEditMyDetailsSheet(
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
@@ -348,7 +348,7 @@ Widget _detailTile({
   required String value,
   required ThemeData theme,
 }) {
-  return Padding(
+  return SpacedPadding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,7 +366,7 @@ Widget _detailTile({
             color: theme.colorScheme.onPrimaryContainer,
           ),
         ),
-        const SizedBox(width: 12),
+        const HGap(12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -400,7 +400,7 @@ void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
         final detailsAsync = ref.watch(issueMyDetailsProvider(issueId));
         return detailsAsync.when(
           loading: () => const Center(
-            child: Padding(
+            child: SpacedPadding(
               padding: EdgeInsets.all(24),
               child: SizedBox(width: 16, height: 16, child: StarLoader()),
             ),
@@ -456,7 +456,7 @@ void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
                       },
                     ),
                   ),
-                const SizedBox(height: 16),
+                const VGap(16),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.tonalIcon(

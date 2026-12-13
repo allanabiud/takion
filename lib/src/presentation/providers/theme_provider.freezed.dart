@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ThemeSettings {
 
- ThemeMode get themeMode; bool get darkIsTrueBlack;
+ ThemeMode get themeMode; bool get darkIsTrueBlack; bool get compactSpacing;
 /// Create a copy of ThemeSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $ThemeSettingsCopyWith<ThemeSettings> get copyWith => _$ThemeSettingsCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as ThemeSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeSettings&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.darkIsTrueBlack, _this.darkIsTrueBlack) || other.darkIsTrueBlack == _this.darkIsTrueBlack));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThemeSettings&&(identical(other.themeMode, _this.themeMode) || other.themeMode == _this.themeMode)&&(identical(other.darkIsTrueBlack, _this.darkIsTrueBlack) || other.darkIsTrueBlack == _this.darkIsTrueBlack)&&(identical(other.compactSpacing, _this.compactSpacing) || other.compactSpacing == _this.compactSpacing));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ThemeSettings;
-  return Object.hash(runtimeType,_this.themeMode,_this.darkIsTrueBlack);
+  return Object.hash(runtimeType,_this.themeMode,_this.darkIsTrueBlack,_this.compactSpacing);
 }
 
 @override
 String toString() {
   final _this = this as ThemeSettings;
-  return 'ThemeSettings(themeMode: ${_this.themeMode}, darkIsTrueBlack: ${_this.darkIsTrueBlack})';
+  return 'ThemeSettings(themeMode: ${_this.themeMode}, darkIsTrueBlack: ${_this.darkIsTrueBlack}, compactSpacing: ${_this.compactSpacing})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $ThemeSettingsCopyWith<$Res>  {
   factory $ThemeSettingsCopyWith(ThemeSettings value, $Res Function(ThemeSettings) _then) = _$ThemeSettingsCopyWithImpl;
 @useResult
 $Res call({
- ThemeMode themeMode, bool darkIsTrueBlack
+ ThemeMode themeMode, bool darkIsTrueBlack, bool compactSpacing
 });
 
 
@@ -68,10 +68,11 @@ class _$ThemeSettingsCopyWithImpl<$Res>
 
 /// Create a copy of ThemeSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? themeMode = null,Object? darkIsTrueBlack = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? themeMode = null,Object? darkIsTrueBlack = null,Object? compactSpacing = null,}) {
   return _then(ThemeSettings(
 themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
 as ThemeMode,darkIsTrueBlack: null == darkIsTrueBlack ? _self.darkIsTrueBlack : darkIsTrueBlack // ignore: cast_nullable_to_non_nullable
+as bool,compactSpacing: null == compactSpacing ? _self.compactSpacing : compactSpacing // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -157,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool darkIsTrueBlack)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool darkIsTrueBlack,  bool compactSpacing)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ThemeSettings() when $default != null:
-return $default(_that.themeMode,_that.darkIsTrueBlack);case _:
+return $default(_that.themeMode,_that.darkIsTrueBlack,_that.compactSpacing);case _:
   return orElse();
 
 }
@@ -178,10 +179,10 @@ return $default(_that.themeMode,_that.darkIsTrueBlack);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool darkIsTrueBlack)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode themeMode,  bool darkIsTrueBlack,  bool compactSpacing)  $default,) {final _that = this;
 switch (_that) {
 case _ThemeSettings():
-return $default(_that.themeMode,_that.darkIsTrueBlack);case _:
+return $default(_that.themeMode,_that.darkIsTrueBlack,_that.compactSpacing);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +199,10 @@ return $default(_that.themeMode,_that.darkIsTrueBlack);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode themeMode,  bool darkIsTrueBlack)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode themeMode,  bool darkIsTrueBlack,  bool compactSpacing)?  $default,) {final _that = this;
 switch (_that) {
 case _ThemeSettings() when $default != null:
-return $default(_that.themeMode,_that.darkIsTrueBlack);case _:
+return $default(_that.themeMode,_that.darkIsTrueBlack,_that.compactSpacing);case _:
   return null;
 
 }
@@ -213,11 +214,12 @@ return $default(_that.themeMode,_that.darkIsTrueBlack);case _:
 
 
 class _ThemeSettings implements ThemeSettings {
-  const _ThemeSettings({required this.themeMode, required this.darkIsTrueBlack});
+  const _ThemeSettings({required this.themeMode, required this.darkIsTrueBlack, this.compactSpacing = false});
   
 
 @override final  ThemeMode themeMode;
 @override final  bool darkIsTrueBlack;
+@override@JsonKey() final  bool compactSpacing;
 
 /// Create a copy of ThemeSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -229,18 +231,18 @@ _$ThemeSettingsCopyWith<_ThemeSettings> get copyWith => __$ThemeSettingsCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeSettings&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.darkIsTrueBlack, darkIsTrueBlack) || other.darkIsTrueBlack == darkIsTrueBlack));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ThemeSettings&&(identical(other.themeMode, themeMode) || other.themeMode == themeMode)&&(identical(other.darkIsTrueBlack, darkIsTrueBlack) || other.darkIsTrueBlack == darkIsTrueBlack)&&(identical(other.compactSpacing, compactSpacing) || other.compactSpacing == compactSpacing));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,themeMode,darkIsTrueBlack);
+    return Object.hash(runtimeType,themeMode,darkIsTrueBlack,compactSpacing);
 }
 
 @override
 String toString() {
-    return 'ThemeSettings(themeMode: $themeMode, darkIsTrueBlack: $darkIsTrueBlack)';
+    return 'ThemeSettings(themeMode: $themeMode, darkIsTrueBlack: $darkIsTrueBlack, compactSpacing: $compactSpacing)';
 }
 
 
@@ -251,7 +253,7 @@ abstract mixin class _$ThemeSettingsCopyWith<$Res> implements $ThemeSettingsCopy
   factory _$ThemeSettingsCopyWith(_ThemeSettings value, $Res Function(_ThemeSettings) _then) = __$ThemeSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- ThemeMode themeMode, bool darkIsTrueBlack
+ ThemeMode themeMode, bool darkIsTrueBlack, bool compactSpacing
 });
 
 
@@ -268,10 +270,11 @@ class __$ThemeSettingsCopyWithImpl<$Res>
 
 /// Create a copy of ThemeSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? themeMode = null,Object? darkIsTrueBlack = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? themeMode = null,Object? darkIsTrueBlack = null,Object? compactSpacing = null,}) {
   return _then(_ThemeSettings(
 themeMode: null == themeMode ? _self.themeMode : themeMode // ignore: cast_nullable_to_non_nullable
 as ThemeMode,darkIsTrueBlack: null == darkIsTrueBlack ? _self.darkIsTrueBlack : darkIsTrueBlack // ignore: cast_nullable_to_non_nullable
+as bool,compactSpacing: null == compactSpacing ? _self.compactSpacing : compactSpacing // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

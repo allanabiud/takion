@@ -187,7 +187,7 @@ class _SyncPillState extends ConsumerState<SyncPill> {
             onTap: () => showSyncSheet(context),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 40, minWidth: 40),
-              child: Padding(
+              child: SpacedPadding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 8,
@@ -293,11 +293,11 @@ class _SyncSheet extends ConsumerWidget {
             isCompact: queue.isNotEmpty,
           ),
           if (summary.progress case final progress?) ...[
-            const SizedBox(height: 16),
+            const VGap(16),
             WavyProgress(value: progress),
           ],
           if (queue.isNotEmpty) ...[
-            const SizedBox(height: 20),
+            const VGap(20),
             SheetRows(
               children: [
                 for (final change in queue)
@@ -312,7 +312,7 @@ class _SyncSheet extends ConsumerWidget {
               ],
             ),
           ],
-          const SizedBox(height: 20),
+          const VGap(20),
           FilledButton.icon(
             onPressed: summary.isBusy
                 ? null
@@ -428,13 +428,13 @@ class _SyncHeadline extends StatelessWidget {
           ),
         ),
         if (lastSync case final lastSync? when !isCompact) ...[
-          const SizedBox(height: 16),
+          const VGap(16),
           DecoratedBox(
             decoration: ShapeDecoration(
               color: SheetRows.color(context),
               shape: const StadiumBorder(),
             ),
-            child: Padding(
+            child: SpacedPadding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -466,6 +466,6 @@ class _SyncHeadline extends StatelessWidget {
         ],
       );
     }
-    return Column(children: [mark, const SizedBox(height: 16), text]);
+    return Column(children: [mark, const VGap(16), text]);
   }
 }

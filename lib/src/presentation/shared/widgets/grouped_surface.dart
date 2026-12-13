@@ -1,6 +1,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 
 /// One row of a vertical group: large corners at the ends of the group, small
 /// ones between rows, and fully round with the accent color when selected.
@@ -35,14 +36,10 @@ class GroupedSurface extends StatelessWidget {
     final radius = selected
         ? BorderRadius.circular(AppRadius.card)
         : AppRadius.row(isFirst: isFirst, isLast: isLast);
+    final margin = AppSpacing.of(context).size(horizontalMargin);
     return RepaintBoundary(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          horizontalMargin,
-          0,
-          horizontalMargin,
-          isLast ? 0 : gap,
-        ),
+        padding: EdgeInsets.fromLTRB(margin, 0, margin, isLast ? 0 : gap),
         child: Material(
           color: selected
               ? colors.primaryContainer

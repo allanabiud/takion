@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 
 class TakionBottomSheet extends StatelessWidget {
@@ -69,7 +70,7 @@ class TakionBottomSheet extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 18),
+          const VGap(18),
           Flexible(child: child),
         ],
       ),

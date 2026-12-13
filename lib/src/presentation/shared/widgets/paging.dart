@@ -1,5 +1,6 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
@@ -200,7 +201,7 @@ class RowsSkeleton extends StatelessWidget {
           isFirst: index == 0,
           isLast: index == count - 1,
           child: ShimmerWidget(
-            child: Padding(
+            child: SpacedPadding(
               padding: const EdgeInsets.all(10),
               child: Row(
                 children: [
@@ -209,13 +210,13 @@ class RowsSkeleton extends StatelessWidget {
                     height: hasSquareImages ? 60 : 90,
                     borderRadius: AppRadius.smallCover,
                   ),
-                  const SizedBox(width: 14),
+                  const HGap(14),
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SkeletonBox(width: 170, height: 15),
-                        SizedBox(height: 10),
+                        VGap(10),
                         SkeletonBox(width: 100, height: 12),
                       ],
                     ),

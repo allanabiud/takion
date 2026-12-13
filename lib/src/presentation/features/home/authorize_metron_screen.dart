@@ -2,6 +2,8 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter/gestures.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/core/notifications/notification_service.dart";
@@ -120,7 +122,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
               "https://metron.cloud/accounts/signup/",
               theme,
             ),
-            const SizedBox(height: 16),
+            const VGap(16),
             _helpStep(
               ctx,
               2,
@@ -129,7 +131,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
               null,
               theme,
             ),
-            const SizedBox(height: 16),
+            const VGap(16),
             _helpStep(
               ctx,
               3,
@@ -177,7 +179,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const HGap(12),
         Expanded(
           child: linkText != null && linkUrl != null
               ? Text.rich(
@@ -228,7 +230,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
         ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: context.spaced(const EdgeInsets.all(24)),
             children: [
               Center(
                 child: Column(
@@ -241,7 +243,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     Text(
                       "Metron",
                       style: Theme.of(context).textTheme.headlineSmall
@@ -253,7 +255,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 32),
+              const VGap(32),
               Text(
                 isConnected
                     ? "Your Metron account is linked."
@@ -261,9 +263,9 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                 style: Theme.of(context).textTheme.bodyLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 24),
+              const VGap(24),
               if (isOffline && !isConnected)
-                Padding(
+                SpacedPadding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Row(
                     children: [
@@ -272,7 +274,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                         size: 18,
                         color: Theme.of(context).colorScheme.error,
                       ),
-                      const SizedBox(width: 8),
+                      const HGap(8),
                       Expanded(
                         child: Text(
                           "You are offline. Internet is required to verify and authorize your Metron account.",
@@ -325,7 +327,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                           key: const ValueKey("metron_input_form"),
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const SizedBox(height: 16),
+                            const VGap(16),
                             TextField(
                               controller: _tokenController,
                               autofillHints: const [AutofillHints.password],
@@ -336,7 +338,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                               obscureText: true,
                               textInputAction: TextInputAction.done,
                             ),
-                            const SizedBox(height: 16),
+                            const VGap(16),
                             TextButton(
                               onPressed: isOffline ? null : _showApiKeyHelp,
                               child: const Text(
@@ -347,7 +349,7 @@ class _AuthorizeMetronScreenState extends ConsumerState<AuthorizeMetronScreen> {
                         ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const VGap(24),
               SizedBox(
                 width: double.infinity,
                 height: 56,

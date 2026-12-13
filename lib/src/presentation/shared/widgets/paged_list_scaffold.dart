@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/widgets/paging.dart";
@@ -125,7 +126,7 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
         SliverStale(
           isStale: showInlineLoading,
           sliver: switch (widget.gridDelegate) {
-            final gridDelegate? => SliverPadding(
+            final gridDelegate? => SliverSpacedPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               sliver: SliverGrid.builder(
                 gridDelegate: gridDelegate,
@@ -163,14 +164,14 @@ class _EmptyState extends StatelessWidget {
       slivers: [
         if (header != null)
           SliverToBoxAdapter(
-            child: Padding(
+            child: SpacedPadding(
               padding: const EdgeInsets.only(top: 12),
               child: header,
             ),
           ),
         SliverFillRemaining(
           hasScrollBody: false,
-          child: Padding(
+          child: SpacedPadding(
             padding: const EdgeInsets.only(bottom: 12),
             child: EmptyContentState(icon: emptyIcon, message: emptyMessage),
           ),
@@ -192,14 +193,14 @@ class _LoadingEmptyState extends StatelessWidget {
       slivers: [
         if (header != null)
           SliverToBoxAdapter(
-            child: Padding(
+            child: SpacedPadding(
               padding: const EdgeInsets.only(top: 12),
               child: header,
             ),
           ),
         const SliverFillRemaining(
           hasScrollBody: false,
-          child: Padding(
+          child: SpacedPadding(
             padding: EdgeInsets.only(bottom: 12),
             child: Center(
               child: SizedBox(width: 28, height: 28, child: StarLoader()),

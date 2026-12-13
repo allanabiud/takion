@@ -25,6 +25,11 @@ class MainScreen extends ConsumerStatefulWidget {
 class MainScreenState extends ConsumerState<MainScreen>
     with SingleTickerProviderStateMixin {
   static const _headerHeight = 64.0;
+
+  final _searchButtonKey = GlobalKey();
+
+  /// Where the search page grows from.
+  Rect _searchOrigin = Rect.zero;
   static const titles = ["Home", "Releases", "Library"];
 
   late AnimationController _animController;
@@ -41,6 +46,12 @@ class MainScreenState extends ConsumerState<MainScreen>
     }
     if (_animController.isAnimating) return;
 
+    final button = _searchButtonKey.currentContext?.findRenderObject();
+    final page = context.findRenderObject();
+    if (button is RenderBox && page is RenderBox) {
+      _searchOrigin =
+          button.localToGlobal(Offset.zero, ancestor: page) & button.size;
+    }
     _overlayVisible = true;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -134,10 +145,8 @@ class MainScreenState extends ConsumerState<MainScreen>
 
   @override
   Widget build(BuildContext context) {
-    final bodyHeight = MediaQuery.of(context).size.height;
-    final bodyWidth = MediaQuery.of(context).size.width;
-    final topPadding = MediaQuery.of(context).padding.top;
-    final searchBarTop = topPadding + _headerHeight;
+    final page = Offset.zero & MediaQuery.sizeOf(context);
+    final topPadding = MediaQuery.paddingOf(context).top;
 
     final mainContent = AutoTabsRouter(
       routes: const [HomeRoute(), ReleasesRoute(), LibraryRoute()],
@@ -162,6 +171,12 @@ class MainScreenState extends ConsumerState<MainScreen>
                 const SyncPill(),
                 const SizedBox(width: 4),
                 IconButton(
+                  tooltip: "Scan barcode",
+                  icon: const Icon(LucideIcons.scanBarcode, size: 26),
+                  onPressed: () =>
+                      context.pushRoute(const BarcodeScannerRoute()),
+                ),
+                IconButton(
                   tooltip: "Settings",
                   icon: const Icon(Icons.settings_outlined),
                   onPressed: () => context.pushRoute(const SettingsRoute()),
@@ -172,6 +187,12 @@ class MainScreenState extends ConsumerState<MainScreen>
             body: child,
             extendBody: true,
             bottomNavigationBar: FloatingNavBar(
+              beside: DockButton(
+                key: _searchButtonKey,
+                icon: Icons.search,
+                tooltip: "Search",
+                onPressed: openSearch,
+              ),
               selectedIndex: tabsRouter.activeIndex,
               onSelected: tabsRouter.setActiveIndex,
               items: const [
@@ -223,35 +244,42 @@ class MainScreenState extends ConsumerState<MainScreen>
               animation: _anim,
               builder: (context, _) {
                 final t = _anim.value;
-                final pillTop = searchBarTop * (1 - t);
-                final pillLeft = 16 * (1 - t);
-                final pillWidth = bodyWidth - 32 * (1 - t);
-                final pillHeight = 56 + (bodyHeight - 56) * t;
-                final pillRadius = 28 * (1 - t);
-                final topInset = topPadding * t;
-                final contentOpacity = ((t - 0.2) / 0.8).clamp(0.0, 1.0);
+                final contentOpacity = ((t - 0.3) / 0.7).clamp(0.0, 1.0);
+                final colors = Theme.of(context).colorScheme;
 
-                return Positioned(
-                  top: pillTop,
-                  left: pillLeft,
-                  width: pillWidth,
-                  height: pillHeight,
+                return Positioned.fromRect(
+                  rect: Rect.lerp(_searchOrigin, page, t)!,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(pillRadius),
+                    borderRadius: BorderRadius.circular(
+                      _searchOrigin.width / 2 * (1 - t),
+                    ),
                     child: Material(
-                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                      child: Column(
-                        children: [
-                          if (t > 0.01) SizedBox(height: topInset),
-                          SizedBox(height: 56, child: _buildSearchFieldRow()),
-                          if (t > 0.2)
-                            Expanded(
-                              child: Opacity(
-                                opacity: contentOpacity,
-                                child: _buildSearchBody(),
+                      color: Color.lerp(
+                        colors.primaryContainer,
+                        colors.surfaceContainerHigh,
+                        (t / 0.4).clamp(0.0, 1.0),
+                      ),
+                      // The page keeps its size and is uncovered as the
+                      // button grows.
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minWidth: page.width,
+                        maxWidth: page.width,
+                        minHeight: page.height,
+                        maxHeight: page.height,
+                        child: Opacity(
+                          opacity: contentOpacity,
+                          child: Column(
+                            children: [
+                              SizedBox(height: topPadding),
+                              SizedBox(
+                                height: 56,
+                                child: _buildSearchFieldRow(),
                               ),
-                            ),
-                        ],
+                              Expanded(child: _buildSearchBody()),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -269,7 +297,7 @@ class MainScreenState extends ConsumerState<MainScreen>
 
     return Row(
       children: [
-        const SizedBox(width: 8),
+        const HGap(8),
         IconButton(
           tooltip: "Back",
           icon: const Icon(Icons.arrow_back),
@@ -317,7 +345,7 @@ class MainScreenState extends ConsumerState<MainScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
+        const VGap(12),
         ConnectedScrollGroup(
           buttons: [
             for (final target in SearchTarget.values)
@@ -327,7 +355,7 @@ class MainScreenState extends ConsumerState<MainScreen>
           offColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           onSelected: ref.read(searchStateProvider.notifier).setTarget,
         ),
-        const SizedBox(height: 12),
+        const VGap(12),
         Expanded(
           child: state.history.isEmpty
               ? const EmptyContentState(
@@ -411,7 +439,7 @@ class _HeaderTitle extends StatelessWidget {
             BlendMode.srcIn,
           ),
         ),
-        const SizedBox(width: 10),
+        const HGap(10),
         Flexible(
           child: AnimatedSwitcher(
             duration: AppMotion.of(context, AppMotion.standardDuration),

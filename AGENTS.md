@@ -68,6 +68,7 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 ### Shared look
 
 - Corner sizes come from `AppRadius` and animation timings from `AppMotion`. Wrap durations in `AppMotion.of(context, ...)`, which respects the system's reduced motion setting.
+- Spacing has two settings, comfortable and compact (`AppSpacing`). Write the comfortable sizes and use `VGap`, `HGap`, `SpacedPadding` and `SliverSpacedPadding`, which shrink them. Where a widget takes a padding, use `context.spaced(...)`, and `AppSpacing.of(context).size` or `.cover` for other sizes. A plain `SizedBox(height: 16)` or `Padding` stays wide in compact and no longer lines up. Check new pages in both.
 - Rows in a list are a `GroupedSurface` with `isFirst` and `isLast`. `IssueListTile`, `SeriesListTile` and `ReadingListCard` already are one, so pass them both.
 - Use `ConnectedButtonGroup` for a choice of two to four options, `ConnectedScrollGroup` for more short ones in a line, `ChoiceRows` for longer ones in a sheet, and `ConnectedTabBar` for tabs. `ConnectedToggle` is on or off. Do not use `TabBar`, `ChoiceChip`, `DropdownButton`, `ListTile` or their checkbox, radio and switch versions.
 - Use `WavyProgress` for work that is running, and `StarLoader` while waiting.
@@ -77,11 +78,15 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Covers are flush with their card: `CoverRow` with `coverWidth` fills the side of a row, and `CoverCard` the top of a card. Give the cover their `corners`.
 - Covers that open a page go in a `CoverHero`. Put nothing on top of a cover except the favorite, role and failed sync badges.
 - A page that covers fly to wraps its layouts in `RouteArrival` and gives the cover in both the loading and the loaded layout its `coverKey`. Replacing the `Hero` during the transition shows the cover twice. `SheetCoverScope` and `SheetCoverHero` keep the cover from flying while the sheet is over it.
+- Search opens from the `DockButton` beside the tabs, not from a field on a page.
 - Bars at the bottom float in a `FloatingDock`: the tabs, `PageBar` and `SelectionToolbar`. Their `Scaffold` needs `extendBody: true`, and the page ends with `SliverDockSpace` or `FloatingDock.bottomSpace`, read from a context inside the body.
 - Facts on details screens are `DetailPropertyItem` tiles in a `DetailsPropertyCard`. A list of names is a `DetailRows`, and words that open nothing are `TagPills`. Put a heading on them with `TitledSection`, which keeps the gaps between sections equal.
-- Text under covers is a `CoverCaption`: the number and status icons first, then the name, so the icons of a row stay level. Sideways lists take their height from the card's `heightFor`, never from a fixed number.
+- A cover without a picture shows `coverLabel` or `initials`, never a question mark.
+- Steps and events down the side of rows are a `TimelineRail`.
+- Text under covers is a `CoverCaption`: the number and status icons first, then the name, so the icons of a row stay level. The number gets the width it needs, and `StatusIndicatorIcons.shrinkToFit` fits the icons in the rest. Sideways lists take their height from the card's `heightFor`, never from a fixed number.
 - Releases and Library are made of `ShelfTile`s in a `TileGroup`: a place to go, shown by the covers in it and their number. The covers come from `shelfCoversProvider`.
-- All stats are on `StatsScreen`. Do not add stats tabs to other pages.
+- Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of a list, a few lists at a time.
+- All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages.
 - Rows in sheets are `SettingsRow` and `SettingsSwitchRow`, in a `buildSettingsGroup` in settings and in `SheetRows` elsewhere. Use `buildSettingsPanel` for plain text and numbers.
 - Sync state belongs in `SyncPill`, not in banners, which move the page. Its label goes away `SyncPill.labelTime` after a change, unless something needs attention.
 - Change several issues at once with `editIssuesWithUndo` or `applyToIssues` (`features/issues/issue_bulk_edit.dart`), in one transaction and without asking Metron for details.
@@ -96,7 +101,7 @@ Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `
 - Wire repositories and data sources in `presentation/providers/repository_providers.dart`.
 - Providers that fetch should cancel their `CancelToken` in `ref.onDispose`. See `weekly_releases_provider.dart`.
 - Keep rebuilds narrow: watch or `select` only what a widget needs. Broad invalidation has caused visible flicker before.
-- Metron has no series images, so covers come from a series' issues. Use `SeriesList.coverImage` where the list query already provides it, and `seriesCoverImageProvider` otherwise. Do not request covers per tile directly; `SeriesCoverFetcher` limits and cancels them. A first sync stores comics without covers, so use `issueCoverImageProvider` where one may be missing.
+- Metron has no series images, so covers come from a series' issues. Use `SeriesList.coverImage` where the list query already provides it, and `seriesCoverImageProvider` otherwise. Do not request covers per tile directly; `SeriesCoverFetcher` limits and cancels them. A first sync and reading lists store comics without covers, so use `watchIssueCover` where one may be missing. `IssueCard` and `IssueListTile` already do.
 - Details screens share one layout. Use `DetailSheetHeader` for the title, meta lines, `FavoriteToggleButton` and actions, `DetailSection` for each section below it, and `DetailLayout` for sizes. `DetailScreenShell` does this for catalog screens. Section order: summary, issues or series, people and groups, details, database IDs. Do not repeat the title or meta lines in the details card.
 - Compute totals and filters in SQL, not by loading whole tables into Dart. `test/benchmark/library_performance_benchmark_test.dart` guards this with a 5,000-comic library.
 - Stats for a chosen period come from `PeriodStatsEngine`. Anything that counts reading must use `readsCte` (`reads_sql.dart`), which merges sessions with first-read dates, counts a comic once a day and uses local days. Keep fixed totals out of the period sections.
@@ -147,7 +152,7 @@ Group related writes in one `transaction`. Partial writes trigger several stream
 ## Dependencies
 
 - `google_sign_in` is held at 6.x on purpose. Version 7 needs a web OAuth client ID (`serverClientId`) that the project does not have, and it changes silent sign-in, which background Drive backup relies on.
-- `MaterialUiCompatibilityBridge` in `app.dart` passes the theme to packages that still use the old Material library (`flash`, `fl_chart`, `talker_flutter`, `timelines_plus`, `flutter_markdown_plus`). Remove it once they have all migrated.
+- `MaterialUiCompatibilityBridge` in `app.dart` passes the theme to packages that still use the old Material library (`flash`, `talker_flutter`, `flutter_markdown_plus`). Remove it once they have all migrated.
 - `sqlite3` bundles SQLite itself. Do not add `sqlite3_flutter_libs` back.
 - Upgrading Flutter can raise the minimum Gradle, Android Gradle Plugin and Kotlin versions in `android/`.
 

@@ -2,6 +2,7 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:intl/intl.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_motion.dart";
@@ -86,7 +87,7 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
+              SpacedPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: ConnectedButtonGroup(
                   buttons: [
@@ -97,7 +98,7 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
                   onSelected: (week) => setState(() => _week = week),
                 ),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
               AnimatedSwitcher(
                 duration: AppMotion.of(context, AppMotion.fadeDuration),
                 child: Column(
@@ -109,7 +110,7 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
                       count: pulls.value?.length,
                       onTap: () => _open(const MyPullsRoute()),
                     ),
-                    const SizedBox(height: 12),
+                    const VGap(12),
                     if (pulls.value case final issues?)
                       issues.isEmpty
                           ? _NoPulls(
@@ -118,7 +119,7 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
                             )
                           : IssueStrip(issues: issues)
                     else if (releases.hasError)
-                      Padding(
+                      SpacedPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: EmptyContentState(
                           icon: Icons.cloud_off_outlined,
@@ -130,7 +131,7 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
                       )
                     else
                       const IssueStrip.loading(),
-                    const SizedBox(height: 24),
+                    const VGap(24),
                     TileGroup(
                       rows: [
                         [
@@ -221,7 +222,7 @@ class _PullsHeader extends StatelessWidget {
     final colors = theme.colorScheme;
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: SpacedPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           spacing: 14,
@@ -242,10 +243,12 @@ class _PullsHeader extends StatelessWidget {
                     children: [
                       ColoredBox(
                         color: colors.primary,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 2,
+                        child: SpacedPadding(
+                          padding: context.spaced(
+                            const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
                           ),
                           child: Text(
                             DateFormat.MMM().format(date),
@@ -257,7 +260,7 @@ class _PullsHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Padding(
+                      SpacedPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
                           "${date.day}",
@@ -321,7 +324,7 @@ class _NoPulls extends StatelessWidget {
       isFirst: true,
       isLast: true,
       onTap: onTap,
-      child: Padding(
+      child: SpacedPadding(
         padding: const EdgeInsets.all(16),
         child: Row(
           spacing: 14,

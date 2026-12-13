@@ -221,8 +221,8 @@ class _LocalReadingListEditScreenState
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Padding(
+          const VGap(12),
+          SpacedPadding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Align(
               alignment: Alignment.centerLeft,
@@ -251,7 +251,7 @@ class _LocalReadingListEditScreenState
   }
 
   Widget _buildEditHeader(LocalReadingList list) {
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +260,7 @@ class _LocalReadingListEditScreenState
             controller: _titleController,
             decoration: const InputDecoration(labelText: "List title"),
           ),
-          const SizedBox(height: 12),
+          const VGap(12),
           TextField(
             controller: _descriptionController,
             decoration: const InputDecoration(labelText: "Description"),
@@ -511,15 +511,12 @@ class _LocalReadingListEditScreenState
         },
         itemBuilder: (context, index) {
           final item = items[index];
-          final roleColor = RoleBadge.accent(context, item.role);
           final isSelected = _selectedIds.contains(item.targetId);
-          return ReadingListTimelineTile(
+          return ReadingListEditRow(
             key: ValueKey(item.targetId),
-            list: list.copyWith(items: items),
-            index: index + 1,
             item: item,
-            roleColor: roleColor,
-            isEditing: true,
+            index: index,
+            count: items.length,
             isSelected: isSelected,
             isRemoving: _removingIds.contains(item.targetId),
             onSelected: () => _toggleSelection(item.targetId),
@@ -557,7 +554,7 @@ class _LocalReadingListEditScreenState
             child: Center(child: Text("This reading list is empty.")),
           )
         else
-          SliverPadding(
+          SliverSpacedPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverGrid(
               gridDelegate: ReadingListGridItem.gridDelegate(context),

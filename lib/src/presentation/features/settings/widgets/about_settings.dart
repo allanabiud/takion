@@ -69,7 +69,7 @@ class _AboutBody extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const HGap(16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +79,7 @@ class _AboutBody extends ConsumerWidget {
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     FutureBuilder<PackageInfo>(
                       future: PackageInfo.fromPlatform(),
                       builder: (context, snapshot) {
@@ -114,7 +114,7 @@ class _AboutBody extends ConsumerWidget {
                                 ),
                               ],
                               if (debugEnabled) ...[
-                                const SizedBox(width: 6),
+                                const HGap(6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 5,
@@ -142,7 +142,7 @@ class _AboutBody extends ConsumerWidget {
                         );
                       },
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     GestureDetector(
                       onTap: () => launchGitHubRepo(context),
                       child: Row(
@@ -170,7 +170,7 @@ class _AboutBody extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const VGap(24),
           buildSettingsGroup(context, "Developer", [
             SettingsRow(
               leading: const CircleAvatar(
@@ -195,7 +195,7 @@ class _AboutBody extends ConsumerWidget {
               onTap: () => launchKoFi(context),
             ),
           ]),
-          const SizedBox(height: 24),
+          const VGap(24),
           buildSettingsGroup(context, "Legal", [
             SettingsRow(
               icon: Icons.description_outlined,

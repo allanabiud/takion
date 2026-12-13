@@ -1,6 +1,8 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/catalog/entities/issue_list.dart";
@@ -30,11 +32,11 @@ class _DayReadHistoryContent extends ConsumerWidget {
     final historyAsync = ref.watch(readingHistoryProvider);
 
     return historyAsync.when(
-      loading: () => const Padding(
+      loading: () => const SpacedPadding(
         padding: EdgeInsets.symmetric(vertical: 32),
         child: Center(child: StarLoader()),
       ),
-      error: (_, _) => const Padding(
+      error: (_, _) => const SpacedPadding(
         padding: EdgeInsets.symmetric(vertical: 24),
         child: Center(child: Text("Could not load read issues.")),
       ),
@@ -47,7 +49,7 @@ class _DayReadHistoryContent extends ConsumerWidget {
         }).toList();
 
         if (dayEntries.isEmpty) {
-          return const Padding(
+          return const SpacedPadding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: EmptyContentState(
               icon: Icons.menu_book_outlined,
@@ -65,13 +67,13 @@ class _DayReadHistoryContent extends ConsumerWidget {
             ListHeader(
               count: dayEntries.length,
               unit: "read issue",
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: context.spaced(const EdgeInsets.only(bottom: 8)),
             ),
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: maxHeight),
               child: ListView.builder(
                 shrinkWrap: true,
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: context.spaced(const EdgeInsets.only(bottom: 8)),
                 itemCount: dayEntries.length,
                 itemBuilder: (context, index) {
                   final entry = dayEntries[index];

@@ -1,5 +1,6 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 import "package:takion/src/presentation/shared/widgets/settings_row.dart";
 
@@ -99,7 +100,7 @@ class ChoiceRows<T> extends StatelessWidget {
               },
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
+          child: SpacedPadding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             child: Row(
               spacing: 14,

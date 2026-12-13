@@ -3,29 +3,29 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
-/// The stored cover of an issue or series in a list.
-String? readingListItemCover(WidgetRef ref, LocalReadingListItem item) {
-  final cached = ref
-      .watch(
-        readingListItemCachedMetadataProvider((
-          targetId: item.targetId,
-          isSeries: item.isSeries,
-        )),
-      )
-      .value;
-  final image = switch (cached) {
-    IssueDetails(:final image) => image,
-    SeriesDetails(:final image) => image,
-    _ => null,
-  };
-  if (image != null && image.trim().isNotEmpty) return image.trim();
-  if (!item.isSeries) return null;
-  final id = int.tryParse(item.targetId.replaceAll(RegExp(r"\D"), "")) ?? 0;
-  return ref.watch(seriesCoverImageProvider(id)).value;
+/// The cover of an issue or series in a list. With [fetches], a missing one is
+/// looked up on Metron and shown when it arrives.
+String? readingListItemCover(
+  WidgetRef ref,
+  LocalReadingListItem item, {
+  bool fetches = true,
+}) {
+  final id = item.metronId;
+  if (id <= 0) return null;
+  if (item.isSeries) return ref.watch(seriesCoverImageProvider(id)).value;
+  if (fetches) {
+    return watchIssueCover(
+      ref,
+      known: null,
+      issueId: id,
+      seriesId: item.seriesId,
+    );
+  }
+  return ref.watch(storedIssueCoverProvider(id)).value;
 }
 
 /// The first comic of a list, with the edges of the next two behind it, like
@@ -62,8 +62,9 @@ class ReadingListCover extends ConsumerWidget {
     final items = list.items.take(3).toList();
 
     Widget cover(int index, BorderRadius corners) => EntityCover(
-      imageUrl: readingListItemCover(ref, items[index]),
-      placeholderLabel: index == 0 ? initials(list.title) : null,
+      // The edges are not worth a request each.
+      imageUrl: readingListItemCover(ref, items[index], fetches: index == 0),
+      placeholderLabel: index == 0 ? initials(list.title) : "",
       corners: corners,
       iconSize: index == 0 ? iconSize : 0,
       syncStatus: index == 0 ? list.syncStatus : null,

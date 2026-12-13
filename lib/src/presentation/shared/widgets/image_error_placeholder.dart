@@ -19,14 +19,17 @@ Widget imageErrorPlaceholder(
       child: label != null && label.isNotEmpty
           ? Padding(
               padding: const EdgeInsets.all(4.0),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: theme.colorScheme.onSecondaryContainer,
-                  fontSize: iconSize ?? 24,
-                  fontWeight: FontWeight.bold,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: theme.colorScheme.onSecondaryContainer,
+                    fontSize: iconSize ?? 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
             )
           : Icon(icon ?? Icons.broken_image, size: iconSize ?? 24),

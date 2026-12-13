@@ -145,7 +145,7 @@ class _AddToLocalReadingListBottomSheetState
                 .toList();
 
             if (contentTypeLists.isEmpty) {
-              return Padding(
+              return SpacedPadding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -155,21 +155,21 @@ class _AddToLocalReadingListBottomSheetState
                       size: 56,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(height: 16),
+                    const VGap(16),
                     Text(
                       "No reading lists.",
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     Text(
                       "Create one to get started.",
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const VGap(24),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
@@ -197,7 +197,7 @@ class _AddToLocalReadingListBottomSheetState
                 .toList();
 
             if (_searchQuery.isNotEmpty && filteredLists.isEmpty) {
-              return Padding(
+              return SpacedPadding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
@@ -221,7 +221,7 @@ class _AddToLocalReadingListBottomSheetState
                     prefixIcon: Icon(Icons.search),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const VGap(16),
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.of(context).size.height * 0.4,
@@ -261,7 +261,7 @@ class _AddToLocalReadingListBottomSheetState
                     },
                   ),
                 ),
-                const SizedBox(height: 16),
+                const VGap(16),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(

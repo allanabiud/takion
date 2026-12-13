@@ -5,6 +5,7 @@ import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
@@ -191,7 +192,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                   const SliverToBoxAdapter(child: DetailDragHandle()),
                   SliverFillRemaining(
                     hasScrollBody: false,
-                    child: Padding(
+                    child: SpacedPadding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: DetailLayout.margin,
                       ),
@@ -212,24 +213,24 @@ class DetailScreenShell<T> extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 8),
+          const VGap(8),
           const SkeletonBox(height: 22, width: 200, borderRadius: 4),
-          const SizedBox(height: 36),
+          const VGap(36),
           const SkeletonBox(
             height: 14,
             width: double.infinity,
             borderRadius: 4,
           ),
-          const SizedBox(height: 8),
+          const VGap(8),
           const SkeletonBox(height: 14, width: 240, borderRadius: 4),
-          const SizedBox(height: 8),
+          const VGap(8),
           const SkeletonBox(height: 14, width: 180, borderRadius: 4),
-          const SizedBox(height: 24),
+          const VGap(24),
           const SkeletonBox(height: 18, width: 100, borderRadius: 4),
-          const SizedBox(height: 12),
+          const VGap(12),
           ...List.generate(
             3,
-            (_) => const Padding(
+            (_) => const SpacedPadding(
               padding: EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
@@ -237,7 +238,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                     width: 80,
                     child: SkeletonBox(height: 14, borderRadius: 4),
                   ),
-                  SizedBox(width: 8),
+                  HGap(8),
                   Expanded(child: SkeletonBox(height: 14, borderRadius: 4)),
                 ],
               ),
@@ -391,14 +392,18 @@ class DetailScreenShell<T> extends ConsumerWidget {
                       ),
                       actions: [
                         if (isRevalidating)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
+                          SpacedPadding(
+                            padding: context.spaced(
+                              const EdgeInsets.only(right: 8),
+                            ),
                             child: Center(
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 250),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                                padding: context.spaced(
+                                  const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
                                 ),
                                 decoration: BoxDecoration(
                                   color: theme.colorScheme.surfaceContainerHigh
@@ -422,7 +427,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                                         color: theme.colorScheme.primary,
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
+                                    const HGap(6),
                                     Text(
                                       "Updating...",
                                       style: theme.textTheme.labelSmall
@@ -437,13 +442,17 @@ class DetailScreenShell<T> extends ConsumerWidget {
                             ),
                           )
                         else if (asyncValue.hasError)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
+                          SpacedPadding(
+                            padding: context.spaced(
+                              const EdgeInsets.only(right: 8),
+                            ),
                             child: Center(
                               child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                                padding: context.spaced(
+                                  const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
                                 ),
                                 decoration: BoxDecoration(
                                   color: theme.colorScheme.errorContainer
@@ -465,7 +474,7 @@ class DetailScreenShell<T> extends ConsumerWidget {
                                       size: 12,
                                       color: theme.colorScheme.onErrorContainer,
                                     ),
-                                    const SizedBox(width: 6),
+                                    const HGap(6),
                                     Text(
                                       "Cached",
                                       style: theme.textTheme.labelSmall
@@ -481,8 +490,10 @@ class DetailScreenShell<T> extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
+                        SpacedPadding(
+                          padding: context.spaced(
+                            const EdgeInsets.only(right: 8),
+                          ),
                           child: Center(
                             child: EntityDetailActions(
                               style: detailHeaderIconButtonStyle(theme),

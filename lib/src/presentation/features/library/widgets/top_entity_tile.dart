@@ -49,7 +49,7 @@ class TopEntityTile extends ConsumerWidget {
         fadeOutDuration: Duration.zero,
       ),
       title: entity.name,
-      trailing: Padding(
+      trailing: SpacedPadding(
         padding: const EdgeInsets.only(right: 6),
         child: AnimatedCounterText(
           value: entity.count,

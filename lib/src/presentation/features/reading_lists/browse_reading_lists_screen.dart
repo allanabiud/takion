@@ -107,7 +107,6 @@ class _BrowseReadingListsScreenState
     final importedListsAsync = ref.watch(localReadingListsProvider);
     final importedLists =
         importedListsAsync.value ?? const <LocalReadingList>[];
-    final previewItemsMap = ref.watch(metronListPreviewItemsProvider);
 
     return BrowsePagedListScreen<MetronReadingList>(
       title: "Browse reading lists",
@@ -122,7 +121,7 @@ class _BrowseReadingListsScreenState
       errorPrefix: "Failed to load",
       header: Column(
         children: [
-          Padding(
+          SpacedPadding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Container(
               height: 48,
@@ -132,9 +131,9 @@ class _BrowseReadingListsScreenState
               ),
               child: Row(
                 children: [
-                  const SizedBox(width: 16),
+                  const HGap(16),
                   Icon(Icons.search, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 12),
+                  const HGap(12),
                   Expanded(
                     child: TextField(
                       controller: _searchController,
@@ -172,7 +171,7 @@ class _BrowseReadingListsScreenState
               ),
             ),
           ),
-          Padding(
+          SpacedPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Row(
               spacing: GroupedSurface.gap,
@@ -222,22 +221,6 @@ class _BrowseReadingListsScreenState
           orElse: () => null,
         );
 
-        final previewItems =
-            previewItemsMap[list.id]
-                ?.map(
-                  (item) => LocalReadingListItem(
-                    targetId: "issue-${item.issueId}",
-                    isSeries: false,
-                    role: ItemRole.standard,
-                    isRead: false,
-                    seriesName: item.seriesName,
-                    seriesVolume: item.seriesVolume,
-                    issueNumber: item.issueNumber,
-                  ),
-                )
-                .toList() ??
-            const [];
-
         final displayList =
             localList ??
             LocalReadingList(
@@ -248,13 +231,14 @@ class _BrowseReadingListsScreenState
               contentType: ListContentType.issue,
               createdAt: list.modified ?? DateTime.now(),
               updatedAt: list.modified ?? DateTime.now(),
-              items: previewItems,
+              items: const [],
               metronSourceId: list.id,
               metronAttributionSource: list.attributionSource,
               metronListType: list.listType,
             );
 
         return ReadingListCard(
+          key: ValueKey(list.id),
           list: displayList,
           alreadyExists: localList != null,
           isMetronBrowse: true,

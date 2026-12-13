@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
@@ -8,9 +9,12 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/activity_log_group.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_group_details_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
-import "package:timelines_plus/timelines_plus.dart";
+import "package:takion/src/presentation/shared/widgets/timeline_rail.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 
 class ActivityLogGroupTile extends ConsumerWidget {
+  static const double _gap = 8;
+
   final ActivityLogGroup group;
   final bool isFirst;
   final bool isLast;
@@ -26,43 +30,36 @@ class ActivityLogGroupTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final eventColor = _colorForEvent(context, group.type);
+    final line = theme.colorScheme.surfaceContainerHighest;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: TimelineTile(
-        nodeAlign: TimelineNodeAlign.start,
-        node: TimelineNode(
-          indicator: DotIndicator(
-            size: 32,
-            color: eventColor.withValues(alpha: 0.12),
-            child: Icon(_iconForEvent(group.type), color: eventColor, size: 16),
+    return SpacedPadding(
+      padding: const EdgeInsets.only(left: 8, right: 16),
+      child: TimelineRail(
+        above: isFirst ? null : line,
+        below: isLast ? null : line,
+        bottomInset: AppSpacing.of(context).size(_gap),
+        mark: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            // Solid, so that the line does not show through it.
+            color: Color.alphaBlend(
+              eventColor.withValues(alpha: 0.16),
+              theme.colorScheme.surface,
+            ),
           ),
-          startConnector: isFirst
-              ? null
-              : SolidLineConnector(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.5,
-                  ),
-                  thickness: 2,
-                ),
-          endConnector: isLast
-              ? null
-              : SolidLineConnector(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.5,
-                  ),
-                  thickness: 2,
-                ),
+          child: Icon(_iconForEvent(group.type), color: eventColor, size: 16),
         ),
-        contents: Padding(
-          padding: const EdgeInsets.only(left: 12, bottom: 12.0),
+        child: SpacedPadding(
+          padding: const EdgeInsets.only(bottom: _gap),
           child: Material(
             color: theme.colorScheme.surfaceContainer,
             borderRadius: BorderRadius.circular(AppRadius.group),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => showActivityGroupDetailsSheet(context, group),
-              child: Padding(
+              child: SpacedPadding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,9 +104,8 @@ class ActivityLogGroupTile extends ConsumerWidget {
     const gap = 6.0;
     final corners = BorderRadius.circular(AppRadius.inner);
     final colors = Theme.of(context).colorScheme;
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.only(top: 10),
-      // The timeline asks for the height before anything is laid out.
       child: SizedBox(
         height: width * 1.5,
         child: LayoutBuilder(

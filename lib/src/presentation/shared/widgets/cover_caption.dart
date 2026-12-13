@@ -72,22 +72,17 @@ class CoverCaption extends StatelessWidget {
         if (label.isNotEmpty || status != null)
           SizedBox(
             height: _labelHeight(context, compact: compact),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(
-                      fontSize: _labelSize(compact: compact),
-                      fontWeight: FontWeight.w700,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
+            child: LayoutBuilder(
+              builder: (context, constraints) => _buildLabelLine(
+                context,
+                label,
+                style.copyWith(
+                  fontSize: _labelSize(compact: compact),
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
-                ?status,
-              ],
+                constraints.maxWidth,
+              ),
             ),
           ),
         if (name.isNotEmpty)
@@ -100,6 +95,47 @@ class CoverCaption extends StatelessWidget {
               style: style,
             ),
           ),
+      ],
+    );
+  }
+
+  /// The label gets all the width it needs, and the status icons the rest.
+  Widget _buildLabelLine(
+    BuildContext context,
+    String label,
+    TextStyle style,
+    double width,
+  ) {
+    final status = this.status;
+    final text = Text(label, maxLines: 1, softWrap: false, style: style);
+    final fitted = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: text,
+    );
+    if (status == null) return Row(children: [Expanded(child: fitted)]);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    // Large text leaves at least a third for the icons.
+    final labelWidth = math.min(painter.width.ceilToDouble(), width * 2 / 3);
+    painter.dispose();
+    return Row(
+      children: [
+        SizedBox(width: labelWidth, child: fitted),
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            widthFactor: 1,
+            child: status,
+          ),
+        ),
       ],
     );
   }

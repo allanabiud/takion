@@ -64,21 +64,21 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
         final currentMonth = DateTime(now.year, now.month);
         final earliestMonth = DateTime(now.year - 1, now.month);
 
-        return Padding(
+        return SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               const SectionHeader(title: "Reading activity"),
-              const SizedBox(height: 12),
+              const VGap(12),
               StatsPanel(
                 child: Column(
                   children: [
                     _buildHeader(theme, currentMonth, earliestMonth),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     _buildWeekdayLabels(theme),
-                    const SizedBox(height: 6),
+                    const VGap(6),
                     _buildGrid(theme, activity, today),
                   ],
                 ),
@@ -143,12 +143,14 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
           languageCode,
         ).format(DateTime(2021, 1, 3 + index));
         return Expanded(
-          child: Text(
-            day,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurfaceVariant,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              day,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         );

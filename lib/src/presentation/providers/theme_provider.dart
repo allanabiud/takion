@@ -12,6 +12,7 @@ abstract class ThemeSettings with _$ThemeSettings {
   const factory ThemeSettings({
     required ThemeMode themeMode,
     required bool darkIsTrueBlack,
+    @Default(false) bool compactSpacing,
   }) = _ThemeSettings;
 }
 
@@ -32,6 +33,7 @@ class ThemeNotifier extends _$ThemeNotifier {
     return ThemeSettings(
       themeMode: ThemeMode.values[index],
       darkIsTrueBlack: isTrueBlack,
+      compactSpacing: await dao.getBool(SettingsKeys.compactSpacing),
     );
   }
 
@@ -59,5 +61,18 @@ class ThemeNotifier extends _$ThemeNotifier {
           darkIsTrueBlack: false,
         );
     state = AsyncValue.data(currentSettings.copyWith(darkIsTrueBlack: value));
+  }
+
+  Future<void> setCompactSpacing(bool value) async {
+    final dao = ref.read(driftDatabaseProvider).settingsDao;
+    await dao.setBool(SettingsKeys.compactSpacing, value);
+
+    final currentSettings =
+        state.value ??
+        const ThemeSettings(
+          themeMode: ThemeMode.system,
+          darkIsTrueBlack: false,
+        );
+    state = AsyncValue.data(currentSettings.copyWith(compactSpacing: value));
   }
 }

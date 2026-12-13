@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 
@@ -30,7 +31,7 @@ class CompactListTile extends StatelessWidget {
       isFirst: isFirst,
       isLast: isLast,
       onTap: onTap,
-      child: Padding(
+      child: SpacedPadding(
         padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
         child: Row(
           children: [
@@ -43,7 +44,7 @@ class CompactListTile extends StatelessWidget {
               ),
               child: Icon(icon, size: 22, color: colors.onSecondaryContainer),
             ),
-            const SizedBox(width: 14),
+            const HGap(14),
             Expanded(
               child: Text(
                 label,
@@ -53,7 +54,7 @@ class CompactListTile extends StatelessWidget {
               ),
             ),
             if (value != null) ...[
-              const SizedBox(width: 8),
+              const HGap(8),
               Text(
                 value!,
                 style: theme.textTheme.bodyLarge?.copyWith(
@@ -62,7 +63,7 @@ class CompactListTile extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(width: 12),
+            const HGap(12),
             Icon(Icons.chevron_right, size: 20, color: colors.onSurfaceVariant),
           ],
         ),

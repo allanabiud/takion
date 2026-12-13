@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
@@ -168,7 +169,7 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SkeletonBox(height: 20, width: 130),
-                          SizedBox(height: 16),
+                          VGap(16),
                           SkeletonBox(
                             borderRadius: AppRadius.group,
                             height: 124,
@@ -312,7 +313,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
         IssueDetailsRoute(issueId: issue.id!, initialImageUrl: issue.image),
       ),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: context.spaced(const EdgeInsets.all(12)),
         decoration: BoxDecoration(
           color: theme.colorScheme.secondaryContainer,
           borderRadius: BorderRadius.circular(AppRadius.group),
@@ -338,7 +339,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const HGap(12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,7 +362,7 @@ class _CharacterFirstAppearanceCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const VGap(6),
                   Text(
                     label,
                     style: theme.textTheme.bodyMedium?.copyWith(

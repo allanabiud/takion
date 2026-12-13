@@ -4,10 +4,13 @@ import "package:material_ui/material_ui.dart";
 /// [Scaffold.bottomNavigationBar] together with [Scaffold.extendBody], and end
 /// the page with [bottomSpace] so its last row can scroll clear of the bar.
 class FloatingDock extends StatelessWidget {
-  const FloatingDock({super.key, required this.child, this.shape});
+  const FloatingDock({super.key, required this.child, this.shape, this.beside});
 
   final Widget child;
   final ShapeBorder? shape;
+
+  /// A button that floats at the end of the bar, such as a [DockButton].
+  final Widget? beside;
 
   static const double _margin = 12;
 
@@ -35,12 +38,67 @@ class FloatingDock extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, _margin, 16, 0),
           child: Align(
             heightFactor: 1,
-            child: Material(
-              color: colors.surfaceContainerHighest,
-              elevation: 6,
-              shadowColor: Colors.black.withValues(alpha: 0.5),
-              shape: shape ?? const StadiumBorder(),
-              child: Padding(padding: const EdgeInsets.all(6), child: child),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Flexible(
+                  child: Material(
+                    color: colors.surfaceContainerHighest,
+                    elevation: 6,
+                    shadowColor: Colors.black.withValues(alpha: 0.5),
+                    shape: shape ?? const StadiumBorder(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: child,
+                    ),
+                  ),
+                ),
+                ?beside,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round button as tall as the bar it floats beside.
+class DockButton extends StatelessWidget {
+  const DockButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  static const double size = 64;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        excludeFromSemantics: true,
+        child: Material(
+          color: colors.primaryContainer,
+          elevation: 6,
+          shadowColor: Colors.black.withValues(alpha: 0.5),
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: size,
+              child: Icon(icon, size: 26, color: colors.onPrimaryContainer),
             ),
           ),
         ),

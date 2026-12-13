@@ -26,6 +26,10 @@ class SeriesListTile extends ConsumerWidget {
 
   /// What [categoryCount] counts, where that is not what the spines show.
   final IconData? categoryIcon;
+
+  /// Whether the number beside the spines is how many have been read, however
+  /// many are owned.
+  final bool countsRead;
   final String? syncStatus;
 
   const SeriesListTile({
@@ -39,6 +43,7 @@ class SeriesListTile extends ConsumerWidget {
     this.role,
     this.categoryCount,
     this.categoryIcon,
+    this.countsRead = false,
     this.syncStatus,
   });
 
@@ -121,7 +126,7 @@ class SeriesListTile extends ConsumerWidget {
         isLast: isLast,
         horizontalMargin: horizontalPadding,
         onTap: onTap,
-        coverWidth: CoverRow.comicWidth,
+        coverWidth: CoverRow.comicWidthOf(context),
         cover: hero(
           EntityCover(
             imageUrl: coverImage,
@@ -141,7 +146,9 @@ class SeriesListTile extends ConsumerWidget {
                 total: total,
                 read: read,
                 owned: owned,
-                count: categoryIcon == null
+                count: countsRead
+                    ? read
+                    : categoryIcon == null
                     ? categoryCount ?? math.max(read, owned)
                     : math.max(read, owned),
               )

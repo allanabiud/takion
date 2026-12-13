@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 
@@ -53,14 +54,14 @@ class SectionHeader extends StatelessWidget {
                 ),
               ),
               if (count != null || badge != null) ...[
-                const SizedBox(width: 8),
+                const HGap(8),
                 CountBadge(badge ?? "$count"),
               ],
             ],
           ),
         ),
         if (onViewAll != null) ...[
-          const SizedBox(width: 8),
+          const HGap(8),
           AnimatedRotation(
             turns: isExpanded ?? false ? 0.5 : 0,
             duration: AppMotion.of(context, AppMotion.standardDuration),
@@ -106,7 +107,7 @@ class CountBadge extends StatelessWidget {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 30),
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
           child: Text(
             label,

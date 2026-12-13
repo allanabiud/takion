@@ -1,5 +1,8 @@
 import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/zoomable_image.dart";
 
@@ -32,7 +35,11 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
     0,
     widget.imageUrls.isEmpty ? 0 : widget.imageUrls.length - 1,
   );
-  late final _controller = PageController(initialPage: _index);
+  late final _controller = PageController(
+    initialPage: _index,
+    // The covers on either side show that there are more.
+    viewportFraction: widget.imageUrls.length > 1 ? 0.84 : 1,
+  );
   bool _isZoomed = false;
 
   @override
@@ -40,6 +47,12 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
     _controller.dispose();
     super.dispose();
   }
+
+  void _goTo(int index) => _controller.animateToPage(
+    index,
+    duration: AppMotion.of(context, AppMotion.standardDuration),
+    curve: AppMotion.standard,
+  );
 
   String _labelForIndex(int index) {
     final labels = widget.imageLabels;
@@ -104,28 +117,46 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
               itemCount: count,
               physics: _isZoomed ? const NeverScrollableScrollPhysics() : null,
               onPageChanged: (index) => setState(() => _index = index),
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.all(16),
-                // Whichever cover is showing flies back to the header.
-                child: HeroMode(
-                  enabled: index == _index,
-                  child: ZoomableImage(
-                    imageUrl: widget.imageUrls[index],
-                    heroTag: widget.heroTag,
-                    onZoomChanged: (isZoomed) =>
-                        setState(() => _isZoomed = isZoomed),
+              itemBuilder: (context, index) => AnimatedOpacity(
+                opacity: index == _index
+                    ? 1
+                    : _isZoomed
+                    ? 0
+                    : 0.5,
+                duration: AppMotion.of(context, AppMotion.fadeDuration),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: count > 1 ? 6 : 16,
+                    vertical: 16,
+                  ),
+                  // Whichever cover is showing flies back to the header.
+                  child: HeroMode(
+                    enabled: index == _index,
+                    child: ZoomableImage(
+                      imageUrl: widget.imageUrls[index],
+                      heroTag: widget.heroTag,
+                      onZoomChanged: (isZoomed) =>
+                          setState(() => _isZoomed = isZoomed),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
+          if (count > 1)
+            _Thumbnails(
+              imageUrls: widget.imageUrls,
+              labelOf: _labelForIndex,
+              selected: _index,
+              onSelected: _goTo,
+            ),
           SafeArea(
             top: false,
-            minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            minimum: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Material(
               color: colors.surfaceContainer,
               borderRadius: BorderRadius.circular(AppRadius.group),
-              child: Padding(
+              child: SpacedPadding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 16,
@@ -166,6 +197,108 @@ class _IssueCoverGalleryScreenState extends State<IssueCoverGalleryScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// All covers in a row, with the one that is showing marked.
+class _Thumbnails extends StatefulWidget {
+  const _Thumbnails({
+    required this.imageUrls,
+    required this.labelOf,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> imageUrls;
+  final String Function(int index) labelOf;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_Thumbnails> createState() => _ThumbnailsState();
+}
+
+class _ThumbnailsState extends State<_Thumbnails> {
+  static const double _width = 46;
+  static const double _gap = 8;
+
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(_Thumbnails old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _showSelected();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _showSelected() {
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    final center = 16 + widget.selected * (_width + _gap) + _width / 2;
+    _scroll.animateTo(
+      (center - position.viewportDimension / 2).clamp(
+        0,
+        position.maxScrollExtent,
+      ),
+      duration: AppMotion.of(context, AppMotion.standardDuration),
+      curve: AppMotion.standard,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      heightFactor: 1,
+      child: SizedBox(
+        height: _width * 1.5 + 8,
+        child: ListView.separated(
+          controller: _scroll,
+          shrinkWrap: true,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: widget.imageUrls.length,
+          separatorBuilder: (_, _) => const SizedBox(width: _gap),
+          itemBuilder: (context, index) {
+            final isSelected = index == widget.selected;
+            return Semantics(
+              button: true,
+              selected: isSelected,
+              label: widget.labelOf(index),
+              excludeSemantics: true,
+              onTap: () => widget.onSelected(index),
+              child: GestureDetector(
+                onTap: () => widget.onSelected(index),
+                child: AnimatedContainer(
+                  duration: AppMotion.of(context, AppMotion.fadeDuration),
+                  width: _width,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
+                    border: Border.all(
+                      color: colors.primary.withValues(
+                        alpha: isSelected ? 1 : 0,
+                      ),
+                      width: 2,
+                    ),
+                  ),
+                  child: EntityCover(
+                    imageUrl: widget.imageUrls[index],
+                    borderRadius: AppRadius.inner,
+                    cacheWidth: 140,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

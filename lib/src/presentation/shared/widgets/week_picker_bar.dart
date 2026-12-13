@@ -1,6 +1,7 @@
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
@@ -26,7 +27,7 @@ class WeekPickerBar extends ConsumerWidget {
       if (picked != null) notifier.setDate(picked);
     }
 
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: IntrinsicHeight(
         child: Row(

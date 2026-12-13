@@ -1,5 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
@@ -123,10 +125,10 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
                   "Fetching your collection, pull list and wishlist from Metron...")
             : "All set to start discovering, tracking and collecting comics.",
         content: isConnected
-            ? Padding(
+            ? SpacedPadding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: context.spaced(const EdgeInsets.all(16)),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest.withValues(
                       alpha: 0.5,
@@ -206,7 +208,7 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
               ? theme.colorScheme.primary
               : theme.colorScheme.outline,
         ),
-        const SizedBox(width: 12),
+        const HGap(12),
         Expanded(
           child: Text(
             label,
@@ -223,14 +225,14 @@ class _AllDonePageState extends ConsumerState<AllDonePage> {
           children: [
             if (isActive) ...[
               const SizedBox(width: 12, height: 12, child: StarLoader()),
-              const SizedBox(width: 8),
+              const HGap(8),
             ] else if (isDone) ...[
               Icon(
                 Icons.check_circle_rounded,
                 size: 16,
                 color: theme.colorScheme.primary,
               ),
-              const SizedBox(width: 6),
+              const HGap(6),
             ],
             AnimatedCounterText(
               value: count,

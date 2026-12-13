@@ -151,7 +151,7 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: Padding(
+                child: SpacedPadding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: ConnectedButtonGroup(
                     buttons: [
@@ -168,7 +168,7 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
                   ),
                 ),
               ),
-              SliverPadding(
+              SliverSpacedPadding(
                 padding: const EdgeInsets.only(bottom: 32),
                 sliver: SliverList.builder(
                   itemCount: rows.length,
@@ -285,7 +285,7 @@ class _HistoryGroupState extends State<_HistoryGroup>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
+        SpacedPadding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
           child: SectionHeader(
             title: widget.title,

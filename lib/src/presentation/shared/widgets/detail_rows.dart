@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 
@@ -43,7 +44,7 @@ class _DetailRowsState extends State<DetailRows> {
               onTap: row.onTap,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 52),
-                child: Padding(
+                child: SpacedPadding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 10,
@@ -51,7 +52,7 @@ class _DetailRowsState extends State<DetailRows> {
                   child: Row(
                     children: [
                       Icon(widget.icon, size: 22, color: colors.primary),
-                      const SizedBox(width: 12),
+                      const HGap(12),
                       Expanded(
                         child: Text(
                           row.label,
@@ -61,7 +62,7 @@ class _DetailRowsState extends State<DetailRows> {
                         ),
                       ),
                       if (row.onTap != null) ...[
-                        const SizedBox(width: 8),
+                        const HGap(8),
                         Icon(
                           Icons.chevron_right,
                           size: 20,

@@ -1,3 +1,4 @@
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:material_ui/material_ui.dart";
 
 /// Short words such as genres, which cannot be tapped.
@@ -20,7 +21,7 @@ class TagPills extends StatelessWidget {
               color: colors.secondaryContainer,
               shape: const StadiumBorder(),
             ),
-            child: Padding(
+            child: SpacedPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                 label,

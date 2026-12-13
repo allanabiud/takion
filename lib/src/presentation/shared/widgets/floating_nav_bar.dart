@@ -1,4 +1,6 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
 
@@ -17,14 +19,19 @@ class FloatingNavBar extends StatelessWidget {
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
+    this.beside,
   });
 
   final List<FloatingNavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
+  /// A [DockButton] at the end of the bar.
+  final Widget? beside;
+
   @override
   Widget build(BuildContext context) => FloatingDock(
+    beside: beside,
     child: MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: FittedBox(
@@ -90,7 +97,7 @@ class _NavItem extends StatelessWidget {
                 child: SizedBox(
                   height: 52,
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 18 + 2 * shown),
+                    padding: EdgeInsets.symmetric(horizontal: 16 + 2 * shown),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -103,8 +110,10 @@ class _NavItem extends StatelessWidget {
                           child: Align(
                             alignment: Alignment.centerLeft,
                             widthFactor: value < 0 ? 0 : value,
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 10),
+                            child: SpacedPadding(
+                              padding: context.spaced(
+                                const EdgeInsets.only(left: 10),
+                              ),
                               child: Opacity(
                                 opacity: shown,
                                 child: Text(

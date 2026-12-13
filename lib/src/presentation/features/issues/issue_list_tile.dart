@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
@@ -60,7 +61,7 @@ class IssueListTile extends ConsumerWidget {
     final isHydrationNeeded =
         allowRemoteHydration &&
         issue.id != null &&
-        (issue.image == null || issue.name.isEmpty || issue.name == "Unknown");
+        (issue.name.isEmpty || issue.name == "Unknown");
     final hydratedIssueAsync = isHydrationNeeded
         ? ref.watch(issueDetailsProvider(issue.id!))
         : null;
@@ -93,6 +94,13 @@ class IssueListTile extends ConsumerWidget {
           )
         : issue;
 
+    final cover = watchIssueCover(
+      ref,
+      known: effectiveIssue.image,
+      issueId: effectiveIssue.id,
+      seriesId: effectiveIssue.series?.id,
+    );
+
     final effectiveOnTap =
         onTap ??
         (effectiveIssue.id == null
@@ -101,7 +109,7 @@ class IssueListTile extends ConsumerWidget {
                 context.pushRoute(
                   IssueDetailsRoute(
                     issueId: effectiveIssue.id!,
-                    initialImageUrl: effectiveIssue.image,
+                    initialImageUrl: cover,
                   ),
                 );
               });
@@ -124,7 +132,7 @@ class IssueListTile extends ConsumerWidget {
                     effectiveIssue.storeDate ?? effectiveIssue.coverDate,
                 seriesName: effectiveIssue.series?.name,
                 issueNumber: effectiveIssue.number,
-                imageUrl: effectiveIssue.image,
+                imageUrl: cover,
               )
             : null);
 
@@ -164,7 +172,7 @@ class IssueListTile extends ConsumerWidget {
         isFirst: isFirst,
         isLast: isLast,
         horizontalMargin: horizontalPadding,
-        coverWidth: CoverRow.comicWidth,
+        coverWidth: CoverRow.comicWidthOf(context),
         cover: const SkeletonBox(borderRadius: 0),
         title: "",
         children: const [SkeletonBox(height: 14, width: 140, borderRadius: 4)],
@@ -189,7 +197,7 @@ class IssueListTile extends ConsumerWidget {
       tag: effectiveIssue.id == null
           ? null
           : "issue-cover-${effectiveIssue.id}",
-      imageUrl: effectiveIssue.image,
+      imageUrl: cover,
       onTap: effectiveOnTap,
       builder: (context, hero, onTap) => CoverRow(
         isFirst: isFirst,
@@ -198,11 +206,11 @@ class IssueListTile extends ConsumerWidget {
         horizontalMargin: horizontalPadding,
         onTap: onTap,
         onLongPress: effectiveOnLongPress,
-        coverWidth: CoverRow.comicWidth,
+        coverWidth: CoverRow.comicWidthOf(context),
         cover: hero(
           EntityCover(
-            imageUrl: effectiveIssue.image,
-            placeholderLabel: initials(issueTitle),
+            imageUrl: cover,
+            placeholderLabel: coverLabel(issueTitle),
             corners: CoverRow.comicCorners,
             cacheWidth: 240,
             iconSize: 22,

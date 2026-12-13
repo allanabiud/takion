@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
@@ -573,7 +574,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                   context,
                 ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 8),
+              const VGap(8),
               ChoiceRows<SeriesIssueBulkOperation>(
                 choices: [
                   for (final operation in SeriesIssueBulkOperation.values)
@@ -588,14 +589,14 @@ Future<void> showSeriesIssueBulkActionsSheet({
                     ? null
                     : (value) => setModalState(() => selectedOperation = value),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
               Text(
                 "Selection method",
                 style: Theme.of(
                   context,
                 ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 8),
+              const VGap(8),
               ConnectedButtonGroup<SeriesIssueSelectionMode>(
                 buttons: [
                   for (final value in SeriesIssueSelectionMode.values)
@@ -609,7 +610,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                     ? null
                     : (value) => setModalState(() => selectedMode = value),
               ),
-              const SizedBox(height: 12),
+              const VGap(12),
               if (selectedMode == SeriesIssueSelectionMode.predefined)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -620,7 +621,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     ChoiceRows<SeriesIssueSubset>(
                       choices: [
                         for (final subset in availableSubsets)
@@ -657,7 +658,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const VGap(12),
                     Row(
                       children: [
                         Expanded(
@@ -684,7 +685,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                             },
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const HGap(12),
                         Expanded(
                           child: TextFormField(
                             initialValue: endIssueNumber,
@@ -713,12 +714,11 @@ Future<void> showSeriesIssueBulkActionsSheet({
                     ),
                   ],
                 ),
-              const SizedBox(height: 12),
+              const VGap(12),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
+                padding: context.spaced(
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 ),
                 decoration: BoxDecoration(
                   color: Theme.of(
@@ -747,7 +747,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
               Row(
                 children: [
                   TextButton(

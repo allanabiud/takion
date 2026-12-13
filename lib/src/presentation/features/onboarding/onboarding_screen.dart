@@ -4,6 +4,7 @@ import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
@@ -264,7 +265,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           children: [
             SafeArea(
               bottom: false,
-              child: Padding(
+              child: SpacedPadding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: OnboardingProgressBar(currentPage: _currentPage),
               ),

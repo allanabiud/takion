@@ -27,7 +27,7 @@ class ImprintCard extends ConsumerWidget {
       isFirst: true,
       isLast: true,
       onTap: () => context.pushRoute(ImprintDetailsRoute(imprintId: imprintId)),
-      child: Padding(
+      child: SpacedPadding(
         padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
         child: Row(
           children: [
@@ -40,7 +40,7 @@ class ImprintCard extends ConsumerWidget {
               aspectRatio: 1,
               iconSize: 20,
             ),
-            const SizedBox(width: 14),
+            const HGap(14),
             Expanded(
               child: Text(
                 name,
@@ -49,7 +49,7 @@ class ImprintCard extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const HGap(8),
             Icon(
               Icons.chevron_right,
               size: 20,

@@ -17,7 +17,7 @@ import "package:takion/src/presentation/features/reading_lists/add_local_reading
 import "package:takion/src/presentation/features/reading_lists/local_reading_list_details_sheet.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_cover.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_grid_item.dart";
@@ -369,12 +369,8 @@ class _ReadingListDetailsScreenState
     );
   }
 
-  Widget _buildUpNextHeroCard({
-    required LocalReadingList list,
-    required List<LocalReadingListItem> items,
-  }) {
+  Widget _buildUpNext(List<LocalReadingListItem> items) {
     LocalReadingListItem? nextItem;
-    int nextIndex = -1;
 
     for (int i = 0; i < items.length; i++) {
       final it = items[i];
@@ -384,145 +380,37 @@ class _ReadingListDetailsScreenState
       final isRead = readAsync.value ?? it.isRead;
       if (!isRead) {
         nextItem = it;
-        nextIndex = i + 1;
         break;
       }
     }
 
     if (nextItem == null) return const SizedBox.shrink();
 
-    final theme = Theme.of(context);
-    final idString = nextItem.targetId.replaceAll(RegExp(r"^.*-"), "");
-    final issueId = int.tryParse(idString) ?? 0;
-
-    final cachedMetadataAsync = ref.watch(
-      readingListItemCachedMetadataProvider((
-        targetId: nextItem.targetId,
-        isSeries: nextItem.isSeries,
-      )),
-    );
-    final cached = cachedMetadataAsync.asData?.value;
-    String? coverUrl;
-    String title = nextItem.seriesName ?? "Issue";
-    String subtitle = nextItem.issueNumber != null
-        ? "#${nextItem.issueNumber}"
-        : "";
-
-    if (cached is IssueDetails) {
-      coverUrl = cached.image;
-      if (cached.series?.name != null) title = cached.series!.name;
-      if (cached.number.isNotEmpty) subtitle = "#${cached.number}";
-    }
-
-    return Padding(
+    final issueId = nextItem.isSeries ? 0 : nextItem.metronId;
+    return SpacedPadding(
       padding: const EdgeInsets.fromLTRB(
         DetailLayout.margin,
         DetailLayout.sectionGap,
         DetailLayout.margin,
         0,
       ),
-      child: Material(
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(AppRadius.group),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.group),
-          onTap: () => _openItemDetails(nextItem!),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                if (coverUrl != null && coverUrl.isNotEmpty)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
-                    child: CachedNetworkImage(
-                      imageUrl: coverUrl,
-                      width: 48,
-                      height: 72,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 120,
-                      memCacheHeight: 180,
-                    ),
-                  )
-                else
-                  Container(
-                    width: 48,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(AppRadius.smallCover),
-                    ),
-                    child: Center(
-                      child: Text(
-                        "#$nextIndex",
-                        style: TextStyle(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.play_circle_fill_rounded,
-                            size: 16,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              "UP NEXT (#$nextIndex)",
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (subtitle.isNotEmpty)
-                        Text(
-                          subtitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
+      child: TitledSection(
+        title: "Up next",
+        child: ReadingListItemRow(
+          item: nextItem,
+          isFirst: true,
+          isLast: true,
+          trailing: issueId <= 0
+              ? null
+              : IconButton.filledTonal(
                   tooltip: "Mark read",
-                  onPressed: () {
-                    if (issueId > 0) {
-                      showScrobbleSheet(
-                        context: context,
-                        ref: ref,
-                        issueId: issueId,
-                      );
-                    }
-                  },
+                  onPressed: () => showScrobbleSheet(
+                    context: context,
+                    ref: ref,
+                    issueId: issueId,
+                  ),
                   icon: const Icon(Icons.check),
                 ),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -577,7 +465,7 @@ class _ReadingListDetailsScreenState
                 child: BackButton(style: detailHeaderIconButtonStyle(theme)),
               ),
               actions: [
-                Padding(
+                SpacedPadding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Center(
                     child: PopupMenuButton<_ReadingListMenuAction>(
@@ -705,16 +593,14 @@ class _ReadingListDetailsScreenState
           ),
         ),
         if (items.isNotEmpty && progress < 1.0)
-          SliverToBoxAdapter(
-            child: _buildUpNextHeroCard(list: list, items: items),
-          ),
+          SliverToBoxAdapter(child: _buildUpNext(items)),
         SliverToBoxAdapter(
-          child: Padding(
+          child: SpacedPadding(
             padding: const EdgeInsets.fromLTRB(
               DetailLayout.margin,
               DetailLayout.sectionGap,
               DetailLayout.margin,
-              12,
+              4,
             ),
             child: SectionHeader(
               title: list.contentType == ListContentType.series
@@ -735,17 +621,7 @@ class _ReadingListDetailsScreenState
         else
           SliverList(
             delegate: SliverChildBuilderDelegate((context, index) {
-              final item = items[index];
-              final roleColor = RoleBadge.accent(context, item.role);
-
-              return ReadingListTimelineTile(
-                list: list.copyWith(items: items),
-                index: index + 1,
-                item: item,
-                roleColor: roleColor,
-                isEditing: false,
-                allowRemoteHydration: !_hasStoredDisplayData(item),
-              );
+              return ReadingListTimelineTile(items: items, index: index);
             }, childCount: items.length),
           ),
       ],
@@ -789,7 +665,7 @@ class _ReadingListDetailsScreenState
             ),
           )
         else
-          SliverPadding(
+          SliverSpacedPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverGrid(
               gridDelegate: ReadingListGridItem.gridDelegate(context),
@@ -800,7 +676,6 @@ class _ReadingListDetailsScreenState
                   onTap: () => _openItemDetails(item),
                   isEditing: false,
                   isSelected: false,
-                  allowRemoteHydration: !_hasStoredDisplayData(item),
                   onRemove: null,
                 );
               }, childCount: items.length),
@@ -901,123 +776,7 @@ class _ReadingListDetailsScreenState
     final metronAsync = ref.watch(metronReadingListDetailProvider(metronId));
 
     return metronAsync.when(
-      loading: () => DetailScreenSkeleton(
-        header: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            ),
-            Positioned(
-              top: 56,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: SizedBox(
-                  width: 140,
-                  height: 210,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.cover),
-                    child: Stack(
-                      children: List.generate(
-                        3,
-                        (i) => Positioned(
-                          top: i * 20.0,
-                          left: i * 10.0,
-                          child: const SkeletonBox(
-                            width: 120,
-                            height: 180,
-                            borderRadius: 8,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        body: ShimmerWidget(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SkeletonBox(height: 26, width: 280, borderRadius: 4),
-              const SizedBox(height: 8),
-              const Row(
-                children: [
-                  SkeletonBox(width: 80, height: 24, borderRadius: 12),
-                  SizedBox(width: 8),
-                  SkeletonBox(width: 100, height: 24, borderRadius: 12),
-                ],
-              ),
-              const SizedBox(height: 20),
-              const Row(
-                children: [
-                  Expanded(child: SkeletonBox(height: 14, borderRadius: 4)),
-                  SizedBox(width: 8),
-                  SkeletonBox(width: 40, height: 14, borderRadius: 4),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const SkeletonBox(
-                height: 8,
-                width: double.infinity,
-                borderRadius: 4,
-              ),
-              const SizedBox(height: 20),
-              const Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: SkeletonBox(height: 48, borderRadius: 12),
-                  ),
-                  SizedBox(width: 6),
-                  Expanded(
-                    flex: 1,
-                    child: SkeletonBox(height: 48, borderRadius: 12),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              const SkeletonBox(width: 60, height: 18, borderRadius: 4),
-              const SizedBox(height: 16),
-              ...List.generate(
-                4,
-                (_) => const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
-                  child: Row(
-                    children: [
-                      SkeletonBox(width: 24, height: 24, borderRadius: 12),
-                      SizedBox(width: 12),
-                      SkeletonBox(width: 60, height: 85, borderRadius: 6),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SkeletonBox(
-                              height: 14,
-                              width: 200,
-                              borderRadius: 4,
-                            ),
-                            SizedBox(height: 6),
-                            SkeletonBox(
-                              height: 12,
-                              width: 140,
-                              borderRadius: 4,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      loading: () => const _Skeleton(),
       error: (error, _) => Scaffold(
         appBar: AppBar(),
         body: AsyncStatePanel.fromFailure(
@@ -1108,9 +867,72 @@ class _ReadingListDetailsScreenState
       },
     );
   }
+}
 
-  bool _hasStoredDisplayData(LocalReadingListItem item) {
-    return item.seriesName?.trim().isNotEmpty == true ||
-        item.issueNumber?.trim().isNotEmpty == true;
-  }
+/// Mirrors the page: the covers, the title, its actions, and the first rows.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
+
+  @override
+  Widget build(BuildContext context) => DetailScreenSkeleton(
+    header: ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: const Center(
+        child: ShimmerWidget(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 3,
+            children: [
+              SkeletonBox(
+                width: 140,
+                height: 210,
+                borderRadius: AppRadius.cover,
+              ),
+              SkeletonBox(
+                width: 28,
+                height: 210,
+                borderRadius: AppRadius.inner,
+              ),
+              SkeletonBox(
+                width: 28,
+                height: 210,
+                borderRadius: AppRadius.inner,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    body: ShimmerWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkeletonBox(height: 26, width: 260, borderRadius: 6),
+          const VGap(10),
+          const SkeletonBox(height: 14, width: 180, borderRadius: 4),
+          const VGap(16),
+          const SkeletonBox(height: 52, borderRadius: AppRadius.cover),
+          const VGap(24),
+          const SkeletonBox(height: 28, borderRadius: AppRadius.inner),
+          const VGap(24),
+          for (var i = 0; i < 4; i++)
+            const Padding(
+              padding: EdgeInsets.only(bottom: GroupedSurface.gap),
+              child: Row(
+                spacing: 8,
+                children: [
+                  SkeletonBox(width: 32, height: 32, borderRadius: 16),
+                  Expanded(
+                    child: SkeletonBox(
+                      height: 114,
+                      borderRadius: AppRadius.inner,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }

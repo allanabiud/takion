@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
@@ -23,7 +24,7 @@ class ContinueReadingCards extends ConsumerWidget {
     final width = screen - (suggestions.length > 1 ? 56 : 32);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: context.spaced(const EdgeInsets.symmetric(horizontal: 16)),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,13 +112,13 @@ class _ContinueReadingCard extends ConsumerWidget {
                 child: hero(
                   EntityCover(
                     imageUrl: image,
-                    placeholderLabel: initials(issue.displayTitle),
+                    placeholderLabel: coverLabel(issue.displayTitle),
                     corners: CoverRow.comicCorners,
                   ),
                 ),
               ),
               Expanded(
-                child: Padding(
+                child: SpacedPadding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -140,7 +141,7 @@ class _ContinueReadingCard extends ConsumerWidget {
                             color: colors.primary,
                           ),
                         ),
-                      const SizedBox(height: 8),
+                      const VGap(8),
                       if (hasTotal)
                         SpinesWithCount(
                           total: total,

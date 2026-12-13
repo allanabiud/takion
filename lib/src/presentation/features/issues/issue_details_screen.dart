@@ -5,6 +5,7 @@ import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
@@ -435,6 +436,15 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                       ),
                     ),
                   ),
+                  if (isCurrentData && _coverImages(issue).length > 1)
+                    Positioned(
+                      right: 12,
+                      bottom: (headerBackdropHeight - sheetTop) + 18.0,
+                      child: _CoverCount(
+                        count: _coverImages(issue).length,
+                        onTap: () => _openCoverGallery(displayIssue),
+                      ),
+                    ),
                   // Below the menu, where it stays clear of the cover.
                   Positioned(
                     top: topPadding + kToolbarHeight,
@@ -457,8 +467,10 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                         ),
                       ),
                       actions: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
+                        SpacedPadding(
+                          padding: context.spaced(
+                            const EdgeInsets.only(right: 8),
+                          ),
                           child: Center(
                             child: EntityDetailActions(
                               style: detailHeaderIconButtonStyle(theme),
@@ -529,6 +541,58 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens all covers of the issue and shows how many there are, beside the one
+/// that is showing.
+class _CoverCount extends StatelessWidget {
+  const _CoverCount({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Semantics(
+      button: true,
+      label: "See all $count covers",
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.85),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  Icon(
+                    Icons.filter_none_rounded,
+                    size: 18,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  Text(
+                    "$count",
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

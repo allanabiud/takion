@@ -75,7 +75,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildRateQuotaGroup(context, rateState),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   buildSettingsPanel(context, "Network health", [
                     buildSettingsRow(
                       "Total requests",
@@ -97,7 +97,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                       _formatWait(metrics.rateLimitThrottleDuration),
                     ),
                   ]),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   buildSettingsPanel(context, "Cache efficiency", [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,11 +114,11 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const VGap(8),
                         WavyProgress(value: cacheEfficiency),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const VGap(12),
                     buildSettingsRow(
                       "Cache hits",
                       "${outcomes[CacheOutcome.cacheHit] ?? 0}",
@@ -138,14 +138,14 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                     buildSettingsRow("Tracked hits", "$cacheHitRate"),
                     buildSettingsRow("Tracked misses", "$cacheMissRate"),
                   ]),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   _buildSyncHealthGroup(
                     context,
                     outboxTelemetry: outboxTelemetry,
                     pendingJobs: pendingJobs,
                     conflictCount: metrics.conflictCount,
                   ),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   buildSettingsPanel(
                     context,
                     "Recent network activity",
@@ -182,7 +182,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      const HGap(8),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
@@ -211,7 +211,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                               )
                               .toList(),
                   ),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   buildSettingsPanel(
                     context,
                     "Provider latency",
@@ -231,7 +231,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                             );
                           }).toList(),
                   ),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                 ],
               ),
             );

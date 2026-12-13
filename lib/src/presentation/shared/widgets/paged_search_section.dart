@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -105,8 +106,10 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                       ),
                       SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                        child: SpacedPadding(
+                          padding: context.spaced(
+                            const EdgeInsets.only(bottom: 12),
+                          ),
                           child: EmptyContentState(
                             icon: widget.emptyIcon,
                             message: widget.emptyMessage,

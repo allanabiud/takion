@@ -287,33 +287,8 @@ mixin _ReadingListsRepositoryMixin on _RepositoryState {
         id,
         nextUrl: nextUrl,
       );
-      for (final item in dto.results) {
-        unawaited(
-          _metronEntityDao.upsertIssueStub(
-            item.issueId,
-            item.seriesId,
-            item.issueNumber ?? "0",
-            null,
-            storeDate: item.storeDate != null
-                ? DateTime.tryParse(item.storeDate!)
-                : null,
-            coverDate: item.coverDate != null
-                ? DateTime.tryParse(item.coverDate!)
-                : null,
-          ),
-        );
-        if (item.seriesId != null && item.seriesName != null) {
-          unawaited(
-            _metronEntityDao.upsertSeriesStub(
-              item.seriesId!,
-              item.seriesName!,
-              yearBegan: item.yearBegan,
-              volume: item.seriesVolume,
-            ),
-          );
-        }
-        allItems.add(item.toEntity());
-      }
+      await _storeReadingListItems(id, dto.results, isStart: pageCount == 0);
+      allItems.addAll(dto.results.map((item) => item.toEntity()));
       pageCount++;
       if (dto.next == null) break;
       nextUrl = Uri.parse(dto.next!);
@@ -321,4 +296,54 @@ mixin _ReadingListsRepositoryMixin on _RepositoryState {
 
     return allItems;
   }
+
+  /// Fetches the start of a list and stores it, which is enough to show what
+  /// the list is about.
+  Future<void> fetchReadingListPreview(int id) async {
+    final dto = await _remoteDataSource.getReadingListItems(id);
+    await _storeReadingListItems(id, dto.results, isStart: true);
+  }
+
+  Future<void> _storeReadingListItems(
+    int listId,
+    List<ReadingListItemDto> items, {
+    required bool isStart,
+  }) async {
+    await _metronEntityDao.upsertSeriesStubsBatch([
+      for (final item in {for (final i in items) i.seriesId: i}.values)
+        if ((item.seriesId, item.seriesName) case (final id?, final name?))
+          MetronSeriesCompanion(
+            id: Value(id),
+            name: Value(name),
+            yearBegan: Value.absentIfNull(item.yearBegan),
+            volume: Value.absentIfNull(item.seriesVolume),
+          ),
+    ]);
+    await _metronEntityDao.upsertIssueStubsBatch([
+      for (final item in items)
+        if (item.issueNumber case final number?)
+          MetronIssuesCompanion(
+            id: Value(item.issueId),
+            number: Value(number),
+            seriesId: Value.absentIfNull(item.seriesId),
+            storeDate: Value.absentIfNull(_isoDate(item.storeDate)),
+            coverDate: Value.absentIfNull(_isoDate(item.coverDate)),
+          ),
+    ]);
+    final entries = [
+      for (final item in items)
+        MetronReadingListItemsCompanion(
+          listId: Value(listId),
+          targetId: Value(item.issueId),
+          order: Value(item.order),
+          issueType: Value(item.issueType),
+        ),
+    ];
+    await (isStart
+        ? _junctionDao.replaceMetronReadingListItems(listId, entries)
+        : _junctionDao.batchInsertMetronReadingListItems(entries));
+  }
+
+  static String? _isoDate(String? date) =>
+      DateTime.tryParse(date ?? "")?.toIso8601String();
 }

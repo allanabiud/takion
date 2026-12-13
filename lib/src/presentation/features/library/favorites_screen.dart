@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
@@ -85,7 +86,7 @@ class _FavoriteSeriesTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: seriesList.length,
           itemBuilder: (context, index) {
             final series = seriesList[index];
@@ -126,7 +127,7 @@ class _FavoriteIssuesTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: issuesList.length,
           itemBuilder: (context, index) {
             final issue = issuesList[index];
@@ -167,7 +168,7 @@ class _FavoriteReadingListsTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: readingLists.length,
           itemBuilder: (context, index) {
             final list = readingLists[index];
@@ -211,7 +212,7 @@ class _FavoriteCreatorsTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: creators.length,
           itemBuilder: (context, index) {
             final creator = creators[index];
@@ -253,7 +254,7 @@ class _FavoriteCharactersTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: characters.length,
           itemBuilder: (context, index) {
             final character = characters[index];

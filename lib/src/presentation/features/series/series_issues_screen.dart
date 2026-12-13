@@ -250,7 +250,7 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
       body: Column(
         children: [
           if (details?.issueCount case final total? when total > 0)
-            Padding(
+            SpacedPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: SeriesShelf(seriesId: widget.seriesId, total: total),
             ),
@@ -336,7 +336,7 @@ class _IssuesView extends ConsumerWidget {
                       sortContext,
                       contentSortLabel,
                     ),
-                    padding: const EdgeInsetsDirectional.only(start: 16),
+                    padding: const EdgeInsets.only(left: 16),
                   ),
                 ),
                 IconButton(
@@ -393,11 +393,11 @@ class _IssuesView extends ConsumerWidget {
   );
 
   Widget _buildGrid(BuildContext context) {
-    return SliverPadding(
+    return SliverSpacedPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       sliver: SliverLayoutBuilder(
         builder: (context, constraints) {
-          const spacing = CoverCard.gap;
+          final spacing = CoverCard.gapOf(context);
           final width = constraints.crossAxisExtent;
           final columns = (width / 130).ceil().clamp(2, 8);
           final coverWidth = (width - spacing * (columns - 1)) / columns;

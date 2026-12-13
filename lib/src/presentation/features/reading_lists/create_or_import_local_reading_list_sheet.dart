@@ -136,7 +136,7 @@ class _CreateOrImportLocalReadingListSheetState
               selected: _mode,
               onSelected: (v) => setState(() => _mode = v),
             ),
-            const SizedBox(height: 24),
+            const VGap(24),
           ],
           if (_mode == _CreateOrImportMode.create) _buildCreateForm(),
           if (_mode == _CreateOrImportMode.import) _buildImportSection(),
@@ -160,7 +160,7 @@ class _CreateOrImportLocalReadingListSheetState
             ),
             validator: (v) => v?.isEmpty == true ? "Required" : null,
           ),
-          const SizedBox(height: 16),
+          const VGap(16),
           TextFormField(
             controller: _descController,
             decoration: const InputDecoration(
@@ -169,12 +169,12 @@ class _CreateOrImportLocalReadingListSheetState
             ),
             maxLines: 2,
           ),
-          const SizedBox(height: 16),
+          const VGap(16),
           const Text(
             "Content type",
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
+          const VGap(8),
           ConnectedButtonGroup(
             buttons: const [
               ConnectedButton(value: ListContentType.issue, label: "Issues"),
@@ -183,7 +183,7 @@ class _CreateOrImportLocalReadingListSheetState
             selected: _contentType,
             onSelected: (v) => setState(() => _contentType = v),
           ),
-          const SizedBox(height: 16),
+          const VGap(16),
           SheetRows(
             children: [
               SettingsSwitchRow(
@@ -194,7 +194,7 @@ class _CreateOrImportLocalReadingListSheetState
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const VGap(24),
           SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -222,7 +222,7 @@ class _CreateOrImportLocalReadingListSheetState
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const VGap(12),
         Text(
           "Import a .takion reading list file",
           style: Theme.of(context).textTheme.bodySmall?.copyWith(

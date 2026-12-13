@@ -1,5 +1,6 @@
 import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/library/widgets/trend_bar_chart.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/collection/entities/collection_analytics.dart";
@@ -25,7 +26,7 @@ class PeriodSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ConnectedButtonGroup(
         buttons: [
@@ -49,7 +50,7 @@ class PeriodComparisonNote extends StatelessWidget {
   Widget build(BuildContext context) {
     if (filter == LibraryFilter.allTime) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Text(
         "Arrows compare with the same point last ${filter.name}.",
@@ -80,18 +81,18 @@ class StatsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.only(top: _sectionGap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
+          SpacedPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SectionHeader(title: title, onViewAll: onViewAll),
           ),
-          const SizedBox(height: 12),
+          const VGap(12),
           if (hasPanel)
-            Padding(
+            SpacedPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: StatsPanel(child: child),
             )
@@ -115,7 +116,7 @@ class StatsPanel extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainer,
       borderRadius: BorderRadius.circular(AppRadius.group),
     ),
-    child: Padding(padding: const EdgeInsets.all(16), child: child),
+    child: SpacedPadding(padding: const EdgeInsets.all(16), child: child),
   );
 }
 
@@ -142,7 +143,7 @@ class TrendPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final change = this.change ?? 0;
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: StatsPanel(
         child: Column(
@@ -167,13 +168,10 @@ class TrendPanel extends StatelessWidget {
                 if (change != 0) StatChange(change),
               ],
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 180,
-              child: TrendBarChart(
-                data: buildTrend(perDay, filter, DateTime.now()),
-                unit: unit,
-              ),
+            const VGap(8),
+            TrendBarChart(
+              data: buildTrend(perDay, filter, DateTime.now()),
+              unit: unit,
             ),
           ],
         ),
@@ -270,7 +268,7 @@ class PeriodStatsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const card = Expanded(child: SkeletonBox(height: 84, borderRadius: 22));
-    return const Padding(
+    return const SpacedPadding(
       padding: EdgeInsets.symmetric(horizontal: 16),
       child: ShimmerWidget(
         child: Column(

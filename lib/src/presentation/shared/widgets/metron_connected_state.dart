@@ -1,4 +1,6 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
@@ -52,7 +54,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
     final primaryColor = theme.colorScheme.primary;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: context.spaced(const EdgeInsets.all(16)),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(AppRadius.group),
@@ -82,7 +84,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                         : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const HGap(12),
                 Text(
                   isConnected ? "Connected" : "Disconnected",
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -102,7 +104,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                   size: 16,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
+                const HGap(8),
                 Text(
                   "API token",
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -112,9 +114,8 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                  padding: context.spaced(
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
@@ -133,7 +134,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const VGap(12),
           if (isConnected)
             SizedBox(
               width: double.infinity,

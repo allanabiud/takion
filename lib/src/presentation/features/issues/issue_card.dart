@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
@@ -64,6 +65,12 @@ class IssueCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:name, :number) = splitIssueTitle(title);
+    final imageUrl = watchIssueCover(
+      ref,
+      known: this.imageUrl,
+      issueId: issueId,
+      seriesId: seriesId,
+    );
     final isFavorite =
         issueId != null &&
         ref.watch(favoriteIssueIdsProvider).asData?.value.contains(issueId!) ==
@@ -132,7 +139,7 @@ class IssueCard extends ConsumerWidget {
           cover: hero(
             EntityCover(
               imageUrl: imageUrl,
-              placeholderLabel: initials(title),
+              placeholderLabel: coverLabel(title),
               corners: CoverCard.corners,
               isFavorite: isFavorite,
               isRead: effectiveIsRead,
@@ -154,6 +161,7 @@ class IssueCard extends ConsumerWidget {
                     isWishlisted: effectiveIsWishlisted,
                     size: CoverCaption.statusSize(compact: compact),
                     alignEnd: true,
+                    shrinkToFit: true,
                   ),
           ),
         ),

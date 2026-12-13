@@ -1,4 +1,6 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 
@@ -46,7 +48,8 @@ class CoverRow extends StatelessWidget {
   final double? coverWidth;
 
   /// The width and corners of a comic's cover in a row.
-  static const double comicWidth = 76;
+  static double comicWidthOf(BuildContext context) =>
+      AppSpacing.of(context).cover(76);
   static const BorderRadius comicCorners = BorderRadius.horizontal(
     right: Radius.circular(AppRadius.inner),
   );
@@ -57,6 +60,9 @@ class CoverRow extends StatelessWidget {
     final colors = theme.colorScheme;
     final subtitle = this.subtitle?.trim();
     final coverWidth = this.coverWidth;
+    final spacing = AppSpacing.of(context);
+    final inset = spacing.size(10);
+    final side = spacing.size(14);
 
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,20 +101,20 @@ class CoverRow extends StatelessWidget {
           ],
         ),
         if (footer case final footer?)
-          Padding(padding: const EdgeInsets.only(top: 6), child: footer),
+          SpacedPadding(padding: const EdgeInsets.only(top: 6), child: footer),
       ],
     );
 
     final Widget content;
     if (coverWidth == null) {
-      content = Padding(
+      content = SpacedPadding(
         padding: const EdgeInsets.all(10),
         child: Row(
           children: [
             cover,
-            const SizedBox(width: 14),
+            const HGap(14),
             Expanded(child: text),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            if (trailing != null) ...[const HGap(8), trailing!],
           ],
         ),
       );
@@ -117,23 +123,22 @@ class CoverRow extends StatelessWidget {
         children: [
           // The text decides the height, and the cover fills it.
           Padding(
-            padding: EdgeInsets.fromLTRB(coverWidth + 14, 10, 14, 10),
+            padding: EdgeInsets.fromLTRB(coverWidth + side, inset, side, inset),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: coverWidth * 1.5 - 20),
+              constraints: BoxConstraints(
+                minHeight: coverWidth * 1.5 - 2 * inset,
+              ),
               child: Row(
                 children: [
                   Expanded(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: coverWidth * 1.5 - 20,
+                        minHeight: coverWidth * 1.5 - 2 * inset,
                       ),
                       child: text,
                     ),
                   ),
-                  if (trailing != null) ...[
-                    const SizedBox(width: 8),
-                    trailing!,
-                  ],
+                  if (trailing != null) ...[const HGap(8), trailing!],
                 ],
               ),
             ),
@@ -149,7 +154,7 @@ class CoverRow extends StatelessWidget {
       );
     }
 
-    return Padding(
+    return SpacedPadding(
       padding: EdgeInsets.only(top: isFirst ? 4 : 0, bottom: isLast ? 12 : 0),
       child: GroupedSurface(
         isFirst: isFirst,

@@ -44,7 +44,7 @@ class DetailScreenSkeleton extends StatelessWidget {
                 slivers: [
                   const SliverToBoxAdapter(child: DetailDragHandle()),
                   SliverToBoxAdapter(
-                    child: Padding(
+                    child: SpacedPadding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child:
                           body ??
@@ -52,9 +52,9 @@ class DetailScreenSkeleton extends StatelessWidget {
                             child: Column(
                               children: [
                                 _buildSkeletonRow(),
-                                const SizedBox(height: 16),
+                                const VGap(16),
                                 _buildSkeletonRow(),
-                                const SizedBox(height: 16),
+                                const VGap(16),
                                 _buildSkeletonRow(),
                               ],
                             ),
@@ -76,15 +76,15 @@ Widget _buildSkeletonRow() {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SkeletonBox(width: 60, height: 80, borderRadius: 8),
-      SizedBox(width: 12),
+      HGap(12),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SkeletonBox(height: 14),
-            SizedBox(height: 10),
+            VGap(10),
             SkeletonBox(height: 12, width: 200),
-            SizedBox(height: 10),
+            VGap(10),
             SkeletonBox(height: 12, width: 140),
           ],
         ),

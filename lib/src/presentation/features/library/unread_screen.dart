@@ -113,7 +113,6 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
         ),
         data: (view) {
           final filtered = view.series;
-          final categoryCounts = view.categoryCounts;
           if (filtered.isEmpty) {
             return RefreshIndicator(
               onRefresh: () async => ref.invalidate(unreadSeriesProvider),
@@ -157,8 +156,7 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
                     final summary = filtered[index];
                     return SeriesListTile(
                       series: summary,
-                      categoryCount: categoryCounts[summary.id],
-                      categoryIcon: Icons.menu_book_outlined,
+                      countsRead: true,
                       isFirst: index == 0,
                       isLast: index == filtered.length - 1,
                       onTap: () => context.pushRoute(

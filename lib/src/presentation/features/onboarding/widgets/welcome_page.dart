@@ -1,5 +1,7 @@
 import "package:flutter_svg/flutter_svg.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 
@@ -49,19 +51,19 @@ class WelcomePage extends StatelessWidget {
             description:
                 "Add comics to your pull list and never miss an issue.",
           ),
-          SizedBox(height: 12),
+          VGap(12),
           _FeatureCard(
             icon: Icons.inventory_2_outlined,
             title: "Manage collection",
             description: "Keep track of every comic you own with ease.",
           ),
-          SizedBox(height: 12),
+          VGap(12),
           _FeatureCard(
             icon: Icons.notifications_outlined,
             title: "Release alerts",
             description: "Get notified when new issues are released.",
           ),
-          SizedBox(height: 12),
+          VGap(12),
           _FeatureCard(
             icon: Icons.explore_outlined,
             title: "Discover comics",
@@ -98,7 +100,7 @@ class _FeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: context.spaced(const EdgeInsets.all(16)),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppRadius.cover),
@@ -106,7 +108,7 @@ class _FeatureCard extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: 28, color: theme.colorScheme.primary),
-          const SizedBox(width: 16),
+          const HGap(16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

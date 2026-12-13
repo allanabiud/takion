@@ -1,5 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/accent_colors.dart";
 import "package:takion/src/core/theme/app_accent.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
@@ -52,10 +54,30 @@ class AppearanceOptions extends ConsumerWidget {
           selected: settings.themeMode,
           onSelected: ref.read(themeProvider.notifier).setThemeMode,
         ),
-        const SizedBox(height: 24),
+        const VGap(24),
+        const _Label("Spacing"),
+        ConnectedButtonGroup(
+          buttons: const [
+            ConnectedButton(
+              value: false,
+              label: "Comfortable",
+              icon: Icons.view_agenda_outlined,
+            ),
+            ConnectedButton(
+              value: true,
+              label: "Compact",
+              icon: Icons.view_headline,
+            ),
+          ],
+          selected: settings.compactSpacing,
+          onSelected: ref.read(themeProvider.notifier).setCompactSpacing,
+        ),
+        const VGap(24),
         const _Label("Color"),
         _Group(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          padding: context.spaced(
+            const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
@@ -85,7 +107,7 @@ class AppearanceOptions extends ConsumerWidget {
             },
           ),
         ),
-        const SizedBox(height: 24),
+        const VGap(24),
         const _Label("Dark mode"),
         _Group(
           child: SettingsSwitchRow(
@@ -109,7 +131,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Semantics(
         header: true,
@@ -170,7 +192,7 @@ class _AccentOption extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.cover),
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: [
@@ -222,7 +244,7 @@ class _AccentOption extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const VGap(6),
               Text(
                 accent.label,
                 maxLines: 1,

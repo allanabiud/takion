@@ -65,7 +65,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildLocalBackupSection(),
-          const SizedBox(height: 24),
+          const VGap(24),
           _buildCloudBackupSection(),
         ],
       ),
@@ -244,7 +244,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
     return Row(
       children: [
         Icon(icon, size: 16, color: color),
-        const SizedBox(width: 6),
+        const HGap(6),
         Expanded(
           child: Text(
             text,
@@ -311,7 +311,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(preview.summary),
-              const SizedBox(height: 8),
+              const VGap(8),
               Text(
                 "This will merge the backup data into your current data. "
                 "Existing records will be kept if they are newer.",

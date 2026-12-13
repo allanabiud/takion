@@ -50,7 +50,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
           child: Material(
             color: theme.colorScheme.secondaryContainer,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            child: Padding(
+            child: SpacedPadding(
               padding: const EdgeInsets.fromLTRB(20, 12, 8, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +81,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
                       ),
                     ],
                   ),
-                  Padding(
+                  SpacedPadding(
                     padding: const EdgeInsets.only(right: 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,7 +102,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
                             color: ink,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const VGap(12),
                         WavyProgress(
                           value: percent,
                           trackColor: ink.withValues(alpha: 0.2),
@@ -132,7 +132,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
       title: "Set reading goal",
       child: StatefulBuilder(
         builder: (context, setModalState) {
-          return Padding(
+          return SpacedPadding(
             padding: const EdgeInsets.only(bottom: 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -152,7 +152,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
                     }
                   },
                 ),
-                const SizedBox(height: 16),
+                const VGap(16),
                 ConnectedButtonGroup(
                   buttons: const [
                     ConnectedButton(value: "monthly", label: "Monthly"),
@@ -161,7 +161,7 @@ class _ReadingGoalCardState extends ConsumerState<ReadingGoalCard> {
                   selected: period,
                   onSelected: (v) => setModalState(() => period = v),
                 ),
-                const SizedBox(height: 24),
+                const VGap(24),
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton(

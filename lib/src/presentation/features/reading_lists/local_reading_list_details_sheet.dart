@@ -23,44 +23,54 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
   final Widget? favorite;
   final Widget actions;
 
-  /// The kind of list, where it comes from and who made it.
-  String get _origin {
+  /// The kind of list and where it comes from, at each end of a line, and who
+  /// made it below.
+  List<Widget> _buildMeta() {
     final host = Uri.tryParse(
       metronDetail?.attributionUrl ?? list.metronAttributionUrl ?? "",
     )?.host;
     final source =
-        metronDetail?.attributionSource ?? list.metronAttributionSource;
+        (metronDetail?.attributionSource ?? list.metronAttributionSource)
+            ?.trim() ??
+        "";
     final username = metronDetail?.username?.trim() ?? "";
+    final line = [
+      (metronDetail?.listType ?? list.metronListType)?.trim() ?? "",
+      source.isNotEmpty ? source : host ?? "",
+    ].where((part) => part.isNotEmpty).toList();
     return [
-          metronDetail?.listType ?? list.metronListType,
-          if (source != null && source.trim().isNotEmpty) source else host,
-          if (username.isNotEmpty) "@$username",
-        ].nonNulls
-        .map((part) => part.trim())
-        .where((part) => part.isNotEmpty)
-        .join("  ·  ");
+      if (line.length == 1) DetailMetaText(line.single),
+      if (line.length == 2)
+        Row(
+          spacing: 16,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final part in line) Flexible(child: DetailMetaText(part)),
+          ],
+        ),
+      if (username.isNotEmpty) DetailMetaText("@$username"),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final description = list.description.trim();
-    final origin = _origin;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DetailSheetHeader(
           title: list.title,
-          meta: [if (origin.isNotEmpty) DetailMetaText(origin)],
+          meta: _buildMeta(),
           favorite: favorite,
           actions: actions,
         ),
-        Padding(
+        SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: DetailLayout.margin),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: DetailLayout.sectionGap),
+              const VGap(DetailLayout.sectionGap),
               TitledSection(
                 title: "Progress",
                 child: SpinesWithCount(
@@ -70,7 +80,7 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
                 ),
               ),
               if (description.isNotEmpty) ...[
-                const SizedBox(height: DetailLayout.sectionGap),
+                const VGap(DetailLayout.sectionGap),
                 ExpandableDescription(description: description),
               ],
             ],

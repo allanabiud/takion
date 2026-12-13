@@ -52,7 +52,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
                   ),
                 ),
               ]),
-              const SizedBox(height: 24),
+              const VGap(24),
               buildSettingsGroup(context, "Automatic", [
                 SettingsSwitchRow(
                   icon: Icons.check_circle_outline,
@@ -73,7 +73,7 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
                       .setEnabled,
                 ),
               ]),
-              const SizedBox(height: 16),
+              const VGap(16),
             ],
           ),
         );

@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
@@ -52,7 +53,7 @@ class RestoreBackupPage extends StatelessWidget {
           if (!restoreCompleted && !isDriveRestoring && !isLocalRestoring)
             Column(
               children: [
-                const SizedBox(height: 8),
+                const VGap(8),
                 SizedBox(
                   width: double.infinity,
                   height: 56,
@@ -65,7 +66,7 @@ class RestoreBackupPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const VGap(12),
                 SizedBox(
                   width: double.infinity,
                   height: 56,
@@ -84,7 +85,7 @@ class RestoreBackupPage extends StatelessWidget {
             const Column(
               children: [
                 SizedBox(width: 32, height: 32, child: StarLoader()),
-                SizedBox(height: 16),
+                VGap(16),
                 Text("Restoring from Google Drive..."),
               ],
             ),
@@ -92,7 +93,7 @@ class RestoreBackupPage extends StatelessWidget {
             const Column(
               children: [
                 SizedBox(width: 32, height: 32, child: StarLoader()),
-                SizedBox(height: 16),
+                VGap(16),
                 Text("Restoring from local file..."),
               ],
             ),

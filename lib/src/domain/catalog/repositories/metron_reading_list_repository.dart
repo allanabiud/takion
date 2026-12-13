@@ -21,4 +21,7 @@ abstract class MetronReadingListRepository {
   });
 
   Future<List<MetronReadingListItem>> getReadingListItems(int id);
+
+  /// Stores the first items of a list.
+  Future<void> fetchReadingListPreview(int id);
 }

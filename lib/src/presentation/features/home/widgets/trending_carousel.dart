@@ -135,7 +135,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
 
     if (entries == null) {
       return ShimmerWidget(
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,9 +156,9 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const VGap(18),
               const SkeletonBox(width: 180, height: 16),
-              const SizedBox(height: 10),
+              const VGap(10),
               const SkeletonBox(width: 110, height: 12),
             ],
           ),
@@ -173,7 +173,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
       children: [
         SizedBox(
           height: height,
-          child: Padding(
+          child: SpacedPadding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Listener(
               onPointerDown: (_) => _timer?.cancel(),
@@ -198,8 +198,8 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        Padding(
+        const VGap(10),
+        SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
@@ -217,7 +217,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const HGap(12),
               IconButton.filledTonal(
                 tooltip: "Set status",
                 icon: const Icon(Icons.add),
@@ -257,7 +257,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
             SizedBox.expand(
               child: EntityCover(
                 imageUrl: issue.image,
-                placeholderLabel: initials(issue.displayTitle),
+                placeholderLabel: coverLabel(issue.displayTitle),
                 width: double.infinity,
                 height: double.infinity,
                 borderRadius: 0,

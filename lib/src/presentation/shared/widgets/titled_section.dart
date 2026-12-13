@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";
 
 /// A heading and what it is about. Every heading takes the same height, with
@@ -29,7 +30,7 @@ class TitledSection extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Padding(
+      SpacedPadding(
         padding: EdgeInsets.symmetric(horizontal: headerMargin),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: headerHeight),

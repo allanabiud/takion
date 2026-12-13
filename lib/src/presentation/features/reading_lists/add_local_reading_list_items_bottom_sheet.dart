@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/search_utils.dart";
 import "package:takion/src/domain/entities.dart";
@@ -189,7 +190,7 @@ class _AddLocalReadingListItemsBottomSheetState
           ),
           onChanged: (v) => setState(() => _query = v),
         ),
-        const SizedBox(height: 16),
+        const VGap(16),
         Expanded(
           child:
               searchResults?.when(
@@ -240,7 +241,7 @@ class _AddLocalReadingListItemsBottomSheetState
                   "Item role",
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
-                const SizedBox(height: 8),
+                const VGap(8),
                 ConnectedScrollGroup(
                   padding: EdgeInsets.zero,
                   offColor: SheetRows.color(context),
@@ -254,13 +255,13 @@ class _AddLocalReadingListItemsBottomSheetState
                   selected: _selectedRole,
                   onSelected: (role) => setState(() => _selectedRole = role),
                 ),
-                const SizedBox(height: 24),
+                const VGap(24),
                 if (widget.list.contentType == ListContentType.issue) ...[
                   const Text(
                     "Issue selection",
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
-                  const SizedBox(height: 8),
+                  const VGap(8),
                   SheetRows(
                     children: [
                       SettingsSwitchRow(
@@ -272,9 +273,9 @@ class _AddLocalReadingListItemsBottomSheetState
                     ],
                   ),
                   if (!_addAllIssues) ...[
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: context.spaced(const EdgeInsets.all(12)),
                       decoration: BoxDecoration(
                         color: SheetRows.color(context),
                         borderRadius: BorderRadius.circular(AppRadius.group),
@@ -327,7 +328,7 @@ class _AddLocalReadingListItemsBottomSheetState
                                     },
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const HGap(12),
                                 Expanded(
                                   child: TextFormField(
                                     initialValue: _issueRange.end
@@ -373,7 +374,7 @@ class _AddLocalReadingListItemsBottomSheetState
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const VGap(12),
         Row(
           children: [
             TextButton.icon(

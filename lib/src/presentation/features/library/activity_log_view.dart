@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
@@ -54,7 +55,7 @@ class _ActivityLogViewState extends ConsumerState<ActivityLogView>
               ref.invalidate(recentActivityProvider(widget.typeFilter)),
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
             itemCount: groups.length,
             itemBuilder: (context, index) {
               return ActivityLogGroupTile(

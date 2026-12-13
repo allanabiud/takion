@@ -1,6 +1,7 @@
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
@@ -527,9 +528,9 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
                       widget.onPrevious?.call();
                     },
             ),
-            const SizedBox(width: 10),
+            const HGap(10),
             centerContent,
-            const SizedBox(width: 10),
+            const HGap(10),
             IconButton(
               icon: const Icon(Icons.chevron_right),
               tooltip: "Next issue",

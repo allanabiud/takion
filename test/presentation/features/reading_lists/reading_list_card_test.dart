@@ -3,6 +3,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
 
@@ -127,6 +128,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            metronListPreviewProvider.overrideWith(
+              (ref, id) => Stream.value(const []),
+            ),
             readingListEffectiveStatusProvider.overrideWith(
               (ref, l) => const AsyncValue.data((
                 readCount: 0,

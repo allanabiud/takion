@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 
 /// Measurements every details screen shares.
@@ -64,7 +65,7 @@ class DetailSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.symmetric(horizontal: DetailLayout.margin),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,17 +94,11 @@ class DetailSheetHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              if (favorite case final favorite?) ...[
-                const SizedBox(width: 12),
-                favorite,
-              ],
+              if (favorite case final favorite?) ...[const HGap(12), favorite],
             ],
           ),
           ?footer,
-          if (actions case final actions?) ...[
-            const SizedBox(height: 12),
-            actions,
-          ],
+          if (actions case final actions?) ...[const VGap(12), actions],
         ],
       ),
     );

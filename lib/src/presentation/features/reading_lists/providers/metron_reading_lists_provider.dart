@@ -1,4 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/presentation/providers/keep_alive_for.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -131,18 +133,43 @@ class MetronReadingListDetailData {
   int get hashCode => Object.hash(detail, Object.hashAll(items));
 }
 
-class MetronListPreviewItemsNotifier
-    extends Notifier<Map<int, List<MetronReadingListItem>>> {
-  @override
-  Map<int, List<MetronReadingListItem>> build() => const {};
+final _previewFetcherProvider = Provider<SeriesCoverFetcher>((ref) {
+  final repository = ref.watch(metronRepositoryProvider);
+  final fetcher = SeriesCoverFetcher(repository.fetchReadingListPreview);
+  ref.onDispose(fetcher.dispose);
+  return fetcher;
+});
 
-  void setPreviewItems(int listId, List<MetronReadingListItem> items) {
-    state = Map<int, List<MetronReadingListItem>>.from(state)..[listId] = items;
-  }
-}
-
-final metronListPreviewItemsProvider =
-    NotifierProvider<
-      MetronListPreviewItemsNotifier,
-      Map<int, List<MetronReadingListItem>>
-    >(MetronListPreviewItemsNotifier.new);
+/// The first comics of a Metron list, which the list itself does not mention.
+/// They are asked for once, a few lists at a time, and then kept.
+final metronListPreviewProvider = StreamProvider.autoDispose
+    .family<List<LocalReadingListItem>, int>((ref, listId) {
+      ref.keepAliveFor(const Duration(minutes: 2));
+      final fetcher = ref.watch(_previewFetcherProvider);
+      final asker = Object();
+      var isMissing = false;
+      ref
+        ..onCancel(() => fetcher.cancel(listId, asker))
+        ..onResume(() {
+          if (isMissing) fetcher.request(listId, asker);
+        });
+      return ref
+          .watch(metronEntityDaoProvider)
+          .watchReadingListPreview(listId)
+          .map((rows) {
+            isMissing = rows.isEmpty;
+            if (isMissing) fetcher.request(listId, asker);
+            return [
+              for (final row in rows)
+                LocalReadingListItem(
+                  targetId: "issue-${row.issueId}",
+                  isSeries: false,
+                  role: ItemRole.standard,
+                  isRead: false,
+                  seriesName: row.seriesName,
+                  issueNumber: row.number,
+                  seriesId: row.seriesId,
+                ),
+            ];
+          });
+    });

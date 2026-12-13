@@ -2,6 +2,7 @@ import "dart:math" as math;
 
 import "package:flash/flash.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 
 class TakionFlash {
@@ -32,7 +33,9 @@ class TakionFlash {
           behavior: FlashBehavior.floating,
           position: FlashPosition.bottom,
           margin: EdgeInsets.fromLTRB(16, 0, 16, bar + (bar > 0 ? 4 : 16)),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: context.spaced(
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.group),
           ),
@@ -52,9 +55,11 @@ class TakionFlash {
                     TextButton(
                       style: TextButton.styleFrom(
                         foregroundColor: color,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                        padding: context.spaced(
+                          const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                         ),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,

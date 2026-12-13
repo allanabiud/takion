@@ -1,6 +1,7 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
@@ -146,7 +147,7 @@ class PersonCard extends ConsumerWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const VGap(6),
               if (hasSubtitle) ...[
                 Text(
                   subtitle!,

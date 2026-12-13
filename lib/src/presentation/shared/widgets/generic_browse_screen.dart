@@ -2,6 +2,7 @@ import "dart:async";
 
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/features/browse/providers/browse_providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/browse_paged_list_screen.dart";
@@ -122,7 +123,7 @@ class _SearchHeaderState extends State<_SearchHeader> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
       child: Container(
         height: 52,
@@ -132,9 +133,9 @@ class _SearchHeaderState extends State<_SearchHeader> {
         ),
         child: Row(
           children: [
-            const SizedBox(width: 16),
+            const HGap(16),
             Icon(Icons.search, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 12),
+            const HGap(12),
             Expanded(
               child: TextField(
                 controller: widget.controller,

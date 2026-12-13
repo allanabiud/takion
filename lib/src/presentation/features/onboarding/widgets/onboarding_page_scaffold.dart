@@ -1,3 +1,4 @@
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:material_ui/material_ui.dart";
 
 class _DelayCurve extends Curve {
@@ -55,7 +56,7 @@ class OnboardingPageScaffold extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 28),
+          const VGap(28),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.0, end: 1.0),
             duration: const Duration(milliseconds: 700),
@@ -64,10 +65,10 @@ class OnboardingPageScaffold extends StatelessWidget {
                 Transform.scale(scale: value, child: child),
             child: icon,
           ),
-          const SizedBox(height: 12),
+          const VGap(12),
           _animateIn(delayFraction: 0.12, child: title),
           if (subtitle != null) ...[
-            const SizedBox(height: 8),
+            const VGap(8),
             _animateIn(
               delayFraction: 0.22,
               child: Text(
@@ -77,11 +78,11 @@ class OnboardingPageScaffold extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const VGap(8),
           ] else
-            const SizedBox(height: 24),
+            const VGap(24),
           Expanded(child: _animateIn(delayFraction: 0.35, child: content)),
-          const SizedBox(height: 16),
+          const VGap(16),
           _animateIn(
             delayFraction: 0.45,
             child: Column(

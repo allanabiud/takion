@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 
 /// A settings row that opens a page or sheet.
@@ -28,7 +29,7 @@ class SettingsNavTile extends StatelessWidget {
       isFirst: isFirst,
       isLast: isLast,
       onTap: onTap,
-      child: Padding(
+      child: SpacedPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
@@ -37,12 +38,12 @@ class SettingsNavTile extends StatelessWidget {
                 color: colors.secondaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Padding(
+              child: SpacedPadding(
                 padding: const EdgeInsets.all(9),
                 child: Icon(icon, color: colors.onSecondaryContainer, size: 22),
               ),
             ),
-            const SizedBox(width: 16),
+            const HGap(16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -166,6 +166,15 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
+  /// Puts the start of a list in place of everything stored of it.
+  Future<void> replaceMetronReadingListItems(
+    int listId,
+    List<MetronReadingListItemsCompanion> entries,
+  ) => transaction(() async {
+    await clearMetronReadingListItems(listId);
+    await batchInsertMetronReadingListItems(entries);
+  });
+
   Future<void> clearMetronReadingListItems(int listId) async {
     await (delete(
       attachedDatabase.metronReadingListItems,

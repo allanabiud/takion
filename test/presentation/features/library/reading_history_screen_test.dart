@@ -1,9 +1,14 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/features/library/reading_history_screen.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";
+
+Finder findRow(String number) => find.byWidgetPredicate(
+  (widget) => widget is IssueListTile && widget.issue.number == number,
+);
 
 void main() {
   group("ReadingHistoryScreen", () {
@@ -57,10 +62,10 @@ void main() {
 
         // By default, the newest month (November 2026) is expanded
         // Issue #1 is visible
-        expect(find.text("#1"), findsOneWidget);
+        expect(findRow("1"), findsOneWidget);
         // October and September issues are collapsed initially
-        expect(find.text("#2"), findsNothing);
-        expect(find.text("#3"), findsNothing);
+        expect(findRow("2"), findsNothing);
+        expect(findRow("3"), findsNothing);
 
         // Tap October 2026 SectionHeader to expand it
         final octoberHeaderFinder = find.ancestor(
@@ -73,11 +78,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // November 2026 must STILL be expanded (did not collapse!)
-        expect(find.text("#1"), findsOneWidget);
+        expect(findRow("1"), findsOneWidget);
         // October 2026 is now ALSO expanded
-        expect(find.text("#2"), findsOneWidget);
+        expect(findRow("2"), findsOneWidget);
         // September 2026 remains collapsed
-        expect(find.text("#3"), findsNothing);
+        expect(findRow("3"), findsNothing);
 
         // Tap September 2026 SectionHeader to expand it as well
         final septemberHeaderFinder = find.ancestor(
@@ -90,9 +95,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // All three groups are now expanded simultaneously
-        expect(find.text("#1"), findsOneWidget);
-        expect(find.text("#2"), findsOneWidget);
-        expect(find.text("#3"), findsOneWidget);
+        expect(findRow("1"), findsOneWidget);
+        expect(findRow("2"), findsOneWidget);
+        expect(findRow("3"), findsOneWidget);
 
         // Tap October 2026 again to collapse only October
         await tester.tap(octoberHeaderFinder);
@@ -100,9 +105,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // November and September remain expanded, October is collapsed
-        expect(find.text("#1"), findsOneWidget);
-        expect(find.text("#2"), findsNothing);
-        expect(find.text("#3"), findsOneWidget);
+        expect(findRow("1"), findsOneWidget);
+        expect(findRow("2"), findsNothing);
+        expect(findRow("3"), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 100));
@@ -134,9 +139,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // All 3 items should now be visible
-        expect(find.text("#1"), findsOneWidget);
-        expect(find.text("#2"), findsOneWidget);
-        expect(find.text("#3"), findsOneWidget);
+        expect(findRow("1"), findsOneWidget);
+        expect(findRow("2"), findsOneWidget);
+        expect(findRow("3"), findsOneWidget);
 
         // Now the button should show "Collapse all"
         final collapseAllButton = find.byTooltip("Collapse all");
@@ -146,9 +151,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // All items should be collapsed
-        expect(find.text("#1"), findsNothing);
-        expect(find.text("#2"), findsNothing);
-        expect(find.text("#3"), findsNothing);
+        expect(findRow("1"), findsNothing);
+        expect(findRow("2"), findsNothing);
+        expect(findRow("3"), findsNothing);
 
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 100));
@@ -185,13 +190,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump();
-      expect(find.text("#39"), findsOneWidget);
+      expect(findRow("39"), findsOneWidget);
 
       await tester.tap(find.byTooltip("Expand all"));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text("#39"), findsOneWidget);
-      expect(find.text("#3"), findsOneWidget);
+      expect(findRow("39"), findsOneWidget);
+      expect(findRow("3"), findsOneWidget);
 
       final november = find.textContaining("November 2026");
       await tester.tap(november);
@@ -202,11 +207,11 @@ void main() {
       await tester.tap(november);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text("#20"), findsOneWidget);
-      expect(find.text("#39"), findsNothing);
+      expect(findRow("20"), findsOneWidget);
+      expect(findRow("39"), findsNothing);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump();
-      expect(find.text("#39"), findsOneWidget);
+      expect(findRow("39"), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 100));

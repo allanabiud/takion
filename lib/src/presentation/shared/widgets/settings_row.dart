@@ -1,4 +1,6 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 /// One row of a settings group: an icon, what it does, and a control or value
@@ -48,8 +50,10 @@ class SettingsRow extends StatelessWidget {
     return InkWell(
       onTap: isBusy ? null : onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
-        child: Padding(
+        constraints: BoxConstraints(
+          minHeight: AppSpacing.of(context).cover(64),
+        ),
+        child: SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -66,7 +70,7 @@ class SettingsRow extends StatelessWidget {
                     )
                   else
                     leading!,
-                  const SizedBox(width: 16),
+                  const HGap(16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,15 +93,12 @@ class SettingsRow extends StatelessWidget {
                     ),
                   ),
                   if (trailing case final trailing?) ...[
-                    const SizedBox(width: 12),
+                    const HGap(12),
                     trailing,
                   ],
                 ],
               ),
-              if (below case final below?) ...[
-                const SizedBox(height: 12),
-                below,
-              ],
+              if (below case final below?) ...[const VGap(12), below],
             ],
           ),
         ),

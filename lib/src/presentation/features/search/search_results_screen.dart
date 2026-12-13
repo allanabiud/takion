@@ -112,7 +112,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         bottom: false,
         child: Column(
           children: [
-            Padding(
+            SpacedPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: _SearchField(
                 controller: _controller,
@@ -120,7 +120,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                 onSubmitted: _search,
               ),
             ),
-            Padding(
+            SpacedPadding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: ConnectedScrollGroup(
                 buttons: [
@@ -442,7 +442,7 @@ class _SectionTitle extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => SliverPadding(
+  Widget build(BuildContext context) => SliverSpacedPadding(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
     sliver: SliverToBoxAdapter(child: SectionHeader(title: title)),
   );

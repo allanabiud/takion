@@ -1,23 +1,33 @@
 import "package:flex_color_scheme/flex_color_scheme.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/accent_colors.dart";
 import "package:takion/src/core/theme/app_accent.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 
 /// Builds the app's themes from an accent's colors.
 abstract final class AppThemes {
-  static ThemeData light({AccentColors? colors}) =>
-      _build((colors ?? AppAccent.green.colors).scheme(Brightness.light));
+  static ThemeData light({
+    AccentColors? colors,
+    AppSpacing spacing = AppSpacing.comfortable,
+  }) => _build(
+    (colors ?? AppAccent.green.colors).scheme(Brightness.light),
+    spacing,
+  );
 
-  static ThemeData dark({AccentColors? colors, bool darkIsTrueBlack = false}) =>
-      _build(
-        (colors ?? AppAccent.green.colors).scheme(
-          Brightness.dark,
-          trueBlack: darkIsTrueBlack,
-        ),
-      );
+  static ThemeData dark({
+    AccentColors? colors,
+    bool darkIsTrueBlack = false,
+    AppSpacing spacing = AppSpacing.comfortable,
+  }) => _build(
+    (colors ?? AppAccent.green.colors).scheme(
+      Brightness.dark,
+      trueBlack: darkIsTrueBlack,
+    ),
+    spacing,
+  );
 
-  static ThemeData _build(ColorScheme scheme) {
+  static ThemeData _build(ColorScheme scheme, AppSpacing spacing) {
     final base = FlexColorScheme(
       colorScheme: scheme,
       brightness: scheme.brightness,
@@ -69,11 +79,14 @@ abstract final class AppThemes {
         snackBarRadius: AppRadius.cover,
         popupMenuRadius: AppRadius.cover,
       ),
-      visualDensity: FlexColorScheme.comfortablePlatformDensity,
+      visualDensity: spacing == AppSpacing.compact
+          ? VisualDensity.comfortable
+          : FlexColorScheme.comfortablePlatformDensity,
     ).toTheme;
 
     return base.copyWith(
       colorScheme: scheme,
+      extensions: [spacing],
       textTheme: base.textTheme.copyWith(
         // The smallest text in the app.
         labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),

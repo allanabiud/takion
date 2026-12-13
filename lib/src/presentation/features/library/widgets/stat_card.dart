@@ -27,7 +27,7 @@ class StatCard extends StatelessWidget {
     );
     final difference = change?.round() ?? 0;
 
-    return Padding(
+    return SpacedPadding(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,316 +1,251 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
-import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:timelines_plus/timelines_plus.dart";
 
-class ReadingListTimelineTile extends ConsumerWidget {
-  final LocalReadingList list;
-  final int index;
-  final LocalReadingListItem item;
-  final Color roleColor;
-  final bool isEditing;
-  final bool isSelected;
-  final bool isRemoving;
-  final bool allowRemoteHydration;
-  final VoidCallback? onSelected;
-  final VoidCallback? onRemove;
-
-  const ReadingListTimelineTile({
+/// One comic or series of a reading list, as a row of a connected group.
+class ReadingListItemRow extends ConsumerWidget {
+  const ReadingListItemRow({
     super.key,
-    required this.list,
-    required this.index,
     required this.item,
-    required this.roleColor,
-    this.isEditing = false,
-    this.isSelected = false,
-    this.isRemoving = false,
-    this.allowRemoteHydration = false,
-    this.onSelected,
-    this.onRemove,
+    required this.isFirst,
+    required this.isLast,
+    this.selected = false,
+    this.trailing,
   });
+
+  final LocalReadingListItem item;
+  final bool isFirst;
+  final bool isLast;
+  final bool selected;
+
+  /// Only for comics.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final id = item.metronId;
+    final stored = ref
+        .watch(readingListItemMetadataProvider(item.metadataKey))
+        .value;
+
+    if (item.isSeries) {
+      final details = stored is SeriesDetails ? stored : null;
+      return SeriesListTile(
+        series: SeriesList(
+          id: id,
+          name: details?.name ?? (item.hasName ? item.seriesName! : "Series"),
+          yearBegan: details?.yearBegan ?? item.yearBegan,
+          volume: details?.volume ?? item.seriesVolume,
+          issueCount: details?.issueCount,
+          modified: details?.modified,
+          seriesType: details?.seriesType?.name,
+        ),
+        isFirst: isFirst,
+        isLast: isLast,
+        horizontalPadding: 0,
+        role: item.role,
+      );
+    }
+
+    final details = stored is IssueDetails ? stored : null;
+    final series = details?.series;
+    final storedName = series?.name.trim() ?? "";
+    final name = storedName.isNotEmpty
+        ? storedName
+        : item.hasName
+        ? item.seriesName!
+        : "Issue";
+    final seriesId = series?.id ?? item.seriesId;
+    return IssueListTile(
+      issue: IssueList(
+        id: id > 0 ? id : null,
+        name: name,
+        number: details != null && details.number.isNotEmpty
+            ? details.number
+            : item.issueNumber ?? "",
+        series: seriesId == null
+            ? null
+            : Series(
+                id: seriesId,
+                name: name,
+                volume: series?.volume ?? item.seriesVolume,
+                yearBegan: series?.yearBegan ?? item.yearBegan,
+              ),
+        image: details?.image,
+        coverDate: details?.coverDate ?? item.coverDate,
+        storeDate: details?.storeDate ?? item.storeDate,
+        modified: details?.modified,
+      ),
+      isFirst: isFirst,
+      isLast: isLast,
+      selected: selected,
+      horizontalPadding: 0,
+      role: item.role,
+      allowRemoteHydration: false,
+      trailing: trailing,
+    );
+  }
+}
+
+/// A step of an ordered reading list: its number on the line that runs down
+/// the side of the rows, filled in as far as the user has read.
+class ReadingListTimelineTile extends ConsumerWidget {
+  const ReadingListTimelineTile({
+    super.key,
+    required this.items,
+    required this.index,
+  });
+
+  final List<LocalReadingListItem> items;
+
+  /// Counted from 0.
+  final int index;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    bool isRead(int index) {
+      final item = items[index];
+      return ref
+              .watch(readingListItemEffectiveReadStatusProvider(item))
+              .value ??
+          item.isRead;
+    }
+
+    Color line({required bool isDone}) =>
+        isDone ? colors.primary : colors.surfaceContainerHighest;
+
+    final isFirst = index == 0;
+    final isLast = index == items.length - 1;
+    final isDone = isRead(index);
+    return SpacedPadding(
+      padding: const EdgeInsets.only(left: 8, right: 16),
+      child: TimelineRail(
+        above: isFirst ? null : line(isDone: isRead(index - 1)),
+        below: isLast ? null : line(isDone: isDone),
+        // The space a row keeps around itself.
+        topInset: isFirst ? 4 : 0,
+        bottomInset: isLast
+            ? AppSpacing.of(context).size(12)
+            : GroupedSurface.gap,
+        mark: _StepMark(number: index + 1, isDone: isDone),
+        child: ReadingListItemRow(
+          item: items[index],
+          isFirst: isFirst,
+          isLast: isLast,
+        ),
+      ),
+    );
+  }
+}
+
+class _StepMark extends StatelessWidget {
+  const _StepMark({required this.number, required this.isDone});
+
+  final int number;
+  final bool isDone;
+
+  static const double _size = 32;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isReadAsync = ref.watch(
-      readingListItemEffectiveReadStatusProvider(item),
-    );
-    final isRead = isReadAsync.value ?? item.isRead;
-    final id = int.tryParse(item.targetId.replaceAll(RegExp(r"^.*-"), "")) ?? 0;
-
-    String fallbackName([String prefix = "Issue"]) {
-      final seriesName = item.seriesName?.trim();
-      if (seriesName != null && seriesName.isNotEmpty) return seriesName;
-      return id > 0 ? "$prefix #$id" : prefix;
-    }
-
-    IssueList fallbackIssue([int? withId]) {
-      final effectiveId = withId ?? id;
-      final seriesName = item.seriesName?.trim();
-      return IssueList(
-        id: effectiveId > 0 ? effectiveId : null,
-        name: fallbackName(),
-        number: item.issueNumber ?? "",
-        series:
-            item.seriesId != null && seriesName != null && seriesName.isNotEmpty
-            ? Series(
-                id: item.seriesId!,
-                name: seriesName,
-                volume: item.seriesVolume,
-                yearBegan: item.yearBegan,
-              )
-            : null,
-        image: null,
-        coverDate: item.coverDate,
-        storeDate: item.storeDate,
-        modified: null,
-      );
-    }
-
-    final metadataAsync = allowRemoteHydration
-        ? ref.watch(
-                readingListItemMetadataProvider((
-                  targetId: item.targetId,
-                  isSeries: item.isSeries,
-                )),
-              )
-              as AsyncValue<Object?>
-        : ref.watch(
-            readingListItemCachedMetadataProvider((
-              targetId: item.targetId,
-              isSeries: item.isSeries,
-            )),
-          );
-
-    bool prevIsRead = false;
-    if (index - 1 > 0 && index - 2 < list.items.length) {
-      final prevItem = list.items[index - 2];
-      final prevReadAsync = ref.watch(
-        readingListItemEffectiveReadStatusProvider(prevItem),
-      );
-      prevIsRead = prevReadAsync.value ?? prevItem.isRead;
-    }
-
-    final contents = metadataAsync.when(
-      data: (cachedMetadata) {
-        if (item.isSeries) {
-          SeriesList series;
-          if (cachedMetadata is SeriesDetails) {
-            series = SeriesList(
-              id: cachedMetadata.id,
-              name: cachedMetadata.name,
-              yearBegan: cachedMetadata.yearBegan,
-              volume: cachedMetadata.volume,
-              issueCount: cachedMetadata.issueCount,
-              modified: cachedMetadata.modified,
-              seriesType: cachedMetadata.seriesType?.name,
-            );
-          } else {
-            series = SeriesList(
-              id: id,
-              name: item.seriesName?.trim().isNotEmpty == true
-                  ? item.seriesName!
-                  : (id > 0 ? "Series #$id" : "Series"),
-              yearBegan: item.yearBegan,
-              volume: item.seriesVolume,
-            );
-          }
-
-          return SeriesListTile(
-            series: series,
-            horizontalPadding: 0,
-            role: item.role,
-            isRead: isRead,
-          );
-        }
-
-        IssueList issue;
-        if (cachedMetadata is IssueDetails) {
-          final issueSeries = cachedMetadata.series;
-          final series = issueSeries == null
-              ? null
-              : Series(
-                  id: issueSeries.id,
-                  name: issueSeries.name,
-                  volume: issueSeries.volume,
-                  yearBegan: issueSeries.yearBegan,
-                );
-          issue = IssueList(
-            id: cachedMetadata.id,
-            name: issueSeries?.name.trim().isNotEmpty == true
-                ? issueSeries!.name
-                : (id > 0 ? "Issue #$id" : "Issue"),
-            number: cachedMetadata.number,
-            series: series,
-            image: cachedMetadata.image,
-            coverDate: cachedMetadata.coverDate ?? item.coverDate,
-            storeDate: cachedMetadata.storeDate ?? item.storeDate,
-            modified: cachedMetadata.modified,
-          );
-        } else {
-          issue = fallbackIssue(id);
-        }
-
-        return IssueListTile(
-          issue: issue,
-          selected: isSelected,
-          horizontalPadding: 0,
-          role: item.role,
-          allowRemoteHydration: false,
-        );
-      },
-      loading: () => item.isSeries
-          ? SeriesListTile(
-              series: SeriesList(
-                id: id,
-                name: item.seriesName?.trim().isNotEmpty == true
-                    ? item.seriesName!
-                    : (id > 0 ? "Series #$id" : "Series"),
-                yearBegan: item.yearBegan,
-                volume: item.seriesVolume,
-              ),
-              horizontalPadding: 0,
-              role: item.role,
-              isRead: isRead,
-            )
-          : IssueListTile(
-              issue: fallbackIssue(id),
-              horizontalPadding: 0,
-              role: item.role,
-              allowRemoteHydration: false,
+    final colors = theme.colorScheme;
+    return Semantics(
+      label: "Number $number",
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration: AppMotion.of(context, AppMotion.standardDuration),
+        width: _size,
+        height: _size,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(5),
+        decoration: ShapeDecoration(
+          color: isDone ? colors.primary : colors.surfaceContainerHighest,
+          shape: isDone ? StatusIndicatorIcons.seal : const CircleBorder(),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            "$number",
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: isDone ? colors.onPrimary : colors.onSurface,
             ),
-      error: (_, _) => item.isSeries
-          ? SeriesListTile(
-              series: SeriesList(
-                id: id,
-                name: item.seriesName?.trim().isNotEmpty == true
-                    ? item.seriesName!
-                    : (id > 0 ? "Series #$id" : "Series"),
-                yearBegan: item.yearBegan,
-                volume: item.seriesVolume,
-              ),
-              horizontalPadding: 0,
-              role: item.role,
-              isRead: isRead,
-            )
-          : IssueListTile(
-              issue: fallbackIssue(id),
-              horizontalPadding: 0,
-              role: item.role,
-              allowRemoteHydration: false,
-            ),
+          ),
+        ),
+      ),
     );
+  }
+}
 
-    final unreadConnectorColor = theme.colorScheme.outline;
+/// A row of a list that is being edited, with a handle to move it.
+class ReadingListEditRow extends StatelessWidget {
+  const ReadingListEditRow({
+    super.key,
+    required this.item,
+    required this.index,
+    required this.count,
+    required this.isSelected,
+    required this.isRemoving,
+    required this.onSelected,
+    required this.onRemove,
+  });
 
-    if (isEditing) {
-      return AnimatedSize(
-        duration: AppMotion.of(context, AppMotion.fadeDuration),
-        child: AnimatedOpacity(
-          duration: AppMotion.of(context, AppMotion.fadeDuration),
-          opacity: isRemoving ? 0 : 1,
-          child: GroupedSurface(
-            isFirst: index == 1,
-            isLast: index == list.items.length,
-            selected: isSelected,
-            onTap: onSelected,
-            child: Row(
-              children: [
-                ReorderableDragStartListener(
-                  index: index - 1,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 24),
-                    child: Icon(Icons.drag_indicator_rounded),
-                  ),
+  final LocalReadingListItem item;
+  final int index;
+  final int count;
+  final bool isSelected;
+  final bool isRemoving;
+  final VoidCallback onSelected;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return AnimatedOpacity(
+      duration: AppMotion.of(context, AppMotion.fadeDuration),
+      opacity: isRemoving ? 0 : 1,
+      child: GroupedSurface(
+        isFirst: index == 0,
+        isLast: index == count - 1,
+        selected: isSelected,
+        onTap: onSelected,
+        child: Row(
+          children: [
+            ReorderableDragStartListener(
+              index: index,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 24),
+                child: Icon(Icons.drag_indicator_rounded),
+              ),
+            ),
+            Expanded(
+              child: IgnorePointer(
+                child: ReadingListItemRow(
+                  item: item,
+                  isFirst: false,
+                  isLast: false,
+                  selected: isSelected,
                 ),
-                Expanded(child: IgnorePointer(child: contents)),
-                if (onRemove != null)
-                  IconButton(
-                    tooltip: "Remove from list",
-                    icon: const Icon(Icons.delete_outline),
-                    color: theme.colorScheme.error,
-                    onPressed: onRemove,
-                  )
-                else
-                  SelectionMark(isSelected: isSelected),
-                const SizedBox(width: 4),
-              ],
+              ),
             ),
-          ),
-        ),
-      );
-    }
-
-    final nextRoleColor = index < list.items.length
-        ? RoleBadge.accent(context, list.items[index].role)
-        : null;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: TimelineTile(
-        nodeAlign: TimelineNodeAlign.start,
-        node: TimelineNode(
-          indicator: DotIndicator(
-            size: 28,
-            color: isRead ? roleColor : Colors.transparent,
-            border: Border.all(
-              color: isRead ? roleColor : unreadConnectorColor,
-              width: 2,
+            IconButton(
+              tooltip: "Remove from list",
+              icon: const Icon(Icons.delete_outline),
+              color: colors.error,
+              onPressed: onRemove,
             ),
-            child: isRead
-                ? Icon(Icons.check, size: 16, color: theme.colorScheme.surface)
-                : Center(
-                    child: Text(
-                      "$index",
-                      style: TextStyle(
-                        color: unreadConnectorColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-          ),
-          startConnector: index - 1 == 0
-              ? null
-              : (prevIsRead
-                    ? SolidLineConnector(color: roleColor, thickness: 3)
-                    : DashedLineConnector(
-                        color: unreadConnectorColor,
-                        thickness: 3,
-                        dash: 2,
-                        gap: 2,
-                      )),
-          endConnector: index - 1 == list.items.length - 1
-              ? null
-              : (isRead
-                    ? (nextRoleColor == null
-                          ? SolidLineConnector(color: roleColor, thickness: 3)
-                          : DecoratedLineConnector(
-                              thickness: 3,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  stops: const [0.4, 1.0],
-                                  colors: [roleColor, nextRoleColor],
-                                ),
-                              ),
-                            ))
-                    : DashedLineConnector(
-                        color: unreadConnectorColor,
-                        thickness: 3,
-                        dash: 2,
-                        gap: 2,
-                      )),
+            const SizedBox(width: 4),
+          ],
         ),
-        contents: contents,
       ),
     );
   }

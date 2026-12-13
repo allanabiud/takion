@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 
 /// The line above a list: how many there are, and how they are sorted.
 class ListHeader extends StatelessWidget {
@@ -20,7 +21,7 @@ class ListHeader extends StatelessWidget {
   final String? sortLabel;
   final VoidCallback? onSortTap;
   final Widget? trailing;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsets padding;
   final bool enabled;
 
   @override
@@ -30,7 +31,7 @@ class ListHeader extends StatelessWidget {
 
     // The bar has a fixed height, so large text shrinks to fit it.
     return Padding(
-      padding: padding,
+      padding: AppSpacing.of(context).insets(padding),
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           children: [

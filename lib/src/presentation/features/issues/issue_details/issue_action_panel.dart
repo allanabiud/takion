@@ -229,7 +229,7 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showRead || showCollected) const SizedBox(height: 8),
+              if (showRead || showCollected) const VGap(8),
               if (showRead) _buildReading(context, isLast: !showCollected),
               if (showCollected) _buildCopy(context, isFirst: !showRead),
             ],
@@ -253,7 +253,7 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
       horizontalMargin: 0,
       isFirst: true,
       isLast: isLast,
-      child: Padding(
+      child: SpacedPadding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -296,7 +296,7 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
       onTap: () => showEditMyDetailsSheet(context, ref, issueId),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 52),
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
             children: [
@@ -305,7 +305,7 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
                 size: 22,
                 color: theme.colorScheme.primary,
               ),
-              const SizedBox(width: 12),
+              const HGap(12),
               Expanded(
                 child: Text(
                   isOwned ? _describeCopy(item!) : "My details",

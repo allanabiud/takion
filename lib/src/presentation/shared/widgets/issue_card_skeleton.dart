@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/cover_card.dart";
 import "package:takion/src/presentation/shared/widgets/skeleton.dart";
@@ -27,10 +28,10 @@ class IssueCardSkeleton extends StatelessWidget {
             aspectRatio: 2 / 3,
             child: SkeletonBox(borderRadius: AppRadius.coverCard),
           ),
-          const SizedBox(height: 10),
+          const VGap(10),
           const SkeletonBox(width: 50, height: 16, borderRadius: 4),
           if (hasName) ...[
-            const SizedBox(height: 10),
+            const VGap(10),
             const SkeletonBox(width: 90, height: 12, borderRadius: 4),
           ],
         ],

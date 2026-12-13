@@ -3,6 +3,8 @@ import "package:flutter_markdown_plus/flutter_markdown_plus.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:markdown/markdown.dart" as md;
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:url_launcher/url_launcher.dart";
@@ -83,12 +85,12 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                   controller: scrollController,
                   slivers: [
                     SliverToBoxAdapter(
-                      child: Padding(
+                      child: SpacedPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const SizedBox(height: 10),
+                            const VGap(10),
                             Center(
                               child: Container(
                                 width: 32,
@@ -100,7 +102,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const VGap(16),
                             Row(
                               children: [
                                 SvgPicture.asset(
@@ -111,7 +113,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                                     BlendMode.srcIn,
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                                const HGap(10),
                                 Expanded(
                                   child: Text(
                                     "What's new",
@@ -121,7 +123,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            const VGap(16),
                           ],
                         ),
                       ),
@@ -131,7 +133,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                         future: rootBundle.loadString("CHANGELOG.md"),
                         builder: (context, snapshot) {
                           if (snapshot.hasError) {
-                            return const Padding(
+                            return const SpacedPadding(
                               padding: EdgeInsets.symmetric(vertical: 32),
                               child: Center(
                                 child: Text("Couldn't load the changelog."),
@@ -139,7 +141,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                             );
                           }
                           if (!snapshot.hasData) {
-                            return const Padding(
+                            return const SpacedPadding(
                               padding: EdgeInsets.symmetric(vertical: 32),
                               child: Center(
                                 child: SizedBox(
@@ -150,8 +152,10 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                               ),
                             );
                           }
-                          return Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                          return SpacedPadding(
+                            padding: context.spaced(
+                              const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                            ),
                             child: MarkdownBody(
                               data: _prepareChangelog(snapshot.data!),
                               styleSheet: _changelogStyleSheet(theme),
@@ -266,13 +270,15 @@ class _ReleaseHeadingBuilder extends MarkdownElementBuilder {
     final isFirst = !_seenRelease;
     _seenRelease = true;
     return Padding(
-      padding: EdgeInsets.only(top: isFirst ? 0 : 20, bottom: 4),
+      padding: context.spaced(
+        EdgeInsets.only(top: isFirst ? 0 : 20, bottom: 4),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isFirst) ...[
             Container(height: 1, color: theme.colorScheme.outlineVariant),
-            const SizedBox(height: 16),
+            const VGap(16),
           ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

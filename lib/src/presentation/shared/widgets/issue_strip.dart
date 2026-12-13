@@ -1,5 +1,6 @@
 import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_card.dart";
@@ -22,11 +23,11 @@ class IssueStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: context.spaced(const EdgeInsets.symmetric(horizontal: 16)),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CoverCard.gap,
+          spacing: CoverCard.gapOf(context),
           children: [
             if (issues case final issues?)
               for (final issue in issues.take(maxIssues))

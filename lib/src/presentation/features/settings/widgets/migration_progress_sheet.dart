@@ -39,7 +39,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
           children: [
             if (isRunning) ...[
               WavyProgress(value: progress.progressFraction),
-              const SizedBox(height: 16),
+              const VGap(16),
               _ProgressRow(
                 label: "Collection",
                 migrated: progress.migratedCollection,
@@ -47,7 +47,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 total: progress.totalCollection,
                 icon: Icons.inventory_2_outlined,
               ),
-              const SizedBox(height: 8),
+              const VGap(8),
               _ProgressRow(
                 label: "Subscriptions",
                 migrated: progress.migratedSubscriptions,
@@ -56,7 +56,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 icon: Icons.notifications_outlined,
               ),
               if (progress.currentStep != null) ...[
-                const SizedBox(height: 12),
+                const VGap(12),
                 Text(
                   progress.currentStep!,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -73,7 +73,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const VGap(16),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
@@ -88,7 +88,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                   size: 48,
                   color: theme.colorScheme.primary,
                 ),
-                const SizedBox(height: 12),
+                const VGap(12),
                 Center(
                   child: Text(
                     "Migration complete",
@@ -107,7 +107,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                       ? theme.colorScheme.error
                       : theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: 12),
+                const VGap(12),
                 Center(
                   child: Text(
                     progress.hasFailed
@@ -119,7 +119,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const VGap(16),
               _SummaryRow(
                 label: "Collection",
                 migrated: progress.migratedCollection,
@@ -134,7 +134,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 total: progress.totalSubscriptions,
               ),
               if (progress.elapsedMs > 0) ...[
-                const SizedBox(height: 8),
+                const VGap(8),
                 Text(
                   "Completed in ${_formatDuration(progress.elapsed)}",
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -143,7 +143,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 ),
               ],
               if (progress.errorMessage != null) ...[
-                const SizedBox(height: 8),
+                const VGap(8),
                 Text(
                   progress.errorMessage!,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -152,7 +152,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 ),
               ],
               if (progress.failedItems > 0) ...[
-                const SizedBox(height: 12),
+                const VGap(12),
                 Text(
                   "${progress.failedItems} item${progress.failedItems == 1 ? '' : 's'} failed to migrate. They will be included in the next sync.",
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -160,7 +160,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const VGap(16),
               if (progress.failedItems > 0) ...[
                 SizedBox(
                   width: double.infinity,
@@ -174,7 +174,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                     child: const Text("Retry failed items"),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const VGap(8),
               ],
               SizedBox(
                 width: double.infinity,
@@ -188,14 +188,14 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                 "This will upload your local collection and subscriptions to your Metron account.",
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: 12),
+              const VGap(12),
               Text(
                 "Items are uploaded one at a time with a short delay between each to respect API rate limits.",
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
               Row(
                 children: [
                   Expanded(
@@ -204,7 +204,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
                       child: const Text("Cancel"),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const HGap(12),
                   Expanded(
                     child: FilledButton(
                       onPressed: () async {
@@ -257,7 +257,7 @@ class _ProgressRow extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-        const SizedBox(width: 8),
+        const HGap(8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

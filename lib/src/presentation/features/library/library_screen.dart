@@ -63,6 +63,8 @@ class LibraryScreen extends ConsumerWidget {
                   (corners) => ReadSplit(
                     read: stats?.readCount ?? 0,
                     unread: stats?.unreadCount ?? 0,
+                    readCover: covers(Shelf.read).firstOrNull,
+                    unreadCover: covers(Shelf.unread).firstOrNull,
                     corners: corners,
                     onRead: () => open(const ReadRoute()),
                     onUnread: () => open(const UnreadRoute()),
@@ -70,7 +72,7 @@ class LibraryScreen extends ConsumerWidget {
                 ],
               ],
             ),
-            const SizedBox(height: 16),
+            const VGap(16),
             TileGroup(
               rows: [
                 [
@@ -111,7 +113,7 @@ class LibraryScreen extends ConsumerWidget {
                 ],
               ],
             ),
-            const SizedBox(height: 16),
+            const VGap(16),
             TileGroup(
               rows: [
                 [
@@ -139,7 +141,7 @@ class LibraryScreen extends ConsumerWidget {
                   ref.read(readNextStepProvider.notifier).showAnother(),
             ),
             if (readingList != null) ...[
-              const SizedBox(height: 24),
+              const VGap(24),
               const _SuggestionHeader(
                 title: "Reading list to continue",
                 subtitle: "Pick up where you left off",
@@ -207,7 +209,7 @@ class _SuggestionHeader extends StatelessWidget {
   final VoidCallback? onShuffle;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SpacedPadding(
     padding: const EdgeInsets.fromLTRB(16, 0, 12, 6),
     child: Row(
       children: [
@@ -248,7 +250,7 @@ class _IssueSuggestion extends ConsumerWidget {
       alignment: Alignment.topCenter,
       child: suggestion == null
           ? const SizedBox(width: double.infinity)
-          : Padding(
+          : SpacedPadding(
               padding: const EdgeInsets.only(top: 24),
               child: Column(
                 children: [

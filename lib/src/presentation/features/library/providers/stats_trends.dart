@@ -7,10 +7,18 @@ class TrendPoint {
     required this.label,
     required this.description,
     required this.count,
-  });
+    String? shortLabel,
+    this.year = "",
+  }) : shortLabel = shortLabel ?? label;
 
   /// Shown on the axis. Empty where there is no room for one.
   final String label;
+
+  /// For bars that are too thin for [label].
+  final String shortLabel;
+
+  /// Below the label of the first month of each year.
+  final String year;
 
   /// Which day, month or year this is, in full.
   final String description;
@@ -19,7 +27,7 @@ class TrendPoint {
 
 /// Groups daily counts into the bars of a chart, including empty ones: days
 /// for a week or month, months for a year, and months or years for all time
-/// depending on how far back it goes.
+/// depending on whether it goes back more than three years.
 List<TrendPoint> buildTrend(
   Map<DateTime, int> perDay,
   LibraryFilter filter,
@@ -31,7 +39,13 @@ List<TrendPoint> buildTrend(
     count: perDay[date] ?? 0,
   );
 
-  List<TrendPoint> months(DateTime first, int count) {
+  List<TrendPoint> months(
+    DateTime first,
+    int count, {
+    bool showsYears = false,
+  }) {
+    // More than a year of months has no room for their names.
+    final hasNames = count <= 12;
     final totals = <DateTime, int>{};
     for (final MapEntry(key: date, value: reads) in perDay.entries) {
       final month = DateTime(date.year, date.month);
@@ -42,7 +56,11 @@ List<TrendPoint> buildTrend(
         () {
           final month = DateTime(first.year, first.month + i);
           return TrendPoint(
-            label: DateFormatter.monthAbbrev(month),
+            label: hasNames ? DateFormatter.monthAbbrev(month) : "",
+            shortLabel: hasNames ? DateFormat("LLLLL").format(month) : "",
+            year: showsYears && (month.month == 1 || i == 0 && month.month < 10)
+                ? "${month.year}"
+                : "",
             description: DateFormat.yMMMM().format(month),
             count: totals[month] ?? 0,
           );
@@ -74,9 +92,13 @@ List<TrendPoint> buildTrend(
     case LibraryFilter.allTime:
       final first = perDay.keys.fold(now, (a, b) => b.isBefore(a) ? b : a);
       final span = (now.year - first.year) * 12 + now.month - first.month + 1;
-      if (span <= 12) {
+      if (span <= 36) {
         final shown = span < 6 ? 6 : span;
-        return months(DateTime(now.year, now.month - shown + 1), shown);
+        return months(
+          DateTime(now.year, now.month - shown + 1),
+          shown,
+          showsYears: true,
+        );
       }
       final totals = <int, int>{};
       for (final MapEntry(key: date, value: reads) in perDay.entries) {

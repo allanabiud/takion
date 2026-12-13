@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/presentation/shared/widgets/details_property_card.dart";
 
@@ -39,7 +40,7 @@ class DatabaseIdsSection extends StatelessWidget {
           items: items,
         ),
         if (modifiedAt case final date?)
-          Padding(
+          SpacedPadding(
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
             child: Text(
               "Last changed on Metron ${DateFormatter.comicDate(date)}",

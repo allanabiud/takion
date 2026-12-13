@@ -262,7 +262,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         if (index >= visible.length) {
-                          return const Padding(
+                          return const SpacedPadding(
                             padding: EdgeInsets.symmetric(vertical: 16),
                             child: Center(
                               child: SizedBox(

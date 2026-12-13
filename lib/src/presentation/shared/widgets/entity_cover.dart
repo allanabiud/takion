@@ -1,5 +1,6 @@
 import "package:cached_network_image/cached_network_image.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/image_retry.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -81,28 +82,36 @@ class EntityCover extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               imageUrl != null && imageUrl!.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: imageUrl!,
-                      fit: fit,
-                      alignment: alignment,
-                      memCacheWidth: cacheWidth,
-                      memCacheHeight: cacheHeight,
-                      fadeInDuration: fadeInDuration,
-                      fadeOutDuration: fadeOutDuration,
-                      placeholder:
-                          placeholder ??
-                          (context, url) => Container(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                          ),
-                      errorWidget:
-                          errorBuilder ??
-                          (context, url, error) => imageErrorPlaceholder(
-                            context,
-                            url,
-                            error,
-                            label: placeholderLabel,
-                            icon: placeholderIcon,
-                            iconSize: iconSize,
+                  ? ImageRetry(
+                      url: imageUrl!,
+                      builder: (context, attempt, onFailed) =>
+                          CachedNetworkImage(
+                            key: ValueKey(attempt),
+                            imageUrl: imageUrl!,
+                            fit: fit,
+                            alignment: alignment,
+                            memCacheWidth: cacheWidth,
+                            memCacheHeight: cacheHeight,
+                            fadeInDuration: fadeInDuration,
+                            fadeOutDuration: fadeOutDuration,
+                            placeholder:
+                                placeholder ??
+                                (context, url) => Container(
+                                  color:
+                                      theme.colorScheme.surfaceContainerHighest,
+                                ),
+                            errorWidget: (context, url, error) {
+                              onFailed();
+                              return errorBuilder?.call(context, url, error) ??
+                                  imageErrorPlaceholder(
+                                    context,
+                                    url,
+                                    error,
+                                    label: placeholderLabel,
+                                    icon: placeholderIcon,
+                                    iconSize: iconSize,
+                                  );
+                            },
                           ),
                     )
                   : Container(
@@ -117,15 +126,19 @@ class EntityCover extends StatelessWidget {
                           ? Center(
                               child: Padding(
                                 padding: const EdgeInsets.all(4.0),
-                                child: Text(
-                                  placeholderLabel!,
-                                  style: TextStyle(
-                                    color:
-                                        theme.colorScheme.onSecondaryContainer,
-                                    fontSize: iconSize,
-                                    fontWeight: FontWeight.bold,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    placeholderLabel!,
+                                    style: TextStyle(
+                                      color: theme
+                                          .colorScheme
+                                          .onSecondaryContainer,
+                                      fontSize: iconSize,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
                                   ),
-                                  textAlign: TextAlign.center,
                                 ),
                               ),
                             )

@@ -1,6 +1,8 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/presentation/features/settings/providers/debug_mode_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/about_settings.dart";
 import "package:takion/src/presentation/features/settings/widgets/appearance_settings.dart";
@@ -26,14 +28,14 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text("Settings")),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
         children: [
           buildSettingsSectionHeader(context, "Preferences"),
           SettingsNavTile(
             icon: Icons.palette_outlined,
             title: "Appearance",
             isFirst: true,
-            subtitle: "App theme and colors",
+            subtitle: "Theme, spacing and colors",
             onTap: () => showAppearanceSettings(context),
           ),
           SettingsNavTile(
@@ -96,7 +98,7 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: "Takion version and info",
             onTap: () => showAboutSettings(context, ref),
           ),
-          const SizedBox(height: 24),
+          const VGap(24),
         ],
       ),
     );

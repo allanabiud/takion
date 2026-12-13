@@ -37,6 +37,18 @@ void main() {
       expect(started, [1, 2, 4]);
     });
 
+    test("keeps a series that something else still shows", () async {
+      [1, 2].forEach(fetcher.request);
+      final (first, second) = (Object(), Object());
+      fetcher
+        ..request(3, first)
+        ..request(3, second)
+        ..cancel(3, first);
+      pending[1]!.complete();
+      await pumpEventQueue();
+      expect(started, [1, 2, 3]);
+    });
+
     test("does not ask again for a series it has fetched", () async {
       fetcher
         ..request(1)

@@ -144,7 +144,7 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const VGap(16),
         Center(
           child: RatingPicker(
             selectedRating: rating,
@@ -153,7 +153,7 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
             onReset: clearRating,
           ),
         ),
-        const SizedBox(height: 12),
+        const VGap(12),
         SheetRows(
           children: [
             if (effectiveSeriesId != null)
@@ -235,7 +235,7 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
           ],
         ),
         if (submitError != null) ...[
-          const SizedBox(height: 6),
+          const VGap(6),
           Text(
             () {
               final raw = submitError.toString().trim();

@@ -68,7 +68,7 @@ class _ExpandableDescriptionState extends State<ExpandableDescription> {
                       ),
                     ),
                     if (canFold) ...[
-                      const SizedBox(height: 10),
+                      const VGap(10),
                       Row(
                         spacing: 4,
                         children: [

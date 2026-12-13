@@ -13,13 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Home starts with what is trending this week and what to read next, and Library and Releases show your comics by their covers: what you own, what is left to read, your wishlist, and what is out last, this and next week.
 - One Stats page with everything on it: your streak and goal, what you read and collected in a week, month, year or all time, your top series and people, and the totals of your whole library. Open it from Library. It takes the place of the Stats tabs in My Comics and Read.
 - Progress is drawn as a row of comics: bright for read, dimmer for owned and empty for missing.
+- Metron's reading lists show their covers and first comic while you browse, before you open them.
+- Swipe between all, custom and followed reading lists.
 - A small sync label at the top of the app, in place of the banners that moved the page. After a sync it shrinks to an icon. Tap it to see when you last synced and what is waiting to be sent to Metron.
 - Select several comics in the weekly releases, new #1s, FOC calendar and My pulls to collect them or mark them read in one go, with Undo.
 - Skip single comics in My pulls. The series stays subscribed.
 - Search shows matches from your own library first, and lets you change the words or the type without leaving the results.
 - A series' list of comics shows how many you own and have read, and can be shown as covers.
 - Pinch or double-tap a cover to zoom in.
-- The tabs are in a floating bar, and the open one shows its name.
+- The tabs are in a floating bar, and the open one shows its name. A search button floats beside it on every tab, and the barcode scanner is at the top of the app.
+- Compact spacing, in Appearance settings. It brings rows, covers and sections closer together in the whole app.
+- A comic with more than one cover shows how many there are. Its covers now open with a row of small ones to pick from, and the edges of the next and previous one in view.
 - Trending comics on Home move on by themselves and go round without an end. Touching them pauses it.
 - A Wallpaper color that follows your phone's wallpaper, on Android 12 and later.
 - New stats that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before: comics read, reading days, average rating, best streak, series and re-reads, and comics and value added, new series and pulls.
@@ -52,7 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reading History opens and closes its sections smoothly, also with hundreds of comics in one.
 - The button for a series you follow now says Subscribed instead of Unsubscribe.
 - The scanner's pull list action now subscribes to the series, because Metron pulls whole series.
-- Reading and collection charts now show bars, and all-time charts cover your whole history instead of the last six months.
+- Reading and collection charts now show bars with their numbers on them, and tell you the best day or month. Slide over a chart to read any bar. All-time charts cover your whole history instead of the last six months, by month for up to three years.
+- The numbers beside an ordered reading list are on one line that fills in as you read, and its rows match every other list.
 - Totals that do not depend on the chosen period, such as your collection's value, have their own section.
 - The first sync after updating checks your whole collection once, to collect the dates you read your comics.
 - Syncing makes far fewer requests to Metron. Sending a change no longer downloads all your lists again, and automatic syncs skip lists that were fetched in the last 15 minutes. Syncing manually still checks everything.
@@ -65,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Covers no longer show a question mark. A missing one is looked up, one that failed to load is tried again, and until then the cover shows the comic's number.
+- Covers of a reading list load without opening its comics first.
+- Long issue numbers stay readable beside the status icons.
 - Fixed Continue reading showing comics without covers after setting up the app. It also makes far fewer requests to Metron.
 - Fixed a cover jumping in front of the page when going back with the details pulled up.
 - Fixed covers showing twice for a moment while a comic's page opened.

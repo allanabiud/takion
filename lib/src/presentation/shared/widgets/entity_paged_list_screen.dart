@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
@@ -224,7 +225,9 @@ class _EntityPagedListScreenState<T, TItem>
               count: count,
               unit: widget.unit,
               pluralUnit: widget.pluralUnit,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: context.spaced(
+                const EdgeInsets.symmetric(horizontal: 16),
+              ),
               enabled: !isLoading,
               sortLabel: widget.sortLabel(sortOption),
               onSortTap: () => showSortBottomSheet(

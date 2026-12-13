@@ -1,10 +1,10 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_card.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_cached_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/series/series_card.dart";
@@ -15,7 +15,6 @@ class ReadingListGridItem extends ConsumerWidget {
   final VoidCallback onTap;
   final bool isEditing;
   final bool isSelected;
-  final bool allowRemoteHydration;
   final VoidCallback? onRemove;
 
   const ReadingListGridItem({
@@ -24,14 +23,17 @@ class ReadingListGridItem extends ConsumerWidget {
     required this.onTap,
     this.isEditing = false,
     this.isSelected = false,
-    this.allowRemoteHydration = false,
     this.onRemove,
   });
 
   /// Three to a row, with room for names of two lines at any text size.
   static SliverGridDelegate gridDelegate(BuildContext context) {
-    const spacing = CoverCard.gap;
-    final width = (MediaQuery.sizeOf(context).width - 32 - 2 * spacing) / 3;
+    final spacing = CoverCard.gapOf(context);
+    final width =
+        (MediaQuery.sizeOf(context).width -
+            2 * AppSpacing.of(context).size(16) -
+            2 * spacing) /
+        3;
     return SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: 3,
       crossAxisSpacing: spacing,
@@ -47,20 +49,9 @@ class ReadingListGridItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final metadataAsync = allowRemoteHydration
-        ? ref.watch(
-                readingListItemMetadataProvider((
-                  targetId: item.targetId,
-                  isSeries: item.isSeries,
-                )),
-              )
-              as AsyncValue<Object?>
-        : ref.watch(
-            readingListItemCachedMetadataProvider((
-              targetId: item.targetId,
-              isSeries: item.isSeries,
-            )),
-          );
+    final stored = ref
+        .watch(readingListItemMetadataProvider(item.metadataKey))
+        .value;
     final isReadAsync = ref.watch(
       readingListItemEffectiveReadStatusProvider(item),
     );
@@ -88,137 +79,7 @@ class ReadingListGridItem extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  metadataAsync.when(
-                    data: (metadata) {
-                      final id =
-                          int.tryParse(
-                            item.targetId.replaceAll(RegExp(r"\D"), ""),
-                          ) ??
-                          0;
-                      if (item.isSeries) {
-                        SeriesList series;
-                        String? imageUrl;
-                        if (metadata is SeriesDetails) {
-                          series = SeriesList(
-                            id: metadata.id,
-                            name: metadata.name,
-                            yearBegan: metadata.yearBegan,
-                            volume: metadata.volume,
-                            issueCount: metadata.issueCount,
-                            seriesType: metadata.seriesType?.name,
-                          );
-                          imageUrl = metadata.image;
-                        } else {
-                          series = SeriesList(
-                            id: id,
-                            name: id > 0 ? "Series #$id" : "Series",
-                            yearBegan: null,
-                            volume: null,
-                          );
-                        }
-                        return SeriesCard(
-                          series: series,
-                          imageUrl: imageUrl,
-                          onTap: onTap,
-                          width: double.infinity,
-                          isRead: effectiveIsRead,
-                          role: item.role,
-                        );
-                      } else {
-                        final status = ref.watch(
-                          issueCollectionStatusProvider(id),
-                        );
-
-                        String title = id > 0 ? "Issue #$id" : "Issue";
-                        String? imageUrl;
-                        int? seriesId;
-
-                        if (metadata is IssueDetails) {
-                          final seriesName = metadata.series?.name ?? "";
-                          title = seriesName.isNotEmpty
-                              ? "$seriesName #${metadata.number}"
-                              : "Issue #${metadata.number}";
-                          imageUrl = metadata.image;
-                          seriesId = metadata.series?.id;
-                        } else {
-                          final storedName = item.seriesName?.trim();
-                          final storedNumber = item.issueNumber?.trim();
-                          if (storedName != null && storedName.isNotEmpty) {
-                            title =
-                                storedNumber != null && storedNumber.isNotEmpty
-                                ? "$storedName #$storedNumber"
-                                : storedName;
-                          }
-                          seriesId = item.seriesId;
-                        }
-
-                        return IssueCard(
-                          issueId: id > 0 ? id : null,
-                          imageUrl: imageUrl,
-                          title: title,
-                          seriesId: seriesId,
-                          seriesName: metadata is IssueDetails
-                              ? metadata.series?.name
-                              : null,
-                          issueNumber: metadata is IssueDetails
-                              ? metadata.number
-                              : null,
-                          onTap: onTap,
-                          width: double.infinity,
-                          isRead: effectiveIsRead,
-                          isCollected: status?.isCollected ?? false,
-                          isWishlisted: status?.isWishlisted ?? false,
-                          releaseDate: metadata is IssueDetails
-                              ? metadata.storeDate ?? metadata.coverDate
-                              : null,
-                          role: item.role,
-                          compact: true,
-                        );
-                      }
-                    },
-                    loading: () {
-                      if (item.isSeries) {
-                        return const ShimmerWidget(
-                          child: IssueCardSkeleton(width: double.infinity),
-                        );
-                      }
-                      return const ShimmerWidget(
-                        child: IssueCardSkeleton(width: double.infinity),
-                      );
-                    },
-                    error: (error, stack) {
-                      final id =
-                          int.tryParse(
-                            item.targetId.replaceAll(RegExp(r"\D"), ""),
-                          ) ??
-                          0;
-                      if (item.isSeries) {
-                        return SeriesCard(
-                          series: SeriesList(
-                            id: id,
-                            name: id > 0 ? "Series #$id" : "Series",
-                            yearBegan: null,
-                            volume: null,
-                          ),
-                          imageUrl: null,
-                          onTap: onTap,
-                          width: double.infinity,
-                          isRead: effectiveIsRead,
-                          role: item.role,
-                        );
-                      } else {
-                        return IssueCard(
-                          issueId: id > 0 ? id : null,
-                          imageUrl: null,
-                          title: id > 0 ? "Issue #$id" : "Issue",
-                          onTap: onTap,
-                          width: double.infinity,
-                          isRead: effectiveIsRead,
-                          compact: true,
-                        );
-                      }
-                    },
-                  ),
+                  _buildCard(ref, stored, isRead: effectiveIsRead),
                   if (isSelected)
                     Positioned(
                       top: 8,
@@ -280,6 +141,58 @@ class ReadingListGridItem extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildCard(WidgetRef ref, Object? stored, {required bool isRead}) {
+    final id = item.metronId;
+    if (item.isSeries) {
+      final details = stored is SeriesDetails ? stored : null;
+      return SeriesCard(
+        series: SeriesList(
+          id: id,
+          name: details?.name ?? (item.hasName ? item.seriesName! : "Series"),
+          yearBegan: details?.yearBegan ?? item.yearBegan,
+          volume: details?.volume ?? item.seriesVolume,
+          issueCount: details?.issueCount,
+          seriesType: details?.seriesType?.name,
+        ),
+        imageUrl: details?.image,
+        onTap: onTap,
+        width: double.infinity,
+        isRead: isRead,
+        role: item.role,
+      );
+    }
+
+    final details = stored is IssueDetails ? stored : null;
+    final storedName = details?.series?.name.trim() ?? "";
+    final name = storedName.isNotEmpty
+        ? storedName
+        : item.hasName
+        ? item.seriesName!
+        : "Issue";
+    final number = details?.number ?? item.issueNumber?.trim() ?? "";
+    final status = ref.watch(issueCollectionStatusProvider(id));
+    return IssueCard(
+      issueId: id > 0 ? id : null,
+      imageUrl: details?.image,
+      title: number.isEmpty ? name : "$name #$number",
+      seriesId: details?.series?.id ?? item.seriesId,
+      seriesName: name,
+      issueNumber: number,
+      onTap: onTap,
+      width: double.infinity,
+      isRead: isRead,
+      isCollected: status?.isCollected ?? false,
+      isWishlisted: status?.isWishlisted ?? false,
+      releaseDate:
+          details?.storeDate ??
+          details?.coverDate ??
+          item.storeDate ??
+          item.coverDate,
+      role: item.role,
+      compact: true,
     );
   }
 }

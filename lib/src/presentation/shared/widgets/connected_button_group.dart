@@ -1,5 +1,7 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 
@@ -80,7 +82,7 @@ class ConnectedScrollGroup<T> extends StatefulWidget {
   final List<ConnectedButton<T>> buttons;
   final T selected;
   final ValueChanged<T> onSelected;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsets padding;
   final Color? offColor;
 
   @override
@@ -123,7 +125,7 @@ class _ConnectedScrollGroupState<T> extends State<ConnectedScrollGroup<T>> {
     final buttons = widget.buttons;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: widget.padding,
+      padding: AppSpacing.of(context).insets(widget.padding),
       child: Row(
         spacing: 3,
         children: [
@@ -196,7 +198,7 @@ class ConnectedTabBar extends StatelessWidget implements PreferredSizeWidget {
                     selected: selected,
                     onSelected: tabs.animateTo,
                   )
-                : Padding(
+                : SpacedPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: ConnectedButtonGroup(
                       buttons: buttons,
@@ -317,8 +319,10 @@ class ConnectedToggle extends StatelessWidget {
                   onTap!();
                 },
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
+            constraints: BoxConstraints(
+              minHeight: AppSpacing.of(context).cover(48),
+            ),
+            child: SpacedPadding(
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPadding,
                 vertical: stacked ? 12 : 8,

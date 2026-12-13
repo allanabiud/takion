@@ -5,6 +5,7 @@ import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:mobile_scanner/mobile_scanner.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
@@ -233,7 +234,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
         children: [
           Expanded(
             flex: 1,
-            child: Padding(
+            child: SpacedPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.card),
@@ -250,7 +251,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                     return Container(
                       color: Colors.black,
                       alignment: Alignment.center,
-                      child: Padding(
+                      child: SpacedPadding(
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -260,7 +261,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                               color: Colors.white,
                               size: 32,
                             ),
-                            const SizedBox(height: 8),
+                            const VGap(8),
                             Text(
                               error.errorCode ==
                                       MobileScannerErrorCode.permissionDenied
@@ -285,7 +286,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
             flex: 2,
             child: Column(
               children: [
-                Padding(
+                SpacedPadding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Row(
                     children: [
@@ -326,7 +327,9 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                               direction: DismissDirection.endToStart,
                               background: Container(
                                 alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 24),
+                                padding: context.spaced(
+                                  const EdgeInsets.only(right: 24),
+                                ),
                                 color: theme.colorScheme.errorContainer,
                                 child: Icon(
                                   Icons.delete_outline,

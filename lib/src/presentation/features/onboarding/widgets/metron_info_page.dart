@@ -1,6 +1,7 @@
 import "package:flutter/gestures.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
@@ -98,7 +99,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
               "https://metron.cloud/accounts/signup/",
               theme,
             ),
-            const SizedBox(height: 16),
+            const VGap(16),
             _helpStep(
               ctx,
               2,
@@ -107,7 +108,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
               null,
               theme,
             ),
-            const SizedBox(height: 16),
+            const VGap(16),
             _helpStep(
               ctx,
               3,
@@ -155,7 +156,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const HGap(12),
         Expanded(
           child: linkText != null && linkUrl != null
               ? Text.rich(
@@ -259,7 +260,7 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
                         textInputAction: TextInputAction.done,
                         enabled: !_isConnectingMetron,
                       ),
-                      const SizedBox(height: 16),
+                      const VGap(16),
                       TextButton(
                         onPressed: isOffline ? null : _showApiKeyHelp,
                         child: const Text("Don't have a Metron API token?"),

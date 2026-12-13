@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 
@@ -13,6 +15,7 @@ class StatusIndicatorIcons extends StatefulWidget {
     required this.isWishlisted,
     this.size = 24,
     this.alignEnd = false,
+    this.shrinkToFit = false,
   });
 
   final bool isPulled;
@@ -26,6 +29,13 @@ class StatusIndicatorIcons extends StatefulWidget {
 
   /// Whether the last chip touches the right edge.
   final bool alignEnd;
+
+  /// Whether chips get smaller, and then overlap, where there is little room.
+  /// Use it only where the width is limited.
+  final bool shrinkToFit;
+
+  static const double _gap = 4;
+  static const double _smallest = 18;
 
   /// The shape that stands for something that has been read.
   static const ShapeBorder seal = StarBorder(
@@ -86,19 +96,48 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
     return SizedBox(
       height: widget.size,
-      child: controller == null
-          ? _buildRow(context, 1)
-          : AnimatedBuilder(
-              animation: controller,
-              builder: (context, _) => _buildRow(context, controller.value),
-            ),
+      child: widget.shrinkToFit
+          ? LayoutBuilder(
+              builder: (context, constraints) =>
+                  _buildAnimated(context, constraints.maxWidth),
+            )
+          : _buildAnimated(context, double.infinity),
     );
   }
 
-  Widget _buildRow(BuildContext context, double t) {
+  Widget _buildAnimated(BuildContext context, double width) {
+    final count = widget._flags.where((flag) => flag).length;
+    final full = widget.size;
+    const gap = StatusIndicatorIcons._gap;
+    var size = full;
+    var step = full + gap;
+    if (count > 0 && count * (full + gap) > width) {
+      size = ((width - count * gap) / count).clamp(
+        math.min(StatusIndicatorIcons._smallest, full),
+        full,
+      );
+      step = count == 1
+          ? size + gap
+          : math.min(size + gap, (width - size - gap) / (count - 1));
+    }
+    Widget row(double t) => _buildRow(context, t, size: size, step: step);
+    final controller = _controller;
+    return controller == null
+        ? row(1)
+        : AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) => row(controller.value),
+          );
+  }
+
+  Widget _buildRow(
+    BuildContext context,
+    double t, {
+    required double size,
+    required double step,
+  }) {
     final colors = Theme.of(context).colorScheme;
     final fills = [
       (colors.secondaryContainer, colors.onSecondaryContainer),
@@ -108,9 +147,7 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
     ];
     final shapes = [
       const CircleBorder(),
-      RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(widget.size * 0.28),
-      ),
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(size * 0.28)),
       StatusIndicatorIcons.seal,
       _pentagon,
     ];
@@ -123,6 +160,8 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
           if (now[i] || (_before[i] && t < 1))
             _buildChip(
               context,
+              size: size,
+              step: step,
               icon: _icons[i].$1,
               label: _icons[i].$2,
               fill: fills[i],
@@ -139,23 +178,34 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
 
   Widget _buildChip(
     BuildContext context, {
+    required double size,
+    required double step,
     required IconData icon,
     required String label,
     required (Color, Color) fill,
     required ShapeBorder shape,
     required double amount,
   }) {
-    final size = widget.size;
+    // Each chip takes up [step]. Where that is less than its size, it lies
+    // partly over the one before.
     final chip = Semantics(
       label: label,
-      child: Container(
-        width: size,
+      child: SizedBox(
+        width: step,
         height: size,
-        margin: widget.alignEnd
-            ? const EdgeInsets.only(left: 4)
-            : const EdgeInsets.only(right: 4),
-        decoration: ShapeDecoration(color: fill.$1, shape: shape),
-        child: Icon(icon, size: size * 0.58, color: fill.$2),
+        child: OverflowBox(
+          minWidth: 0,
+          maxWidth: size,
+          alignment: widget.alignEnd
+              ? Alignment.centerRight
+              : Alignment.centerLeft,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: ShapeDecoration(color: fill.$1, shape: shape),
+            child: Icon(icon, size: size * 0.58, color: fill.$2),
+          ),
+        ),
       ),
     );
     if (amount == 1) return chip;

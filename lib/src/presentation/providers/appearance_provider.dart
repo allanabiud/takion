@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/storage/drift_database_provider.dart";
 import "package:takion/src/core/theme/accent_colors.dart";
@@ -55,9 +56,19 @@ final appThemesProvider = Provider<({ThemeData light, ThemeData dark})>((ref) {
   final trueBlack = ref.watch(
     themeProvider.select((settings) => settings.value?.darkIsTrueBlack),
   );
+  final isCompact = ref.watch(
+    themeProvider.select((settings) => settings.value?.compactSpacing),
+  );
+  final spacing = isCompact ?? false
+      ? AppSpacing.compact
+      : AppSpacing.comfortable;
   final colors = wallpaper ?? accent.colors;
   return (
-    light: AppThemes.light(colors: colors),
-    dark: AppThemes.dark(colors: colors, darkIsTrueBlack: trueBlack ?? false),
+    light: AppThemes.light(colors: colors, spacing: spacing),
+    dark: AppThemes.dark(
+      colors: colors,
+      darkIsTrueBlack: trueBlack ?? false,
+      spacing: spacing,
+    ),
   );
 });

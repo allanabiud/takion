@@ -89,7 +89,7 @@ class EntityCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const VGap(6),
               if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
                 Text(
                   subtitle!,

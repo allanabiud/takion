@@ -44,7 +44,7 @@ class ReadingWeek extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,7 +160,7 @@ class _Day extends StatelessWidget {
               ),
               child: reads == 0
                   ? null
-                  : Padding(
+                  : SpacedPadding(
                       padding: const EdgeInsets.all(8),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,

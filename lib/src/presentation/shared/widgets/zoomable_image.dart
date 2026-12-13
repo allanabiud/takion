@@ -103,6 +103,8 @@ class _ZoomableImageState extends State<ZoomableImage>
       child: InteractiveViewer(
         transformationController: _transform,
         maxScale: 5,
+        // A zoomed picture may use the whole page.
+        clipBehavior: Clip.none,
         panEnabled: _isZoomed,
         child: SizedBox.expand(
           child: heroTag == null

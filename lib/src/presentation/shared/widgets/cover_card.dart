@@ -1,4 +1,6 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/cover_caption.dart";
 
@@ -23,7 +25,9 @@ class CoverCard extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   static const double defaultWidth = 132;
-  static const double gap = 8;
+
+  /// The space between two cards.
+  static double gapOf(BuildContext context) => AppSpacing.of(context).size(8);
   static const BorderRadius corners = BorderRadius.vertical(
     top: Radius.circular(AppRadius.coverCard),
     bottom: Radius.circular(AppRadius.inner),
@@ -36,15 +40,17 @@ class CoverCard extends StatelessWidget {
     required Iterable<String> names,
     required double width,
     bool compact = false,
-  }) =>
-      width * 1.5 +
-      _padding.vertical +
-      CoverCaption.heightFor(
-        context,
-        names: names,
-        width: width - _padding.horizontal,
-        compact: compact,
-      );
+  }) {
+    final padding = AppSpacing.of(context).insets(_padding);
+    return width * 1.5 +
+        padding.vertical +
+        CoverCaption.heightFor(
+          context,
+          names: names,
+          width: width - padding.horizontal,
+          compact: compact,
+        );
+  }
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -61,7 +67,7 @@ class CoverCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             cover,
-            Padding(padding: _padding, child: caption),
+            SpacedPadding(padding: _padding, child: caption),
           ],
         ),
       ),

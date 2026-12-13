@@ -1,6 +1,8 @@
 import "package:flutter/foundation.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
@@ -72,7 +74,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Padding(
+                      SpacedPadding(
                         padding: const EdgeInsets.only(top: 12, bottom: 16),
                         child: Center(
                           child: Container(
@@ -85,7 +87,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                           ),
                         ),
                       ),
-                      Padding(
+                      SpacedPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Row(
                           children: [
@@ -97,7 +99,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                                 BlendMode.srcIn,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const HGap(12),
                             Expanded(
                               child: Text(
                                 "Open source licenses",
@@ -109,7 +111,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const VGap(16),
                       Divider(
                         height: 1,
                         color: theme.colorScheme.outlineVariant,
@@ -138,10 +140,12 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                                 }
                               });
                             },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 14,
+                            child: SpacedPadding(
+                              padding: context.spaced(
+                                const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 14,
+                                ),
                               ),
                               child: Row(
                                 children: [
@@ -165,8 +169,10 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                             ),
                           ),
                           if (isExpanded)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                            SpacedPadding(
+                              padding: context.spaced(
+                                const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                              ),
                               child: SelectableText(
                                 entry.paragraphs.map((p) => p.text).join("\n"),
                                 style: theme.textTheme.bodySmall?.copyWith(

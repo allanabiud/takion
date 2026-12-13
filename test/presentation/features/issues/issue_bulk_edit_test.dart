@@ -2,10 +2,13 @@ import "package:drift/native.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:mocktail/mocktail.dart";
 import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/domain/repositories.dart";
 import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
+import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -20,10 +23,28 @@ IssueList _issue(int id) => IssueList(
   modified: null,
 );
 
+class _MockRepository extends Mock implements CatalogRepository {}
+
+Finder findRow(String number) => find.byWidgetPredicate(
+  (widget) => widget is IssueListTile && widget.issue.number == number,
+);
+
 void main() {
   late AppDatabase db;
+  late _MockRepository repository;
 
-  setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    // Rows without a cover look for one.
+    repository = _MockRepository();
+    when(() => repository.getSeriesIssueList(any())).thenAnswer(
+      (_) async =>
+          const SeriesIssueListPage(count: 0, currentPage: 1, results: []),
+    );
+    when(
+      () => repository.getIssueDetails(any()),
+    ).thenAnswer((_) async => const IssueDetails(id: 1, number: "1"));
+  });
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 40; i++) {
@@ -37,7 +58,10 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget child) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [driftDatabaseProvider.overrideWithValue(db)],
+        overrides: [
+          driftDatabaseProvider.overrideWithValue(db),
+          metronRepositoryProvider.overrideWithValue(repository),
+        ],
         child: MaterialApp(home: child),
       ),
     );
@@ -138,7 +162,7 @@ void main() {
     await settle(tester);
     expect(find.text("0 selected"), findsOneWidget);
 
-    await tester.tap(find.text("#2"));
+    await tester.tap(findRow("2"));
     await settle(tester);
     expect(find.text("1 selected"), findsOneWidget);
 
@@ -160,15 +184,15 @@ void main() {
       onRefresh: () async {},
     );
     await pump(tester, list(AsyncData([_issue(1)])));
-    expect(find.text("#1"), findsOneWidget);
+    expect(findRow("1"), findsOneWidget);
 
     await pump(tester, list(const AsyncLoading()));
-    expect(find.text("#1"), findsOneWidget);
+    expect(findRow("1"), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
     await pump(tester, list(AsyncData([_issue(2)])));
-    expect(find.text("#1"), findsNothing);
-    expect(find.text("#2"), findsOneWidget);
+    expect(findRow("1"), findsNothing);
+    expect(findRow("2"), findsOneWidget);
     await closeApp(tester);
   });
 }

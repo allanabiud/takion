@@ -33,7 +33,7 @@ class SeriesShelf extends ConsumerWidget {
         color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(AppRadius.group),
       ),
-      child: Padding(
+      child: SpacedPadding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

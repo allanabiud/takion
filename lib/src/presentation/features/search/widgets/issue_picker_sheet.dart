@@ -93,7 +93,7 @@ Future<List<IssueList>?> showIssuePickerSheet(
                 ),
                 const SizedBox(height: 4),
                 if (filtered.isEmpty)
-                  Padding(
+                  SpacedPadding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Text(
                       'No issues match "$filterText"',
@@ -132,7 +132,7 @@ Future<List<IssueList>?> showIssuePickerSheet(
                       },
                     ),
                   ),
-                Padding(
+                SpacedPadding(
                   padding: const EdgeInsets.fromLTRB(0, 8, 0, 0),
                   child: SizedBox(
                     width: double.infinity,

@@ -6,11 +6,11 @@ import "package:takion/src/core/network/request_priority.dart";
 import "package:takion/src/presentation/providers/keep_alive_for.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
-/// Fetches the first page of issues for series that have no cover or issue
-/// count stored, which supplies both.
+/// Fetches what a list is missing, such as the first page of issues for series
+/// without a stored cover.
 ///
 /// A long list can ask for many at once, so requests run a few at a time, in
-/// the background, and are dropped if the series scrolls away first.
+/// the background, and are dropped if everything that asked scrolls away first.
 class SeriesCoverFetcher {
   SeriesCoverFetcher(this._fetch);
 
@@ -20,6 +20,7 @@ class SeriesCoverFetcher {
 
   final Future<void> Function(int seriesId) _fetch;
   final _waiting = <int>{};
+  final _askers = <int, Set<Object>>{};
   final _active = <int>{};
   final _finished = <int>{};
   final _attempts = <int, int>{};
@@ -27,7 +28,9 @@ class SeriesCoverFetcher {
   final _finishing = <int, Completer<void>>{};
   bool _isDisposed = false;
 
-  void request(int seriesId) {
+  /// [asker] is whatever needs it, when more than one thing can.
+  void request(int seriesId, [Object? asker]) {
+    if (asker != null) (_askers[seriesId] ??= {}).add(asker);
     if (_isDisposed ||
         seriesId <= 0 ||
         _active.contains(seriesId) ||
@@ -39,23 +42,29 @@ class SeriesCoverFetcher {
     _startNext();
   }
 
-  /// Like [request], and completes once the series has been fetched or given up.
-  Future<void> fetch(int seriesId) async {
+  /// Like [request], and completes once the series has been fetched, given up
+  /// or dropped.
+  Future<void> fetch(int seriesId, [Object? asker]) async {
     if (_isDisposed || seriesId <= 0 || _finished.contains(seriesId)) return;
     final finishing = _finishing.putIfAbsent(seriesId, Completer<void>.new);
-    request(seriesId);
+    request(seriesId, asker);
     await finishing.future;
   }
 
   void _finish(int seriesId) {
+    _askers.remove(seriesId);
     _finished.add(seriesId);
     _finishing.remove(seriesId)?.complete();
   }
 
-  /// Drops [seriesId] unless it has already started.
-  void cancel(int seriesId) {
+  /// Drops [seriesId] unless it has already started or another asker needs it.
+  void cancel(int seriesId, [Object? asker]) {
+    final askers = _askers[seriesId]?..remove(asker);
+    if (askers != null && askers.isNotEmpty) return;
+    _askers.remove(seriesId);
     _waiting.remove(seriesId);
     _retries.remove(seriesId)?.cancel();
+    if (!_active.contains(seriesId)) _finishing.remove(seriesId)?.complete();
   }
 
   void _startNext() {
@@ -99,6 +108,7 @@ class SeriesCoverFetcher {
       timer.cancel();
     }
     _retries.clear();
+    _askers.clear();
     _finishing.clear();
   }
 }
@@ -113,21 +123,30 @@ final seriesCoverFetcherProvider = Provider<SeriesCoverFetcher>((ref) {
   return fetcher;
 });
 
+/// The same for the details of single comics.
+final issueDetailsFetcherProvider = Provider<SeriesCoverFetcher>((ref) {
+  final repository = ref.watch(metronRepositoryProvider);
+  final fetcher = SeriesCoverFetcher(repository.getIssueDetails);
+  ref.onDispose(fetcher.dispose);
+  return fetcher;
+});
+
 /// Emits [source], and asks for the series to be fetched while it has no value
 /// and something on screen is showing it.
 Stream<T?> _fetchingWhenMissing<T>(Ref ref, int seriesId, Stream<T?> source) {
   ref.keepAliveFor(const Duration(minutes: 2));
   final fetcher = ref.watch(seriesCoverFetcherProvider);
+  final asker = Object();
   var isMissing = false;
   ref
-    ..onCancel(() => fetcher.cancel(seriesId))
+    ..onCancel(() => fetcher.cancel(seriesId, asker))
     ..onResume(() {
-      if (isMissing) fetcher.request(seriesId);
+      if (isMissing) fetcher.request(seriesId, asker);
     });
 
   return source.distinct().map((value) {
     isMissing = value == null;
-    if (isMissing) fetcher.request(seriesId);
+    if (isMissing) fetcher.request(seriesId, asker);
     return value;
   });
 }
@@ -155,43 +174,89 @@ final cachedSeriesIssueCountProvider = StreamProvider.autoDispose
       ),
     );
 
-typedef IssueCoverKey = ({int issueId, int seriesId});
+/// The cover of one comic if one is stored, which never asks Metron.
+final storedIssueCoverProvider = StreamProvider.autoDispose
+    .family<String?, int>(
+      (ref, issueId) => ref
+          .watch(metronEntityDaoProvider)
+          .watchIssue(issueId)
+          .map((issue) => issue?.imageUrl)
+          .distinct(),
+    );
 
-/// The stored cover of one comic. A collection that was just synced has none,
-/// so the series' first page is fetched while it is missing, which also
-/// supplies the covers of the comics around it.
+/// A comic and, when it is known, its series.
+typedef IssueCoverKey = ({int issueId, int? seriesId});
+
+/// The stored cover of one comic, which updates as soon as one is stored.
+///
+/// A collection that was just synced has none, and neither do the comics of a
+/// reading list. The series' first page is fetched then, which also supplies
+/// the covers of the comics around it, and the comic itself only if it is not
+/// on that page.
 final issueCoverImageProvider = StreamProvider.autoDispose
     .family<String?, IssueCoverKey>((ref, key) {
       ref.keepAliveFor(const Duration(minutes: 2));
-      final fetcher = ref.watch(seriesCoverFetcherProvider);
-      final repository = ref.watch(metronRepositoryProvider);
-      var hasAsked = false;
+      final seriesFetcher = ref.watch(seriesCoverFetcherProvider);
+      final issueFetcher = ref.watch(issueDetailsFetcherProvider);
+      final dao = ref.watch(metronEntityDaoProvider);
+      final seriesId = key.seriesId ?? 0;
+      final asker = Object();
+      var isShown = true;
+      var isAsking = false;
       String? cover;
 
+      String? usable(String? url) =>
+          url == null || url.trim().isEmpty ? null : url;
+
       Future<void> fetchMissing() async {
-        hasAsked = true;
-        await fetcher.fetch(key.seriesId);
-        // Long series have comics that are not on the first page.
-        await Future<void>.delayed(const Duration(seconds: 1));
-        if (!ref.mounted || cover != null) return;
+        if (isAsking || cover != null) return;
+        isAsking = true;
         try {
-          await repository.getIssueDetails(key.issueId);
-        } catch (e) {
-          AppLogger.debug(
-            "Could not fetch a cover for issue ${key.issueId}",
-            error: e,
-          );
+          await seriesFetcher.fetch(seriesId, asker);
+          if (!isShown || !ref.mounted) return;
+          final stored = await dao.getIssue(key.issueId);
+          if (usable(stored?.imageUrl) != null || !isShown || !ref.mounted) {
+            return;
+          }
+          await issueFetcher.fetch(key.issueId, asker);
+        } finally {
+          isAsking = false;
         }
       }
 
-      return ref
-          .watch(metronEntityDaoProvider)
+      ref
+        ..onCancel(() {
+          isShown = false;
+          seriesFetcher.cancel(seriesId, asker);
+          issueFetcher.cancel(key.issueId, asker);
+        })
+        ..onResume(() {
+          isShown = true;
+          unawaited(fetchMissing());
+        });
+
+      return dao
           .watchIssue(key.issueId)
-          .map((issue) => issue?.imageUrl)
+          .map((issue) => usable(issue?.imageUrl))
           .distinct()
           .map((url) {
-            cover = url == null || url.isEmpty ? null : url;
-            if (cover == null && !hasAsked) unawaited(fetchMissing());
-            return cover;
+            cover = url;
+            if (url == null) unawaited(fetchMissing());
+            return url;
           });
     });
+
+/// [known] if it is a picture, or else the comic's stored cover, fetched when
+/// there is none.
+String? watchIssueCover(
+  WidgetRef ref, {
+  required String? known,
+  required int? issueId,
+  int? seriesId,
+}) {
+  if (known != null && known.trim().isNotEmpty) return known;
+  if (issueId == null || issueId <= 0) return null;
+  return ref
+      .watch(issueCoverImageProvider((issueId: issueId, seriesId: seriesId)))
+      .value;
+}

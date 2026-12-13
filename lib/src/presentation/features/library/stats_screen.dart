@@ -18,10 +18,10 @@ import "package:takion/src/presentation/features/library/widgets/streak_calendar
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
-const _gap = SizedBox(height: 24);
+const _gap = VGap(24);
 
-/// Everything the app counts: the streak and goal, what was read and collected
-/// in a chosen period, and the totals of the whole library.
+/// Everything the app counts: the totals of the whole library, the streak and
+/// goal, and then what was read and collected in a chosen period.
 @RoutePage()
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
@@ -83,11 +83,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Padding(
+              _WholeLibrary(longestStreak: shown?.reading.longestStreak),
+              _gap,
+              const SpacedPadding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: ReadingWeek(),
               ),
-              const ReadingGoalCard(margin: EdgeInsets.fromLTRB(16, 12, 16, 0)),
+              const VGap(12),
+              const ReadingGoalCard(),
+              _gap,
+              const StreakCalendarWidget(),
               _gap,
               PeriodSelector(
                 selected: _filter,
@@ -121,12 +126,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   message: "Could not load your stats.",
                 )
               else ...[
-                const SizedBox(height: 24),
+                const VGap(24),
                 const PeriodStatsSkeleton(),
               ],
-              _WholeLibrary(longestStreak: shown?.reading.longestStreak),
-              _gap,
-              const StreakCalendarWidget(),
               _gap,
               TileGroup(
                 rows: [
@@ -176,7 +178,7 @@ class _Reading extends StatelessWidget {
             filter: filter,
           ),
         ),
-        const SizedBox(height: 8),
+        const VGap(8),
         StatCardGrid(
           cards: [
             StatCard(
@@ -359,7 +361,7 @@ class _RankingsState extends State<_Rankings> {
     return Column(
       children: [
         if (hasRead && hasCollected)
-          Padding(
+          SpacedPadding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
             child: ConnectedButtonGroup(
               buttons: const [
@@ -393,56 +395,53 @@ class _WholeLibrary extends ConsumerWidget {
 
     return Column(
       children: [
-        StatsSection(
-          title: "Whole library",
-          hasPanel: false,
-          child: StatCardGrid(
-            cards: [
+        const _LibraryTitle(),
+        StatCardGrid(
+          cards: [
+            StatCard(
+              icon: Icons.inventory_2_outlined,
+              value: "${totals.totalItems}",
+              label: "Comics",
+              color: colors.primary,
+            ),
+            StatCard(
+              icon: Icons.account_balance_wallet_outlined,
+              value: totals.totalValue,
+              label: "Value",
+              color: colors.primary,
+            ),
+            StatCard(
+              icon: Icons.check_circle_outline,
+              value: "${percent.toStringAsFixed(0)}%",
+              label: "Read",
+              color: colors.primary,
+            ),
+            StatCard(
+              icon: Icons.menu_book_outlined,
+              value: "${totals.unreadCount}",
+              label: "To read",
+              color: colors.primary,
+            ),
+            StatCard(
+              icon: Icons.notifications_outlined,
+              value: "$subscriptions",
+              label: "Subscriptions",
+              color: colors.primary,
+            ),
+            StatCard(
+              icon: Icons.turned_in_not,
+              value: "${totals.wishlistCount}",
+              label: "Wishlist",
+              color: colors.primary,
+            ),
+            if (longestStreak case final longest?)
               StatCard(
-                icon: Icons.inventory_2_outlined,
-                value: "${totals.totalItems}",
-                label: "Comics",
+                icon: Icons.emoji_events_outlined,
+                value: "$longest",
+                label: "Longest streak",
                 color: colors.primary,
               ),
-              StatCard(
-                icon: Icons.account_balance_wallet_outlined,
-                value: totals.totalValue,
-                label: "Value",
-                color: colors.primary,
-              ),
-              StatCard(
-                icon: Icons.check_circle_outline,
-                value: "${percent.toStringAsFixed(0)}%",
-                label: "Read",
-                color: colors.primary,
-              ),
-              StatCard(
-                icon: Icons.menu_book_outlined,
-                value: "${totals.unreadCount}",
-                label: "To read",
-                color: colors.primary,
-              ),
-              StatCard(
-                icon: Icons.notifications_outlined,
-                value: "$subscriptions",
-                label: "Subscriptions",
-                color: colors.primary,
-              ),
-              StatCard(
-                icon: Icons.turned_in_not,
-                value: "${totals.wishlistCount}",
-                label: "Wishlist",
-                color: colors.primary,
-              ),
-              if (longestStreak case final longest?)
-                StatCard(
-                  icon: Icons.emoji_events_outlined,
-                  value: "$longest",
-                  label: "Longest streak",
-                  color: colors.primary,
-                ),
-            ],
-          ),
+          ],
         ),
         if (totals.byFormat.isNotEmpty)
           StatsSection(
@@ -461,6 +460,16 @@ class _WholeLibrary extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _LibraryTitle extends StatelessWidget {
+  const _LibraryTitle();
+
+  @override
+  Widget build(BuildContext context) => const SpacedPadding(
+    padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+    child: SectionHeader(title: "Your library"),
+  );
 }
 
 class _RecentReadTile extends StatelessWidget {

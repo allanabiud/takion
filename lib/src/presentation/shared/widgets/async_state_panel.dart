@@ -1,4 +1,6 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/errors/app_failure.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:takion/src/presentation/shared/widgets/status_indicator_icons.dart";
@@ -185,7 +187,7 @@ class AsyncStatePanel extends StatelessWidget {
           children: [
             const SizedBox(width: 18, height: 18, child: StarLoader()),
             if (message != null) ...[
-              const SizedBox(width: 12),
+              const HGap(12),
               Text(message!, style: theme.textTheme.bodySmall),
             ],
           ],
@@ -219,7 +221,7 @@ class AsyncStatePanel extends StatelessWidget {
                 children: [
                   const StarLoader(),
                   if (message != null) ...[
-                    const SizedBox(height: 12),
+                    const VGap(12),
                     Text(
                       message!,
                       textAlign: TextAlign.center,
@@ -233,14 +235,14 @@ class AsyncStatePanel extends StatelessWidget {
                 children: [
                   if (icon != null) ...[
                     Container(
-                      padding: const EdgeInsets.all(24),
+                      padding: context.spaced(const EdgeInsets.all(24)),
                       decoration: ShapeDecoration(
                         color: effectiveIconBg,
                         shape: StatusIndicatorIcons.seal,
                       ),
                       child: Icon(icon, size: 36, color: effectiveIconColor),
                     ),
-                    const SizedBox(height: 16),
+                    const VGap(16),
                   ],
                   if (title != null) ...[
                     Text(
@@ -250,7 +252,7 @@ class AsyncStatePanel extends StatelessWidget {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                   ],
                   Text(
                     errorMessage ?? "Something went wrong.",
@@ -260,7 +262,7 @@ class AsyncStatePanel extends StatelessWidget {
                     ),
                   ),
                   if (onRetry != null) ...[
-                    const SizedBox(height: 16),
+                    const VGap(16),
                     FilledButton.tonal(
                       onPressed: onRetry,
                       child: Text(retryLabel),

@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 
@@ -15,7 +16,7 @@ Widget buildSettingsGroup(
         padding: const EdgeInsets.only(left: 4),
         child: _groupTitle(context, title),
       ),
-      const SizedBox(height: 8),
+      const VGap(8),
       for (final (i, row) in rows.indexed)
         GroupedSurface(
           horizontalMargin: 0,
@@ -41,11 +42,11 @@ Widget buildSettingsPanel(
         padding: const EdgeInsets.only(left: 4),
         child: _groupTitle(context, title),
       ),
-      const SizedBox(height: 8),
+      const VGap(8),
       Material(
         color: Theme.of(context).colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(AppRadius.group),
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.all(16),
           child: Column(children: children),
         ),
@@ -68,7 +69,7 @@ Widget buildSettingsRow(String label, String value, {Color? color}) {
             overflow: TextOverflow.clip,
           ),
         ),
-        const SizedBox(width: 12),
+        const HGap(12),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 60),
           child: Text(
@@ -97,7 +98,7 @@ Widget _groupTitle(BuildContext context, String title) {
 }
 
 Widget buildSettingsSectionHeader(BuildContext context, String title) {
-  return Padding(
+  return SpacedPadding(
     padding: const EdgeInsets.fromLTRB(20, 20, 16, 8),
     child: _groupTitle(context, title),
   );

@@ -1,11 +1,11 @@
 import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/home/main_screen.dart";
 import "package:takion/src/presentation/features/home/providers/home_trending_provider.dart";
 import "package:takion/src/presentation/features/home/widgets/continue_reading_cards.dart";
 import "package:takion/src/presentation/features/home/widgets/trending_carousel.dart";
@@ -14,7 +14,6 @@ import "package:takion/src/presentation/features/library/providers/pulls_provide
 import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 @RoutePage()
 class HomeScreen extends ConsumerWidget {
@@ -29,12 +28,13 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       body: SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: FloatingDock.bottomSpace(context)),
+        padding: EdgeInsets.only(
+          top: 4,
+          bottom: FloatingDock.bottomSpace(context),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _SearchPill(),
-            const SizedBox(height: 18),
             trending.when(
               skipLoadingOnReload: true,
               data: (entries) => entries.isEmpty
@@ -46,7 +46,7 @@ class HomeScreen extends ConsumerWidget {
             ),
             if (continueReading.value case final suggestions?
                 when suggestions.isNotEmpty) ...[
-              const SizedBox(height: 24),
+              const VGap(24),
               _Header(
                 title: "Continue reading",
                 onViewAll: () =>
@@ -54,16 +54,16 @@ class HomeScreen extends ConsumerWidget {
               ),
               ContinueReadingCards(suggestions: suggestions),
             ],
-            const SizedBox(height: 24),
+            const VGap(24),
             _WeekSection(
               title: "Out this week",
               emptyMessage: "No new releases this week.",
               week: thisWeek,
             ),
-            const SizedBox(height: 24),
+            const VGap(24),
             const _Header(title: "Browse Metron"),
             const _BrowseRow(),
-            const SizedBox(height: 24),
+            const VGap(24),
             _WeekSection(
               title: "Next week",
               emptyMessage: "No releases announced for next week.",
@@ -84,7 +84,7 @@ class _Header extends StatelessWidget {
   final VoidCallback? onViewAll;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SpacedPadding(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
     child: SectionHeader(
       title: title,
@@ -100,58 +100,10 @@ class _Note extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SpacedPadding(
     padding: const EdgeInsets.symmetric(horizontal: 16),
     child: Text(text),
   );
-}
-
-class _SearchPill extends StatelessWidget {
-  const _SearchPill();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Material(
-        color: theme.colorScheme.surfaceContainerHigh,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () =>
-              context.findAncestorStateOfType<MainScreenState>()?.openSearch(),
-          child: SizedBox(
-            height: 56,
-            child: Row(
-              children: [
-                const SizedBox(width: 16),
-                Icon(Icons.search, color: color),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    "Search comics",
-                    style: theme.textTheme.bodyLarge?.copyWith(color: color),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  tooltip: "Scan barcode",
-                  icon: const Icon(LucideIcons.scanBarcode),
-                  color: theme.colorScheme.primary,
-                  onPressed: () =>
-                      context.pushRoute(const BarcodeScannerRoute()),
-                ),
-                const SizedBox(width: 4),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// The comics of one week, with the user's pulls first.
@@ -238,7 +190,7 @@ class _BrowseRow extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: context.spaced(const EdgeInsets.symmetric(horizontal: 16)),
       child: Row(
         spacing: 3,
         children: [
@@ -254,7 +206,7 @@ class _BrowseRow extends StatelessWidget {
                 onTap: () => context.pushRoute(route),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
+                  child: SpacedPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       spacing: 8,

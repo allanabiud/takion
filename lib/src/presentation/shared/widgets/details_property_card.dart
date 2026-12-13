@@ -1,5 +1,6 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
@@ -156,13 +157,13 @@ class _FactTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
+        child: SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
               if (item.icon case final icon?) ...[
                 Icon(icon, size: 22, color: iconColor),
-                const SizedBox(width: 12),
+                const HGap(12),
               ],
               Expanded(
                 child: Column(
@@ -187,7 +188,7 @@ class _FactTile extends StatelessWidget {
                 ),
               ),
               if (onTap != null) ...[
-                const SizedBox(width: 6),
+                const HGap(6),
                 Icon(
                   item.onTap != null
                       ? Icons.chevron_right

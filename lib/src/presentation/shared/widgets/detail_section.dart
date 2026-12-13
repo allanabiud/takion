@@ -1,6 +1,8 @@
 import "dart:math" as math;
 
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/shared/widgets/detail_header.dart";
 import "package:takion/src/presentation/shared/widgets/entity_card.dart";
 import "package:takion/src/presentation/shared/widgets/person_card.dart";
@@ -19,7 +21,7 @@ class DetailSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final margin = fullWidth ? 0.0 : DetailLayout.margin;
-    return SliverPadding(
+    return SliverSpacedPadding(
       padding: EdgeInsets.fromLTRB(margin, DetailLayout.sectionGap, margin, 0),
       sliver: SliverToBoxAdapter(child: child),
     );
@@ -67,10 +69,11 @@ class DetailCardStrip extends StatelessWidget {
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(
-            horizontal: DetailLayout.margin - inset,
+            horizontal:
+                AppSpacing.of(context).size(DetailLayout.margin) - inset,
           ),
           itemCount: itemCount,
-          separatorBuilder: (_, _) => SizedBox(width: spacing),
+          separatorBuilder: (_, _) => HGap(spacing),
           itemBuilder: itemBuilder,
         ),
       ),
