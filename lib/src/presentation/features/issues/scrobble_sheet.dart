@@ -167,7 +167,7 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
               title: "Add to reading list",
               onTap: () => AddToLocalReadingListBottomSheet.show(
                 context: callerContext,
-                targetId: "issue-$issueId",
+                ids: [issueId],
                 isSeries: false,
               ),
             ),

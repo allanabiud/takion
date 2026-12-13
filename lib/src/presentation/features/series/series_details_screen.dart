@@ -201,7 +201,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
         toActions: (d) => _buildActions(d, isSubscribed: isSubscribed),
         onAddToReadingList: () => AddToLocalReadingListBottomSheet.show(
           context: context,
-          targetId: "series-${widget.seriesId}",
+          ids: [widget.seriesId],
           isSeries: true,
         ),
         onRefresh: (_) => refreshDetails(context),

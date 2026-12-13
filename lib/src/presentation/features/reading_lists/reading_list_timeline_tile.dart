@@ -111,13 +111,8 @@ class ReadingListTimelineTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    bool isRead(int index) {
-      final item = items[index];
-      return ref
-              .watch(readingListItemEffectiveReadStatusProvider(item))
-              .value ??
-          item.isRead;
-    }
+    bool isRead(int index) =>
+        ref.watch(readingListItemIsReadProvider(items[index]));
 
     Color line({required bool isDone}) =>
         isDone ? colors.primary : colors.surfaceContainerHighest;
@@ -194,7 +189,6 @@ class ReadingListEditRow extends StatelessWidget {
     required this.index,
     required this.count,
     required this.isSelected,
-    required this.isRemoving,
     required this.onSelected,
     required this.onRemove,
   });
@@ -203,49 +197,44 @@ class ReadingListEditRow extends StatelessWidget {
   final int index;
   final int count;
   final bool isSelected;
-  final bool isRemoving;
   final VoidCallback onSelected;
   final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return AnimatedOpacity(
-      duration: AppMotion.of(context, AppMotion.fadeDuration),
-      opacity: isRemoving ? 0 : 1,
-      child: GroupedSurface(
-        isFirst: index == 0,
-        isLast: index == count - 1,
-        selected: isSelected,
-        onTap: onSelected,
-        child: Row(
-          children: [
-            ReorderableDragStartListener(
-              index: index,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 24),
-                child: Icon(Icons.drag_indicator_rounded),
+    return GroupedSurface(
+      isFirst: index == 0,
+      isLast: index == count - 1,
+      selected: isSelected,
+      onTap: onSelected,
+      child: Row(
+        children: [
+          ReorderableDragStartListener(
+            index: index,
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 24),
+              child: Icon(Icons.drag_indicator_rounded),
+            ),
+          ),
+          Expanded(
+            child: IgnorePointer(
+              child: ReadingListItemRow(
+                item: item,
+                isFirst: false,
+                isLast: false,
+                selected: isSelected,
               ),
             ),
-            Expanded(
-              child: IgnorePointer(
-                child: ReadingListItemRow(
-                  item: item,
-                  isFirst: false,
-                  isLast: false,
-                  selected: isSelected,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: "Remove from list",
-              icon: const Icon(Icons.delete_outline),
-              color: colors.error,
-              onPressed: onRemove,
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: "Remove from list",
+            icon: const Icon(Icons.delete_outline),
+            color: colors.error,
+            onPressed: onRemove,
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
     );
   }

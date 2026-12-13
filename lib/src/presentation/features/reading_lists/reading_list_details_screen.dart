@@ -10,6 +10,7 @@ import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sharing/reading_list_sharing_service.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
@@ -29,7 +30,6 @@ import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:url_launcher/url_launcher.dart";
-import "package:uuid/uuid.dart";
 
 @RoutePage()
 class ReadingListDetailsScreen extends ConsumerStatefulWidget {
@@ -47,13 +47,14 @@ class ReadingListDetailsScreen extends ConsumerStatefulWidget {
       _ReadingListDetailsScreenState();
 }
 
-enum _ReadingListMenuAction { edit, share, browser, refresh, delete }
+enum _ReadingListMenuAction { edit, copy, share, browser, refresh, delete }
 
 class _ReadingListDetailsScreenState
     extends ConsumerState<ReadingListDetailsScreen>
     with FavoriteToggleActions, ResourceUrlActions<MetronReadingListDetail> {
   bool _isLoadingFollow = false;
   bool _isAddingMissingToWishlist = false;
+  bool _wasChecked = false;
 
   int? get _resolvedMetronId {
     if (widget.id != null) return widget.id;
@@ -104,50 +105,15 @@ class _ReadingListDetailsScreenState
     );
   }
 
+  LocalReadingListsNotifier get _lists =>
+      ref.read(localReadingListsProvider.notifier);
+
   Future<void> _followMetronList(MetronReadingListDetailData data) async {
     setState(() => _isLoadingFollow = true);
     try {
-      final detail = data.detail;
-      final items = data.items;
-
-      final readingListItems = items.map((item) {
-        return LocalReadingListItem(
-          targetId: "issue-${item.issueId}",
-          isSeries: false,
-          role: ItemRole.standard,
-          isRead: false,
-          seriesName: item.seriesName,
-          seriesVolume: item.seriesVolume,
-          issueNumber: item.issueNumber,
-          seriesId: item.seriesId,
-          yearBegan: item.yearBegan,
-          coverDate: item.coverDate,
-          storeDate: item.storeDate,
-        );
-      }).toList();
-
-      final now = DateTime.now().toUtc();
-      final list = LocalReadingList(
-        id: const Uuid().v4(),
-        title: detail.name,
-        description: detail.desc ?? "",
-        isOrdered: true,
-        contentType: ListContentType.issue,
-        createdAt: now,
-        updatedAt: now,
-        items: readingListItems,
-        metronSourceId: _resolvedMetronId,
-        metronAttributionSource: detail.attributionSource,
-        metronAttributionUrl: detail.attributionUrl,
-        metronImageUrl: detail.image,
-        metronListType: detail.listType,
-        lastSyncedAt: now,
-      );
-
-      await ref.read(localReadingListsProvider.notifier).addList(list);
-
+      await _lists.followMetronList(data);
       if (mounted) {
-        TakionAlerts.success(context, "Reading list followed & cached offline");
+        TakionAlerts.success(context, "Added to your reading lists");
       }
     } catch (e) {
       if (mounted) {
@@ -159,6 +125,35 @@ class _ReadingListDetailsScreenState
       }
     } finally {
       if (mounted) setState(() => _isLoadingFollow = false);
+    }
+  }
+
+  Future<void> _copy(LocalReadingList list) async {
+    try {
+      final copy = await _lists.copyList(list);
+      if (!mounted) return;
+      TakionAlerts.success(context, "Copied to a list of your own");
+      context.replaceRoute(ReadingListDetailsRoute(listId: copy.id));
+    } catch (e) {
+      if (!mounted) return;
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Could not copy the reading list",
+      );
+    }
+  }
+
+  Future<void> _share(LocalReadingList list) async {
+    try {
+      await ref.read(readingListSharingServiceProvider).shareReadingList(list);
+    } catch (e) {
+      if (!mounted) return;
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Could not share the reading list",
+      );
     }
   }
 
@@ -199,12 +194,19 @@ class _ReadingListDetailsScreenState
       ),
     );
 
-    if (confirmed == true) {
-      await ref.read(localReadingListsProvider.notifier).deleteList(list.id);
-      if (context.mounted) {
-        TakionAlerts.success(context, successText);
-        context.router.pop();
-      }
+    if (confirmed != true) return;
+    try {
+      await _lists.deleteList(list.id);
+      if (!context.mounted) return;
+      TakionAlerts.success(context, successText);
+      context.router.pop();
+    } catch (e) {
+      if (!context.mounted) return;
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Could not remove the reading list",
+      );
     }
   }
 
@@ -213,47 +215,42 @@ class _ReadingListDetailsScreenState
   ) async {
     setState(() => _isAddingMissingToWishlist = true);
     try {
-      final statusMap = await ref.read(collectionIssueStatusMapProvider.future);
-      final wishlistRepo = ref.read(localWishlistRepositoryProvider);
-
-      final missingIssueIds = <int>[];
-      for (final item in items) {
-        if (item.isSeries) continue;
-        final id = int.tryParse(item.targetId.replaceAll(RegExp(r"^.*-"), ""));
-        if (id == null || id <= 0) continue;
-
-        final status = statusMap[id];
-        final isCollected =
-            status != null && (status.isCollected || status.isRead);
-        final isWishlisted = status != null && status.isWishlisted;
-
-        if (!isCollected && !isWishlisted) {
-          missingIssueIds.add(id);
-        }
-      }
-
-      if (missingIssueIds.isEmpty) {
-        if (mounted) {
-          TakionAlerts.info(
-            context,
-            "All issues are already in your collection or wishlist!",
-          );
-        }
+      final statuses = await ref.read(collectionIssueStatusMapProvider.future);
+      if (!mounted) return;
+      final missing = [
+        for (final item in items)
+          if (!item.isSeries && item.metronId > 0)
+            if (statuses[item.metronId] case final status
+                when status == null ||
+                    !(status.isCollected ||
+                        status.isRead ||
+                        status.isWishlisted))
+              item,
+      ];
+      if (missing.isEmpty) {
+        TakionAlerts.info(context, "Nothing is missing from this list");
         return;
       }
-
-      int addedCount = 0;
-      for (final issueId in missingIssueIds) {
-        await wishlistRepo.addToWishList(issueId: issueId);
-        addedCount++;
-      }
-
-      if (mounted) {
-        TakionAlerts.success(
-          context,
-          "Added $addedCount missing ${addedCount == 1 ? 'issue' : 'issues'} to wishlist",
-        );
-      }
+      final wishlist = ref.read(localWishlistRepositoryProvider);
+      await editIssuesWithUndo(
+        context: context,
+        container: ProviderScope.containerOf(context, listen: false),
+        issueIds: [for (final item in missing) item.metronId],
+        edit: () async {
+          for (final item in missing) {
+            await wishlist.addToWishList(
+              issueId: item.metronId,
+              seriesId: item.seriesId,
+              seriesName: item.hasName ? item.seriesName : null,
+              issueNumber: item.issueNumber,
+            );
+          }
+          return missing.length;
+        },
+        message: (count) => count == 1
+            ? "1 comic added to your wishlist"
+            : "$count comics added to your wishlist",
+      );
     } catch (e) {
       if (mounted) {
         TakionAlerts.safeError(
@@ -267,31 +264,30 @@ class _ReadingListDetailsScreenState
     }
   }
 
-  Future<void> _refreshMetronReadingListData(int metronId) async {
+  Future<void> _refresh(LocalReadingList list, {required bool isStored}) async {
     try {
-      final newDetail = await ref
-          .read(catalogRepositoryProvider)
-          .getReadingListDetail(metronId, forceRefresh: true);
-      final newItems = await ref
-          .read(catalogRepositoryProvider)
-          .getReadingListItems(metronId);
-      final newData = MetronReadingListDetailData(
-        detail: newDetail,
-        items: newItems,
+      var hasChanges = true;
+      if (isStored) {
+        hasChanges = await _lists.refreshFollowed(list);
+      } else if (list.metronSourceId case final id?) {
+        await ref
+            .read(catalogRepositoryProvider)
+            .getReadingListDetail(id, forceRefresh: true);
+        ref.invalidate(metronReadingListDetailProvider(id));
+        await ref.read(metronReadingListDetailProvider(id).future);
+      }
+      if (!mounted) return;
+      TakionAlerts.success(
+        context,
+        hasChanges ? "Reading list updated" : "Already up to date",
       );
-      final currentData = ref
-          .read(metronReadingListDetailProvider(metronId))
-          .asData
-          ?.value;
-      if (currentData != newData) {
-        ref.invalidate(metronReadingListDetailProvider(metronId));
-      }
-      if (mounted) {
-        TakionAlerts.success(context, "Reading list refreshed");
-      }
     } catch (e) {
       if (mounted) {
-        TakionAlerts.error(context, "Failed to refresh reading list");
+        TakionAlerts.safeError(
+          context,
+          e,
+          userMessage: "Failed to refresh reading list",
+        );
       }
     }
   }
@@ -360,30 +356,17 @@ class _ReadingListDetailsScreenState
       secondary: [
         DetailIconAction(
           icon: Icons.share,
-          tooltip: "Share",
-          onPressed: () => ref
-              .read(readingListSharingServiceProvider)
-              .shareReadingList(list),
+          tooltip: "Share as a file",
+          onPressed: () => _share(list),
         ),
       ],
     );
   }
 
   Widget _buildUpNext(List<LocalReadingListItem> items) {
-    LocalReadingListItem? nextItem;
-
-    for (int i = 0; i < items.length; i++) {
-      final it = items[i];
-      final readAsync = ref.watch(
-        readingListItemEffectiveReadStatusProvider(it),
-      );
-      final isRead = readAsync.value ?? it.isRead;
-      if (!isRead) {
-        nextItem = it;
-        break;
-      }
-    }
-
+    final nextItem = items
+        .where((item) => !ref.watch(readingListItemIsReadProvider(item)))
+        .firstOrNull;
     if (nextItem == null) return const SizedBox.shrink();
 
     final issueId = nextItem.isSeries ? 0 : nextItem.metronId;
@@ -481,10 +464,10 @@ class _ReadingListDetailsScreenState
                             if (detail != null) {
                               shareResourceUrl(context, detail);
                             } else {
-                              ref
-                                  .read(readingListSharingServiceProvider)
-                                  .shareReadingList(list);
+                              await _share(list);
                             }
+                          case _ReadingListMenuAction.copy:
+                            await _copy(list);
                           case _ReadingListMenuAction.browser:
                             final url =
                                 detail?.attributionUrl ??
@@ -494,10 +477,7 @@ class _ReadingListDetailsScreenState
                               if (uri != null) await launchUrl(uri);
                             }
                           case _ReadingListMenuAction.refresh:
-                            final mId = _resolvedMetronId;
-                            if (mId != null) {
-                              await _refreshMetronReadingListData(mId);
-                            }
+                            await _refresh(list, isStored: detail == null);
                           case _ReadingListMenuAction.delete:
                             _confirmDelete(context, list);
                         }
@@ -507,6 +487,11 @@ class _ReadingListDetailsScreenState
                           const PopupMenuItem(
                             value: _ReadingListMenuAction.edit,
                             child: Text("Edit"),
+                          )
+                        else if (detail == null)
+                          const PopupMenuItem(
+                            value: _ReadingListMenuAction.copy,
+                            child: Text("Copy to edit"),
                           ),
                         const PopupMenuItem(
                           value: _ReadingListMenuAction.share,
@@ -518,12 +503,12 @@ class _ReadingListDetailsScreenState
                             value: _ReadingListMenuAction.browser,
                             child: Text("Open in browser"),
                           ),
-                        if (_resolvedMetronId != null)
+                        if (list.isMetronImported)
                           const PopupMenuItem(
                             value: _ReadingListMenuAction.refresh,
                             child: Text("Refresh from Metron"),
                           ),
-                        if (list.id.isNotEmpty && !list.id.startsWith("temp-"))
+                        if (detail == null)
                           PopupMenuItem(
                             value: _ReadingListMenuAction.delete,
                             child: Text(
@@ -562,9 +547,7 @@ class _ReadingListDetailsScreenState
     required BuildContext context,
     required LocalReadingList list,
     required List<LocalReadingListItem> items,
-    required double progress,
-    required int readCount,
-    required int totalCount,
+    required ReadingListProgress progress,
     required ScrollController scrollController,
     MetronReadingListDetail? detail,
     LocalReadingList? localList,
@@ -578,8 +561,6 @@ class _ReadingListDetailsScreenState
             list: list,
             metronDetail: detail,
             progress: progress,
-            readCount: readCount,
-            totalCount: totalCount,
             favorite: _buildFavorite(localList),
             actions: _buildActionRow(
               list: list,
@@ -588,7 +569,7 @@ class _ReadingListDetailsScreenState
             ),
           ),
         ),
-        if (items.isNotEmpty && progress < 1.0)
+        if (progress.readCount < progress.totalCount)
           SliverToBoxAdapter(child: _buildUpNext(items)),
         SliverToBoxAdapter(
           child: SpacedPadding(
@@ -628,9 +609,7 @@ class _ReadingListDetailsScreenState
     required BuildContext context,
     required LocalReadingList list,
     required List<LocalReadingListItem> items,
-    required double progress,
-    required int readCount,
-    required int totalCount,
+    required ReadingListProgress progress,
     required ScrollController scrollController,
     LocalReadingList? localList,
     MetronReadingListDetailData? metronData,
@@ -642,8 +621,6 @@ class _ReadingListDetailsScreenState
           child: LocalReadingListDetailsSheetHeader(
             list: list,
             progress: progress,
-            readCount: readCount,
-            totalCount: totalCount,
             favorite: _buildFavorite(localList),
             actions: _buildActionRow(
               list: list,
@@ -670,9 +647,6 @@ class _ReadingListDetailsScreenState
                 return ReadingListGridItem(
                   item: item,
                   onTap: () => _openItemDetails(item),
-                  isEditing: false,
-                  isSelected: false,
-                  onRemove: null,
                 );
               }, childCount: items.length),
             ),
@@ -683,82 +657,29 @@ class _ReadingListDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final allLocalLists =
-        ref.watch(localReadingListsProvider).value ??
-        const <LocalReadingList>[];
-
-    LocalReadingList? localList;
-    if (widget.listId != null) {
-      localList = allLocalLists.cast<LocalReadingList?>().firstWhere(
-        (l) => l?.id == widget.listId,
-        orElse: () => null,
-      );
-    }
-    if (localList == null && _resolvedMetronId != null) {
-      localList = allLocalLists.cast<LocalReadingList?>().firstWhere(
-        (l) => l?.metronSourceId == _resolvedMetronId,
-        orElse: () => null,
-      );
-    }
-
-    if (localList != null) {
-      final displayItems = localList.items;
-      final statusAsync = ref.watch(
-        readingListEffectiveStatusProvider(localList),
-      );
-      final status =
-          statusAsync.value ??
-          (readCount: 0, totalCount: displayItems.length, progress: 0.0);
-
-      return Scaffold(
-        body: Stack(
-          children: [
-            _buildHeader(localList, null),
-            DraggableScrollableSheet(
-              initialChildSize: DetailLayout.sheetSize,
-              minChildSize: DetailLayout.sheetSize,
-              maxChildSize: DetailLayout.sheetMaxSize,
-              snap: true,
-              snapSizes: const [
-                DetailLayout.sheetSize,
-                DetailLayout.sheetMaxSize,
-              ],
-              builder: (context, scrollController) {
-                return Material(
-                  color: theme.colorScheme.surface,
-                  borderRadius: DetailLayout.sheetRadius,
-                  clipBehavior: Clip.antiAlias,
-                  child: localList!.isOrdered
-                      ? _buildOrderedSheet(
-                          context: context,
-                          list: localList,
-                          items: displayItems,
-                          progress: status.progress,
-                          readCount: status.readCount,
-                          totalCount: status.totalCount,
-                          scrollController: scrollController,
-                          localList: localList,
-                        )
-                      : _buildUnorderedSheet(
-                          context: context,
-                          list: localList,
-                          items: displayItems,
-                          progress: status.progress,
-                          readCount: status.readCount,
-                          totalCount: status.totalCount,
-                          scrollController: scrollController,
-                          localList: localList,
-                        ),
-                );
-              },
-            ),
-          ],
-        ),
-      );
-    }
+    final lists = ref.watch(localReadingListsProvider);
+    final allLocalLists = lists.value ?? const <LocalReadingList>[];
 
     final metronId = _resolvedMetronId;
+    final localList =
+        allLocalLists.where((l) => l.id == widget.listId).firstOrNull ??
+        (metronId == null
+            ? null
+            : allLocalLists
+                  .where((l) => l.metronSourceId == metronId)
+                  .firstOrNull);
+
+    if (localList != null) {
+      if (!_wasChecked) {
+        _wasChecked = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _lists.refreshIfStale(localList);
+        });
+      }
+      return _buildPage(localList, localList: localList);
+    }
+
+    if (!lists.hasValue && !lists.hasError) return const _Skeleton();
     if (metronId == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -769,98 +690,70 @@ class _ReadingListDetailsScreenState
       );
     }
 
-    final metronAsync = ref.watch(metronReadingListDetailProvider(metronId));
-
-    return metronAsync.when(
-      loading: () => const _Skeleton(),
-      error: (error, _) => Scaffold(
-        appBar: AppBar(),
-        body: AsyncStatePanel.fromFailure(
-          failure: ErrorMapper.fromException(error),
-          onRetry: () =>
-              ref.invalidate(metronReadingListDetailProvider(metronId)),
-        ),
-      ),
-      data: (data) {
-        final detail = data.detail;
-        final items = data.items;
-
-        final readingListItems = items.map((item) {
-          return LocalReadingListItem(
-            targetId: "issue-${item.issueId}",
-            isSeries: false,
-            role: ItemRole.standard,
-            isRead: false,
-            seriesName: item.seriesName,
-            seriesVolume: item.seriesVolume,
-            issueNumber: item.issueNumber,
-            seriesId: item.seriesId,
-            yearBegan: item.yearBegan,
-            coverDate: item.coverDate,
-            storeDate: item.storeDate,
-          );
-        }).toList();
-
-        final syntheticList = LocalReadingList(
-          id: "metron-$metronId",
-          title: detail.name,
-          description: detail.desc ?? "",
-          isOrdered: true,
-          contentType: ListContentType.issue,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-          items: readingListItems,
-          metronSourceId: metronId,
-          metronAttributionSource: detail.attributionSource,
-          metronAttributionUrl: detail.attributionUrl,
-          metronImageUrl: detail.image,
-          metronListType: detail.listType,
-          lastSyncedAt: DateTime.now(),
-        );
-
-        final statusAsync = ref.watch(
-          readingListEffectiveStatusProvider(syntheticList),
-        );
-        final status =
-            statusAsync.value ??
-            (readCount: 0, totalCount: readingListItems.length, progress: 0.0);
-
-        return Scaffold(
-          body: Stack(
-            children: [
-              _buildHeader(syntheticList, detail),
-              DraggableScrollableSheet(
-                initialChildSize: DetailLayout.sheetSize,
-                minChildSize: DetailLayout.sheetSize,
-                maxChildSize: DetailLayout.sheetMaxSize,
-                snap: true,
-                snapSizes: const [
-                  DetailLayout.sheetSize,
-                  DetailLayout.sheetMaxSize,
-                ],
-                builder: (context, scrollController) {
-                  return Material(
-                    color: theme.colorScheme.surface,
-                    borderRadius: DetailLayout.sheetRadius,
-                    clipBehavior: Clip.antiAlias,
-                    child: _buildOrderedSheet(
-                      context: context,
-                      list: syntheticList,
-                      items: readingListItems,
-                      progress: status.progress,
-                      readCount: status.readCount,
-                      totalCount: status.totalCount,
-                      scrollController: scrollController,
-                      detail: detail,
-                      metronData: data,
-                    ),
-                  );
-                },
-              ),
-            ],
+    return ref
+        .watch(metronReadingListDetailProvider(metronId))
+        .when(
+          skipLoadingOnReload: true,
+          loading: () => const _Skeleton(),
+          error: (error, _) => Scaffold(
+            appBar: AppBar(),
+            body: AsyncStatePanel.fromFailure(
+              failure: ErrorMapper.fromException(error),
+              onRetry: () =>
+                  ref.invalidate(metronReadingListDetailProvider(metronId)),
+            ),
           ),
+          data: (data) => _buildPage(data.asList, metronData: data),
         );
-      },
+  }
+
+  Widget _buildPage(
+    LocalReadingList list, {
+    LocalReadingList? localList,
+    MetronReadingListDetailData? metronData,
+  }) {
+    final progress = ref.watch(readingListProgressProvider(list));
+    return Scaffold(
+      body: Stack(
+        children: [
+          _buildHeader(list, metronData?.detail),
+          DraggableScrollableSheet(
+            initialChildSize: DetailLayout.sheetSize,
+            minChildSize: DetailLayout.sheetSize,
+            maxChildSize: DetailLayout.sheetMaxSize,
+            snap: true,
+            snapSizes: const [
+              DetailLayout.sheetSize,
+              DetailLayout.sheetMaxSize,
+            ],
+            builder: (context, scrollController) => Material(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: DetailLayout.sheetRadius,
+              clipBehavior: Clip.antiAlias,
+              child: list.isOrdered
+                  ? _buildOrderedSheet(
+                      context: context,
+                      list: list,
+                      items: list.items,
+                      progress: progress,
+                      scrollController: scrollController,
+                      detail: metronData?.detail,
+                      localList: localList,
+                      metronData: metronData,
+                    )
+                  : _buildUnorderedSheet(
+                      context: context,
+                      list: list,
+                      items: list.items,
+                      progress: progress,
+                      scrollController: scrollController,
+                      localList: localList,
+                      metronData: metronData,
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

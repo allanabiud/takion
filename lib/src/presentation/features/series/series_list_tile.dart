@@ -32,6 +32,8 @@ class SeriesListTile extends ConsumerWidget {
   /// many are owned.
   final bool countsRead;
   final String? syncStatus;
+  final bool selected;
+  final Widget? trailing;
 
   const SeriesListTile({
     super.key,
@@ -46,6 +48,8 @@ class SeriesListTile extends ConsumerWidget {
     this.categoryIcon,
     this.countsRead = false,
     this.syncStatus,
+    this.selected = false,
+    this.trailing,
   });
 
   /// Formats such as TPB are in the name already.
@@ -92,6 +96,7 @@ class SeriesListTile extends ConsumerWidget {
     final type = _typeToShow(series.seriesType);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final ink = selected ? colors.onPrimaryContainer : colors.onSurfaceVariant;
     final progress = ref.watch(
       seriesProgressProvider.select((all) => all.value?[series.id]),
     );
@@ -108,6 +113,8 @@ class SeriesListTile extends ConsumerWidget {
         isFirst: isFirst,
         isLast: isLast,
         horizontalMargin: horizontalPadding,
+        selected: selected,
+        trailing: trailing,
         onTap: onTap,
         coverWidth: CoverRow.comicWidthOf(context),
         cover: hero(
@@ -139,9 +146,7 @@ class SeriesListTile extends ConsumerWidget {
             ? null
             : Text(
                 total == 1 ? "1 issue" : "$total issues",
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: ink),
               ),
         children: [
           Padding(
@@ -156,15 +161,13 @@ class SeriesListTile extends ConsumerWidget {
                     children: [
                       Text(
                         effectiveYear == null ? "…" : "$effectiveYear",
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style: theme.textTheme.bodyMedium?.copyWith(color: ink),
                       ),
                       if (type.isNotEmpty)
                         Text(
                           type,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
+                            color: ink,
                           ),
                         ),
                     ],

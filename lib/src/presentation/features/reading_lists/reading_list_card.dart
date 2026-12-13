@@ -52,9 +52,7 @@ class ReadingListCard extends ConsumerWidget {
         : this.list;
     final colors = theme.colorScheme;
     final spacing = AppSpacing.of(context);
-    final status =
-        ref.watch(readingListEffectiveStatusProvider(list)).value ??
-        (readCount: 0, totalCount: list.items.length, progress: 0.0);
+    final status = ref.watch(readingListProgressProvider(list));
     final isFavorite =
         ref.watch(isReadingListFavoriteProvider(list.id)).value ?? false;
 

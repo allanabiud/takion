@@ -836,14 +836,14 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     if (entries.isEmpty) return;
     await batch((b) {
       b.insertAllOnConflictUpdate(attachedDatabase.libraryItems, entries);
-    });
-    for (final entry in entries) {
-      if (entry.id.present) {
-        await attachedDatabase.syncMetaDao.deleteByKey(
-          "delete:library_items:${entry.id.value}",
+      for (final entry in entries) {
+        if (!entry.id.present) continue;
+        b.deleteWhere(
+          attachedDatabase.syncMeta,
+          (t) => t.key.equals("delete:library_items:${entry.id.value}"),
         );
       }
-    }
+    });
   }
 
   Future<void> batchDeleteByIds(List<String> ids) async {

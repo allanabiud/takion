@@ -463,7 +463,7 @@ mixin _ArcsRepositoryMixin on _RepositoryState {
     var page = 1;
     var pageCount = 0;
 
-    while (pageCount < metronMaxWalkPages) {
+    while (pageCount < metronMaxListPages) {
       final pageResult = await getArcIssueList(
         arcId,
         page: page,

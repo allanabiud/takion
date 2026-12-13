@@ -1,5 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
@@ -13,17 +14,13 @@ import "package:takion/src/presentation/shared/widgets/components.dart";
 class ReadingListGridItem extends ConsumerWidget {
   final LocalReadingListItem item;
   final VoidCallback onTap;
-  final bool isEditing;
   final bool isSelected;
-  final VoidCallback? onRemove;
 
   const ReadingListGridItem({
     super.key,
     required this.item,
     required this.onTap,
-    this.isEditing = false,
     this.isSelected = false,
-    this.onRemove,
   });
 
   /// Three to a row, with room for names of two lines at any text size.
@@ -48,99 +45,55 @@ class ReadingListGridItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
     final stored = ref
         .watch(readingListItemMetadataProvider(item.metadataKey))
         .value;
-    final isReadAsync = ref.watch(
-      readingListItemEffectiveReadStatusProvider(item),
-    );
-    final effectiveIsRead = isReadAsync.value ?? item.isRead;
+    final isRead = ref.watch(readingListItemIsReadProvider(item));
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        AnimatedScale(
-          scale: isSelected ? 0.95 : 1.0,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: isSelected ? const EdgeInsets.all(4) : EdgeInsets.zero,
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(AppRadius.group),
-                border: isSelected
-                    ? Border.all(color: theme.colorScheme.primary, width: 1.5)
-                    : null,
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _buildCard(ref, stored, isRead: effectiveIsRead),
-                  if (isSelected)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+    return Semantics(
+      selected: isSelected,
+      child: AnimatedScale(
+        scale: isSelected ? 0.95 : 1,
+        duration: AppMotion.of(context, AppMotion.fadeDuration),
+        curve: AppMotion.standard,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _buildCard(ref, stored, isRead: isRead),
+            if (isSelected)
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: colors.primary, width: 3),
+                    borderRadius: BorderRadius.circular(AppRadius.coverCard),
+                  ),
+                  // Clear of the role and favorite badges in the corners.
+                  child: Align(
+                    alignment: const Alignment(0, -0.4),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: colors.primary,
+                          shape: const CircleBorder(),
                         ),
-                        child: const Icon(
-                          Icons.check_rounded,
-                          size: 16,
-                          color: Colors.white,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 22,
+                            color: colors.onPrimary,
+                          ),
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (isEditing)
-          Positioned(
-            top: -4,
-            right: -4,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.errorContainer,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                  border: Border.all(
-                    color: theme.colorScheme.surface,
-                    width: 2,
                   ),
                 ),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 12,
-                  color: theme.colorScheme.onErrorContainer,
-                ),
               ),
-            ),
-          ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 

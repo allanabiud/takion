@@ -9,28 +9,26 @@ import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
+/// Adds comics, or series, to one or more of the user's own lists.
 class AddToLocalReadingListBottomSheet extends ConsumerStatefulWidget {
-  final String targetId;
-  final bool isSeries;
-
   const AddToLocalReadingListBottomSheet({
     super.key,
-    required this.targetId,
+    required this.ids,
     required this.isSeries,
   });
 
+  final List<int> ids;
+  final bool isSeries;
+
   static Future<void> show({
     required BuildContext context,
-    required String targetId,
+    required List<int> ids,
     required bool isSeries,
   }) {
     return TakionBottomSheet.show<void>(
       context: context,
       title: "Add to reading list",
-      child: AddToLocalReadingListBottomSheet(
-        targetId: targetId,
-        isSeries: isSeries,
-      ),
+      child: AddToLocalReadingListBottomSheet(ids: ids, isSeries: isSeries),
     );
   }
 
@@ -45,78 +43,55 @@ class _AddToLocalReadingListBottomSheetState
   final Set<String> _selectedListIds = {};
   bool _isAdding = false;
 
-  String get _normalizedTargetId {
-    final normalized = widget.targetId.trim().toLowerCase();
-    final expectedPrefix = widget.isSeries ? "series-" : "issue-";
-    if (normalized.startsWith(expectedPrefix)) return normalized;
-
-    final alternatePrefix = widget.isSeries ? "issue-" : "series-";
-    if (normalized.startsWith(alternatePrefix)) {
-      return "$expectedPrefix${normalized.substring(alternatePrefix.length)}";
-    }
-
-    return "$expectedPrefix$normalized";
-  }
+  late final _items = [
+    for (final id in widget.ids)
+      LocalReadingListItem(
+        targetId: "${widget.isSeries ? "series" : "issue"}-$id",
+        isSeries: widget.isSeries,
+        role: ItemRole.standard,
+        isRead: false,
+      ),
+  ];
+  late final _targetIds = {for (final item in _items) item.targetId};
 
   Future<void> _addItems() async {
     HapticFeedback.lightImpact();
     setState(() => _isAdding = true);
     try {
       final repository = ref.read(localReadingListRepositoryProvider);
-      final db = ref.read(driftDatabaseProvider);
-      int addedCount = 0;
-      int skippedCount = 0;
-
-      await db.transaction(() async {
+      await ref.read(driftDatabaseProvider).transaction(() async {
         for (final listId in _selectedListIds) {
-          final alreadyExists = await repository.isItemInList(
-            listId,
-            _normalizedTargetId,
-          );
-          if (alreadyExists) {
-            skippedCount++;
-            continue;
-          }
-
-          await repository.addItemToList(
-            listId,
-            LocalReadingListItem(
-              targetId: _normalizedTargetId,
-              isSeries: widget.isSeries,
-              role: ItemRole.standard,
-              isRead: false,
-            ),
-          );
-          addedCount++;
+          await repository.addItemsToList(listId, _items);
         }
       });
-
-      ref.invalidate(localReadingListsProvider);
-      if (mounted) {
-        if (addedCount == 0 && skippedCount > 0) {
-          TakionAlerts.info(context, "Already in all selected lists");
-          Navigator.of(context).pop();
-          return;
-        }
-
-        if (skippedCount > 0) {
-          TakionAlerts.success(context, "Added to $addedCount List(s)");
-        } else {
-          TakionAlerts.success(context, "Added to your reading lists");
-        }
-        Navigator.of(context).pop();
-      }
+      if (!mounted) return;
+      final count = _selectedListIds.length;
+      TakionAlerts.success(
+        context,
+        count == 1 ? "Added to 1 list" : "Added to $count lists",
+      );
+      Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) {
-        TakionAlerts.safeError(
-          context,
-          e,
-          userMessage: "Failed to add to reading list",
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isAdding = false);
+      if (!mounted) return;
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Failed to add to reading list",
+      );
+      setState(() => _isAdding = false);
     }
+  }
+
+  Future<void> _createList(ListContentType contentType) async {
+    final list = await CreateOrImportLocalReadingListSheet.showCreateOnly(
+      context,
+      initialContentType: contentType,
+    );
+    if (list == null || !mounted || list.contentType != contentType) return;
+    setState(() {
+      _searchQuery = "";
+      _selectedListIds.add(list.id);
+    });
   }
 
   @override
@@ -140,9 +115,12 @@ class _AddToLocalReadingListBottomSheetState
             ),
           ),
           data: (lists) {
-            final contentTypeLists = lists
-                .where((list) => list.contentType == contentType)
-                .toList();
+            // Lists from Metron follow their source, so nothing is added there.
+            final contentTypeLists = [
+              for (final list in lists)
+                if (list.contentType == contentType && !list.isMetronImported)
+                  list,
+            ];
 
             if (contentTypeLists.isEmpty) {
               return SpacedPadding(
@@ -157,14 +135,16 @@ class _AddToLocalReadingListBottomSheetState
                     ),
                     const VGap(16),
                     Text(
-                      "No reading lists.",
+                      "No lists of your own yet",
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const VGap(8),
                     Text(
-                      "Create one to get started.",
+                      widget.isSeries
+                          ? "Create one to collect series in."
+                          : "Create one to collect comics in.",
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -173,12 +153,7 @@ class _AddToLocalReadingListBottomSheetState
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: () {
-                          CreateOrImportLocalReadingListSheet.showCreateOnly(
-                            context,
-                            initialContentType: contentType,
-                          );
-                        },
+                        onPressed: () => _createList(contentType),
                         icon: const Icon(Icons.add),
                         label: const Text("Create reading list"),
                       ),
@@ -196,20 +171,6 @@ class _AddToLocalReadingListBottomSheetState
                 )
                 .toList();
 
-            if (_searchQuery.isNotEmpty && filteredLists.isEmpty) {
-              return SpacedPadding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: Text(
-                    "No matching lists found",
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              );
-            }
-
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,6 +183,18 @@ class _AddToLocalReadingListBottomSheetState
                   ),
                 ),
                 const VGap(16),
+                if (filteredLists.isEmpty)
+                  SpacedPadding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text(
+                        "No matching lists found",
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: MediaQuery.of(context).size.height * 0.4,
@@ -232,9 +205,10 @@ class _AddToLocalReadingListBottomSheetState
                     itemBuilder: (context, index) {
                       final list = filteredLists[index];
                       final isSelected = _selectedListIds.contains(list.id);
-                      final alreadyExists = list.items.any(
-                        (item) => item.targetId == _normalizedTargetId,
-                      );
+                      final inList = {
+                        for (final item in list.items) item.targetId,
+                      };
+                      final alreadyExists = inList.containsAll(_targetIds);
 
                       return ReadingListCard(
                         list: list,
@@ -262,20 +236,32 @@ class _AddToLocalReadingListBottomSheetState
                   ),
                 ),
                 const VGap(16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _isAdding || _selectedListIds.isEmpty
-                        ? null
-                        : _addItems,
-                    child: _isAdding
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: StarLoader(),
-                          )
-                        : const Text("Add"),
-                  ),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isAdding
+                            ? null
+                            : () => _createList(contentType),
+                        icon: const Icon(Icons.add),
+                        label: const Text("New list"),
+                      ),
+                    ),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _isAdding || _selectedListIds.isEmpty
+                            ? null
+                            : _addItems,
+                        child: _isAdding
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: StarLoader(),
+                              )
+                            : const Text("Add"),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );

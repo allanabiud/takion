@@ -1,4 +1,9 @@
+import "dart:io";
+
+import "package:dio/dio.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/errors/app_failure.dart";
+import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/presentation/shared/alerts/takion_flash.dart";
 
 class TakionAlerts {
@@ -98,33 +103,37 @@ class TakionAlerts {
     info(context, "Enter email and password");
   }
 
+  /// What to tell the user about [error]: that there is no connection, a
+  /// message that was written for them, or else [fallback].
   static String cleanError(
     Object? error, {
     String fallback = "Something went wrong",
   }) {
-    final raw = error?.toString().trim() ?? "";
-    var cleaned = raw
-        .replaceFirst(
-          RegExp(
-            r"^(Exception|StateError|DioException|PlatformException|FormatException"
-            r"|HttpException|ArgumentError|TypeError|RangeError|TimeoutException"
-            r"|BadStateError|ConcurrentModificationError): ",
-          ),
-          "",
-        )
-        .trim();
-
-    if (cleaned.isEmpty ||
-        cleaned.length > 120 ||
-        cleaned.contains("file://") ||
-        cleaned.contains("package:") ||
-        cleaned.contains("dart:") ||
-        cleaned.contains("is not a subtype of type") ||
-        cleaned.contains("in type cast")) {
-      cleaned = fallback;
+    if (error is DioException || error is SocketException) {
+      return switch (ErrorMapper.fromException(error!)) {
+        NetworkFailure() => "No connection. Check your internet and try again",
+        RateLimitFailure() => "Metron is busy. Try again in a minute",
+        ServerFailure() => "Metron is not responding. Try again later",
+        _ => fallback,
+      };
     }
+    if (error is AppFailure) return error.userMessage;
 
-    return cleaned;
+    final message = switch (error) {
+      null => "",
+      StateError(:final message) => message,
+      FormatException(:final message) => message,
+      _ => error.toString().replaceFirst("Exception: ", ""),
+    }.trim();
+    final isTechnical =
+        (error is Error && error is! StateError) ||
+        RegExp(
+          r"^\w*(Error|Exception)\b|file:|package:|dart:|\bnull\b|SQL"
+          "|[Oo]utbox|upsert|cache",
+        ).hasMatch(message);
+    return message.isEmpty || message.length > 120 || isTechnical
+        ? fallback
+        : message;
   }
 
   static void safeError(

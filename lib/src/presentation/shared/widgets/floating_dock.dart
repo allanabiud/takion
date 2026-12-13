@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 /// Holds a bar that floats above the page. Use it as the
 /// [Scaffold.bottomNavigationBar] together with [Scaffold.extendBody], and end
@@ -64,7 +65,8 @@ class FloatingDock extends StatelessWidget {
   }
 }
 
-/// A round button as tall as the bar it floats beside.
+/// A button as tall as the bar it floats beside, with the corners of a
+/// floating action button.
 class DockButton extends StatelessWidget {
   const DockButton({
     super.key,
@@ -92,7 +94,9 @@ class DockButton extends StatelessWidget {
           color: colors.primaryContainer,
           elevation: 6,
           shadowColor: Colors.black.withValues(alpha: 0.5),
-          shape: const CircleBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.coverCard),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,

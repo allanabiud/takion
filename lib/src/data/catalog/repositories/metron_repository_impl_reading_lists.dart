@@ -282,7 +282,7 @@ mixin _ReadingListsRepositoryMixin on _RepositoryState {
     Uri? nextUrl;
     var pageCount = 0;
 
-    while (pageCount < metronMaxWalkPages) {
+    while (pageCount < metronMaxListPages) {
       final dto = await _remoteDataSource.getReadingListItems(
         id,
         nextUrl: nextUrl,

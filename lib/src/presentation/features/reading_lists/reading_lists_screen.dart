@@ -50,6 +50,13 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen>
     super.dispose();
   }
 
+  /// Opens the new list, which still has to be filled.
+  Future<void> _create() async {
+    final list = await CreateOrImportLocalReadingListSheet.show(context);
+    if (list == null || !mounted) return;
+    await context.pushRoute(ReadingListDetailsRoute(listId: list.id));
+  }
+
   @override
   Widget build(BuildContext context) {
     final listsAsync = ref.watch(localReadingListsProvider);
@@ -62,7 +69,7 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen>
                 autofocus: true,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: "Search my lists...",
+                  hintText: "Search my lists",
                   border: InputBorder.none,
                   isDense: true,
                   filled: false,
@@ -116,7 +123,7 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen>
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: "New reading list",
-        onPressed: () => CreateOrImportLocalReadingListSheet.show(context),
+        onPressed: _create,
         child: const Icon(Icons.add),
       ),
     );
@@ -154,16 +161,18 @@ class _ReadingListsScreenState extends ConsumerState<ReadingListsScreen>
           message: "No reading lists yet.",
           actionLabel: "Discover",
           onAction: discover,
+          secondaryActionLabel: "Create list",
+          onSecondaryAction: _create,
         ),
         _MyListsFilter.custom => EmptyContentState(
           icon: Icons.list_alt_outlined,
-          message: "No custom reading lists created.",
+          message: "No lists of your own yet.",
           actionLabel: "Create list",
-          onAction: () => CreateOrImportLocalReadingListSheet.show(context),
+          onAction: _create,
         ),
         _MyListsFilter.followed => EmptyContentState(
           icon: Icons.explore_outlined,
-          message: "No Metron reading lists followed yet.",
+          message: "Reading lists and story arcs you follow show up here.",
           actionLabel: "Discover",
           onAction: discover,
         ),

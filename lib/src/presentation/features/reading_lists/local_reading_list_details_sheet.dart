@@ -1,5 +1,6 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// The header, progress and summary of a reading list.
@@ -9,17 +10,13 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
     required this.list,
     this.metronDetail,
     required this.progress,
-    required this.readCount,
-    required this.totalCount,
     this.favorite,
     required this.actions,
   });
 
   final LocalReadingList list;
   final MetronReadingListDetail? metronDetail;
-  final double progress;
-  final int readCount;
-  final int totalCount;
+  final ReadingListProgress progress;
   final Widget? favorite;
   final Widget actions;
 
@@ -74,8 +71,8 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
               TitledSection(
                 title: "Progress",
                 child: SpinesWithCount(
-                  total: totalCount,
-                  read: readCount,
+                  total: progress.totalCount,
+                  read: progress.readCount,
                   height: 28,
                 ),
               ),

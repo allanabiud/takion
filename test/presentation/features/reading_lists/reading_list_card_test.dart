@@ -27,12 +27,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            readingListEffectiveStatusProvider.overrideWith(
-              (ref, l) => const AsyncValue.data((
-                readCount: 0,
-                totalCount: 0,
-                progress: 0.0,
-              )),
+            readingListProgressProvider.overrideWith(
+              (ref, l) => (readCount: 0, totalCount: 0),
             ),
             isReadingListFavoriteProvider.overrideWith(
               (ref, id) => Stream.value(false),
@@ -77,12 +73,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            readingListEffectiveStatusProvider.overrideWith(
-              (ref, l) => const AsyncValue.data((
-                readCount: 0,
-                totalCount: 0,
-                progress: 0.0,
-              )),
+            readingListProgressProvider.overrideWith(
+              (ref, l) => (readCount: 0, totalCount: 0),
             ),
             isReadingListFavoriteProvider.overrideWith(
               (ref, id) => Stream.value(false),
@@ -131,12 +123,8 @@ void main() {
             metronListPreviewProvider.overrideWith(
               (ref, id) => Stream.value(const []),
             ),
-            readingListEffectiveStatusProvider.overrideWith(
-              (ref, l) => const AsyncValue.data((
-                readCount: 0,
-                totalCount: 0,
-                progress: 0.0,
-              )),
+            readingListProgressProvider.overrideWith(
+              (ref, l) => (readCount: 0, totalCount: 0),
             ),
             isReadingListFavoriteProvider.overrideWith(
               (ref, id) => Stream.value(false),

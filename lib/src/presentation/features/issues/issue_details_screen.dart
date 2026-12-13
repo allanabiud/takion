@@ -488,7 +488,7 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
                               onAddToReadingList: isCurrentData
                                   ? () => AddToLocalReadingListBottomSheet.show(
                                       context: context,
-                                      targetId: "issue-$_currentIssueId",
+                                      ids: [_currentIssueId],
                                       isSeries: false,
                                     )
                                   : null,

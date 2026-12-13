@@ -9,6 +9,8 @@ import "package:uuid/uuid.dart";
 
 enum _CreateOrImportMode { create, import }
 
+enum _ImportChoice { replace, keepBoth }
+
 class CreateOrImportLocalReadingListSheet extends ConsumerStatefulWidget {
   final ListContentType? initialContentType;
   final bool showModeToggle;
@@ -19,19 +21,20 @@ class CreateOrImportLocalReadingListSheet extends ConsumerStatefulWidget {
     this.showModeToggle = true,
   });
 
-  static Future<void> show(BuildContext context) {
-    return TakionBottomSheet.show<void>(
+  /// Returns the new list, if there is one.
+  static Future<LocalReadingList?> show(BuildContext context) {
+    return TakionBottomSheet.show<LocalReadingList>(
       context: context,
       title: "New reading list",
       child: const CreateOrImportLocalReadingListSheet(showModeToggle: true),
     );
   }
 
-  static Future<void> showCreateOnly(
+  static Future<LocalReadingList?> showCreateOnly(
     BuildContext context, {
     ListContentType? initialContentType,
   }) {
-    return TakionBottomSheet.show<void>(
+    return TakionBottomSheet.show<LocalReadingList>(
       context: context,
       title: "Create reading list",
       child: CreateOrImportLocalReadingListSheet(
@@ -55,6 +58,7 @@ class _CreateOrImportLocalReadingListSheetState
   final _descController = TextEditingController();
   bool _isOrdered = true;
   late ListContentType _contentType;
+  bool _isBusy = false;
 
   @override
   void initState() {
@@ -69,48 +73,119 @@ class _CreateOrImportLocalReadingListSheetState
     super.dispose();
   }
 
-  void _submitCreate() {
-    if (!_formKey.currentState!.validate()) return;
-
-    final newList = LocalReadingList(
-      id: const Uuid().v4(),
-      title: _titleController.text.trim(),
-      description: _descController.text.trim(),
-      isOrdered: _isOrdered,
-      contentType: _contentType,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-      items: [],
+  Future<void> _submitCreate() async {
+    if (_isBusy || !_formKey.currentState!.validate()) return;
+    final now = DateTime.now();
+    await _save(
+      LocalReadingList(
+        id: const Uuid().v4(),
+        title: _titleController.text.trim(),
+        description: _descController.text.trim(),
+        isOrdered: _isOrdered,
+        contentType: _contentType,
+        createdAt: now,
+        updatedAt: now,
+        items: const [],
+      ),
+      message: "Reading list created",
     );
+  }
 
-    ref.read(localReadingListsProvider.notifier).addList(newList);
-    TakionAlerts.success(context, "Reading list created");
-    Navigator.pop(context);
+  Future<void> _save(LocalReadingList list, {required String message}) async {
+    setState(() => _isBusy = true);
+    try {
+      await ref.read(localReadingListsProvider.notifier).addList(list);
+      if (!mounted) return;
+      TakionAlerts.success(context, message);
+      Navigator.pop(context, list);
+    } catch (e) {
+      if (!mounted) return;
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Could not save the reading list",
+      );
+      setState(() => _isBusy = false);
+    }
   }
 
   Future<void> _importFile() async {
-    final list = await ref
-        .read(readingListSharingServiceProvider)
-        .importReadingList();
-    if (list != null) {
-      final existingLists = ref.read(localReadingListsProvider).value ?? [];
-      if (existingLists.any((l) => l.id == list.id)) {
-        if (mounted) {
-          TakionAlerts.error(context, "Reading list already exists");
-        }
-        return;
-      }
-      await ref.read(localReadingListsProvider.notifier).addList(list);
-      if (mounted) {
-        TakionAlerts.success(context, "Reading list imported");
-        Navigator.pop(context);
-      }
-    } else {
-      if (mounted) {
-        TakionAlerts.error(context, "Failed to import reading list");
-      }
+    if (_isBusy) return;
+    final LocalReadingList? list;
+    final List<LocalReadingList> stored;
+    try {
+      list = await ref
+          .read(readingListSharingServiceProvider)
+          .pickReadingList();
+      stored = await ref.read(localReadingListsProvider.future);
+    } catch (e) {
+      if (!mounted) return;
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Could not open the file",
+      );
+      return;
     }
+    if (list == null || !mounted) return;
+
+    final imported = list;
+    final existing = stored
+        .where(
+          (other) =>
+              other.id == imported.id ||
+              (other.metronSourceId != null &&
+                  other.metronSourceId == imported.metronSourceId) ||
+              (other.metronArcId != null &&
+                  other.metronArcId == imported.metronArcId),
+        )
+        .firstOrNull;
+    if (existing == null) {
+      await _save(imported, message: "Reading list imported");
+      return;
+    }
+    if (existing.isMetronImported) {
+      TakionAlerts.info(context, "You already follow this list");
+      Navigator.pop(context, existing);
+      return;
+    }
+    final choice = await _askAboutExisting(existing);
+    if (choice == null || !mounted) return;
+    await _save(
+      choice == _ImportChoice.replace
+          ? imported.copyWith(id: existing.id, createdAt: existing.createdAt)
+          : imported.copyWith(id: const Uuid().v4()),
+      message: choice == _ImportChoice.replace
+          ? "Reading list replaced"
+          : "Reading list imported",
+    );
   }
+
+  Future<_ImportChoice?> _askAboutExisting(LocalReadingList existing) =>
+      showDialog<_ImportChoice>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text("You already have this list"),
+          content: Text(
+            "Replace \"${existing.title}\" with the one in the file, or keep "
+            "both?",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancel"),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, _ImportChoice.replace),
+              child: const Text("Replace"),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, _ImportChoice.keepBoth),
+              child: const Text("Keep both"),
+            ),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -158,15 +233,18 @@ class _CreateOrImportLocalReadingListSheetState
               labelText: "Title",
               hintText: "e.g. Batman: Knightfall",
             ),
-            validator: (v) => v?.isEmpty == true ? "Required" : null,
+            textCapitalization: TextCapitalization.sentences,
+            validator: (v) =>
+                (v?.trim().isEmpty ?? true) ? "Give the list a title" : null,
           ),
           const VGap(16),
           TextFormField(
             controller: _descController,
             decoration: const InputDecoration(
               labelText: "Description",
-              hintText: "Optional summary...",
+              hintText: "Optional",
             ),
+            textCapitalization: TextCapitalization.sentences,
             maxLines: 2,
           ),
           const VGap(16),
@@ -188,7 +266,8 @@ class _CreateOrImportLocalReadingListSheetState
             children: [
               SettingsSwitchRow(
                 icon: Icons.format_list_numbered,
-                title: "Ordered list",
+                title: "Read in order",
+                subtitle: "Numbers the comics and keeps your place",
                 value: _isOrdered,
                 onChanged: (v) => setState(() => _isOrdered = v),
               ),
@@ -198,7 +277,7 @@ class _CreateOrImportLocalReadingListSheetState
           SizedBox(
             width: double.infinity,
             child: FilledButton(
-              onPressed: _submitCreate,
+              onPressed: _isBusy ? null : _submitCreate,
               child: const Text("Create list"),
             ),
           ),
@@ -214,9 +293,9 @@ class _CreateOrImportLocalReadingListSheetState
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: _importFile,
-            icon: const Icon(Icons.file_upload_outlined),
-            label: const Text("Select file"),
+            onPressed: _isBusy ? null : _importFile,
+            icon: const Icon(Icons.file_open_outlined),
+            label: const Text("Choose file"),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 48),
             ),
@@ -224,7 +303,7 @@ class _CreateOrImportLocalReadingListSheetState
         ),
         const VGap(12),
         Text(
-          "Import a .takion reading list file",
+          "Reading lists shared from Takion are .takion files",
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),

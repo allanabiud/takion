@@ -2,6 +2,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/presentation/providers/keep_alive_for.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/domain/reading_list/services/metron_list_import.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
@@ -109,13 +110,14 @@ final metronReadingListDetailProvider =
     });
 
 class MetronReadingListDetailData {
-  const MetronReadingListDetailData({
-    required this.detail,
-    required this.items,
-  });
+  MetronReadingListDetailData({required this.detail, required this.items});
 
   final MetronReadingListDetail detail;
   final List<MetronReadingListItem> items;
+
+  /// The list as it would be in the library. Made once, so that the page does
+  /// not see a different list on every build.
+  late final LocalReadingList asList = readingListFromMetron(detail, items);
 
   @override
   bool operator ==(Object other) {

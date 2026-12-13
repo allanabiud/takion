@@ -12,7 +12,6 @@ import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:uuid/uuid.dart";
 
 @RoutePage()
 class ArcDetailsScreen extends ConsumerStatefulWidget {
@@ -31,111 +30,48 @@ class ArcDetailsScreen extends ConsumerStatefulWidget {
 
 class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
     with ResourceUrlActions<ArcDetails>, DetailRefreshActions<ArcDetails> {
-  bool _isLoadingImport = false;
+  bool _isAdding = false;
 
-  Future<void> _import() async {
-    setState(() => _isLoadingImport = true);
+  Future<void> _addAsReadingList() async {
+    setState(() => _isAdding = true);
     try {
-      final details = await ref.read(arcDetailsProvider(widget.arcId).future);
-      final issues = await ref
-          .read(catalogRepositoryProvider)
-          .getArcIssueListAll(widget.arcId);
-
-      final now = DateTime.now().toUtc();
-      final list = LocalReadingList(
-        id: const Uuid().v4(),
-        title: details.name,
-        description: details.desc ?? "",
-        isOrdered: true,
-        contentType: ListContentType.issue,
-        createdAt: now,
-        updatedAt: now,
-        items: issues.map(localReadingListItemFromIssueList).toList(),
-        metronArcId: widget.arcId,
-        metronAttributionSource: "Metron Arc",
-        metronImageUrl: details.image,
-        lastSyncedAt: now,
-      );
-
-      await ref.read(localReadingListsProvider.notifier).addList(list);
-
+      await ref
+          .read(localReadingListsProvider.notifier)
+          .followArc(widget.arcId);
       if (mounted) {
-        TakionAlerts.success(context, "Reading list imported");
+        TakionAlerts.success(context, "Added to your reading lists");
       }
     } catch (e) {
       if (mounted) {
         TakionAlerts.safeError(
           context,
           e,
-          userMessage: "Failed to import arc as reading list",
+          userMessage: "Could not add this arc to your reading lists",
         );
       }
     } finally {
-      if (mounted) setState(() => _isLoadingImport = false);
+      if (mounted) setState(() => _isAdding = false);
     }
   }
 
-  Future<void> _removeFromLibrary(LocalReadingList localList) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Remove from library"),
-        content: Text(
-          'Are you sure you want to remove "${localList.title}" from your library?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text("Cancel"),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.errorContainer,
-              foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            icon: const Icon(Icons.delete_outline, size: 22),
-            label: const Text("Remove"),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    await ref.read(localReadingListsProvider.notifier).deleteList(localList.id);
-
-    if (mounted) {
-      TakionAlerts.success(context, "Removed from library");
-    }
-  }
-
-  Widget _buildAction(LocalReadingList? localList) {
-    final theme = Theme.of(context);
-    final style = detailActionButtonStyle(theme);
-
-    if (localList != null) {
-      return FilledButton.icon(
-        style: style.copyWith(
-          backgroundColor: WidgetStatePropertyAll(
-            theme.colorScheme.errorContainer,
-          ),
-          foregroundColor: WidgetStatePropertyAll(
-            theme.colorScheme.onErrorContainer,
-          ),
-        ),
-        onPressed: () => _removeFromLibrary(localList),
-        icon: const Icon(Icons.delete_outline),
-        label: const Text("Remove from library"),
+  Widget _buildAction(LocalReadingList? list) {
+    final style = detailActionButtonStyle(Theme.of(context));
+    if (list != null) {
+      return FilledButton.tonalIcon(
+        style: style,
+        onPressed: () =>
+            context.pushRoute(ReadingListDetailsRoute(listId: list.id)),
+        icon: const Icon(Icons.playlist_add_check),
+        label: const Text("Open reading list"),
       );
     }
     return FilledButton.icon(
       style: style,
-      onPressed: _isLoadingImport ? null : _import,
-      icon: _isLoadingImport
+      onPressed: _isAdding ? null : _addAsReadingList,
+      icon: _isAdding
           ? const SizedBox.square(dimension: 20, child: StarLoader())
-          : const Icon(Icons.add),
-      label: const Text("Add to library"),
+          : const Icon(Icons.playlist_add),
+      label: const Text("Follow as reading list"),
     );
   }
 
@@ -167,12 +103,12 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
   @override
   Widget build(BuildContext context) {
     final detailsAsync = ref.watch(arcDetailsProvider(widget.arcId));
-    final importedLists =
-        ref.watch(localReadingListsProvider).value ??
-        const <LocalReadingList>[];
-    final localList = importedLists.cast<LocalReadingList?>().firstWhere(
-      (l) => l?.metronArcId == widget.arcId,
-      orElse: () => null,
+    final localList = ref.watch(
+      localReadingListsProvider.select(
+        (lists) => lists.value
+            ?.where((list) => list.metronArcId == widget.arcId)
+            .firstOrNull,
+      ),
     );
 
     return DetailScreenShell<ArcDetails>(
