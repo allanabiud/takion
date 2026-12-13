@@ -4,9 +4,12 @@ import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
 import "package:dio/dio.dart";
 import "package:takion/src/core/commands/collection_command_service.dart";
+import "package:takion/src/core/commands/issue_undo_service.dart";
 import "package:takion/src/core/commands/outbox_constants.dart";
 import "package:takion/src/core/commands/pull_list_command_service.dart";
 import "package:takion/src/core/commands/wishlist_command_service.dart";
+import "package:takion/src/core/sync/adapters/remote_sync_adapter.dart";
+import "package:takion/src/core/sync/metron_sync_manager.dart";
 import "package:takion/src/core/sync/outbox/outbox_executor.dart";
 import "package:takion/src/core/sync/outbox/outbox_projection_applier.dart";
 import "package:takion/src/core/sync/outbox/outbox_remote_dispatcher.dart";
@@ -27,6 +30,25 @@ class _Request {
 
   @override
   String toString() => "$method $path $data";
+}
+
+class _SlowAdapter implements RemoteSyncAdapter {
+  _SlowAdapter(this.resource, this.onSync);
+
+  @override
+  final String resource;
+  final Future<void> Function() onSync;
+
+  @override
+  Future<SyncAdapterResult> sync({
+    required String accountId,
+    required SyncBudget budget,
+    bool forceFullSync = false,
+    void Function(int count)? onProgress,
+  }) async {
+    await onSync();
+    return SyncAdapterResult(resource: resource);
+  }
 }
 
 /// Runs real commands through the real dispatcher and data sources, so a
@@ -113,6 +135,82 @@ void main() {
           updatedAt: "2026-01-01T00:00:00.000Z",
         ),
       );
+
+  group("a sync the user starts", () {
+    Future<OutboxOperation> operation() =>
+        db.select(db.outboxOperations).getSingle();
+
+    SyncEngine engineWith(List<RemoteSyncAdapter> adapters) {
+      final engine = SyncEngine(
+        leaseDao: db.syncLeaseDao,
+        jobDao: db.syncJobDao,
+        outboxDao: db.outboxDao,
+        outboxExecutor: executor,
+        adapters: adapters,
+      );
+      addTearDown(engine.dispose);
+      return engine;
+    }
+
+    test("sends changes that are held for Undo", () async {
+      await seedSyncedItem();
+      await collection.scrobble(issueId: 7, dateRead: DateTime.utc(2026));
+      await IssueUndoService(db).hold(7, time: const Duration(minutes: 5));
+      final manager = MetronSyncManager(syncEngine: engineWith(const []));
+      addTearDown(manager.dispose);
+
+      await manager.syncAll(automatic: true);
+      expect(requests, isEmpty);
+
+      await manager.syncAll();
+      expect(requests.single.path, "collection/scrobble/");
+    });
+
+    test("does not cut short a pause that Metron asked for", () async {
+      await seedSyncedItem();
+      await collection.scrobble(issueId: 7, dateRead: DateTime.utc(2026));
+      final until = DateTime.now().toUtc().add(const Duration(minutes: 5));
+      await db.outboxDao.finishAttempt(
+        (await operation()).id,
+        state: OutboxState.retry,
+        notBefore: until,
+        errorCode: "429",
+        errorMessage: "",
+      );
+      await db.outboxDao.releaseWaitingEntries();
+      expect((await operation()).notBefore, isNotNull);
+    });
+
+    test("sends changes made while a list was loading", () async {
+      await seedSyncedItem();
+      final log = <String>[];
+      onRequest = () async => log.add("sent");
+      final engine = engineWith([
+        _SlowAdapter("collection", () async {
+          await collection.scrobble(issueId: 7, dateRead: DateTime.utc(2026));
+          log.add("collection");
+        }),
+        _SlowAdapter("wishlist", () async => log.add("wishlist")),
+      ]);
+      await engine.requestSync(reason: "manual");
+      expect(log, ["collection", "sent", "wishlist"]);
+    });
+
+    test("does not keep trying when Metron refuses the token", () async {
+      responses["POST collection/scrobble/"] = (401, "{}");
+      await seedSyncedItem();
+      await collection.scrobble(issueId: 7, dateRead: DateTime.utc(2026));
+      final engine = engineWith([
+        for (final name in ["collection", "wishlist"])
+          _SlowAdapter(
+            name,
+            () => wishlist.addToWishlist(issueId: 8, seriesId: 5),
+          ),
+      ]);
+      await engine.requestSync(reason: "manual");
+      expect(requests, hasLength(1));
+    });
+  });
 
   group("identifies the right entity", () {
     test("a read is sent with its issue ID and full timestamp", () async {

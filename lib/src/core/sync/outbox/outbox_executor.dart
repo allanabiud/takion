@@ -29,6 +29,18 @@ class OutboxDrainResult {
   final int conflictCount;
   final bool stoppedDueToRateLimit;
   final Set<String> completedEntityTypes;
+
+  OutboxDrainResult merge(OutboxDrainResult later) => OutboxDrainResult(
+    completedCount: completedCount + later.completedCount,
+    retryCount: retryCount + later.retryCount,
+    blockedCount: blockedCount + later.blockedCount,
+    conflictCount: conflictCount + later.conflictCount,
+    stoppedDueToRateLimit: stoppedDueToRateLimit || later.stoppedDueToRateLimit,
+    completedEntityTypes: {
+      ...completedEntityTypes,
+      ...later.completedEntityTypes,
+    },
+  );
 }
 
 class OutboxExecutor {

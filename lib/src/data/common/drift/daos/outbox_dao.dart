@@ -221,6 +221,19 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
             ),
           );
 
+  /// Lets everything that waits be sent now: what is held so that it can be
+  /// undone, and what is to be tried again later. Not after Metron asked for a
+  /// pause, which still counts.
+  Future<int> releaseWaitingEntries() =>
+      (update(attachedDatabase.outboxOperations)..where(
+            (t) =>
+                t.state.isIn(const [OutboxState.pending, OutboxState.retry]) &
+                t.notBefore.isNotNull() &
+                (t.lastErrorCode.isNull() |
+                    t.lastErrorCode.equals("429").not()),
+          ))
+          .write(const OutboxOperationsCompanion(notBefore: Value(null)));
+
   Future<int> retryFailedEntries({String? accountId}) {
     final query = update(attachedDatabase.outboxOperations)
       ..where(

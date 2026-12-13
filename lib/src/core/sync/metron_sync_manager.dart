@@ -53,6 +53,8 @@ class MetronSyncManager {
   }) async {
     await _syncEngine.requestSync(
       reason: automatic ? "automatic" : "manual",
+      // Asking for a sync is also saying that nothing needs to be undone.
+      sendHeld: !automatic || forceFullSync,
       forceFullSync: forceFullSync,
       pull: automatic && !forceFullSync ? SyncPull.ifStale : SyncPull.always,
     );

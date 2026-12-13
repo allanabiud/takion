@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Syncing by hand now sends changes you have just made right away.
 - Too many requests for single comics, series and lists, which could get you banned by Metron.
 - Reads, ratings, wishlist changes and subscriptions that never reached Metron.
 - Changes made offline failing for good. They are now sent once you are connected.

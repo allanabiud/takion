@@ -166,14 +166,18 @@ class SyncEngine {
   }
 
   /// Requests a sync run, enqueueing a durable job and triggering execution.
+  ///
+  /// With [sendHeld], changes that are held back for a moment are sent too.
   Future<SyncEngineRunResult> requestSync({
     required String reason,
+    bool sendHeld = false,
     String? resource,
     bool forceFullSync = false,
     SyncPull pull = SyncPull.always,
     int priority = 0,
     String accountId = "local-user",
   }) async {
+    if (sendHeld) await _outboxDao.releaseWaitingEntries();
     final jobId = await _jobDao.enqueueOrMerge(
       accountId: accountId,
       reason: reason,
@@ -351,15 +355,15 @@ class SyncEngine {
           ? [_adapters[resource]].whereType<RemoteSyncAdapter>().toList()
           : _adapters.values.toList();
 
-      // New subscriptions bring new issues to the pull list, which only
-      // Metron can work out.
-      final pullListChanged = drainResult.completedEntityTypes.contains(
-        OutboxEntityType.subscription,
-      );
-
       var stoppedEarly = false;
       for (final adapter in targetAdapters) {
-        final isAffected = adapter.resource == "pull_issues" && pullListChanged;
+        // New subscriptions bring new issues to the pull list, which only
+        // Metron can work out.
+        final isAffected =
+            adapter.resource == "pull_issues" &&
+            drainResult!.completedEntityTypes.contains(
+              OutboxEntityType.subscription,
+            );
         if (!isAffected &&
             (pull == SyncPull.none ||
                 (pull == SyncPull.ifStale &&
@@ -397,6 +401,25 @@ class SyncEngine {
         );
         adapterResults[adapter.resource] = result;
 
+        // Large lists take minutes, so changes made meanwhile are sent after
+        // each. Never during one, or it takes what was just added for deleted.
+        // After a failed attempt they wait for the next run.
+        if (drainResult!.retryCount == 0) {
+          drainResult = drainResult.merge(
+            await _outboxExecutor.drain(
+              accountId: accountId,
+              budget: const Duration(minutes: 1),
+            ),
+          );
+          if (drainResult.stoppedDueToRateLimit) {
+            return _yieldRateLimit(
+              jobId: jobId,
+              outboxResult: drainResult,
+              pull: pull,
+            );
+          }
+        }
+
         if (adapter.resource == "collection") {
           _emit(
             _currentState.copyWith(collectionItemsSynced: result.itemsUpdated),
@@ -416,7 +439,7 @@ class SyncEngine {
         }
       }
 
-      if (drainResult.conflictCount > 0) {
+      if (drainResult!.conflictCount > 0) {
         AppPerformanceMetrics.instance.recordConflict(
           count: drainResult.conflictCount,
         );
