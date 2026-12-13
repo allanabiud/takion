@@ -6,7 +6,7 @@ import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/issues/widgets/scrobble_sheet.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";

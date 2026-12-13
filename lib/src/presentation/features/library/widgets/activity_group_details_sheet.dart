@@ -3,8 +3,8 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
-import "package:takion/src/presentation/features/library/activity_log_group.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
+import "package:takion/src/presentation/features/library/widgets/activity_log_group.dart";
 import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
 
 Future<void> showActivityGroupDetailsSheet(

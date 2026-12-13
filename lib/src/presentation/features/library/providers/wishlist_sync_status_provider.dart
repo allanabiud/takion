@@ -7,13 +7,3 @@ final allWishlistSeriesSyncStatusesProvider = StreamProvider<Map<int, String>>((
   final db = ref.watch(driftDatabaseProvider);
   return db.wishlistDao.watchSyncStatusSummaryBySeries();
 });
-
-final wishlistSeriesSyncStatusProvider = StreamProvider.family<String, int>((
-  ref,
-  seriesId,
-) async* {
-  final allStatuses = await ref.watch(
-    allWishlistSeriesSyncStatusesProvider.future,
-  );
-  yield allStatuses[seriesId] ?? "synced";
-});

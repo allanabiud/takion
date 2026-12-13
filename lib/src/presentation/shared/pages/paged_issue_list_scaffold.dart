@@ -6,7 +6,7 @@ import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";

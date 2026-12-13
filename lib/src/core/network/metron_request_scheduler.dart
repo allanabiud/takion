@@ -49,24 +49,6 @@ class RateLimitState {
 
   bool get isRetryAfterActive => retryAfterUntil > _now();
 
-  bool get isSustainedExhausted =>
-      sustainedRemaining <= 0 && sustainedReset > _now();
-
-  /// True while any form of rate-limit cooldown blocks new requests.
-  bool get isBlocked => isSustainedExhausted || isRetryAfterActive;
-
-  Duration? get sustainedWaitDuration {
-    if (!isSustainedExhausted) return null;
-    final wait = sustainedReset - _now();
-    return Duration(seconds: wait > 0 ? wait + 1 : 0);
-  }
-
-  Duration? get retryAfterWaitDuration {
-    if (!isRetryAfterActive) return null;
-    final wait = retryAfterUntil - _now();
-    return Duration(seconds: wait > 0 ? wait + 1 : 0);
-  }
-
   /// The latest UTC time at which requests may be dispatched again, or null
   /// when no sustained-reset or Retry-After cooldown is active.
   DateTime? get blockedUntil {

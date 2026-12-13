@@ -24,7 +24,7 @@ void main() {
       final seriesNames = await db.seriesNameDao.getAll();
       expect(seriesNames, isEmpty);
 
-      final series = await db.metronEntityDao.getAllSeriesNames();
+      final series = await db.select(db.metronSeries).get();
       expect(series, isEmpty);
 
       final syncWatermark = await db.syncMetaDao.get("sync_watermark");

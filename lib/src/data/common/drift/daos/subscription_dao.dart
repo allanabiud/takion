@@ -32,12 +32,6 @@ class SubscriptionDao extends DatabaseAccessor<AppDatabase> {
     return query.get();
   }
 
-  Future<List<SeriesSubscription>> watchActiveList() async {
-    return (select(
-      attachedDatabase.seriesSubscriptions,
-    )..where((t) => t.isActive.equals(true))).get();
-  }
-
   Stream<List<SeriesSubscription>> watchAll() {
     return select(attachedDatabase.seriesSubscriptions).watch();
   }

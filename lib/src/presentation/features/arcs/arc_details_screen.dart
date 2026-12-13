@@ -4,7 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/arcs/providers/arc_details_provider.dart";
-import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
+import "package:takion/src/presentation/features/issues/widgets/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";

@@ -4,7 +4,7 @@ import "package:takion/src/presentation/features/series/providers/series_cover_p
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
-import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/issues/widgets/scrobble_sheet.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";

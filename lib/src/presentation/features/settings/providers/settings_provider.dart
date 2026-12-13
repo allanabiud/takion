@@ -150,18 +150,6 @@ class SettingsNotifier extends _$SettingsNotifier {
   @override
   AppSettings build() => const AppSettings();
 
-  Future<DateTime?> getListSyncTimestamp(String key) async {
-    final dao = ref.read(driftDatabaseProvider).settingsDao;
-    final raw = await dao.getString("list_sync:$key");
-    if (raw == null) return null;
-    return DateTime.tryParse(raw);
-  }
-
-  Future<void> setListSyncTimestamp(String key, DateTime timestamp) async {
-    final dao = ref.read(driftDatabaseProvider).settingsDao;
-    await dao.setString("list_sync:$key", timestamp.toUtc().toIso8601String());
-  }
-
   void _invalidateCacheBackedProviders() {
     invalidateCacheBackedProviders((p) => ref.invalidate(p));
   }
@@ -294,27 +282,6 @@ final autoPullToCollectionProvider =
 
 class AutoPullToCollectionNotifier extends AsyncNotifier<bool> {
   static const _key = "auto_pull_to_collection";
-
-  @override
-  Future<bool> build() async {
-    final dao = ref.read(driftDatabaseProvider).settingsDao;
-    return dao.getBool(_key);
-  }
-
-  Future<void> setEnabled(bool enabled) async {
-    final dao = ref.read(driftDatabaseProvider).settingsDao;
-    await dao.setBool(_key, enabled);
-    state = AsyncValue.data(enabled);
-  }
-}
-
-final showReadIssueTickOverlayProvider =
-    AsyncNotifierProvider<ShowReadIssueTickOverlayNotifier, bool>(
-      ShowReadIssueTickOverlayNotifier.new,
-    );
-
-class ShowReadIssueTickOverlayNotifier extends AsyncNotifier<bool> {
-  static const _key = "show_read_issue_tick_overlay";
 
   @override
   Future<bool> build() async {

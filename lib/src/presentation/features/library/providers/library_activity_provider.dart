@@ -10,9 +10,3 @@ final recentActivityProvider = StreamProvider.autoDispose
         return events.where((e) => e.type == typeFilter).toList();
       });
     });
-
-final seriesActivityProvider = StreamProvider.autoDispose
-    .family<List<LibraryActivityEvent>, int>((ref, seriesId) {
-      final repository = ref.watch(activityRepositoryProvider);
-      return repository.watchBySeriesId(seriesId);
-    });

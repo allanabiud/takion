@@ -3,7 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/commands/collection_command_service.dart";
-import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/issues/widgets/scrobble_sheet.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 

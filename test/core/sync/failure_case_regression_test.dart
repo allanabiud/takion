@@ -10,12 +10,9 @@ import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/pull_list/datasources/remote/metron_pull_list_remote_data_source.dart";
 import "package:takion/src/data/wishlist/datasources/remote/metron_wishlist_remote_data_source.dart";
 import "package:takion/src/domain/collection/repositories/collection_repository.dart";
-import "package:takion/src/domain/pull_list/repositories/pull_list_repository.dart";
 import "package:dio/dio.dart";
 
 class MockCollectionRepository extends Mock implements CollectionRepository {}
-
-class MockPullListRepository extends Mock implements MetronPullListRepository {}
 
 class MockCollectionRemoteDataSource extends Mock
     implements MetronCollectionRemoteDataSource {}

@@ -5,7 +5,7 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
 
 void main() {
   testWidgets(

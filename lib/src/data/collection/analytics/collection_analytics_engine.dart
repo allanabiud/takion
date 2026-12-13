@@ -27,11 +27,6 @@ class CollectionAnalyticsEngine {
     return "${u.year.toString().padLeft(4, "0")}-$month-$day";
   }
 
-  static DateTime _atUtcStartOfDay(DateTime time) {
-    final u = time.toUtc();
-    return DateTime.utc(u.year, u.month, u.day);
-  }
-
   // ---------------------------------------------------------------------------
   // Collection totals
   // ---------------------------------------------------------------------------
@@ -112,164 +107,13 @@ class CollectionAnalyticsEngine {
   // Reading velocity
   // ---------------------------------------------------------------------------
 
-  static const String _velocitySql = """
-    SELECT COUNT(*) AS total, MIN(first_read_at) AS first_read
-    FROM library_items
-    WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL
-  """;
-
-  /// Average issues finished per week over the span since the first read,
-  /// with a minimum span of one week.
-  Future<ReadingVelocity> getReadingVelocity({DateTime? now}) async {
-    final row = await _db
-        .customSelect(_velocitySql, readsFrom: {_db.libraryItems})
-        .getSingle();
-    final total = row.read<int>("total");
-    final firstRead = row.read<String?>("first_read");
-    if (total == 0 || firstRead == null) {
-      return const ReadingVelocity(
-        totalReads: 0,
-        avgIssuesPerWeek: 0,
-        since: null,
-      );
-    }
-    final since = DateTime.parse(firstRead);
-    final effectiveNow = now ?? DateTime.now();
-    final days =
-        effectiveNow.difference(since).inMilliseconds /
-        Duration.millisecondsPerDay;
-    final weeks = days < 7 ? 1.0 : days / 7;
-    return ReadingVelocity(
-      totalReads: total,
-      avgIssuesPerWeek: total / weeks,
-      since: since,
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Monthly reading totals
   // ---------------------------------------------------------------------------
 
-  /// Zero-filled monthly read counts for the last [months] months (ascending,
-  /// ending with the month containing [now]).
-  Future<List<MonthlyReadingTotal>> getMonthlyReadingTotals({
-    DateTime? now,
-    int months = 12,
-  }) async {
-    if (months < 1) return const [];
-    final effectiveNow = now ?? DateTime.now();
-    final startMonth = DateTime.utc(
-      effectiveNow.year,
-      effectiveNow.month - (months - 1),
-      1,
-    );
-    final endMonth = DateTime.utc(effectiveNow.year, effectiveNow.month + 1, 1);
-
-    final rows = await _db
-        .customSelect(
-          "SELECT substr(first_read_at, 1, 7) AS month, COUNT(*) AS cnt "
-          "FROM library_items "
-          "WHERE deleted_at IS NULL AND is_read = 1 AND first_read_at IS NOT NULL "
-          "AND first_read_at >= ? AND first_read_at < ? "
-          "GROUP BY month",
-          variables: [
-            Variable.withString(_datePrefix(startMonth)),
-            Variable.withString(_datePrefix(endMonth)),
-          ],
-          readsFrom: {_db.libraryItems},
-        )
-        .get();
-    final counts = <String, int>{
-      for (final row in rows) row.read<String>("month"): row.read<int>("cnt"),
-    };
-
-    return [
-      for (var i = 0; i < months; i++)
-        () {
-          final month = DateTime.utc(startMonth.year, startMonth.month + i, 1);
-          final key = "${month.year}-${month.month.toString().padLeft(2, "0")}";
-          return MonthlyReadingTotal(
-            year: month.year,
-            month: month.month,
-            count: counts[key] ?? 0,
-          );
-        }(),
-    ];
-  }
-
   // ---------------------------------------------------------------------------
   // Spend time series
   // ---------------------------------------------------------------------------
-
-  /// When an item was acquired: `acquired_on`, then `purchase_date`, then the
-  /// row's `created_at`.
-  static const String _spendDateExpr =
-      "COALESCE(acquired_on, purchase_date, created_at)";
-
-  /// Zero-filled spend buckets between [from] and [to] (both exclusive at
-  /// the date boundary, floored to whole days). Defaults to the 12 months
-  /// ending one month from now.
-  Future<List<SpendTimeSeriesPoint>> spendTimeSeries({
-    DateTime? from,
-    DateTime? to,
-    SpendBucket bucket = SpendBucket.month,
-  }) async {
-    final now = DateTime.now();
-    final effectiveTo = to ?? DateTime.utc(now.year, now.month + 1, 1).toUtc();
-    final effectiveFrom =
-        from ??
-        DateTime.utc(effectiveTo.year, effectiveTo.month - 12, 1).toUtc();
-    final fromDate = _atUtcStartOfDay(effectiveFrom);
-    final toDate = _atUtcStartOfDay(effectiveTo);
-    if (!toDate.isAfter(fromDate)) return const [];
-
-    final patternLength = bucket == SpendBucket.day ? 10 : 7;
-    final rows = await _db
-        .customSelect(
-          "SELECT substr($_spendDateExpr, 1, $patternLength) AS bucket, "
-          "COALESCE(SUM(price_paid * quantity_owned), 0.0) AS amount "
-          "FROM library_items "
-          "WHERE deleted_at IS NULL AND price_paid IS NOT NULL "
-          "AND $_spendDateExpr >= ? AND $_spendDateExpr < ? "
-          "GROUP BY bucket",
-          variables: [
-            Variable.withString(_datePrefix(fromDate)),
-            Variable.withString(_datePrefix(toDate)),
-          ],
-          readsFrom: {_db.libraryItems},
-        )
-        .get();
-    final amounts = <String, double>{
-      for (final row in rows)
-        row.read<String>("bucket"):
-            (row.data["amount"] as num?)?.toDouble() ?? 0,
-    };
-
-    // Fill every bucket in the window, including a partial trailing
-    // month/day when the range does not end on a boundary.
-    final points = <SpendTimeSeriesPoint>[];
-    var cursor = bucket == SpendBucket.day
-        ? fromDate
-        : DateTime.utc(fromDate.year, fromDate.month, 1);
-    var end = bucket == SpendBucket.day
-        ? toDate
-        : DateTime.utc(toDate.year, toDate.month, 1);
-    if (end.isBefore(toDate)) {
-      end = DateTime.utc(end.year, end.month + 1, 1);
-    }
-    var guard = 0;
-    while (cursor.isBefore(end) && guard < 4000) {
-      final key = bucket == SpendBucket.day
-          ? _datePrefix(cursor)
-          : "${cursor.year}-${cursor.month.toString().padLeft(2, "0")}";
-      points.add(SpendTimeSeriesPoint(date: cursor, amount: amounts[key] ?? 0));
-      cursor = bucket == SpendBucket.day
-          ? cursor.add(const Duration(days: 1))
-          : DateTime.utc(cursor.year, cursor.month + 1, 1);
-      guard++;
-    }
-    return points;
-  }
 
   // ---------------------------------------------------------------------------
   // Reading goal progress
@@ -323,18 +167,6 @@ class CollectionAnalyticsEngine {
       percentComplete: target > 0 ? readCount / target : 0.0,
       achieved: target > 0 && readCount >= target,
     );
-  }
-
-  /// Progress of a reading goal for the period window containing [now],
-  /// counted the same way as the reading stats (independent of any UI filter).
-  Future<ReadingGoalProgress> getReadingGoalProgress({
-    required int target,
-    required String period,
-    DateTime? now,
-  }) async {
-    final effectiveNow = now ?? DateTime.now();
-    final row = await _goalCountQuery(period, effectiveNow).getSingle();
-    return _goalProgress(target, period, effectiveNow, row.read<int>("cnt"));
   }
 
   /// Reactive variant of [getReadingGoalProgress]; re-emits whenever

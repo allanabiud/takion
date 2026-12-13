@@ -101,8 +101,8 @@ void main() {
     });
   });
 
-  group("watchHydratedItems and getHydratedItems", () {
-    test("returns joined items with issue and series metadata", () async {
+  group("series summaries", () {
+    test("include the name and cover of the series", () async {
       final now = DateTime.now().toUtc().toIso8601String();
       await db.metronEntityDao.upsertSeriesStubsBatch([
         MetronSeriesCompanion.insert(
@@ -140,22 +140,6 @@ void main() {
           updatedAt: Value(now),
         ),
       ]);
-
-      final hydrated = await db.libraryItemDao.getHydratedItems(
-        ownershipStatus: "owned",
-      );
-      expect(hydrated, hasLength(1));
-      expect(hydrated.first.libraryItem.metronIssueId, 500);
-      expect(hydrated.first.issue?.number, "1");
-      expect(
-        hydrated.first.issue?.imageUrl,
-        "https://metron.cloud/media/issue1.jpg",
-      );
-      expect(hydrated.first.series?.name, "Batman");
-      expect(
-        hydrated.first.series?.computedCoverUrl,
-        "https://metron.cloud/media/batman.jpg",
-      );
 
       final seriesSummaries = await db.libraryItemDao
           .getSeriesSummariesByCategory(ownershipStatus: "owned");

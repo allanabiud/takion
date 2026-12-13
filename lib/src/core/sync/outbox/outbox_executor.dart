@@ -29,8 +29,6 @@ class OutboxDrainResult {
   final int conflictCount;
   final bool stoppedDueToRateLimit;
   final Set<String> completedEntityTypes;
-
-  bool get hasWorkPending => retryCount > 0 || blockedCount > 0;
 }
 
 class OutboxExecutor {

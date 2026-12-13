@@ -31,30 +31,6 @@ class HydratedLibraryItemRow {
   final MetronSery? series;
 }
 
-class SeriesSummaryItem {
-  const SeriesSummaryItem({
-    required this.seriesId,
-    required this.seriesName,
-    this.volume,
-    this.yearBegan,
-    this.issueCount,
-    this.computedCoverUrl,
-    required this.ownedCount,
-    required this.readCount,
-    this.isSubscribed = false,
-  });
-
-  final int seriesId;
-  final String seriesName;
-  final int? volume;
-  final int? yearBegan;
-  final int? issueCount;
-  final String? computedCoverUrl;
-  final int ownedCount;
-  final int readCount;
-  final bool isSubscribed;
-}
-
 class SeriesSummaryDataRow {
   const SeriesSummaryDataRow({
     required this.seriesId,
@@ -99,94 +75,6 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
           ),
       },
     );
-  }
-
-  Stream<List<SeriesSummaryItem>> watchSeriesSummaries({
-    String? ownershipStatus,
-    bool? isRead,
-  }) {
-    final ownedCountCol = attachedDatabase.libraryItems.id.count(
-      filter: attachedDatabase.libraryItems.ownershipStatus.equals("owned"),
-    );
-    final readCountCol = attachedDatabase.libraryItems.id.count(
-      filter: attachedDatabase.libraryItems.isRead.equals(true),
-    );
-    final subCountCol = attachedDatabase.seriesSubscriptions.id.count(
-      filter: attachedDatabase.seriesSubscriptions.isActive.equals(true),
-    );
-
-    final query = selectOnly(attachedDatabase.libraryItems)
-      ..addColumns([
-        attachedDatabase.libraryItems.metronSeriesId,
-        ownedCountCol,
-        readCountCol,
-        subCountCol,
-        attachedDatabase.metronSeries.name,
-        attachedDatabase.metronSeries.volume,
-        attachedDatabase.metronSeries.yearBegan,
-        attachedDatabase.metronSeries.issueCount,
-        attachedDatabase.metronSeries.computedCoverUrl,
-      ])
-      ..join([
-        leftOuterJoin(
-          attachedDatabase.metronSeries,
-          attachedDatabase.metronSeries.id.equalsExp(
-            attachedDatabase.libraryItems.metronSeriesId,
-          ),
-        ),
-        leftOuterJoin(
-          attachedDatabase.seriesSubscriptions,
-          attachedDatabase.seriesSubscriptions.metronSeriesId.equalsExp(
-            attachedDatabase.libraryItems.metronSeriesId,
-          ),
-        ),
-      ]);
-
-    if (ownershipStatus != null) {
-      query.where(
-        attachedDatabase.libraryItems.ownershipStatus.equals(ownershipStatus),
-      );
-    }
-    if (isRead != null) {
-      query.where(attachedDatabase.libraryItems.isRead.equals(isRead));
-    }
-
-    query.where(
-      attachedDatabase.libraryItems.metronSeriesId.isBiggerThanValue(0) &
-          attachedDatabase.libraryItems.deletedAt.isNull(),
-    );
-    query.groupBy([attachedDatabase.libraryItems.metronSeriesId]);
-
-    return query.watch().map((rows) {
-      return rows.map((row) {
-        final seriesId =
-            row.read(attachedDatabase.libraryItems.metronSeriesId) ?? 0;
-        final name = row.read(attachedDatabase.metronSeries.name);
-        final vol = row.read(attachedDatabase.metronSeries.volume);
-        final year = row.read(attachedDatabase.metronSeries.yearBegan);
-        final totalIssues = row.read(attachedDatabase.metronSeries.issueCount);
-        final coverUrl = row.read(
-          attachedDatabase.metronSeries.computedCoverUrl,
-        );
-        final ownedCount = row.read(ownedCountCol) ?? 0;
-        final readCount = row.read(readCountCol) ?? 0;
-        final subCount = row.read(subCountCol) ?? 0;
-
-        return SeriesSummaryItem(
-          seriesId: seriesId,
-          seriesName: (name != null && name.isNotEmpty)
-              ? name
-              : "Series $seriesId",
-          volume: vol,
-          yearBegan: year,
-          issueCount: totalIssues,
-          computedCoverUrl: coverUrl,
-          ownedCount: ownedCount,
-          readCount: readCount,
-          isSubscribed: subCount > 0,
-        );
-      }).toList();
-    });
   }
 
   /// Series in the library or wishlist whose name is not stored. Only emits
@@ -308,35 +196,6 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     return query.get();
   }
 
-  Future<List<LibraryItem>> getItemsAfter({
-    String? ownershipStatus,
-    bool? isRead,
-    required String cursorUpdatedAt,
-    required String cursorId,
-    int limit = 50,
-  }) async {
-    final query = select(attachedDatabase.libraryItems)
-      ..where((t) => t.deletedAt.isNull());
-    if (ownershipStatus != null) {
-      query.where((t) => t.ownershipStatus.equals(ownershipStatus));
-    }
-    if (isRead != null) {
-      query.where((t) => t.isRead.equals(isRead));
-    }
-    query.where(
-      (t) =>
-          (t.updatedAt.equals(cursorUpdatedAt) &
-              t.id.isBiggerThan(Constant(cursorId))) |
-          t.updatedAt.isBiggerThan(Constant(cursorUpdatedAt)),
-    );
-    query.orderBy([
-      (t) => OrderingTerm(expression: t.updatedAt, mode: OrderingMode.asc),
-      (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
-    ]);
-    query.limit(limit);
-    return query.get();
-  }
-
   Stream<List<LibraryItem>> watchByOwnershipStatus(String ownershipStatus) {
     return (select(attachedDatabase.libraryItems)..where(
           (t) =>
@@ -412,68 +271,6 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
         );
       }).toList();
     });
-  }
-
-  Future<List<HydratedLibraryItemRow>> getHydratedItems({
-    String? ownershipStatus,
-    bool? isRead,
-    bool? isUnrated,
-    int? limit,
-    int? offset,
-  }) async {
-    final query = select(attachedDatabase.libraryItems).join([
-      leftOuterJoin(
-        attachedDatabase.metronIssues,
-        attachedDatabase.metronIssues.id.equalsExp(
-          attachedDatabase.libraryItems.metronIssueId,
-        ),
-      ),
-      leftOuterJoin(
-        attachedDatabase.metronSeries,
-        attachedDatabase.metronSeries.id.equalsExp(
-          attachedDatabase.libraryItems.metronSeriesId,
-        ),
-      ),
-    ])..where(attachedDatabase.libraryItems.deletedAt.isNull());
-
-    if (ownershipStatus != null) {
-      query.where(
-        attachedDatabase.libraryItems.ownershipStatus.equals(ownershipStatus),
-      );
-    }
-    if (isRead != null) {
-      query.where(attachedDatabase.libraryItems.isRead.equals(isRead));
-    }
-    if (isUnrated == true) {
-      query.where(
-        attachedDatabase.libraryItems.rating.isNull() |
-            attachedDatabase.libraryItems.rating.isSmallerOrEqualValue(0),
-      );
-    }
-
-    query.orderBy([
-      OrderingTerm(
-        expression: attachedDatabase.libraryItems.updatedAt,
-        mode: OrderingMode.desc,
-      ),
-      OrderingTerm(
-        expression: attachedDatabase.libraryItems.id,
-        mode: OrderingMode.desc,
-      ),
-    ]);
-
-    if (limit != null) {
-      query.limit(limit, offset: offset);
-    }
-
-    final rows = await query.get();
-    return rows.map((row) {
-      return HydratedLibraryItemRow(
-        libraryItem: row.readTable(attachedDatabase.libraryItems),
-        issue: row.readTableOrNull(attachedDatabase.metronIssues),
-        series: row.readTableOrNull(attachedDatabase.metronSeries),
-      );
-    }).toList();
   }
 
   Future<List<LibraryItemStatusRow>> getStatusRows() async {
@@ -554,62 +351,10 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     return result.read(countAll()) as int;
   }
 
-  Future<int> getOwnedCountBySeries(int metronSeriesId) async {
-    final query = selectOnly(attachedDatabase.libraryItems)
-      ..addColumns([countAll()])
-      ..where(
-        attachedDatabase.libraryItems.metronSeriesId.equals(metronSeriesId) &
-            attachedDatabase.libraryItems.ownershipStatus.equals("owned") &
-            attachedDatabase.libraryItems.deletedAt.isNull(),
-      );
-    final result = await query.getSingle();
-    return result.read(countAll()) as int;
-  }
-
-  Future<Map<int, int>> getOwnedCountsBySeries(List<int> seriesIds) async {
-    if (seriesIds.isEmpty) return {};
-    final query = selectOnly(attachedDatabase.libraryItems)
-      ..addColumns([attachedDatabase.libraryItems.metronSeriesId, countAll()])
-      ..where(
-        attachedDatabase.libraryItems.metronSeriesId.isIn(seriesIds) &
-            attachedDatabase.libraryItems.ownershipStatus.equals("owned") &
-            attachedDatabase.libraryItems.deletedAt.isNull(),
-      )
-      ..groupBy([attachedDatabase.libraryItems.metronSeriesId]);
-    final rows = await query.get();
-    final counts = <int, int>{};
-    for (final row in rows) {
-      final seriesId =
-          row.read(attachedDatabase.libraryItems.metronSeriesId) ?? 0;
-      if (seriesId > 0) {
-        counts[seriesId] = row.read(countAll()) as int;
-      }
-    }
-    return counts;
-  }
-
   Stream<List<LibraryItem>> watchAll() {
     return (select(
       attachedDatabase.libraryItems,
     )..where((t) => t.deletedAt.isNull())).watch();
-  }
-
-  Future<Map<String, LibraryItem>> getItemsByIds(List<String> ids) async {
-    if (ids.isEmpty) return {};
-    final rows = await (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.id.isIn(ids))).get();
-    return {for (final r in rows) r.id: r};
-  }
-
-  Stream<List<LibraryItem>> watchByIssueIds(List<int> metronIssueIds) {
-    if (metronIssueIds.isEmpty) {
-      return const Stream.empty();
-    }
-    return (select(attachedDatabase.libraryItems)..where(
-          (t) => t.metronIssueId.isIn(metronIssueIds) & t.deletedAt.isNull(),
-        ))
-        .watch();
   }
 
   Stream<List<LibraryItem>> watchByIssueId(int metronIssueId) {
@@ -739,34 +484,10 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     return missing.length;
   }
 
-  Stream<List<LibraryItem>> watchCollected() {
-    return (select(attachedDatabase.libraryItems)..where(
-          (t) => t.ownershipStatus.equals("owned") & t.deletedAt.isNull(),
-        ))
-        .watch();
-  }
-
-  Stream<List<LibraryItem>> watchWishlist() {
-    return (select(attachedDatabase.libraryItems)..where(
-          (t) => t.ownershipStatus.equals("wishlist") & t.deletedAt.isNull(),
-        ))
-        .watch();
-  }
-
   Future<List<int>> getOwnedIssueIds() async {
     final rows =
         await (select(attachedDatabase.libraryItems)..where(
               (t) => t.ownershipStatus.equals("owned") & t.deletedAt.isNull(),
-            ))
-            .get();
-    return rows.map((r) => r.metronIssueId).toList();
-  }
-
-  Future<List<int>> getWishlistedIssueIds() async {
-    final rows =
-        await (select(attachedDatabase.libraryItems)..where(
-              (t) =>
-                  t.ownershipStatus.equals("wishlist") & t.deletedAt.isNull(),
             ))
             .get();
     return rows.map((r) => r.metronIssueId).toList();
@@ -865,60 +586,6 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
-  Future<void> batchDeleteBySeriesId(int metronSeriesId) async {
-    await transaction(() async {
-      final items = await (select(
-        attachedDatabase.libraryItems,
-      )..where((t) => t.metronSeriesId.equals(metronSeriesId))).get();
-      if (items.isEmpty) return;
-      final ids = items.map((item) => item.id).toList();
-      final now = DateTime.now().toUtc().toIso8601String();
-      await (delete(
-        attachedDatabase.libraryItems,
-      )..where((t) => t.id.isIn(ids))).go();
-      await batch((b) {
-        b.insertAllOnConflictUpdate(attachedDatabase.syncMeta, [
-          for (final id in ids)
-            SyncMetaCompanion.insert(
-              key: "delete:library_items:$id",
-              value: now,
-            ),
-        ]);
-      });
-    });
-  }
-
-  Future<List<LibraryItem>> getUnsyncedItems() async {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.syncStatus.isNotValue("synced"))).get();
-  }
-
-  Stream<List<LibraryItem>> watchUnsyncedItems() {
-    return (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.syncStatus.isNotValue("synced"))).watch();
-  }
-
-  Future<LibraryItem?> getByMetronCollectionId(int metronCollectionId) async {
-    return (select(attachedDatabase.libraryItems)
-          ..where((t) => t.metronCollectionId.equals(metronCollectionId)))
-        .getSingleOrNull();
-  }
-
-  Future<Map<int, LibraryItem>> getByMetronCollectionIds(
-    List<int> metronCollectionIds,
-  ) async {
-    if (metronCollectionIds.isEmpty) return {};
-    final rows = await (select(
-      attachedDatabase.libraryItems,
-    )..where((t) => t.metronCollectionId.isIn(metronCollectionIds))).get();
-    return {
-      for (final r in rows)
-        if (r.metronCollectionId != null) r.metronCollectionId!: r,
-    };
-  }
-
   Future<void> updateSyncStatus(
     String id,
     String syncStatus, {
@@ -938,13 +605,6 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
 
   Future<void> insertReadLog(LibraryReadLogsCompanion entry) async {
     await into(attachedDatabase.libraryReadLogs).insert(entry);
-  }
-
-  Stream<List<LibraryReadLog>> watchReadLogsByIssueId(int metronIssueId) {
-    final itemId = "lib-$metronIssueId";
-    return (select(
-      attachedDatabase.libraryReadLogs,
-    )..where((t) => t.collectionItemId.equals(itemId))).watch();
   }
 
   // ---------------------------------------------------------------------------

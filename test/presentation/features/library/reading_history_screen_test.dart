@@ -1,7 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/features/library/reading_history_screen.dart";
 import "package:takion/src/presentation/shared/widgets/section_header.dart";

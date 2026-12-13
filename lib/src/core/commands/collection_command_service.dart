@@ -188,64 +188,6 @@ class CollectionCommandService {
     );
   }
 
-  /// Optimistically updates read status and/or rating.
-  Future<void> setCollectionState({
-    required int issueId,
-    required bool isRead,
-    int? rating,
-    String? accountId,
-  }) async {
-    final effectiveAccount = accountId ?? defaultAccountId;
-    final localId = idForIssue(issueId);
-    final sanitizedRating = (rating != null && rating > 0) ? rating : null;
-
-    await _database.transaction(() async {
-      final existing = await _database.libraryItemDao.getById(localId);
-      if (existing == null) {
-        throw StateError(
-          "Cannot setCollectionState: issue $issueId is not in collection",
-        );
-      }
-
-      await _database.libraryItemDao.applyOptimisticPatch(
-        localId,
-        isRead: Value(isRead),
-        rating: Value(sanitizedRating),
-        syncStatus: const Value(ProjectionSyncState.pending),
-      );
-
-      if (!isRead) {
-        await _database.outboxDao.cancelScrobble(
-          accountId: effectiveAccount,
-          issueId: issueId,
-        );
-      }
-
-      final patch = <String, dynamic>{
-        "issue": issueId,
-        "is_read": isRead,
-        "rating": sanitizedRating,
-      };
-
-      if (existing.metronCollectionId != null) {
-        await _queueItemUpdate(
-          accountId: effectiveAccount,
-          existing: existing,
-          rating: sanitizedRating,
-          payload: patch,
-        );
-      } else {
-        await _database.outboxDao.coalescePatch(
-          accountId: effectiveAccount,
-          entityType: OutboxEntityType.collection,
-          entityLocalId: localId,
-          coalesceKey: "collection:$localId",
-          payload: patch,
-        );
-      }
-    });
-  }
-
   /// Optimistically removes an issue from the collection.
   Future<void> removeFromCollection({
     required int issueId,

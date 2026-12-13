@@ -394,40 +394,6 @@ class DriveSyncService {
     return payload["toTimestamp"] as String?;
   }
 
-  Future<void> forceSync() async {
-    AppLogger.info("Forcing full sync snapshot upload");
-    final delta = await _guarded(
-      "extract",
-      SyncPhase.extracting,
-      () => _extractor.extractDelta(null),
-    );
-    final jsonBytes = utf8.encode(jsonEncode(delta));
-    await _guarded(
-      "upload",
-      SyncPhase.uploading,
-      () => _transport.uploadFile(_fullFileName, Uint8List.fromList(jsonBytes)),
-    );
-
-    await _guarded(
-      "upload",
-      SyncPhase.uploading,
-      () =>
-          _transport.uploadFile(_deltaFileName, Uint8List.fromList(jsonBytes)),
-    );
-
-    final nowStr = delta["toTimestamp"] as String;
-    await _journal.setSyncTimestamps(nowStr);
-
-    final now = DateTime.parse(nowStr);
-    await _guarded(
-      "prune",
-      SyncPhase.pruning,
-      () => _extractor.pruneDeletedRows(now.subtract(const Duration(days: 30))),
-    );
-    await _journal.setLastBackupTime(DateTime.now());
-    progressNotifier.setPhase(SyncPhase.completed);
-  }
-
   Map<String, dynamic>? _rollbackSnapshot;
   DateTime? _rollbackCreatedAt;
   static const _rollbackExpiry = Duration(hours: 24);
@@ -440,11 +406,6 @@ class DriveSyncService {
       return null;
     }
     return _rollbackSnapshot;
-  }
-
-  Future<void> clearRollback() async {
-    _rollbackSnapshot = null;
-    _rollbackCreatedAt = null;
   }
 
   Future<bool> rollback() async {

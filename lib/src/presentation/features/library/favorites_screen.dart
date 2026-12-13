@@ -3,10 +3,10 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
-import "package:takion/src/presentation/features/series/series_list_tile.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
+import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 

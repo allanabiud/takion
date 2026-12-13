@@ -31,8 +31,6 @@ enum RequestPriority {
 
   final int level;
 
-  bool get isForeground => level <= normal.level;
-
   bool get isBackground => level >= background.level;
 }
 

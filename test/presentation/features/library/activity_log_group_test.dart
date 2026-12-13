@@ -1,6 +1,6 @@
 import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/library/activity_log_group.dart";
+import "package:takion/src/presentation/features/library/widgets/activity_log_group.dart";
 
 LibraryActivityEvent _event(
   int id,

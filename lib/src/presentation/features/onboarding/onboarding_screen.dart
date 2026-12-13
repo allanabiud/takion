@@ -25,7 +25,7 @@ import "package:takion/src/presentation/features/settings/providers/settings_pro
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
-import "package:takion/src/presentation/utils/shortcut_handler.dart";
+import "package:takion/src/presentation/shared/shortcut_handler.dart";
 
 @RoutePage()
 class OnboardingScreen extends ConsumerStatefulWidget {

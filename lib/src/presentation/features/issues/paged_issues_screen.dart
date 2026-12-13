@@ -1,9 +1,9 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/presentation/shared/widgets/catalog_list_screen.dart";
+import "package:takion/src/presentation/shared/pages/catalog_list_screen.dart";
 
 /// All issues of a character, team or arc.
 class PagedIssuesScreen extends StatelessWidget {

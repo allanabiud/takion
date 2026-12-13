@@ -5,7 +5,7 @@ import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()

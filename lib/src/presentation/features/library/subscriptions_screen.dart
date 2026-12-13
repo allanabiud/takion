@@ -8,7 +8,7 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/features/series/providers/subscription_cards_hydrater.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
-import "package:takion/src/presentation/features/series/series_subscription_card.dart";
+import "package:takion/src/presentation/features/series/widgets/series_subscription_card.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";

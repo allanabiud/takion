@@ -9,8 +9,8 @@ import "package:takion/src/presentation/features/issues/providers/issue_event_na
 import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_grid_item.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_timeline_tile.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_grid_item.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_timeline_tile.dart";
 import "package:takion/src/presentation/features/series/providers/all_series_issues_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";

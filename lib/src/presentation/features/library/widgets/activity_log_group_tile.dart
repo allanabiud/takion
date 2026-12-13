@@ -6,7 +6,7 @@ import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/library/activity_log_group.dart";
+import "package:takion/src/presentation/features/library/widgets/activity_log_group.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_group_details_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
 import "package:takion/src/presentation/shared/widgets/timeline_rail.dart";

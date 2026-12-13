@@ -161,13 +161,6 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     return select(attachedDatabase.pullListEntries).watch();
   }
 
-  Stream<List<PullListEntry>> watchUpcoming() {
-    final now = DateTime.now().toUtc();
-    return (select(
-      attachedDatabase.pullListEntries,
-    )..where((t) => t.releaseDate.isBiggerThan(Constant(now)))).watch();
-  }
-
   /// The status of every entry, by Metron issue ID.
   Stream<Map<int, String>> watchStatusByIssueId() {
     final entries = attachedDatabase.pullListEntries;
@@ -208,30 +201,6 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
           "delete:pull_list_entries:${entry.id.value}",
         );
       }
-    });
-  }
-
-  Future<void> deleteBySeriesId(int metronSeriesId) async {
-    await transaction(() async {
-      final entries = await (select(
-        attachedDatabase.pullListEntries,
-      )..where((t) => t.metronSeriesId.equals(metronSeriesId))).get();
-      if (entries.isEmpty) return;
-      final now = DateTime.now().toUtc().toIso8601String();
-      await batch((b) {
-        for (final entry in entries) {
-          b.deleteWhere(
-            attachedDatabase.pullListEntries,
-            (t) => t.id.equals(entry.id),
-          );
-          b.insertAllOnConflictUpdate(attachedDatabase.syncMeta, [
-            SyncMetaCompanion.insert(
-              key: "delete:pull_list_entries:${entry.id}",
-              value: now,
-            ),
-          ]);
-        }
-      });
     });
   }
 

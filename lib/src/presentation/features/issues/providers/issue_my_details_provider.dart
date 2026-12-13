@@ -236,10 +236,6 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
     });
   }
 
-  Future<void> addReadLogNow() {
-    return addReadLogAt(DateTime.now().toUtc());
-  }
-
   Future<void> deleteReadLogById(String readLogId) async {
     final keepAlive = ref.keepAlive();
     state = const AsyncValue.loading();

@@ -65,17 +65,6 @@ class TakionAlerts {
     );
   }
 
-  static void comingSoon(
-    BuildContext context,
-    String feature, {
-    String? scope,
-  }) {
-    final scopeText = scope == null || scope.trim().isEmpty
-        ? ""
-        : " ${scope.trim()}";
-    info(context, "$feature$scopeText coming soon");
-  }
-
   static void noShareUrl(BuildContext context, String resource) {
     info(context, "No share URL for this $resource");
   }
@@ -90,18 +79,6 @@ class TakionAlerts {
 
   static void signupLaunchFailed(BuildContext context) {
     error(context, "Could not open signup page");
-  }
-
-  static void authLoginSuccess(BuildContext context) {
-    success(context, "Logged in");
-  }
-
-  static void authLogoutSuccess(BuildContext context) {
-    info(context, "Logged out");
-  }
-
-  static void authMissingCredentials(BuildContext context) {
-    info(context, "Enter email and password");
   }
 
   /// What to tell the user about [error]: that there is no connection, a
@@ -148,31 +125,6 @@ class TakionAlerts {
       context,
       cleanError(error, fallback: userMessage ?? "Something went wrong"),
     );
-  }
-
-  static void authError(BuildContext context, Object error) {
-    final raw = error.toString().trim();
-    final cleaned = raw
-        .replaceFirst("Exception: ", "")
-        .replaceFirst("AuthFlowException: ", "")
-        .trim();
-
-    TakionAlerts.error(
-      context,
-      cleaned.isEmpty ? "Authentication failed" : cleaned,
-    );
-  }
-
-  static void libraryAddedToCollection(BuildContext context) {
-    success(context, "Added to collection");
-  }
-
-  static void libraryMarkedAsRead(BuildContext context) {
-    success(context, "Marked as read");
-  }
-
-  static void libraryUpdated(BuildContext context) {
-    success(context, "Library updated");
   }
 
   static void noLinkedSeriesForIssue(BuildContext context) {

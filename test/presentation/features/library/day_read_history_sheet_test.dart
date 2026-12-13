@@ -1,7 +1,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/features/library/widgets/day_read_history_sheet.dart";

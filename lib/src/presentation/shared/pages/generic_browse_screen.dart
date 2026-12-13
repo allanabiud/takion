@@ -2,7 +2,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/browse/providers/browse_providers.dart";
-import "package:takion/src/presentation/shared/widgets/browse_paged_list_screen.dart";
+import "package:takion/src/presentation/shared/pages/browse_paged_list_screen.dart";
 import "package:takion/src/presentation/shared/widgets/list_search_field.dart";
 
 /// Everything Metron has of one kind, with a field to find one by name.

@@ -110,6 +110,3 @@ ReadingHistoryEntry _toEntry(
     notes: log != null ? log.notes : item.notes,
   );
 }
-
-/// Deprecated compatibility alias for existing consumers.
-final readingHistoryCollectionItemsProvider = readingHistoryProvider;

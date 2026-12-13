@@ -35,8 +35,6 @@ class SyncCursorState {
   final DateTime? scanStartedAt;
   final Map<String, dynamic> extra;
 
-  bool get hasActiveScan => scanId != null;
-
   bool canResume(DateTime now) =>
       nextUrl != null &&
       scanId != null &&

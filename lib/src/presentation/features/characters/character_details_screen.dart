@@ -8,7 +8,7 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/characters/providers/character_details_provider.dart";
-import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
+import "package:takion/src/presentation/features/issues/widgets/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";

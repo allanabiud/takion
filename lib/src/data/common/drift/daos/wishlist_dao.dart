@@ -44,12 +44,6 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
           .copyWith(seriesName: row.read(attachedDatabase.metronSeries.name)),
   ];
 
-  Stream<WishlistItem?> watchItem(int id) {
-    return (select(
-      wishlistItems,
-    )..where((t) => t.id.equals(id))).watchSingleOrNull();
-  }
-
   Future<List<WishlistItem>> getAll() async =>
       _withSeriesNames(await _active().get());
 
@@ -86,12 +80,6 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
     return result ?? 0;
   }
 
-  Future<List<WishlistItem>> getBySyncStatus(String syncStatus) {
-    return (select(
-      wishlistItems,
-    )..where((t) => t.syncStatus.equals(syncStatus))).get();
-  }
-
   Stream<Map<int, String>> watchSyncStatusSummaryBySeries() {
     return watchAll().map((items) {
       final result = <int, String>{};
@@ -110,10 +98,6 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
       return result;
     });
   }
-
-  Future<WishlistItem?> getByLocalId(String localId) => (select(
-    wishlistItems,
-  )..where((t) => t.localId.equals(localId))).getSingleOrNull();
 
   Future<void> applyOptimisticDelete(int id) async {
     final now = DateTime.now().toUtc().toIso8601String();
@@ -162,11 +146,6 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
   Future<int> batchDeleteByIds(List<int> ids) {
     if (ids.isEmpty) return Future.value(0);
     return (delete(wishlistItems)..where((t) => t.id.isIn(ids))).go();
-  }
-
-  Future<int> batchDeleteByIssueIds(List<int> issueIds) {
-    if (issueIds.isEmpty) return Future.value(0);
-    return (delete(wishlistItems)..where((t) => t.issueId.isIn(issueIds))).go();
   }
 
   Future<int> clearAll() {

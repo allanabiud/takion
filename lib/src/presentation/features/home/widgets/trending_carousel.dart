@@ -11,7 +11,7 @@ import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/home/providers/home_trending_provider.dart";
-import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
+import "package:takion/src/presentation/features/issues/widgets/scrobble_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// Trending covers, one large and the next one peeking in. It goes round and

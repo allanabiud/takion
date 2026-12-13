@@ -11,8 +11,6 @@ class SyncBudget {
   final DateTime _startTime;
   int _remainingRequests;
 
-  int get remainingRequests => _remainingRequests;
-
   bool get canMakeAnotherRequest => _remainingRequests > 0 && !isExpired;
 
   bool get isExpired =>

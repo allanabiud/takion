@@ -224,7 +224,12 @@ void main() {
 
     test("clearing a rating is sent", () async {
       await seedSyncedItem(isRead: true);
-      await collection.setCollectionState(issueId: 7, isRead: true, rating: 5);
+      await collection.addToCollection(
+        issueId: 7,
+        seriesId: 5,
+        isRead: true,
+        rating: 5,
+      );
       await drain();
       await collection.addToCollection(issueId: 7, seriesId: 5, isRead: true);
       await drain();

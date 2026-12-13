@@ -17,7 +17,7 @@ import "package:takion/src/presentation/features/library/providers/continue_read
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/features/library/widgets/reading_week.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/random_reading_list_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
 import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";

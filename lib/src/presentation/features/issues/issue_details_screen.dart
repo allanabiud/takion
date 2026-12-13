@@ -16,10 +16,10 @@ import "package:takion/src/presentation/features/issues/issue_details/providers/
 import "package:takion/src/presentation/features/issues/issue_details/widgets/issue_cover_carousel.dart";
 import "package:takion/src/presentation/features/issues/issue_share_util.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_details_provider.dart";
-import "package:takion/src/presentation/features/issues/series_subscription_toggle.dart";
+import "package:takion/src/presentation/features/issues/widgets/series_subscription_toggle.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/add_to_local_reading_list_bottom_sheet.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/add_to_local_reading_list_bottom_sheet.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";

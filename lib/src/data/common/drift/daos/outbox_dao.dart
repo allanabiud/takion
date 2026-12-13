@@ -203,29 +203,6 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     return query.get();
   }
 
-  Future<List<OutboxOperation>> getFailedEntries({String? accountId}) {
-    final query = select(attachedDatabase.outboxOperations)
-      ..where(
-        (t) => t.state.isIn(const [OutboxState.blocked, OutboxState.conflict]),
-      )
-      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
-    if (accountId != null) {
-      query.where((t) => t.accountId.equals(accountId));
-    }
-    return query.get();
-  }
-
-  Future<int> clearFailedEntries({String? accountId}) {
-    final query = delete(attachedDatabase.outboxOperations)
-      ..where(
-        (t) => t.state.isIn(const [OutboxState.blocked, OutboxState.conflict]),
-      );
-    if (accountId != null) {
-      query.where((t) => t.accountId.equals(accountId));
-    }
-    return query.go();
-  }
-
   /// The error of changes that could not be sent without a connection.
   static const offlineError = "NETWORK_ERROR";
 
@@ -388,21 +365,6 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
       pendingCount: count,
       oldestAge: age < Duration.zero ? Duration.zero : age,
     );
-  }
-
-  Stream<List<OutboxOperation>> watchByCoalesceKey({
-    required String accountId,
-    required String coalesceKey,
-  }) {
-    return (select(attachedDatabase.outboxOperations)
-          ..where(
-            (t) =>
-                t.accountId.equals(accountId) &
-                t.coalesceKey.equals(coalesceKey) &
-                t.state.equals(OutboxState.done).not(),
-          )
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .watch();
   }
 
   Future<void> updateState(

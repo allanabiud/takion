@@ -28,7 +28,6 @@ class NotificationService {
   bool Function()? onNavigateToMyPulls;
 
   bool _pendingNavigateToMyPulls = false;
-  bool get hasPendingMyPullsNavigation => _pendingNavigateToMyPulls;
 
   List<({tz.TZDateTime time, int count})>? _scheduledReminders;
   Future<void> _lastSchedule = Future.value();
@@ -153,39 +152,6 @@ class NotificationService {
       );
     } catch (e) {
       AppLogger.warning("Failed to show Metron sync notification", error: e);
-    }
-  }
-
-  Future<void> updateMetronSyncProgress({
-    required int progress,
-    required int maxProgress,
-    required String body,
-  }) async {
-    final androidDetails = AndroidNotificationDetails(
-      _metronSyncChannelId,
-      _metronSyncChannelName,
-      channelDescription: "Notifications for Metron sync status",
-      importance: Importance.low,
-      priority: Priority.low,
-      icon: "ic_notification",
-      ongoing: true,
-      autoCancel: false,
-      showProgress: true,
-      progress: progress,
-      maxProgress: maxProgress,
-      indeterminate: false,
-      showWhen: true,
-    );
-    final details = NotificationDetails(android: androidDetails);
-    try {
-      await _plugin.show(
-        id: _metronSyncNotificationId,
-        title: "Metron Syncing",
-        body: body,
-        notificationDetails: details,
-      );
-    } catch (e) {
-      AppLogger.warning("Failed to update Metron sync notification", error: e);
     }
   }
 

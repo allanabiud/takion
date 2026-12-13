@@ -3,7 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_card.dart";
 import "package:takion/src/presentation/shared/widgets/cover_card.dart";
 import "package:takion/src/presentation/shared/widgets/issue_card_skeleton.dart";
 import "package:takion/src/presentation/shared/widgets/shimmer_widget.dart";

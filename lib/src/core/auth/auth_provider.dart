@@ -16,8 +16,4 @@ class AuthState extends _$AuthState {
     }
     return AuthStatus.unauthenticated;
   }
-
-  Future<void> setUnauthenticated() async {
-    state = const AsyncValue.data(AuthStatus.unauthenticated);
-  }
 }

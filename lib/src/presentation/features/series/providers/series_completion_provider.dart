@@ -7,30 +7,3 @@ final seriesProgressProvider =
       (ref) =>
           ref.watch(driftDatabaseProvider).libraryItemDao.watchSeriesProgress(),
     );
-
-final seriesOwnedCountProvider = StreamProvider.autoDispose.family<int, int>((
-  ref,
-  seriesId,
-) {
-  final db = ref.watch(driftDatabaseProvider);
-  return db.libraryItemDao
-      .watchBySeriesId(seriesId)
-      .map((items) => items.where((i) => i.ownershipStatus == "owned").length);
-});
-
-final seriesReadCountProvider = StreamProvider.autoDispose.family<int, int>((
-  ref,
-  seriesId,
-) {
-  final db = ref.watch(driftDatabaseProvider);
-  return db.libraryItemDao
-      .watchBySeriesId(seriesId)
-      .map((items) => items.where((i) => i.isRead).length);
-});
-
-final seriesWishlistCountProvider = StreamProvider.autoDispose.family<int, int>(
-  (ref, seriesId) {
-    final db = ref.watch(driftDatabaseProvider);
-    return db.wishlistDao.watchBySeries(seriesId).map((items) => items.length);
-  },
-);

@@ -5,8 +5,8 @@ import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_details_provider.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_series_list_provider.dart";
-import "package:takion/src/presentation/features/series/series_list_tile.dart";
-import "package:takion/src/presentation/shared/widgets/catalog_list_screen.dart";
+import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
+import "package:takion/src/presentation/shared/pages/catalog_list_screen.dart";
 
 @RoutePage()
 class PublisherSeriesScreen extends ConsumerWidget {

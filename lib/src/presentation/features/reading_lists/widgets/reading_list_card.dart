@@ -6,7 +6,7 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_cover.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_cover.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// A reading list as a row of a grouped list.

@@ -191,24 +191,6 @@ class DriveSyncNotifier extends Notifier<DriveSyncState> {
     await PeriodicSyncManager.instance.cancelPeriodicSync();
   }
 
-  Future<void> updateSyncInterval(SyncInterval interval) async {
-    await ensureInitialized();
-    AppLogger.info("Drive sync interval changed to ${interval.label}");
-    final db = ref.read(driftDatabaseProvider);
-    await db.settingsDao.setString(_intervalKey, interval.label);
-    state = state.copyWith(syncInterval: interval);
-    await _updateSchedule(changed: true);
-  }
-
-  Future<void> updateSyncIntervalEnabled(bool value) async {
-    await ensureInitialized();
-    AppLogger.info('Drive sync interval ${value ? 'enabled' : 'disabled'}');
-    final db = ref.read(driftDatabaseProvider);
-    await db.settingsDao.setBool(_intervalEnabledKey, value);
-    state = state.copyWith(syncIntervalEnabled: value);
-    await _updateSchedule();
-  }
-
   /// Turns every automatic backup on or off, in the app and in the background.
   Future<void> updateAutoBackupOnRestart(bool value) async {
     await ensureInitialized();

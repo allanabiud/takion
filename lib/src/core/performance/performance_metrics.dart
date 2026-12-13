@@ -61,7 +61,7 @@ class PerformanceMetrics extends ChangeNotifier {
 
   Map<String, int> get cacheHits => UnmodifiableMapView(_cacheHits);
   Map<String, int> get cacheMisses => UnmodifiableMapView(_cacheMisses);
-  Map<String, int> get apiCalls => UnmodifiableMapView(_apiCalls);
+
   Map<String, int> get providerCalls => UnmodifiableMapView(_providerCalls);
   Map<String, int> get providerTotalMs => UnmodifiableMapView(_providerTotalMs);
   List<ApiCallRecord> get recentApiRecords =>

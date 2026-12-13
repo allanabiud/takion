@@ -17,21 +17,21 @@ import 'package:takion/src/presentation/features/arcs/arc_details_screen.dart'
     as _i2;
 import 'package:takion/src/presentation/features/arcs/arc_issues_screen.dart'
     as _i3;
-import 'package:takion/src/presentation/features/browse/screens/arc_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/arc_browse_screen.dart'
     as _i1;
-import 'package:takion/src/presentation/features/browse/screens/character_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/character_browse_screen.dart'
     as _i7;
-import 'package:takion/src/presentation/features/browse/screens/creator_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/creator_browse_screen.dart'
     as _i11;
-import 'package:takion/src/presentation/features/browse/screens/imprint_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/imprint_browse_screen.dart'
     as _i17;
-import 'package:takion/src/presentation/features/browse/screens/publisher_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/publisher_browse_screen.dart'
     as _i28;
-import 'package:takion/src/presentation/features/browse/screens/series_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/series_browse_screen.dart'
     as _i37;
-import 'package:takion/src/presentation/features/browse/screens/team_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/team_browse_screen.dart'
     as _i43;
-import 'package:takion/src/presentation/features/browse/screens/universe_browse_screen.dart'
+import 'package:takion/src/presentation/features/browse/universe_browse_screen.dart'
     as _i48;
 import 'package:takion/src/presentation/features/characters/character_details_screen.dart'
     as _i8;
@@ -65,14 +65,14 @@ import 'package:takion/src/presentation/features/library/read_screen.dart'
     as _i31;
 import 'package:takion/src/presentation/features/library/reading_history_screen.dart'
     as _i32;
-import 'package:takion/src/presentation/features/library/screens/top_characters_screen.dart'
-    as _i46;
-import 'package:takion/src/presentation/features/library/screens/top_creators_screen.dart'
-    as _i47;
 import 'package:takion/src/presentation/features/library/stats_screen.dart'
     as _i41;
 import 'package:takion/src/presentation/features/library/subscriptions_screen.dart'
     as _i42;
+import 'package:takion/src/presentation/features/library/top_characters_screen.dart'
+    as _i46;
+import 'package:takion/src/presentation/features/library/top_creators_screen.dart'
+    as _i47;
 import 'package:takion/src/presentation/features/library/unrated_screen.dart'
     as _i50;
 import 'package:takion/src/presentation/features/library/unread_screen.dart'
@@ -117,7 +117,7 @@ import 'package:takion/src/presentation/features/teams/team_issues_screen.dart'
     as _i45;
 import 'package:takion/src/presentation/features/universes/universe_details_screen.dart'
     as _i49;
-import 'package:takion/src/presentation/shared/widgets/image_preview_screen.dart'
+import 'package:takion/src/presentation/shared/pages/image_preview_screen.dart'
     as _i16;
 
 /// generated route for

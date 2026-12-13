@@ -3,7 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_motion.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_suggestions_provider.dart";
 import "package:takion/src/presentation/features/library/providers/shelf_covers_provider.dart";
@@ -11,8 +11,8 @@ import "package:takion/src/presentation/features/library/widgets/read_split.dart
 import "package:takion/src/presentation/features/library/widgets/reading_week.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/random_reading_list_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_cover.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_cover.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()

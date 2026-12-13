@@ -251,33 +251,6 @@ List<PublisherList> sortPublishers(
   ContentSortOption option,
 ) => _sortByNameOnly(items, option, (p) => p.name);
 
-String _collectionItemName(CollectionItem item) {
-  final seriesName = item.issue?.series?.name.trim() ?? "";
-  final issueNumber = item.issue?.number.trim() ?? "";
-  if (seriesName.isEmpty && issueNumber.isEmpty) return "";
-  return "$seriesName #$issueNumber".trim();
-}
-
-DateTime? _collectionItemDate(CollectionItem item) {
-  return item.purchaseDate ??
-      item.issue?.storeDate ??
-      item.issue?.coverDate ??
-      item.modified ??
-      item.issue?.modified;
-}
-
-List<CollectionItem> sortCollectionItems(
-  List<CollectionItem> items,
-  ContentSortOption sortOption,
-) {
-  return sortItemsByNameAndDate<CollectionItem>(
-    items,
-    sortOption: sortOption,
-    nameOf: _collectionItemName,
-    dateOf: _collectionItemDate,
-  );
-}
-
 List<T> sortItemsByNameAndDate<T>(
   List<T> items, {
   required ContentSortOption sortOption,

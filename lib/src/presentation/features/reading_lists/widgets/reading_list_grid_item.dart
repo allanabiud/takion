@@ -4,11 +4,11 @@ import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_card.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
-import "package:takion/src/presentation/features/series/series_card.dart";
+import "package:takion/src/presentation/features/series/widgets/series_card.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class ReadingListGridItem extends ConsumerWidget {

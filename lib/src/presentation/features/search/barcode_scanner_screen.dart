@@ -9,7 +9,7 @@ import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/search/providers/barcode_scan_providers.dart";
 import "package:takion/src/presentation/features/search/widgets/bulk_scan_actions_sheet.dart";
 import "package:takion/src/presentation/features/search/widgets/issue_picker_sheet.dart";

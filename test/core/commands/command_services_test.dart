@@ -66,8 +66,9 @@ void main() {
         );
 
         // User marks as read and gives rating 5 before remote sync occurs
-        await collectionService.setCollectionState(
+        await collectionService.addToCollection(
           issueId: 1002,
+          seriesId: 50,
           isRead: true,
           rating: 5,
         );

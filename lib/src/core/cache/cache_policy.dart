@@ -63,15 +63,6 @@ class MetronCachePolicies {
   }
 }
 
-class LocalDataCachePolicies {
-  const LocalDataCachePolicies._();
-
-  static const collectionStats = CachePolicy(ttl: Duration(hours: 3));
-  static const collectionItems = CachePolicy(ttl: Duration(hours: 3));
-  static const collectionItemDetails = CachePolicy(ttl: Duration(hours: 3));
-  static const subscriptions = CachePolicy(ttl: Duration(hours: 3));
-}
-
 class HomeCachePolicies {
   const HomeCachePolicies._();
 

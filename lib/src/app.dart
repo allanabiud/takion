@@ -18,7 +18,7 @@ import "package:takion/src/core/router/app_router.gr.dart"
 import "package:takion/src/core/router/auth_guard.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/utils/shortcut_handler.dart";
+import "package:takion/src/presentation/shared/shortcut_handler.dart";
 
 class TakionApp extends ConsumerStatefulWidget {
   const TakionApp({super.key});
