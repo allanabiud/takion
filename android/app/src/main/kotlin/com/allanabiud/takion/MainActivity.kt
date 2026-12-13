@@ -14,6 +14,7 @@ class MainActivity : FlutterActivity() {
     private val CHANNEL = "takion/native_timezone"
     private val SHORTCUT_CHANNEL = "takion/shortcut"
     private val WALLPAPER_COLORS_CHANNEL = "takion/wallpaper_colors"
+    private val HOME_WIDGETS_CHANNEL = "takion/home_widgets"
     private var pendingShortcut: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -84,6 +85,19 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getColors" -> result.success(wallpaperColors())
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            HOME_WIDGETS_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "update" -> {
+                    TakionWidget.updateAll(applicationContext)
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

@@ -1,6 +1,28 @@
 import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
 
+/// The little that is needed to show a comic outside the app.
+class StoredComic {
+  const StoredComic({
+    required this.issueId,
+    required this.seriesName,
+    required this.number,
+    this.imageUrl,
+  });
+
+  /// Of the columns `issue_id`, `series_name`, `number` and `image_url`.
+  StoredComic.fromRow(QueryRow row)
+    : issueId = row.read<int>("issue_id"),
+      seriesName = row.read<String?>("series_name") ?? "",
+      number = row.read<String?>("number") ?? "",
+      imageUrl = row.read<String?>("image_url");
+
+  final int issueId;
+  final String seriesName;
+  final String number;
+  final String? imageUrl;
+}
+
 class PullListDao extends DatabaseAccessor<AppDatabase> {
   PullListDao(super.db);
 
@@ -57,22 +79,25 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
     return query;
   }
 
-  /// How many issues the user is pulling in the week (Sunday to Saturday) that
+  /// The issues the user is pulling in the week (Sunday to Saturday) that
   /// [day] falls in: pull list entries, and stored issues of series they
   /// follow that are not on the list yet.
-  Future<int> countPullsInWeekOf(DateTime day) async {
+  Future<List<StoredComic>> getPullsInWeekOf(DateTime day) async {
     final sunday = DateTime(day.year, day.month, day.day - day.weekday % 7);
     final nextSunday = DateTime(sunday.year, sunday.month, sunday.day + 7);
     String date(DateTime d) => d.toIso8601String().substring(0, 10);
 
-    final row = await customSelect(
+    final rows = await customSelect(
       """
-      SELECT COUNT(*) AS pulls FROM (
-        SELECT metron_issue_id FROM pull_list_entries
+      SELECT pulls.issue_id AS issue_id, i.number AS number,
+             i.image_url AS image_url, s.name AS series_name
+      FROM (
+        SELECT metron_issue_id AS issue_id, metron_series_id AS series_id
+        FROM pull_list_entries
         WHERE entry_status = 'upcoming'
           AND release_date >= ?1 AND release_date < ?2
         UNION
-        SELECT i.id FROM metron_issues i
+        SELECT i.id, i.series_id FROM metron_issues i
         JOIN series_subscriptions s ON s.metron_series_id = i.series_id
           AND s.is_active = 1 AND s.deleted_at IS NULL
         WHERE substr(i.store_date, 1, 10) >= ?3
@@ -81,7 +106,11 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
             SELECT metron_issue_id FROM pull_list_entries
             WHERE entry_status = 'skipped'
           )
-      )
+      ) pulls
+      LEFT JOIN metron_issues i ON i.id = pulls.issue_id
+      LEFT JOIN metron_series s ON s.id = pulls.series_id
+      GROUP BY pulls.issue_id
+      ORDER BY s.name, pulls.issue_id
       """,
       variables: [
         Variable.withDateTime(sunday),
@@ -89,9 +118,12 @@ class PullListDao extends DatabaseAccessor<AppDatabase> {
         Variable.withString(date(sunday)),
         Variable.withString(date(nextSunday)),
       ],
-    ).getSingle();
-    return row.read<int>("pulls");
+    ).get();
+    return [for (final row in rows) StoredComic.fromRow(row)];
   }
+
+  Future<int> countPullsInWeekOf(DateTime day) async =>
+      (await getPullsInWeekOf(day)).length;
 
   Future<void> batchUpsert(List<PullListEntriesCompanion> entries) async {
     if (entries.isEmpty) return;

@@ -38,10 +38,15 @@ class ShortcutHandler {
   }
 
   PageRouteInfo? _resolve(String key) {
+    if (key.startsWith("issue/")) {
+      final id = int.tryParse(key.substring("issue/".length));
+      return id == null ? null : IssueDetailsRoute(issueId: id);
+    }
     return switch (key) {
       "new-releases" => const WeeklyReleasesRoute(),
       "my-pulls" => const MyPullsRoute(),
       "library" => const LibraryRoute(),
+      "stats" => const StatsRoute(),
       _ => null,
     };
   }

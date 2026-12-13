@@ -57,11 +57,11 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Double quotes, `const` constructors, `final` locals and explicit return types, as set in `analysis_options.yaml`.
 - Import app code as `package:takion/...`, not with relative paths.
 - Import Material from `package:material_ui/material_ui.dart`. `package:flutter/material.dart` is deprecated, and its `ThemeData` and widgets are different types.
-- Log with `AppLogger`, never `print`. It redacts tokens before they reach the logs.
+- Log with `AppLogger`, never `print`. It redacts tokens and email addresses before they reach the logs. Users share the log with "Send a report", so never log names or addresses.
 - Show user messages with `TakionAlerts`. For caught errors use `TakionAlerts.safeError` with a `userMessage`, and on a page `AsyncStatePanel.fromFailure(failure: ErrorMapper.fromException(error))`. Never show the text of an exception.
 - Format dates with `DateFormatter`. Use `SettingsKeys` for settings keys rather than new string literals.
 - Take colors from `Theme.of(context).colorScheme`. Accents are `AccentColors` entries in `core/theme/app_accent.dart`, and one recipe (`AccentColors.scheme`) turns each of them, and the wallpaper's colors, into light, dark and pure black. `app_accent_test.dart` checks that text stays readable in all of them.
-- Wallpaper colors come from a channel in `MainActivity`. Do not add the `dynamic_color` package: it applies the old Kotlin Gradle plugin.
+- Wallpaper colors ("Dynamic" in the app) come from a channel in `MainActivity`. Do not add the `dynamic_color` package: it applies the old Kotlin Gradle plugin.
 - Check `presentation/shared/widgets/` before building a card, list tile, skeleton, bottom sheet or cover image.
 - Write labels in sentence case ("Reading lists"), never in capitals. Nothing is smaller than 12 points. Check new layouts at text scale 2.
 
@@ -72,8 +72,8 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Rows in a list are a `GroupedSurface` with `isFirst` and `isLast`. `IssueListTile`, `SeriesListTile`, `SubscriptionListTile` and `ReadingListCard` already are one, so pass them both. Subscribed series with their next comic are always a `SubscriptionListTile`.
 - Use `ConnectedButtonGroup` for a choice of two to four options, `ConnectedScrollGroup` for more short ones in a line, `ChoiceRows` for longer ones in a sheet, and `ConnectedTabBar` for tabs. `ConnectedToggle` is on or off. Do not use `TabBar`, `ChoiceChip`, `DropdownButton`, `ListTile` or their checkbox, radio and switch versions.
 - Use `WavyProgress` for work that is running, and `StarLoader` while waiting.
-- Show how much of a series or list is read with `ComicSpines`, one spine for each comic, not with words such as "9 of 28 read". `SpinesWithCount` adds a short "9/28".
-- The Read, Unread and Unrated pages count only the user's own comics, owned or read, with a `SeriesTally`. Only My comics compares with the whole series. What counts as unread (owned and not read) and unrated (read and not rated) is the same in `getSeriesSummaries`, `ShelfDao`, the library totals and the filters of a series' comics.
+- Show how much of a series or list is read with `ComicSpines`, one spine for each comic, not with words such as "9 of 28 read". `SpinesWithCount` adds a short "9/28". A series of one comic shows a `SingleComicStatus` instead, as a lone spine looks broken.
+- The Read, Unread and Unrated pages count only the user's own comics, owned or read, with a `SeriesTally`. Only My comics compares with the whole series. What counts as unread (owned and not read) and unrated (read and not rated) is the same in `getSeriesSummaries`, `ShelfDao`, the library totals and the filters of a series' comics. A comic can be read without being owned, so never subtract read from owned: `seriesProgressProvider` has `unread`. Totals come from the device, not from Metron's `collection/stats/`, which counts differently.
 - Each status has its own shape and color in `StatusIndicatorIcons`: a seal for read, a box for owned, a bag for pulled and a bookmark for wishlist. `SubscribedMark` is the bell. Do not use these icons for anything else.
 - Paged and weekly lists keep the last results in view while loading: `AppBarLoadingLine`, `SliverStale`, `PageBar`, and `RowsSkeleton` for the first load only. Do not replace a visible list with a spinner.
 - Covers are flush with their card: `CoverRow` with `coverWidth` fills the side of a row, and `CoverCard` the top of a card. Give the cover their `corners`.
@@ -90,10 +90,18 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - The actions of the tabs' app bar leave little room for the title. Do not add more to it.
 - Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of the lists on screen.
 - Lists of catalog entries are a `CatalogListScreen`, and the field to search in a list is a `ListSearchField`.
-- All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages.
+- All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages. `ShareStatsScreen` turns them into pictures: each is a `StatsShareCard` of fixed size with its colors from `_Ink`, and is left out when there is nothing to show on it.
 - Rows in sheets are `SettingsRow` and `SettingsSwitchRow`, in a `buildSettingsGroup` in settings and in `SheetRows` elsewhere. Use `buildSettingsPanel` for plain text and numbers.
 - Sync state belongs in `SyncPill`, not in banners, which move the page. Its label goes away `SyncPill.labelTime` after a change, unless something needs attention.
 - Change several issues at once with `editIssuesWithUndo` or `applyToIssues` (`features/issues/issue_bulk_edit.dart`), in one transaction and without asking Metron for details.
+
+## Home screen widgets
+
+- `HomeWidgetsWriter` writes what they show to `widgets/` in the app's files, and `HomeWidgets.kt` reads it. Change both together, and keep a default for everything on the Kotlin side, as the file can be from an older version.
+- The writer only uses what is stored and never asks Metron. It also runs in the background isolate, where the widgets pick up the change within half an hour. While the app runs, `homeWidgetsProvider` updates them right away.
+- Data that depends on the day (the week's pulls, the streak) is stored with its dates, so a widget moves on by itself at midnight.
+- `RemoteViews` supports few views and no custom fonts. Set colors with `paint`, which follows light and dark. A tap opens `takion://shortcut/<page>`, handled in `ShortcutHandler`.
+- The pictures in the widget picker are `widget_*_preview.png`, in a light and a night version.
 
 ## Generated code
 
@@ -185,7 +193,7 @@ The maintainer's account was banned because Metron took the app for a bot: too m
 
 ## Git and releases
 
-- Use Conventional Commit messages: `fix: ...`, `feat(sync): ...`, `chore: ...`. The history also uses `polish:` for UI refinements.
+- Use Conventional Commit messages: `fix: ...`, `feat(sync): ...`, `chore: ...`. The history also uses `polish:` for UI refinements. Do not add `Co-Authored-By` or other attribution lines.
 - `CHANGELOG.md` follows Keep a Changelog and is shown inside the app, so write entries for users, not developers: one short line each, under Added, Changed or Fixed, and one entry for related changes.
 - A release updates `version` in `pubspec.yaml` and adds a dated changelog section. Tags look like `v2.2.2`. Only release when asked.
 - Never commit `android/key.properties`, keystores, `google-services.json` or `.env`.

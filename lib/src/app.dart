@@ -51,6 +51,11 @@ class _TakionAppState extends ConsumerState<TakionApp>
           setState(() => _hasSeenOnboarding = seen);
           if (seen) {
             NotificationService.instance.tryNavigateToMyPulls();
+            // Not after the sync, which would leave a tap on a widget without
+            // an answer for a while.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _shortcutHandler.checkPending();
+            });
           }
         });
 
@@ -114,7 +119,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _shortcutHandler.checkPending();
+        ref.listenManual(homeWidgetsProvider, (_, _) {});
         _maybeEnableShortcuts();
         NotificationService.instance.tryNavigateToMyPulls();
       });

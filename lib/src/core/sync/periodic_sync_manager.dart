@@ -17,6 +17,7 @@ import "package:takion/src/core/sync/sync_engine.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source_impl.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
+import "package:takion/src/data/common/services/home_widgets_writer.dart";
 import "package:takion/src/data/pull_list/datasources/remote/metron_pull_list_remote_data_source_impl.dart";
 import "package:takion/src/data/wishlist/datasources/remote/metron_wishlist_remote_data_source_impl.dart";
 import "package:takion/src/presentation/providers/drive_sync_provider.dart";
@@ -147,6 +148,12 @@ Future<bool> _handleMetronSync() async {
       await scheduleWeeklyPullReminders(database);
     } catch (e) {
       AppLogger.warning("Could not update pull reminders", error: e);
+    }
+    // The widgets themselves look for changes every half hour.
+    try {
+      await HomeWidgetsWriter(database).write();
+    } catch (e) {
+      AppLogger.warning("Could not update home screen widgets", error: e);
     }
 
     AppLogger.info(

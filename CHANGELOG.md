@@ -9,17 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A new look for the whole app, with your wallpaper's colors and a compact layout as options.
+- A new look for the whole app, with 12 color schemes, a dynamic one from your wallpaper among them, and a compact layout.
 - A Home you can customize, with new sections for your reading week, suggestions and wishlist releases.
 - One Stats page with periods, comparisons, streaks, goals, top lists and collection value.
 - Undo when you mark a comic read or unread, remove it, or change several at once.
 - Select several comics in releases and My pulls to collect them or mark them read.
 - Skip single comics in My pulls.
-- Subscriptions are a list with each series' next comic and how long until it is out, and a filter for ongoing and ended ones.
+- Subscriptions are a list with each series' next comic and how long until it is out, sorted by next release, and a filter for ongoing and ended ones.
+- Three home screen widgets: this week's pulls, what to read next, and your reading streak.
+- Share your stats as pictures. Choose which ones from the Stats page.
+- Send a report from Settings when something goes wrong. It holds no tokens or email addresses.
 - Reading lists: add comics by range, import and export them, and follow a story arc as a list.
 - A sync label that shows what is waiting to be sent. It replaces the banners.
 - Search shows your own library first.
-- Progress shown as a row of comics.
+- Progress shown as a row of comics, or in words for a series with just one.
 - Zoom in on covers, and browse a comic's other covers.
 
 ### Changed
@@ -42,7 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comics deleted on Metron staying in your library.
 - Pulled comics and the weekly reminder being out of date.
 - Google Drive backups being replaced or running when turned off, and Undo after a restore.
-- Missing or different numbers on the Read, Unread and Unrated pages. They now count only your own comics.
+- Missing or different numbers on the Library, Read, Unread and Unrated pages. They now count only your own comics.
 - Missing covers, and series shown as a number.
 - Opening a reading list losing its saved covers and dates.
 - Flickering in the scrobble sheet and cover animations.
