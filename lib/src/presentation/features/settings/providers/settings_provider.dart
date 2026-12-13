@@ -7,15 +7,12 @@ import "package:flutter_cache_manager/flutter_cache_manager.dart";
 import "package:path_provider/path_provider.dart";
 import "package:takion/src/core/network/dio_client.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_search_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_details_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
+import "package:takion/src/presentation/features/search/providers/catalog_search_providers.dart";
 import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_issue_list_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_list_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/collection_suggestions_provider.dart";
 import "package:takion/src/presentation/features/library/providers/because_you_pulled_provider.dart";
@@ -23,22 +20,12 @@ import "package:takion/src/presentation/features/library/providers/continue_read
 import "package:takion/src/presentation/features/home/providers/home_trending_provider.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/characters/providers/character_details_provider.dart";
-import "package:takion/src/presentation/features/characters/providers/character_search_provider.dart";
-import "package:takion/src/presentation/features/characters/providers/character_issue_list_provider.dart";
 import "package:takion/src/presentation/features/creators/providers/creator_details_provider.dart";
-import "package:takion/src/presentation/features/creators/providers/creator_search_provider.dart";
 import "package:takion/src/presentation/features/universes/providers/universe_details_provider.dart";
-import "package:takion/src/presentation/features/universes/providers/universe_search_provider.dart";
 import "package:takion/src/presentation/features/imprints/providers/imprint_details_provider.dart";
-import "package:takion/src/presentation/features/imprints/providers/imprint_search_provider.dart";
 import "package:takion/src/presentation/features/teams/providers/team_details_provider.dart";
-import "package:takion/src/presentation/features/teams/providers/team_search_provider.dart";
-import "package:takion/src/presentation/features/teams/providers/team_issue_list_provider.dart";
 import "package:takion/src/presentation/features/arcs/providers/arc_details_provider.dart";
-import "package:takion/src/presentation/features/arcs/providers/arc_search_provider.dart";
-import "package:takion/src/presentation/features/arcs/providers/arc_issue_list_provider.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_details_provider.dart";
-import "package:takion/src/presentation/features/publishers/providers/publisher_search_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 
@@ -85,10 +72,7 @@ void invalidateCacheBackedProvidersForAutoSync(
     invalidate(pullsIssuesForWeekProvider);
 
     Future.microtask(() {
-      invalidate(seriesIssueListProvider);
-      invalidate(seriesDetailsIssuesProvider);
-      invalidate(seriesListProvider);
-      invalidate(currentSeriesListProvider);
+      invalidate(issueListProvider);
       invalidate(seriesSearchProvider);
       invalidate(readingSuggestionProvider);
       invalidate(readingSuggestionIssueProvider);
@@ -101,12 +85,7 @@ void invalidateCacheBackedProvidersForAutoSync(
       Future.microtask(() {
         invalidate(issueSearchProvider);
         invalidate(characterSearchProvider);
-        invalidate(characterIssueListProvider);
-        invalidate(characterDetailsIssuesProvider);
-        invalidate(teamIssueListProvider);
-        invalidate(teamDetailsIssuesProvider);
-        invalidate(arcIssueListProvider);
-        invalidate(arcDetailsIssuesProvider);
+        invalidate(issuePreviewProvider);
         invalidate(creatorSearchProvider);
         invalidate(universeSearchProvider);
         invalidate(imprintSearchProvider);
@@ -130,10 +109,7 @@ void _invalidateBatch(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(collectionIssueStatusMapProvider);
   invalidate(allLibraryItemsProvider);
   invalidate(seriesDetailsProvider);
-  invalidate(seriesIssueListProvider);
-  invalidate(seriesDetailsIssuesProvider);
-  invalidate(seriesListProvider);
-  invalidate(currentSeriesListProvider);
+  invalidate(issueListProvider);
   invalidate(seriesSearchProvider);
   invalidate(readingSuggestionProvider);
   invalidate(readingSuggestionIssueProvider);
@@ -153,16 +129,11 @@ void _invalidateBatch(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(collectionStatsProvider);
   invalidate(characterDetailsProvider);
   invalidate(characterSearchProvider);
-  invalidate(characterIssueListProvider);
-  invalidate(characterDetailsIssuesProvider);
   invalidate(teamDetailsProvider);
   invalidate(teamSearchProvider);
-  invalidate(teamIssueListProvider);
-  invalidate(teamDetailsIssuesProvider);
   invalidate(arcDetailsProvider);
   invalidate(arcSearchProvider);
-  invalidate(arcIssueListProvider);
-  invalidate(arcDetailsIssuesProvider);
+  invalidate(issuePreviewProvider);
   invalidate(creatorDetailsProvider);
   invalidate(creatorSearchProvider);
   invalidate(universeDetailsProvider);

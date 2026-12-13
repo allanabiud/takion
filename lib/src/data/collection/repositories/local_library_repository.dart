@@ -1,6 +1,5 @@
 import "package:drift/drift.dart";
 import "package:takion/src/core/commands/collection_command_service.dart";
-import "package:takion/src/core/sync/offline_queue/offline_write_queue.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/repositories.dart";
@@ -8,7 +7,6 @@ import "package:takion/src/domain/repositories.dart";
 class LocalLibraryRepository implements LibraryRepository {
   LocalLibraryRepository(
     this._database, {
-    OfflineWriteQueue? offlineQueue,
     CollectionCommandService? commandService,
   }) : _commandService = commandService ?? CollectionCommandService(_database);
 

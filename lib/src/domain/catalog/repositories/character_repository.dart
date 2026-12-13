@@ -3,20 +3,17 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class CharacterRepository {
-  Future<CharacterListPage> searchCharacters(
+  Future<CatalogPage<CharacterList>> searchCharacters(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<CharacterListPage> getCharacterList({
-    String? nextUrl,
+  Future<CatalogPage<CharacterList>> getCharacterList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
@@ -26,9 +23,8 @@ abstract class CharacterRepository {
     bool forceRefresh = false,
   });
 
-  Future<CharacterIssueListPage> getCharacterIssueList(
+  Future<CatalogPage<IssueList>> getCharacterIssueList(
     int characterId, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,

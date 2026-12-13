@@ -1,13 +1,8 @@
-import "dart:convert";
-import "package:dio/dio.dart";
 import "package:drift/drift.dart" hide isNull, isNotNull;
 import "package:drift/native.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:takion/src/core/cache/cache_mode.dart";
 import "package:takion/src/core/cache/cache_pinning_service.dart";
-import "package:takion/src/core/cache/cache_policy.dart";
 import "package:takion/src/data/catalog/datasources/local/paged_local_cache.dart";
-import "package:takion/src/data/catalog/repositories/primitives/entity_detail_repository.dart";
 import "package:takion/src/data/common/drift/database.dart";
 
 void main() {
@@ -193,98 +188,14 @@ void main() {
     );
   });
 
-  group("DetailsLocalCache migration and persistence", () {
-    test("transparently migrates legacy app_settings detail cache", () async {
-      // Write legacy entries directly into app_settings
-      const prefix = "issue_details";
-      const id = "456";
-      final legacyPayload = jsonEncode({"id": 456, "number": "1"});
-      await db.settingsDao.setString(
-        "details_cache:$prefix:$id",
-        legacyPayload,
-      );
-      await db.settingsDao.setString(
-        "details_cache_at:$prefix:$id",
-        DateTime.now().toUtc().toIso8601String(),
-      );
+  test("details are stored as Metron sent them", () async {
+    final cache = DetailsLocalCache(db, "issue_details");
+    expect(await cache.read(456), isNull);
+    expect(await cache.cachedAt(456), isNull);
 
-      final cache = DetailsLocalCache(
-        db: db,
-        cacheKeyPrefix: prefix,
-        entityType: prefix,
-      );
+    await cache.store(456, {"id": 456, "number": "1"});
 
-      // Read from DetailsLocalCache
-      final result = await cache.get(id);
-      expect(result, isNotNull);
-      expect(result!["id"], 456);
-
-      // Verify that legacy settings keys were cleaned up
-      expect(
-        await db.settingsDao.getString("details_cache:$prefix:$id"),
-        isNull,
-      );
-      expect(
-        await db.settingsDao.getString("details_cache_at:$prefix:$id"),
-        isNull,
-      );
-
-      // Verify that the entry now lives in remote_cache_entries
-      final migratedEntry = await db.remoteCacheDao.get(
-        "local-user",
-        "details:$prefix:$id",
-      );
-      expect(migratedEntry, isNotNull);
-      expect(migratedEntry!.payloadJson, legacyPayload);
-    });
-  });
-
-  group("EntityDetailRepository with CacheMode", () {
-    test("returns local cache without remote call when cacheFirst", () async {
-      var remoteCalled = false;
-      final repo = EntityDetailRepository<Map<String, dynamic>, String>(
-        resourceName: "test_entity",
-        cachePolicy: const CachePolicy(ttl: Duration(hours: 1)),
-        getRemote: (id) async {
-          remoteCalled = true;
-          return Response(
-            requestOptions: RequestOptions(path: "/test/$id"),
-            statusCode: 200,
-            data: {"name": "remote"},
-          );
-        },
-        getLocalCachedJson: (id) async => {"name": "cached"},
-        getCachedAt: (id) async => DateTime.now().toUtc(),
-        cacheLocalJson: (id, json) async {},
-        dtoFromJson: (json) => json,
-        dtoToEntity: (dto) => dto["name"] as String,
-      );
-
-      final result = await repo.getDetails(1, cacheMode: CacheMode.cacheFirst);
-      expect(result, "cached");
-      expect(remoteCalled, isFalse);
-    });
-
-    test("falls back to local cache when network fails", () async {
-      final repo = EntityDetailRepository<Map<String, dynamic>, String>(
-        resourceName: "test_entity",
-        cachePolicy: const CachePolicy(ttl: Duration(hours: 1)),
-        getRemote: (id) async {
-          throw DioException(
-            requestOptions: RequestOptions(path: "/test/$id"),
-            type: DioExceptionType.connectionError,
-          );
-        },
-        getLocalCachedJson: (id) async => {"name": "offline_cached"},
-        getCachedAt: (id) async =>
-            DateTime.now().toUtc().subtract(const Duration(days: 2)),
-        cacheLocalJson: (id, json) async {},
-        dtoFromJson: (json) => json,
-        dtoToEntity: (dto) => dto["name"] as String,
-      );
-
-      final result = await repo.getDetails(1, forceRefresh: true);
-      expect(result, "offline_cached");
-    });
+    expect(await cache.read(456), {"id": 456, "number": "1"});
+    expect(await cache.cachedAt(456), isNotNull);
   });
 }

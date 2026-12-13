@@ -1,813 +1,466 @@
-import "package:takion/src/domain/common/series_format.dart";
 import "package:dio/dio.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/utils/json_utils.dart";
 import "package:takion/src/data/catalog/datasources/remote/metron_remote_data_source.dart";
 import "package:takion/src/data/catalog/dto/dto.dart";
 import "package:takion/src/data/reading_list/dto/dto.dart";
+import "package:takion/src/domain/common/series_format.dart";
 
 class MetronRemoteDataSourceImpl implements MetronRemoteDataSource {
-  final Dio _dio;
-
   MetronRemoteDataSourceImpl(this._dio);
 
-  String _normalizeQuery(String query) {
-    return query
-        .trim()
-        .replaceAll(RegExp(r"\s+"), " ")
-        .replaceAll(RegExp(r"[^\w\s#-]"), " ")
-        .trim();
-  }
+  final Dio _dio;
 
-  @override
-  Future<Response> getWeeklyReleasesForDate(
-    DateTime date, {
+  Future<PagedResponseDto<T>> _list<T>(
+    String path,
+    T Function(Map<String, dynamic> json) parse, {
+    Map<String, dynamic> filters = const {},
+    int page = 1,
     CancelToken? cancelToken,
   }) async {
-    final offset = date.weekday % 7;
-    final startOfWeek = DateTime(
-      date.year,
-      date.month,
-      date.day,
-    ).subtract(Duration(days: offset));
-    final endOfWeek = startOfWeek.add(const Duration(days: 6));
+    final response = await _dio.get<dynamic>(
+      path,
+      queryParameters: {...filters, "page": page},
+      cancelToken: cancelToken,
+    );
+    return PagedResponseDto.fromJson(jsonToMap(response.data), parse);
+  }
 
-    return _dio.get(
-      "issue/",
-      queryParameters: {
-        "store_date_range_after": DateFormatter.isoDate(startOfWeek),
-        "store_date_range_before": DateFormatter.isoDate(endOfWeek),
-      },
+  Future<PagedResponseDto<T>> _search<T>(
+    String path,
+    T Function(Map<String, dynamic> json) parse,
+    String query, {
+    String field = "name",
+    required int page,
+    CancelToken? cancelToken,
+  }) async {
+    final text = _normalizeQuery(query);
+    if (text.isEmpty) return PagedResponseDto(count: 0, results: <T>[]);
+    return _list(
+      path,
+      parse,
+      filters: {field: text},
+      page: page,
       cancelToken: cancelToken,
     );
   }
 
+  static String _normalizeQuery(String query) => query
+      .replaceAll(RegExp(r"[^\w\s#-]"), " ")
+      .replaceAll(RegExp(r"\s+"), " ")
+      .trim();
+
+  /// Metron's weeks start on Sunday.
+  static Map<String, dynamic> _weekOf(DateTime date, String field) {
+    final start = DateTime(date.year, date.month, date.day - date.weekday % 7);
+    final end = DateTime(start.year, start.month, start.day + 6);
+    return {
+      "${field}_range_after": DateFormatter.isoDate(start),
+      "${field}_range_before": DateFormatter.isoDate(end),
+    };
+  }
+
+  static Map<String, dynamic> _filled(Map<String, String?> filters) => {
+    for (final MapEntry(:key, :value) in filters.entries)
+      if (value?.trim() case final text? when text.isNotEmpty) key: text,
+  };
+
   @override
-  Future<Response> getFocReleasesForDate(
+  Future<PagedResponseDto<IssueListDto>> getWeeklyReleases(
     DateTime date, {
+    int page = 1,
     CancelToken? cancelToken,
-  }) async {
-    final offset = date.weekday % 7;
-    final startOfWeek = DateTime(
-      date.year,
-      date.month,
-      date.day,
-    ).subtract(Duration(days: offset));
-    final endOfWeek = startOfWeek.add(const Duration(days: 6));
-
-    return _dio.get(
-      "issue/",
-      queryParameters: {
-        "foc_date_range_after": DateFormatter.isoDate(startOfWeek),
-        "foc_date_range_before": DateFormatter.isoDate(endOfWeek),
-      },
-      cancelToken: cancelToken,
-    );
-  }
+  }) => _list(
+    "issue/",
+    IssueListDto.fromJson,
+    filters: _weekOf(date, "store_date"),
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<Response> getIssueDetails(int issueId) async {
-    return _dio.get("issue/$issueId/");
-  }
+  Future<PagedResponseDto<IssueListDto>> getFocReleases(
+    DateTime date, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "issue/",
+    IssueListDto.fromJson,
+    filters: _weekOf(date, "foc_date"),
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<IssueSearchResponseDto> searchIssuesByUpc(
+  Future<PagedResponseDto<IssueListDto>> searchIssues(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "issue/",
+    IssueListDto.fromJson,
+    withoutFormat(query),
+    field: "series_name",
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<IssueListDto>> searchIssuesByUpc(
     String upc, {
     CancelToken? cancelToken,
-  }) async {
-    final response = await _dio.get(
-      "issue/",
-      queryParameters: {"upc": upc},
-      cancelToken: cancelToken,
-    );
-    return IssueSearchResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _list(
+    "issue/",
+    IssueListDto.fromJson,
+    filters: {"upc": upc},
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<IssueSearchResponseDto> searchIssuesByUpcPrefix(
+  Future<PagedResponseDto<IssueListDto>> searchIssuesByUpcPrefix(
     String prefix, {
-    CancelToken? cancelToken,
-  }) async {
-    final response = await _dio.get(
-      "issue/",
-      queryParameters: {"upc_starts_with": prefix},
-      cancelToken: cancelToken,
-    );
-    return IssueSearchResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<IssueSearchResponseDto> getIssueSearchPage(
-    String url, {
-    CancelToken? cancelToken,
-  }) async {
-    final response = await _dio.getUri(
-      Uri.parse(url),
-      cancelToken: cancelToken,
-    );
-    return IssueSearchResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<IssueSearchResponseDto> searchIssues(
-    String query, {
-    Uri? nextUrl,
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(withoutFormat(query));
-    if (normalized.isEmpty) {
-      return const IssueSearchResponseDto(count: 0, results: []);
-    }
-
-    final queryParameters = <String, dynamic>{
-      "series_name": normalized,
-      "page": page,
-    };
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "issue/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-
-    return IssueSearchResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _list(
+    "issue/",
+    IssueListDto.fromJson,
+    filters: {"upc_starts_with": prefix},
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<IssueSearchResponseDto> getIssueList({
-    Uri? nextUrl,
-    int page = 1,
-    String? ordering,
-    DateTime? modifiedGt,
-    DateTime? coverDateRangeAfter,
-    DateTime? coverDateRangeBefore,
-    bool? descIsSolicitation,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (ordering != null && ordering.trim().isNotEmpty) {
-      queryParameters["ordering"] = ordering.trim();
-    }
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    if (coverDateRangeAfter != null) {
-      queryParameters["cover_date_range_after"] = coverDateRangeAfter
-          .toIso8601String()
-          .split("T")
-          .first;
-    }
-    if (coverDateRangeBefore != null) {
-      queryParameters["cover_date_range_before"] = coverDateRangeBefore
-          .toIso8601String()
-          .split("T")
-          .first;
-    }
-    if (descIsSolicitation != null) {
-      queryParameters["desc_is_solicitation"] = descIsSolicitation;
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "issue/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-    return IssueSearchResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<SeriesListResponseDto> getSeriesList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "series/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-
-    return SeriesListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<SeriesSearchResponseDto> searchSeries(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(withoutFormat(query));
-    if (normalized.isEmpty) {
-      return const SeriesSearchResponseDto(count: 0, results: []);
-    }
-
-    final queryParameters = <String, dynamic>{"name": normalized, "page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "series/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-
-    return SeriesSearchResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<Response> getSeriesDetails(int seriesId) async {
-    return _dio.get("series/$seriesId/");
-  }
-
-  @override
-  Future<SeriesIssueListResponseDto> getSeriesIssueList(
+  Future<PagedResponseDto<IssueListDto>> getSeriesIssueList(
     int seriesId, {
-    Uri? nextUrl,
     int page = 1,
     String? ordering,
     DateTime? storeDateGte,
     DateTime? storeDateLte,
     CancelToken? cancelToken,
-  }) async {
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : (storeDateGte != null || storeDateLte != null)
-        ? await _dio.get(
-            "issue/",
-            queryParameters: {
-              "series_id": seriesId,
-              "page": page,
-              if (ordering != null && ordering.trim().isNotEmpty)
-                "ordering": ordering.trim(),
-              if (storeDateGte != null)
-                "store_date_range_after": DateFormatter.isoDate(storeDateGte),
-              if (storeDateLte != null)
-                "store_date_range_before": DateFormatter.isoDate(storeDateLte),
-            },
-            cancelToken: cancelToken,
-          )
-        : await _dio.get(
-            "series/$seriesId/issue_list/",
-            queryParameters: {
-              "page": page,
-              if (ordering != null && ordering.trim().isNotEmpty)
-                "ordering": ordering.trim(),
-            },
-            cancelToken: cancelToken,
-          );
-
-    return SeriesIssueListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
+  }) {
+    // Only the list of all issues can be filtered by date.
+    final hasDates = storeDateGte != null || storeDateLte != null;
+    return _list(
+      hasDates ? "issue/" : "series/$seriesId/issue_list/",
+      IssueListDto.fromJson,
+      filters: {
+        if (hasDates) "series_id": seriesId,
+        ..._filled({"ordering": ordering}),
+        if (storeDateGte != null)
+          "store_date_range_after": DateFormatter.isoDate(storeDateGte),
+        if (storeDateLte != null)
+          "store_date_range_before": DateFormatter.isoDate(storeDateLte),
+      },
+      page: page,
+      cancelToken: cancelToken,
     );
   }
 
   @override
-  Future<CharacterListResponseDto> getCharacterList({
-    Uri? nextUrl,
+  Future<PagedResponseDto<SeriesListDto>> getSeriesList({
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "character/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-
-    return CharacterListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _list(
+    "series/",
+    SeriesListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<CharacterListResponseDto> searchCharacters(
+  Future<PagedResponseDto<SeriesListDto>> searchSeries(
     String query, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(query);
-    if (normalized.isEmpty) {
-      return const CharacterListResponseDto(count: 0, results: []);
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "character/",
-            queryParameters: {"name": normalized, "page": page},
-            cancelToken: cancelToken,
-          );
-
-    return CharacterListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _search(
+    "series/",
+    SeriesListDto.fromJson,
+    withoutFormat(query),
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<Response> getCharacterDetails(int characterId) async {
-    return _dio.get("character/$characterId/");
-  }
+  Future<PagedResponseDto<CharacterListDto>> getCharacterList({
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "character/",
+    CharacterListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<SeriesIssueListResponseDto> getCharacterIssueList(
+  Future<PagedResponseDto<CharacterListDto>> searchCharacters(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "character/",
+    CharacterListDto.fromJson,
+    query,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<CreatorListDto>> getCreatorList({
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "creator/",
+    CreatorListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<CreatorListDto>> searchCreators(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "creator/",
+    CreatorListDto.fromJson,
+    query,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<UniverseListDto>> getUniverseList({
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "universe/",
+    UniverseListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<UniverseListDto>> searchUniverses(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "universe/",
+    UniverseListDto.fromJson,
+    query,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<ImprintListDto>> getImprintList({
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "imprint/",
+    ImprintListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<ImprintListDto>> searchImprints(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "imprint/",
+    ImprintListDto.fromJson,
+    query,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<TeamListDto>> getTeamList({
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "team/",
+    TeamListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<TeamListDto>> searchTeams(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "team/",
+    TeamListDto.fromJson,
+    query,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<ArcListDto>> getArcList({
+    int page = 1,
+    CancelToken? cancelToken,
+  }) =>
+      _list("arc/", ArcListDto.fromJson, page: page, cancelToken: cancelToken);
+
+  @override
+  Future<PagedResponseDto<ArcListDto>> searchArcs(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "arc/",
+    ArcListDto.fromJson,
+    query,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<PublisherListDto>> getPublisherList({
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "publisher/",
+    PublisherListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<PublisherListDto>> searchPublishers(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _search(
+    "publisher/",
+    PublisherListDto.fromJson,
+    query,
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
+  Future<PagedResponseDto<IssueListDto>> getCharacterIssueList(
     int characterId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
-  }) async {
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "character/$characterId/issue_list/",
-            queryParameters: {"page": page},
-            cancelToken: cancelToken,
-          );
-
-    return SeriesIssueListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _list(
+    "character/$characterId/issue_list/",
+    IssueListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<CreatorListResponseDto> getCreatorList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "creator/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-    return CreatorListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<CreatorListResponseDto> searchCreators(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(query);
-    if (normalized.isEmpty) {
-      return const CreatorListResponseDto(count: 0, results: []);
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "creator/",
-            queryParameters: {"name": normalized, "page": page},
-            cancelToken: cancelToken,
-          );
-
-    return CreatorListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<Response> getCreatorDetails(int creatorId) async {
-    return _dio.get("creator/$creatorId/");
-  }
-
-  @override
-  Future<UniverseListResponseDto> getUniverseList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "universe/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-    return UniverseListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<UniverseListResponseDto> searchUniverses(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(query);
-    if (normalized.isEmpty) {
-      return const UniverseListResponseDto(count: 0, results: []);
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "universe/",
-            queryParameters: {"name": normalized, "page": page},
-            cancelToken: cancelToken,
-          );
-
-    return UniverseListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<Response> getUniverseDetails(int universeId) async {
-    return _dio.get("universe/$universeId/");
-  }
-
-  @override
-  Future<ImprintListResponseDto> getImprintList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "imprint/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-    return ImprintListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<ImprintListResponseDto> searchImprints(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(query);
-    if (normalized.isEmpty) {
-      return const ImprintListResponseDto(count: 0, results: []);
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "imprint/",
-            queryParameters: {"name": normalized, "page": page},
-            cancelToken: cancelToken,
-          );
-
-    return ImprintListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<Response> getImprintDetails(int imprintId) async {
-    return _dio.get("imprint/$imprintId/");
-  }
-
-  @override
-  Future<TeamListResponseDto> searchTeams(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(query);
-    if (normalized.isEmpty) {
-      return const TeamListResponseDto(count: 0, results: []);
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "team/",
-            queryParameters: {"name": normalized, "page": page},
-            cancelToken: cancelToken,
-          );
-
-    return TeamListResponseDto.fromJson(response.data as Map<String, dynamic>);
-  }
-
-  @override
-  Future<TeamListResponseDto> getTeamList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "team/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-    return TeamListResponseDto.fromJson(response.data as Map<String, dynamic>);
-  }
-
-  @override
-  Future<Response> getTeamDetails(int teamId) async {
-    return _dio.get("team/$teamId/");
-  }
-
-  @override
-  Future<SeriesIssueListResponseDto> getTeamIssueList(
+  Future<PagedResponseDto<IssueListDto>> getTeamIssueList(
     int teamId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
-  }) async {
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "team/$teamId/issue_list/",
-            queryParameters: {"page": page},
-            cancelToken: cancelToken,
-          );
-
-    return SeriesIssueListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _list(
+    "team/$teamId/issue_list/",
+    IssueListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<ArcListResponseDto> searchArcs(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(query);
-    if (normalized.isEmpty) {
-      return const ArcListResponseDto(count: 0, results: []);
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "arc/",
-            queryParameters: {"name": normalized, "page": page},
-            cancelToken: cancelToken,
-          );
-
-    return ArcListResponseDto.fromJson(response.data as Map<String, dynamic>);
-  }
-
-  @override
-  Future<ArcListResponseDto> getArcList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "arc/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-    return ArcListResponseDto.fromJson(jsonToMap(response.data));
-  }
-
-  @override
-  Future<Response> getArcDetails(int arcId) async {
-    return _dio.get("arc/$arcId/");
-  }
-
-  @override
-  Future<SeriesIssueListResponseDto> getArcIssueList(
+  Future<PagedResponseDto<IssueListDto>> getArcIssueList(
     int arcId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
-  }) async {
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "arc/$arcId/issue_list/",
-            queryParameters: {"page": page},
-            cancelToken: cancelToken,
-          );
-
-    if (response.statusCode == 304 || response.data == null) {
-      return const SeriesIssueListResponseDto(count: 0, results: []);
-    }
-    final data = response.data;
-    if (data is! Map<String, dynamic>) {
-      return const SeriesIssueListResponseDto(count: 0, results: []);
-    }
-
-    return SeriesIssueListResponseDto.fromJson(data);
-  }
+  }) => _list(
+    "arc/$arcId/issue_list/",
+    IssueListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<PublisherListResponseDto> getPublisherList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "publisher/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-    return PublisherListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<PublisherListResponseDto> searchPublishers(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    CancelToken? cancelToken,
-  }) async {
-    final normalized = _normalizeQuery(query);
-    if (normalized.isEmpty) {
-      return const PublisherListResponseDto(count: 0, results: []);
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "publisher/",
-            queryParameters: {"name": normalized, "page": page},
-            cancelToken: cancelToken,
-          );
-
-    return PublisherListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
-
-  @override
-  Future<Response> getPublisherDetails(int publisherId) async {
-    return _dio.get("publisher/$publisherId/");
-  }
-
-  @override
-  Future<SeriesListResponseDto> getPublisherSeriesList(
+  Future<PagedResponseDto<SeriesListDto>> getPublisherSeriesList(
     int publisherId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
-  }) async {
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "publisher/$publisherId/series_list/",
-            queryParameters: {"page": page},
-            cancelToken: cancelToken,
-          );
-
-    return SeriesListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _list(
+    "publisher/$publisherId/series_list/",
+    SeriesListDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<ReadingListResponseDto> getReadingLists({
-    Uri? nextUrl,
+  Future<PagedResponseDto<ReadingListDto>> getReadingLists({
     int page = 1,
     String? name,
     String? listType,
     String? attributionSource,
     String? publisher,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
-  }) async {
-    final queryParameters = <String, dynamic>{"page": page};
-    if (name != null && name.trim().isNotEmpty) {
-      queryParameters["name"] = name.trim();
-    }
-    if (listType != null && listType.trim().isNotEmpty) {
-      queryParameters["list_type"] = listType.trim();
-    }
-    if (attributionSource != null && attributionSource.trim().isNotEmpty) {
-      queryParameters["attribution_source"] = attributionSource.trim();
-    }
-    if (publisher != null && publisher.trim().isNotEmpty) {
-      queryParameters["publisher"] = publisher.trim();
-    }
-    if (modifiedGt != null) {
-      queryParameters["modified_gt"] = modifiedGt.toUtc().toIso8601String();
-    }
-
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "reading_list/",
-            queryParameters: queryParameters,
-            cancelToken: cancelToken,
-          );
-
-    return ReadingListResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  }) => _list(
+    "reading_list/",
+    ReadingListDto.fromJson,
+    filters: _filled({
+      "name": name,
+      "list_type": listType,
+      "attribution_source": attributionSource,
+      "publisher": publisher,
+    }),
+    page: page,
+    cancelToken: cancelToken,
+  );
 
   @override
-  Future<Response> getReadingListDetail(int id) async {
-    return _dio.get("reading_list/$id/");
-  }
-
-  @override
-  Future<ReadingListItemResponseDto> getReadingListItems(
+  Future<PagedResponseDto<ReadingListItemDto>> getReadingListItems(
     int id, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
-  }) async {
-    final response = nextUrl != null
-        ? await _dio.getUri(nextUrl, cancelToken: cancelToken)
-        : await _dio.get(
-            "reading_list/$id/items/",
-            queryParameters: {"page": page},
-            cancelToken: cancelToken,
-          );
+  }) => _list(
+    "reading_list/$id/items/",
+    ReadingListItemDto.fromJson,
+    page: page,
+    cancelToken: cancelToken,
+  );
 
-    return ReadingListItemResponseDto.fromJson(
-      response.data as Map<String, dynamic>,
-    );
-  }
+  @override
+  Future<Response<dynamic>> getIssueDetails(int issueId) =>
+      _dio.get("issue/$issueId/");
+
+  @override
+  Future<Response<dynamic>> getSeriesDetails(int seriesId) =>
+      _dio.get("series/$seriesId/");
+
+  @override
+  Future<Response<dynamic>> getCharacterDetails(int characterId) =>
+      _dio.get("character/$characterId/");
+
+  @override
+  Future<Response<dynamic>> getCreatorDetails(int creatorId) =>
+      _dio.get("creator/$creatorId/");
+
+  @override
+  Future<Response<dynamic>> getUniverseDetails(int universeId) =>
+      _dio.get("universe/$universeId/");
+
+  @override
+  Future<Response<dynamic>> getImprintDetails(int imprintId) =>
+      _dio.get("imprint/$imprintId/");
+
+  @override
+  Future<Response<dynamic>> getTeamDetails(int teamId) =>
+      _dio.get("team/$teamId/");
+
+  @override
+  Future<Response<dynamic>> getArcDetails(int arcId) => _dio.get("arc/$arcId/");
+
+  @override
+  Future<Response<dynamic>> getPublisherDetails(int publisherId) =>
+      _dio.get("publisher/$publisherId/");
+
+  @override
+  Future<Response<dynamic>> getReadingListDetail(int id) =>
+      _dio.get("reading_list/$id/");
 }

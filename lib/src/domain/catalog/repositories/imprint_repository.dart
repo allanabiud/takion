@@ -3,18 +3,15 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class ImprintRepository {
-  Future<ImprintListPage> getImprintList({
-    String? nextUrl,
+  Future<CatalogPage<ImprintList>> getImprintList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<ImprintListPage> searchImprints(
+  Future<CatalogPage<ImprintList>> searchImprints(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,

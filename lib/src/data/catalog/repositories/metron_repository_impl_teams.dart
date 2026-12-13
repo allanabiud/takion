@@ -1,309 +1,75 @@
 part of "metron_repository_impl.dart";
 
 mixin _TeamsRepositoryMixin on _RepositoryState {
-  Future<TeamListPage> getTeamList({
-    String? nextUrl,
+  Future<CatalogPage<TeamList>> getTeamList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
-  }) async {
-    final cachedDtos = await _localDataSource.getTeamListResults(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
-    final cachedAt = await _localDataSource.getTeamListResultsCachedAt(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
-    final cachedMeta = await _localDataSource.getTeamListResultsMeta(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
+  }) => _page(
+    cache: _local.teamList,
+    key: MetronPageCacheKeys.list("team_list", page, limit),
+    policy: MetronCachePolicies.teamList,
+    fetch: (cancelToken) =>
+        _remote.getTeamList(page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+  );
 
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.teamList.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.getTeamList(
-                    nextUrl: Uri.parse(nextUrl),
-                    modifiedGt: modifiedGt,
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.getTeamList(
-                    page: page,
-                    modifiedGt: modifiedGt,
-                    cancelToken: cancelToken,
-                  );
-            await _localDataSource.cacheTeamListResults(
-              remotePage.results,
-              page: page,
-              limit: limit,
-              modifiedGt: modifiedGt,
-              count: remotePage.count,
-              next: remotePage.next,
-              previous: remotePage.previous,
-            );
-          },
-          cacheKey: 'team_list:${nextUrl ?? "$page"}|$modifiedGt',
-          cooldown: MetronCachePolicies.teamList.refreshCooldown,
-        );
-      }
-      if (cachedMeta != null) {
-        return TeamListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-    }
-
-    try {
-      final key = '${nextUrl ?? "$page"}|$modifiedGt|$forceRefresh';
-      return _coalesce(_teamListInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.getTeamList(
-                nextUrl: Uri.parse(nextUrl),
-                modifiedGt: modifiedGt,
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.getTeamList(
-                page: page,
-                modifiedGt: modifiedGt,
-                cancelToken: cancelToken,
-              );
-        await _localDataSource.cacheTeamListResults(
-          remotePage.results,
-          page: page,
-          limit: limit,
-          modifiedGt: modifiedGt,
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-        );
-        return TeamListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return TeamListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-      rethrow;
-    }
-  }
-
-  Future<TeamListPage> searchTeams(
+  Future<CatalogPage<TeamList>> searchTeams(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
     bool forceRefresh = false,
-  }) async {
-    final cachedDtos = await _localDataSource.getTeamSearchResults(
-      query,
-      page: page,
-      limit: limit,
-    );
-    final cachedAt = await _localDataSource.getTeamSearchResultsCachedAt(
-      query,
-      page: page,
-      limit: limit,
-    );
-    final cachedMeta = await _localDataSource.getTeamSearchResultsMeta(
-      query,
-      page: page,
-      limit: limit,
-    );
+  }) => _page(
+    cache: _local.teamSearch,
+    key: MetronPageCacheKeys.search(query, page, limit),
+    policy: MetronCachePolicies.teamSearchResults,
+    fetch: (cancelToken) =>
+        _remote.searchTeams(query, page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+  );
 
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.teamSearchResults.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.searchTeams(
-                    query,
-                    nextUrl: Uri.parse(nextUrl),
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.searchTeams(
-                    query,
-                    page: page,
-                    cancelToken: cancelToken,
-                  );
-            await _localDataSource.cacheTeamSearchResults(
-              query,
-              remotePage.results,
-              page: page,
-              limit: limit,
-              count: remotePage.count,
-              next: remotePage.next,
-              previous: remotePage.previous,
-            );
-          },
-          cacheKey: nextUrl ?? "search:team:$query:$page",
-          cooldown: MetronCachePolicies.teamSearchResults.refreshCooldown,
-        );
-      }
-      if (cachedMeta != null) {
-        return TeamListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-    }
+  Future<TeamDetails> getTeamDetails(int teamId, {bool forceRefresh = false}) =>
+      _details(
+        name: "team_details",
+        id: teamId,
+        forceRefresh: forceRefresh,
+        policy: MetronCachePolicies.teamDetails,
+        cache: _local.teamDetails,
+        getRow: _metronEntityDao.getTeam,
+        isComplete: (row) => row.isFullyHydrated,
+        fromRow: (row) => _teamRowToEntity(row.id),
+        fetch: _remote.getTeamDetails,
+        parse: TeamDetailsDto.fromJson,
+        store: _upsertTeamDetails,
+        fromDto: (dto) => dto.toEntity(),
+      );
 
-    try {
-      final key = nextUrl ?? "$query|$page|$limit|$forceRefresh";
-      return _coalesce(_teamSearchInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.searchTeams(
-                query,
-                nextUrl: Uri.parse(nextUrl),
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.searchTeams(
-                query,
-                page: page,
-                cancelToken: cancelToken,
-              );
-        await _localDataSource.cacheTeamSearchResults(
-          query,
-          remotePage.results,
-          page: page,
-          limit: limit,
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-        );
-        return TeamListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return TeamListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-      rethrow;
-    }
-  }
-
-  Future<TeamDetails> getTeamDetails(
+  Future<CatalogPage<IssueList>> getTeamIssueList(
     int teamId, {
+    int page = 1,
+    int limit = metronDefaultPageSize,
+    CancelToken? cancelToken,
     bool forceRefresh = false,
-  }) async {
-    final cached = await _metronEntityDao.getTeam(teamId);
-
-    if (!forceRefresh && cached != null && cached.isFullyHydrated) {
-      AppPerformanceMetrics.instance.recordCacheHit("team_details");
-      return _teamRowToEntity(teamId);
-    }
-
-    final cachedJson = await _localDataSource.getCachedTeamDetailsResponse(
-      teamId,
-    );
-    if (cachedJson != null && !forceRefresh) {
-      final cachedAt = await _localDataSource.getCachedTeamDetailsCachedAt(
-        teamId,
-      );
-      final now = _now();
-      if (cachedAt != null &&
-          MetronCachePolicies.teamDetails.isFresh(cachedAt, now)) {
-        AppPerformanceMetrics.instance.recordCacheHit("team_details_response");
-        final dto = TeamDetailsDto.fromJson(cachedJson);
-        await _upsertTeamDetails(dto);
-        return dto.toEntity();
-      }
-    }
-
-    AppPerformanceMetrics.instance.recordCacheMiss("team_details");
-
-    try {
-      final response = await _remoteDataSource.getTeamDetails(teamId);
-      if (response.statusCode == 304) {
-        final cachedJson = await _localDataSource.getCachedTeamDetailsResponse(
-          teamId,
-        );
-        if (cachedJson != null) {
-          await _localDataSource.cacheTeamDetailsResponse(teamId, cachedJson);
-          final dto = TeamDetailsDto.fromJson(cachedJson);
-          await _upsertTeamDetails(dto);
-          return dto.toEntity();
-        }
-        return await _teamRowToEntity(
-          cached != null
-              ? teamId
-              : (throw StateError("Team $teamId not found")),
-        );
-      }
-      final data = response.data as Map<String, dynamic>;
-      final dto = TeamDetailsDto.fromJson(data);
-      if (!forceRefresh &&
-          cached != null &&
-          cached.isFullyHydrated &&
-          cached.modified != null &&
-          dto.modified != null &&
-          cached.modified == dto.modified) {
-        return await _teamRowToEntity(teamId);
-      }
-      await _upsertTeamDetails(dto);
-      await _localDataSource.cacheTeamDetailsResponse(teamId, data);
-      return dto.toEntity();
-    } catch (e) {
-      AppLogger.error("Failed to fetch team details", error: e);
-      final cachedJson = await _localDataSource.getCachedTeamDetailsResponse(
-        teamId,
-      );
-      if (cachedJson != null) {
-        final dto = TeamDetailsDto.fromJson(cachedJson);
-        await _upsertTeamDetails(dto);
-        return dto.toEntity();
-      }
-      if (cached != null) {
-        return await _teamRowToEntity(teamId);
-      }
-      rethrow;
-    }
-  }
+  }) => _page(
+    cache: _local.teamIssueList,
+    key: MetronPageCacheKeys.listOf("team_issue_list", teamId, page, limit),
+    policy: MetronCachePolicies.teamIssueList,
+    fetch: (cancelToken) =>
+        _remote.getTeamIssueList(teamId, page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+    onFetched: _onIssuesFetched,
+  );
 
   Future<void> _upsertTeamDetails(TeamDetailsDto dto) async {
     await _metronEntityDao.attachedDatabase.transaction(() async {
@@ -403,144 +169,5 @@ mixin _TeamsRepositoryMixin on _RepositoryState {
       resourceUrl: row.resourceUrl,
       modified: row.modified != null ? DateTime.tryParse(row.modified!) : null,
     );
-  }
-
-  Future<CharacterIssueListPage> getTeamIssueList(
-    int teamId, {
-    String? nextUrl,
-    int page = 1,
-    int limit = metronDefaultPageSize,
-    CancelToken? cancelToken,
-    bool forceRefresh = false,
-  }) async {
-    final cachedDtos = await _localDataSource.getTeamIssueListResults(
-      teamId,
-      page: page,
-      limit: limit,
-    );
-    final cachedAt = await _localDataSource.getTeamIssueListResultsCachedAt(
-      teamId,
-      page: page,
-      limit: limit,
-    );
-    final cachedMeta = await _localDataSource.getTeamIssueListResultsMeta(
-      teamId,
-      page: page,
-      limit: limit,
-    );
-
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.teamIssueList.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.getTeamIssueList(
-                    teamId,
-                    nextUrl: Uri.parse(nextUrl),
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.getTeamIssueList(
-                    teamId,
-                    page: page,
-                    cancelToken: cancelToken,
-                  );
-            if (_isValidIssueListPage(
-              count: remotePage.count,
-              resultCount: remotePage.results.length,
-            )) {
-              await _localDataSource.cacheTeamIssueListResults(
-                teamId,
-                remotePage.results,
-                page: page,
-                limit: limit,
-                count: remotePage.count,
-                next: remotePage.next,
-                previous: remotePage.previous,
-              );
-            }
-            _upsertIssueListStubs(remotePage.results);
-            _indexSeriesNamesFromIssueList(remotePage.results);
-          },
-          cacheKey: nextUrl ?? "team_issue_list:$teamId:$page",
-          cooldown: MetronCachePolicies.teamIssueList.refreshCooldown,
-        );
-      }
-      if (cachedMeta != null) {
-        return CharacterIssueListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-          realPageSize: _issuePageSize(
-            resultCount: cachedDtos.length,
-            hasNext: cachedMeta.next != null,
-          ),
-        );
-      }
-    }
-
-    try {
-      final key = nextUrl ?? "$teamId|$page|$forceRefresh|$limit";
-      return _coalesce(_teamIssueListInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.getTeamIssueList(
-                teamId,
-                nextUrl: Uri.parse(nextUrl),
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.getTeamIssueList(
-                teamId,
-                page: page,
-                cancelToken: cancelToken,
-              );
-        if (_isValidIssueListPage(
-          count: remotePage.count,
-          resultCount: remotePage.results.length,
-        )) {
-          await _localDataSource.cacheTeamIssueListResults(
-            teamId,
-            remotePage.results,
-            page: page,
-            limit: limit,
-            count: remotePage.count,
-            next: remotePage.next,
-            previous: remotePage.previous,
-          );
-        }
-        _upsertIssueListStubs(remotePage.results);
-        _indexSeriesNamesFromIssueList(remotePage.results);
-        return CharacterIssueListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-          realPageSize: _issuePageSize(
-            resultCount: remotePage.results.length,
-            hasNext: remotePage.next != null,
-          ),
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return CharacterIssueListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-          realPageSize: _issuePageSize(
-            resultCount: cachedDtos.length,
-            hasNext: cachedMeta.next != null,
-          ),
-        );
-      }
-      rethrow;
-    }
   }
 }

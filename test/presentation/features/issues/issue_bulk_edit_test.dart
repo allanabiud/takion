@@ -39,7 +39,7 @@ void main() {
     repository = _MockRepository();
     when(() => repository.getSeriesIssueList(any())).thenAnswer(
       (_) async =>
-          const SeriesIssueListPage(count: 0, currentPage: 1, results: []),
+          const CatalogPage<IssueList>(count: 0, currentPage: 1, results: []),
     );
     when(
       () => repository.getIssueDetails(any()),

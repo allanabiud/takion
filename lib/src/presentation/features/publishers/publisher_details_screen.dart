@@ -96,7 +96,7 @@ class _PublisherDetailsScreenState extends ConsumerState<PublisherDetailsScreen>
       );
     }
     if (ref
-            .watch(publisherSeriesListProvider(details.id))
+            .watch(publisherSeriesProvider((publisherId: details.id, page: 1)))
             .value
             ?.results
             .isNotEmpty ??
@@ -143,7 +143,9 @@ class _PublisherSeriesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final seriesAsync = ref.watch(publisherSeriesListProvider(publisherId));
+    final seriesAsync = ref.watch(
+      publisherSeriesProvider((publisherId: publisherId, page: 1)),
+    );
 
     return seriesAsync.when(
       loading: () => DetailCardStrip(
@@ -158,8 +160,9 @@ class _PublisherSeriesSection extends ConsumerWidget {
         headerMargin: DetailLayout.margin,
         child: AsyncStatePanel.error(
           errorMessage: "Failed to load series",
-          onRetry: () =>
-              ref.invalidate(publisherSeriesListProvider(publisherId)),
+          onRetry: () => ref.invalidate(
+            publisherSeriesProvider((publisherId: publisherId, page: 1)),
+          ),
         ),
       ),
       data: (page) {

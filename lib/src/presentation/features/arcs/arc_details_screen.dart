@@ -4,7 +4,6 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/arcs/providers/arc_details_provider.dart";
-import "package:takion/src/presentation/features/arcs/providers/arc_issue_list_provider.dart";
 import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -97,7 +96,8 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
   @override
   void invalidateDetails() {
     ref.invalidate(arcDetailsProvider(widget.arcId));
-    ref.invalidate(arcIssueListProvider);
+    ref.invalidate(issueListProvider);
+    ref.invalidate(issuePreviewProvider);
   }
 
   @override
@@ -137,7 +137,9 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
     BuildContext context,
     WidgetRef ref,
   ) sync* {
-    final issuesAsync = ref.watch(arcDetailsIssuesProvider(widget.arcId));
+    final issuesAsync = ref.watch(
+      issuePreviewProvider((owner: IssueListOwner.arc, id: widget.arcId)),
+    );
 
     if (details.desc?.trim() case final description?
         when description.isNotEmpty) {
@@ -153,7 +155,9 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
           count: issuesAsync.value?.count,
           onViewAll: () =>
               context.pushRoute(ArcIssuesRoute(arcId: widget.arcId)),
-          onRetry: () => ref.invalidate(arcDetailsIssuesProvider(widget.arcId)),
+          onRetry: () => ref.invalidate(
+            issuePreviewProvider((owner: IssueListOwner.arc, id: widget.arcId)),
+          ),
         ),
       );
     }

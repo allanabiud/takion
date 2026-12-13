@@ -1,66 +1,47 @@
-import "dart:async";
 import "package:dio/dio.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/constants/durations.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/providers/keep_alive_for.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
-class PublisherSeriesListArgs {
-  const PublisherSeriesListArgs({
-    required this.publisherId,
-    required this.page,
-  });
+typedef PublisherSeriesArgs = ({int publisherId, int page});
 
-  final int publisherId;
-  final int page;
+final publisherSeriesProvider = AsyncNotifierProvider.autoDispose
+    .family<
+      PublisherSeriesNotifier,
+      CatalogPage<SeriesList>,
+      PublisherSeriesArgs
+    >(PublisherSeriesNotifier.new);
+
+class PublisherSeriesNotifier extends AsyncNotifier<CatalogPage<SeriesList>> {
+  PublisherSeriesNotifier(this.args);
+
+  final PublisherSeriesArgs args;
 
   @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is PublisherSeriesListArgs &&
-        other.publisherId == publisherId &&
-        other.page == page;
+  Future<CatalogPage<SeriesList>> build() {
+    ref.keepAliveFor(AppDurations.defaultKeepAlive);
+    final cancelToken = CancelToken();
+    ref.onDispose(cancelToken.cancel);
+    return ref
+        .watch(catalogRepositoryProvider)
+        .getPublisherSeriesList(
+          args.publisherId,
+          page: args.page,
+          cancelToken: cancelToken,
+        );
   }
 
-  @override
-  int get hashCode => Object.hash(publisherId, page);
+  /// Asks Metron again, also when the page is stored.
+  Future<void> refresh() async {
+    final page = await ref
+        .read(catalogRepositoryProvider)
+        .getPublisherSeriesList(
+          args.publisherId,
+          page: args.page,
+          forceRefresh: true,
+        );
+    if (ref.mounted) state = AsyncData(page);
+  }
 }
-
-final publisherSeriesListProvider = FutureProvider.autoDispose
-    .family<SeriesListPage, int>((ref, publisherId) async {
-      final link = ref.keepAlive();
-      Timer? timer;
-      ref.onDispose(() => timer?.cancel());
-      final cancelToken = CancelToken();
-      ref.onDispose(cancelToken.cancel);
-
-      final repository = ref.watch(metronRepositoryProvider);
-      final results = await repository.getPublisherSeriesList(
-        publisherId,
-        page: 1,
-        cancelToken: cancelToken,
-      );
-
-      timer = Timer(const Duration(minutes: 5), link.close);
-
-      return results;
-    });
-
-final publisherSeriesListPaginatedProvider = FutureProvider.autoDispose
-    .family<SeriesListPage, PublisherSeriesListArgs>((ref, args) async {
-      final link = ref.keepAlive();
-      Timer? timer;
-      ref.onDispose(() => timer?.cancel());
-      final cancelToken = CancelToken();
-      ref.onDispose(cancelToken.cancel);
-
-      final repository = ref.watch(metronRepositoryProvider);
-      final results = await repository.getPublisherSeriesList(
-        args.publisherId,
-        page: args.page,
-        cancelToken: cancelToken,
-      );
-
-      timer = Timer(const Duration(minutes: 5), link.close);
-
-      return results;
-    });

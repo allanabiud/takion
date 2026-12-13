@@ -11,7 +11,6 @@ import "package:takion/src/presentation/features/library/providers/pulls_provide
 import "package:takion/src/presentation/features/reading_lists/add_to_local_reading_list_bottom_sheet.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_issue_list_provider.dart";
 import "package:takion/src/presentation/features/series/series_issue_bulk_actions.dart";
 import "package:takion/src/presentation/features/series/widgets/series_associated_card.dart";
 import "package:takion/src/presentation/features/series/widgets/series_info_card.dart";
@@ -73,7 +72,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
   void invalidateDetails() {
     ref.invalidate(seriesDetailsProvider(widget.seriesId));
     ref.invalidate(seriesFullDetailsProvider(widget.seriesId));
-    ref.invalidate(seriesIssueListProvider);
+    ref.invalidate(issueListProvider);
     ref.invalidate(
       seriesMissingIssuesProvider(
         SeriesMissingIssuesArgs(seriesId: widget.seriesId),
@@ -262,9 +261,11 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
               .where((entry) => entry.series.trim().isNotEmpty)
               .toList();
           final issuesAsync = ref.watch(
-            seriesIssueListProvider(
-              SeriesIssueListArgs(seriesId: widget.seriesId, page: 1),
-            ),
+            issueListProvider((
+              owner: IssueListOwner.series,
+              id: widget.seriesId,
+              page: 1,
+            )),
           );
 
           return [
@@ -292,7 +293,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
                   onViewAll: () => context.pushRoute(
                     SeriesIssuesRoute(seriesId: widget.seriesId),
                   ),
-                  onRetry: () => ref.invalidate(seriesIssueListProvider),
+                  onRetry: () => ref.invalidate(issueListProvider),
                 ),
               ),
             DetailSection(child: SeriesInfoCard(details: d)),

@@ -130,7 +130,9 @@ void main() {
         "2026-10-01T00:00:00.000Z",
       );
       expect(
-        (await migrated.offlineQueueDao.getPendingEntries()).single.entityId,
+        (await migrated.select(migrated.offlineWriteQueue).get())
+            .single
+            .entityId,
         "42",
       );
 

@@ -291,6 +291,8 @@ class _SyncSheet extends ConsumerWidget {
     final queue = ref.watch(_syncQueueProvider).value ?? const [];
 
     final lastSync = ref.watch(_lastSyncProvider).value;
+    final hasRefused = queue.any(_isRefused);
+    final outbox = ref.read(driftDatabaseProvider).outboxDao;
 
     return SingleChildScrollView(
       child: Column(
@@ -317,6 +319,13 @@ class _SyncSheet extends ConsumerWidget {
                         : null,
                     title: change.name ?? "A comic",
                     subtitle: _describe(change),
+                    trailing: _isRefused(change)
+                        ? IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            tooltip: "Do not send",
+                            onPressed: () => outbox.deleteById(change.id),
+                          )
+                        : null,
                   ),
               ],
             ),
@@ -325,13 +334,21 @@ class _SyncSheet extends ConsumerWidget {
           FilledButton.icon(
             onPressed: summary.isBusy
                 ? null
-                : () => ref
-                      .read(sessionCoordinatorProvider)
-                      .syncMetronIfNeeded(forceFullSync: true),
+                : () async {
+                    final session = ref.read(sessionCoordinatorProvider);
+                    if (hasRefused) await outbox.retryFailedEntries();
+                    await session.syncMetronIfNeeded(forceFullSync: true);
+                  },
             icon: summary.isBusy
                 ? const StarLoader.small()
                 : const Icon(Icons.sync),
-            label: Text(summary.isBusy ? summary.label : "Sync now"),
+            label: Text(
+              summary.isBusy
+                  ? summary.label
+                  : hasRefused
+                  ? "Try again"
+                  : "Sync now",
+            ),
           ),
         ],
       ),

@@ -3,18 +3,15 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class ArcRepository {
-  Future<ArcListPage> getArcList({
-    String? nextUrl,
+  Future<CatalogPage<ArcList>> getArcList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<ArcListPage> searchArcs(
+  Future<CatalogPage<ArcList>> searchArcs(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
@@ -23,9 +20,8 @@ abstract class ArcRepository {
 
   Future<ArcDetails> getArcDetails(int arcId, {bool forceRefresh = false});
 
-  Future<ArcIssueListPage> getArcIssueList(
+  Future<CatalogPage<IssueList>> getArcIssueList(
     int arcId, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,

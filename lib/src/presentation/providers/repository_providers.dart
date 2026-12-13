@@ -27,11 +27,7 @@ import "package:takion/src/data/pull_list/repositories/local_pull_list_repositor
 import "package:takion/src/data/subscription/repositories/local_subscription_repository.dart";
 import "package:takion/src/data/catalog/repositories/metron_local_catalog_repository.dart";
 import "package:takion/src/data/catalog/repositories/metron_repository_impl.dart";
-import "package:takion/src/core/sync/offline_queue/offline_queue_processor.dart";
-import "package:takion/src/core/sync/offline_queue/offline_write_queue.dart";
-import "package:takion/src/data/common/drift/daos/offline_queue_dao.dart";
 import "package:takion/src/data/collection/repositories/metron_collection_repository_impl.dart";
-import "package:takion/src/data/collection/sync/collection_sync_manager.dart";
 import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
 import "package:takion/src/core/migration/collection_migrator.dart";
@@ -52,41 +48,8 @@ import "package:takion/src/data/common/drift/daos/sync_conflict_dao.dart";
 import "package:takion/src/data/common/drift/daos/sync_cursor_dao.dart";
 import "package:takion/src/data/common/drift/daos/sync_job_dao.dart";
 import "package:takion/src/data/common/drift/daos/sync_lease_dao.dart";
-import "package:takion/src/data/pull_list/repositories/metron_pull_list_repository_impl.dart";
-import "package:takion/src/data/pull_list/sync/pull_list_sync_manager.dart";
 import "package:takion/src/data/wishlist/repositories/local_wishlist_repository.dart";
-import "package:takion/src/data/wishlist/repositories/metron_wishlist_repository_impl.dart";
-import "package:takion/src/data/wishlist/sync/wishlist_sync_manager.dart";
 import "package:takion/src/domain/repositories.dart";
-
-final offlineQueueDaoProvider = Provider<OfflineQueueDao>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  return db.offlineQueueDao;
-});
-
-final offlineQueueProcessorProvider = Provider<OfflineQueueProcessor>((ref) {
-  final dao = ref.watch(offlineQueueDaoProvider);
-  final db = ref.watch(driftDatabaseProvider);
-  final collectionRemote = ref.watch(metronCollectionRemoteDataSourceProvider);
-  final pullListRemote = ref.watch(metronPullListRemoteDataSourceProvider);
-  final wishlistRemote = ref.watch(metronWishlistRemoteDataSourceProvider);
-  final interceptor = ref.watch(rateLimitInterceptorProvider);
-  return OfflineQueueProcessor(
-    dao: dao,
-    database: db,
-    collectionRemote: collectionRemote,
-    pullListRemote: pullListRemote,
-    wishlistRemote: wishlistRemote,
-    rateLimitDelay: () =>
-        rateLimitDelayFromBurstLimit(interceptor.state.burstLimit),
-  );
-});
-
-final offlineWriteQueueProvider = Provider<OfflineWriteQueue>((ref) {
-  final dao = ref.watch(offlineQueueDaoProvider);
-  final processor = ref.watch(offlineQueueProcessorProvider);
-  return OfflineWriteQueue(dao: dao, processor: processor);
-});
 
 final metronRemoteDataSourceProvider = Provider<MetronRemoteDataSource>((ref) {
   final dio = ref.watch(dioProvider);
@@ -113,7 +76,7 @@ final metronWishlistRemoteDataSourceProvider =
 
 final metronLocalDataSourceProvider = Provider<MetronLocalDataSource>((ref) {
   final db = ref.watch(driftDatabaseProvider);
-  return MetronLocalDataSourceImpl(db);
+  return MetronLocalDataSource(db);
 });
 
 final seriesNameIndexProvider = Provider<SeriesNameIndex>((ref) {
@@ -174,12 +137,6 @@ final collectionRepositoryProvider = Provider<CollectionRepository>((ref) {
   return ref.watch(metronCollectionRepositoryProvider);
 });
 
-final collectionSyncManagerProvider = Provider<CollectionSyncManager>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  final repo = ref.watch(metronCollectionRepositoryProvider);
-  return CollectionSyncManager(database: db, collectionRepository: repo);
-});
-
 final collectionAnalyticsEngineProvider = Provider<CollectionAnalyticsEngine>((
   ref,
 ) {
@@ -219,37 +176,14 @@ final wishlistCommandServiceProvider = Provider<WishlistCommandService>((ref) {
 
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
   final db = ref.watch(driftDatabaseProvider);
-  final offlineQueue = ref.watch(offlineWriteQueueProvider);
   final commandService = ref.watch(collectionCommandServiceProvider);
-  return LocalLibraryRepository(
-    db,
-    offlineQueue: offlineQueue,
-    commandService: commandService,
-  );
-});
-
-final metronPullListRepositoryProvider = Provider<MetronPullListRepository>((
-  ref,
-) {
-  final remote = ref.watch(metronPullListRemoteDataSourceProvider);
-  return MetronPullListRepositoryImpl(remote);
-});
-
-final pullListSyncManagerProvider = Provider<PullListSyncManager>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  final repo = ref.watch(metronPullListRepositoryProvider);
-  return PullListSyncManager(database: db, pullListRepository: repo);
+  return LocalLibraryRepository(db, commandService: commandService);
 });
 
 final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) {
   final db = ref.watch(driftDatabaseProvider);
-  final offlineQueue = ref.watch(offlineWriteQueueProvider);
   final commandService = ref.watch(pullListCommandServiceProvider);
-  return LocalSubscriptionRepository(
-    db,
-    offlineQueue: offlineQueue,
-    commandService: commandService,
-  );
+  return LocalSubscriptionRepository(db, commandService: commandService);
 });
 
 final pullListRepositoryProvider = Provider<PullListRepository>((ref) {
@@ -273,28 +207,10 @@ final activityRepositoryProvider = Provider<ActivityRepository>((ref) {
   return LocalActivityRepository(db);
 });
 
-final metronWishlistRepositoryProvider = Provider<MetronWishlistRepository>((
-  ref,
-) {
-  final remote = ref.watch(metronWishlistRemoteDataSourceProvider);
-  return MetronWishlistRepositoryImpl(remoteDataSource: remote);
-});
-
-final wishlistSyncManagerProvider = Provider<WishlistSyncManager>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  final repo = ref.watch(metronWishlistRepositoryProvider);
-  return WishlistSyncManager(database: db, wishlistRepository: repo);
-});
-
 final localWishlistRepositoryProvider = Provider<WishlistRepository>((ref) {
   final db = ref.watch(driftDatabaseProvider);
-  final offlineQueue = ref.watch(offlineWriteQueueProvider);
   final commandService = ref.watch(wishlistCommandServiceProvider);
-  return LocalWishlistRepository(
-    db,
-    offlineQueue: offlineQueue,
-    commandService: commandService,
-  );
+  return LocalWishlistRepository(db, commandService: commandService);
 });
 
 final wishlistRepositoryProvider = Provider<WishlistRepository>((ref) {
@@ -434,21 +350,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
 });
 
 final metronSyncManagerProvider = Provider<MetronSyncManager>((ref) {
-  final syncEngine = ref.watch(syncEngineProvider);
-  final colSync = ref.watch(collectionSyncManagerProvider);
-  final pullSync = ref.watch(pullListSyncManagerProvider);
-  final wishSync = ref.watch(wishlistSyncManagerProvider);
-  final migrationManager = ref.watch(migrationManagerProvider);
-  final offlineQueue = ref.watch(offlineWriteQueueProvider);
-
-  final manager = MetronSyncManager(
-    syncEngine: syncEngine,
-    collectionSyncManager: colSync,
-    pullListSyncManager: pullSync,
-    wishlistSyncManager: wishSync,
-    migrationManager: migrationManager,
-    offlineWriteQueue: offlineQueue,
-  );
+  final manager = MetronSyncManager(syncEngine: ref.watch(syncEngineProvider));
   ref.onDispose(manager.dispose);
   return manager;
 });
@@ -513,11 +415,6 @@ final migrationManagerProvider = Provider<MigrationManager>((ref) {
 final migrationProgressProvider = StreamProvider<MigrationProgress>((ref) {
   final manager = ref.watch(migrationManagerProvider);
   return manager.progressStream;
-});
-
-final migrationNeededProvider = FutureProvider<bool>((ref) async {
-  final manager = ref.watch(migrationManagerProvider);
-  return manager.isMigrationNeeded();
 });
 
 final pendingOfflineWritesCountProvider = StreamProvider<int>((ref) {

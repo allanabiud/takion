@@ -19,11 +19,11 @@ class FakeMetronRemoteDataSource implements MetronRemoteDataSource {
 
   FakeMetronRemoteDataSource(this.allIssues, this.pageSize);
 
-  Future<IssueSearchResponseDto> _page(int pageNumber) {
+  Future<PagedResponseDto<IssueListDto>> _page(int pageNumber) {
     final start = (pageNumber - 1) * pageSize;
     final slice = allIssues.skip(start).take(pageSize).toList();
     return Future.value(
-      IssueSearchResponseDto(
+      PagedResponseDto<IssueListDto>(
         count: allIssues.length,
         next: start + slice.length < allIssues.length
             ? "https://metron.example/issue/?upc_starts_with=x&page=${pageNumber + 1}"
@@ -35,22 +35,13 @@ class FakeMetronRemoteDataSource implements MetronRemoteDataSource {
   }
 
   @override
-  Future<IssueSearchResponseDto> searchIssuesByUpcPrefix(
+  Future<PagedResponseDto<IssueListDto>> searchIssuesByUpcPrefix(
     String prefix, {
+    int page = 1,
     CancelToken? cancelToken,
-  }) async {
+  }) {
     fetchCount++;
-    return _page(1);
-  }
-
-  @override
-  Future<IssueSearchResponseDto> getIssueSearchPage(
-    String url, {
-    CancelToken? cancelToken,
-  }) async {
-    fetchCount++;
-    final pageNumber = int.parse(Uri.parse(url).queryParameters["page"]!);
-    return _page(pageNumber);
+    return _page(page);
   }
 
   @override
@@ -96,7 +87,7 @@ void main() {
     ], 10);
     final repo = MetronRepositoryImpl(
       remote,
-      MetronLocalDataSourceImpl(db),
+      MetronLocalDataSource(db),
       MetronEntityDao(db),
       JunctionDao(db),
       series_index.SeriesNameIndex(db),

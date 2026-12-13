@@ -109,7 +109,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
       AppLogger.info("BarcodeScannerScreen lookup UPC: $upc");
       final repo = ref.read(catalogRepositoryProvider);
 
-      IssueSearchPage result;
+      CatalogPage<IssueList> result;
       if (exactFirst) {
         result = await repo.searchIssuesByUpc(upc);
         if (result.results.isEmpty) {

@@ -23,7 +23,6 @@ import "daos/series_name_dao.dart";
 import "daos/sync_meta_dao.dart";
 import "daos/metron_entity_dao.dart";
 import "daos/junction_dao.dart";
-import "daos/offline_queue_dao.dart";
 import "daos/wishlist_dao.dart";
 import "daos/outbox_dao.dart";
 import "daos/sync_cursor_dao.dart";
@@ -661,6 +660,8 @@ class SeriesNameIndex extends Table {
   Set<Column> get primaryKey => {normalizedName};
 }
 
+/// The queue used before [OutboxOperations]. Nothing reads or writes it any
+/// more. It stays so that databases and migrations keep the same shape.
 @TableIndex(name: "idx_offline_queue_status", columns: {#status})
 @TableIndex(name: "idx_offline_queue_created", columns: {#createdAt})
 class OfflineWriteQueue extends Table {
@@ -686,9 +687,7 @@ class SyncMeta extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-/// Durable intent log for Metron-owned local changes. This is additive to the
-/// legacy [OfflineWriteQueue] while command and sync execution migrate in
-/// later phases; never delete legacy rows from a schema migration.
+/// Changes made on the device that Metron has not received yet.
 @TableIndex(name: "idx_outbox_ready", columns: {#accountId, #state, #notBefore})
 @TableIndex(
   name: "idx_outbox_entity",
@@ -870,7 +869,6 @@ class AppDatabase extends _$AppDatabase {
   late final SyncMetaDao syncMetaDao = SyncMetaDao(this);
   late final MetronEntityDao metronEntityDao = MetronEntityDao(this);
   late final JunctionDao junctionDao = JunctionDao(this);
-  late final OfflineQueueDao offlineQueueDao = OfflineQueueDao(this);
   late final WishlistDao wishlistDao = WishlistDao(this);
   late final OutboxDao outboxDao = OutboxDao(this);
   late final SyncCursorDao syncCursorDao = SyncCursorDao(this);

@@ -8,7 +8,6 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/characters/providers/character_details_provider.dart";
-import "package:takion/src/presentation/features/characters/providers/character_issue_list_provider.dart";
 import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -64,7 +63,8 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
   @override
   void invalidateDetails() {
     ref.invalidate(characterDetailsProvider(widget.characterId));
-    ref.invalidate(characterIssueListProvider);
+    ref.invalidate(issueListProvider);
+    ref.invalidate(issuePreviewProvider);
   }
 
   Future<void> _toggleFavorite() {
@@ -90,7 +90,10 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
     );
     final isFavorite = isFavoriteAsync.asData?.value ?? false;
     final issueListAsync = ref.watch(
-      characterDetailsIssuesProvider(widget.characterId),
+      issuePreviewProvider((
+        owner: IssueListOwner.character,
+        id: widget.characterId,
+      )),
     );
     final allIssues = issueListAsync.asData?.value.results ?? [];
     final totalIssueCount = issueListAsync.asData?.value.count ?? 0;
@@ -179,7 +182,10 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
                     )
                   : _CharacterStatsCard(
                       issueCount: totalIssueCount,
-                      seriesCount: distinctSeries,
+                      // Only known when every issue is loaded.
+                      seriesCount: allIssues.length < totalIssueCount
+                          ? null
+                          : distinctSeries,
                       dateRange: dateRange,
                     ),
             ),
@@ -203,7 +209,10 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
                   CharacterIssuesRoute(characterId: data.id),
                 ),
                 onRetry: () => ref.invalidate(
-                  characterDetailsIssuesProvider(widget.characterId),
+                  issuePreviewProvider((
+                    owner: IssueListOwner.character,
+                    id: widget.characterId,
+                  )),
                 ),
               ),
             ),
@@ -266,7 +275,7 @@ class _CharacterStatsCard extends StatelessWidget {
   });
 
   final int issueCount;
-  final int seriesCount;
+  final int? seriesCount;
   final String? dateRange;
 
   @override
@@ -280,7 +289,7 @@ class _CharacterStatsCard extends StatelessWidget {
       ),
       DetailPropertyItem(
         label: "Series",
-        value: "$seriesCount",
+        value: seriesCount?.toString(),
         icon: Icons.collections_bookmark_outlined,
       ),
       DetailPropertyItem(

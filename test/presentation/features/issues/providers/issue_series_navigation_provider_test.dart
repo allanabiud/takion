@@ -34,7 +34,7 @@ void main() {
       // Pages that are not stored come from Metron.
       final isStored = (page - 1) * pageSize < stored;
       final count = refreshed.contains(page) || !isStored ? current : stored;
-      return SeriesIssueListPage(
+      return CatalogPage<IssueList>(
         count: count,
         currentPage: page,
         realPageSize: page * pageSize < count ? pageSize : null,

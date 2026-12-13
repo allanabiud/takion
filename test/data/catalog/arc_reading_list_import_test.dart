@@ -21,23 +21,18 @@ class FakeMetronRemoteDataSource implements MetronRemoteDataSource {
   FakeMetronRemoteDataSource(this.allIssues);
 
   @override
-  Future<SeriesIssueListResponseDto> getArcIssueList(
+  Future<PagedResponseDto<IssueListDto>> getArcIssueList(
     int arcId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
-    bool bypassConditional = false,
   }) async {
     getArcIssueListCalls++;
-    final pageNumber = nextUrl != null
-        ? int.tryParse(nextUrl.queryParameters["page"] ?? "") ?? page
-        : page;
-    final start = (pageNumber - 1) * metronDefaultPageSize;
+    final start = (page - 1) * metronDefaultPageSize;
     final slice = allIssues.skip(start).take(metronDefaultPageSize).toList();
-    return SeriesIssueListResponseDto(
+    return PagedResponseDto<IssueListDto>(
       count: allIssues.length,
       next: start + slice.length < allIssues.length
-          ? "https://metron.example/arc/$arcId/issue_list/?page=${pageNumber + 1}"
+          ? "https://metron.example/arc/$arcId/issue_list/?page=${page + 1}"
           : null,
       previous: null,
       results: slice,
@@ -87,7 +82,7 @@ void main() {
       final remote = FakeMetronRemoteDataSource([_issue(1), _issue(2)]);
       final repo = MetronRepositoryImpl(
         remote,
-        MetronLocalDataSourceImpl(db),
+        MetronLocalDataSource(db),
         MetronEntityDao(db),
         JunctionDao(db),
         series_index.SeriesNameIndex(db),
@@ -125,31 +120,20 @@ void main() {
     },
   );
 
-  test(
-    "getArcIssueListAll falls back to cached issues when remote returns 304/empty",
-    () async {
-      final localSource = MetronLocalDataSourceImpl(db);
-      await localSource.cacheArcIssueListResults(
-        123,
-        [_issue(1), _issue(2)],
-        page: 1,
-        limit: metronDefaultPageSize,
-        count: 2,
-      );
+  test("a long arc is followed to its end", () async {
+    final remote = FakeMetronRemoteDataSource([
+      for (var id = 1; id <= metronDefaultPageSize + 5; id++) _issue(id),
+    ]);
+    final repo = MetronRepositoryImpl(
+      remote,
+      MetronLocalDataSource(db),
+      MetronEntityDao(db),
+      JunctionDao(db),
+      series_index.SeriesNameIndex(db),
+    );
 
-      // Remote returns empty response (simulating 304)
-      final remote = FakeMetronRemoteDataSource([]);
-      final repo = MetronRepositoryImpl(
-        remote,
-        localSource,
-        MetronEntityDao(db),
-        JunctionDao(db),
-        series_index.SeriesNameIndex(db),
-      );
-
-      final issues = await repo.getArcIssueListAll(123);
-      expect(issues, hasLength(2));
-      expect(issues.first.id, 1);
-    },
-  );
+    final issues = await repo.getArcIssueListAll(123);
+    expect(issues, hasLength(metronDefaultPageSize + 5));
+    expect(remote.getArcIssueListCalls, 2);
+  });
 }

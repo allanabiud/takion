@@ -3,20 +3,17 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class SeriesRepository {
-  Future<SeriesSearchPage> searchSeries(
+  Future<CatalogPage<SeriesList>> searchSeries(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<SeriesListPage> getSeriesList({
-    String? nextUrl,
+  Future<CatalogPage<SeriesList>> getSeriesList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
@@ -30,11 +27,8 @@ abstract class SeriesRepository {
   /// [maxAge]. Stored details are otherwise kept until the user refreshes them.
   Future<void> refreshSeriesDetailsOlderThan(int seriesId, Duration maxAge);
 
-  Future<int> refreshSeriesListDelta({DateTime? modifiedGt});
-
-  Future<SeriesIssueListPage> getSeriesIssueList(
+  Future<CatalogPage<IssueList>> getSeriesIssueList(
     int seriesId, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     String? ordering,

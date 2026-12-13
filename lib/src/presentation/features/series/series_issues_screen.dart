@@ -12,7 +12,6 @@ import "package:takion/src/presentation/features/issues/issue_card.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_issue_list_provider.dart";
 import "package:takion/src/presentation/features/series/series_issue_bulk_actions.dart";
 import "package:takion/src/presentation/features/series/widgets/series_shelf.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -96,7 +95,7 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
   int _page = 1;
 
   /// The page shown last, kept in view while the next one loads.
-  SeriesIssueListPage? _lastPage;
+  CatalogPage<IssueList>? _lastPage;
 
   void _setFilter(_Filter filter) {
     setState(() {
@@ -110,9 +109,11 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
     switch (_filter) {
       case _Filter.all:
         final page = ref.watch(
-          seriesIssueListProvider(
-            SeriesIssueListArgs(seriesId: id, page: _page),
-          ),
+          issueListProvider((
+            owner: IssueListOwner.series,
+            id: id,
+            page: _page,
+          )),
         );
         _lastPage = page.value ?? _lastPage;
         if (page.isLoading && !page.hasValue) {
@@ -172,9 +173,11 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
       case _Filter.all:
         await ref
             .read(
-              seriesIssueListProvider(
-                SeriesIssueListArgs(seriesId: widget.seriesId, page: _page),
-              ).notifier,
+              issueListProvider((
+                owner: IssueListOwner.series,
+                id: widget.seriesId,
+                page: _page,
+              )).notifier,
             )
             .refresh();
       case _Filter.missing:
@@ -204,9 +207,11 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
         isAll &&
         ref
             .watch(
-              seriesIssueListProvider(
-                SeriesIssueListArgs(seriesId: widget.seriesId, page: _page),
-              ),
+              issueListProvider((
+                owner: IssueListOwner.series,
+                id: widget.seriesId,
+                page: _page,
+              )),
             )
             .isLoading;
     final pageSize = page?.realPageSize ?? metronDefaultPageSize;

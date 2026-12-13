@@ -6,7 +6,6 @@ import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/teams/providers/team_details_provider.dart";
-import "package:takion/src/presentation/features/teams/providers/team_issue_list_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
@@ -51,7 +50,8 @@ class _TeamDetailsScreenState extends ConsumerState<TeamDetailsScreen>
   @override
   void invalidateDetails() {
     ref.invalidate(teamDetailsProvider(widget.teamId));
-    ref.invalidate(teamIssueListProvider);
+    ref.invalidate(issueListProvider);
+    ref.invalidate(issuePreviewProvider);
   }
 
   @override
@@ -83,7 +83,9 @@ class _TeamDetailsScreenState extends ConsumerState<TeamDetailsScreen>
     BuildContext context,
     WidgetRef ref,
   ) sync* {
-    final issuesAsync = ref.watch(teamDetailsIssuesProvider(widget.teamId));
+    final issuesAsync = ref.watch(
+      issuePreviewProvider((owner: IssueListOwner.team, id: widget.teamId)),
+    );
 
     if (details.desc?.trim() case final description?
         when description.isNotEmpty) {
@@ -102,8 +104,12 @@ class _TeamDetailsScreenState extends ConsumerState<TeamDetailsScreen>
           count: issuesAsync.value?.count,
           onViewAll: () =>
               context.pushRoute(TeamIssuesRoute(teamId: widget.teamId)),
-          onRetry: () =>
-              ref.invalidate(teamDetailsIssuesProvider(widget.teamId)),
+          onRetry: () => ref.invalidate(
+            issuePreviewProvider((
+              owner: IssueListOwner.team,
+              id: widget.teamId,
+            )),
+          ),
         ),
       );
     }

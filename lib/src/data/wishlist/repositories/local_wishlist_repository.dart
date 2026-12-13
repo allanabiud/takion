@@ -1,6 +1,5 @@
 import "package:takion/src/core/commands/wishlist_command_service.dart";
 import "package:takion/src/core/network/remote_page.dart";
-import "package:takion/src/core/sync/offline_queue/offline_write_queue.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/wishlist/entities/wishlist_item.dart";
 import "package:takion/src/domain/wishlist/repositories/wishlist_repository.dart";
@@ -8,7 +7,6 @@ import "package:takion/src/domain/wishlist/repositories/wishlist_repository.dart
 class LocalWishlistRepository implements WishlistRepository {
   LocalWishlistRepository(
     this._database, {
-    OfflineWriteQueue? offlineQueue,
     WishlistCommandService? commandService,
   }) : _commandService = commandService ?? WishlistCommandService(_database);
 

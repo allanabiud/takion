@@ -45,8 +45,8 @@ final issueSeriesNavigationProvider = FutureProvider.autoDispose
       final repository = ref.watch(catalogRepositoryProvider);
       const pageSize = metronDefaultPageSize;
 
-      final fetched = <int, Future<SeriesIssueListPage>>{};
-      Future<SeriesIssueListPage> fetchPage(int page) => fetched.putIfAbsent(
+      final fetched = <int, Future<CatalogPage<IssueList>>>{};
+      Future<CatalogPage<IssueList>> fetchPage(int page) => fetched.putIfAbsent(
         page,
         () => repository.getSeriesIssueList(args.seriesId, page: page),
       );
@@ -254,13 +254,13 @@ final issueSeriesNavigationProvider = FutureProvider.autoDispose
       // The stored list can be older than the issue. New issues are added at
       // the end, so update the first page, which has the count, the page that
       // used to be the last, and the one that is now.
-      Future<SeriesIssueListPage> refreshPage(int page) =>
+      Future<CatalogPage<IssueList>> refreshPage(int page) =>
           fetched[page] = repository.getSeriesIssueList(
             args.seriesId,
             page: page,
             forceRefresh: true,
           );
-      int lastPage(SeriesIssueListPage first) {
+      int lastPage(CatalogPage<IssueList> first) {
         final size = first.realPageSize ?? first.results.length;
         return size > 0 ? (first.count / size).ceil() : 1;
       }

@@ -13,22 +13,16 @@ import "package:takion/src/data/common/drift/daos/metron_entity_dao.dart";
 import "package:takion/src/data/subscription/repositories/local_subscription_repository.dart";
 
 class FakeMetronRemoteDataSource implements MetronRemoteDataSource {
-  int getIssueListCalls = 0;
-
   @override
-  Future<IssueSearchResponseDto> getIssueList({
-    Uri? nextUrl,
+  Future<PagedResponseDto<IssueListDto>> getSeriesIssueList(
+    int seriesId, {
     int page = 1,
     String? ordering,
-    DateTime? modifiedGt,
-    DateTime? coverDateRangeAfter,
-    DateTime? coverDateRangeBefore,
-    bool? descIsSolicitation,
-    int? limit,
+    DateTime? storeDateGte,
+    DateTime? storeDateLte,
     CancelToken? cancelToken,
   }) async {
-    getIssueListCalls++;
-    return const IssueSearchResponseDto(
+    return const PagedResponseDto<IssueListDto>(
       count: 1,
       next: null,
       previous: null,
@@ -86,7 +80,7 @@ void main() {
   MetronRepositoryImpl buildRepo(FakeMetronRemoteDataSource remote) {
     return MetronRepositoryImpl(
       remote,
-      MetronLocalDataSourceImpl(db),
+      MetronLocalDataSource(db),
       MetronEntityDao(db),
       JunctionDao(db),
       series_index.SeriesNameIndex(db),
@@ -105,9 +99,7 @@ void main() {
         autoAddToPullList: true,
       );
 
-      final page = await repo.getIssueList(
-        modifiedGt: DateTime.utc(2026, 10, 1),
-      );
+      final page = await repo.getSeriesIssueList(900);
       expect(page.results.map((i) => i.id), [501]);
 
       final entry = await waitForPullEntry(db, 501);
@@ -131,9 +123,7 @@ void main() {
         autoAddToPullList: false,
       );
 
-      final page = await repo.getIssueList(
-        modifiedGt: DateTime.utc(2026, 10, 1),
-      );
+      final page = await repo.getSeriesIssueList(900);
       expect(page.results.map((i) => i.id), [501]);
 
       final entry = await db.pullListDao.getByIssueId(501);
@@ -145,7 +135,7 @@ void main() {
     final remote = FakeMetronRemoteDataSource();
     final repo = buildRepo(remote);
 
-    final page = await repo.getIssueList(modifiedGt: DateTime.utc(2026, 10, 1));
+    final page = await repo.getSeriesIssueList(900);
     expect(page.results.map((i) => i.id), [501]);
 
     final entry = await db.pullListDao.getByIssueId(501);

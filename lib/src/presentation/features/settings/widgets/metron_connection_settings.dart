@@ -9,7 +9,7 @@ import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sync/periodic_sync_manager.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
-import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/presentation/features/sync/sync_pill.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/rate_limit_status_provider.dart";
@@ -298,7 +298,7 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => _showFailedChangesSheet(context, ref),
+                  onPressed: () => showSyncSheet(context),
                   child: const Text("Details"),
                 ),
               ),
@@ -307,8 +307,8 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
                   onPressed: isSyncing
                       ? null
                       : () async {
-                          final queue = ref.read(offlineWriteQueueProvider);
-                          await queue.retryFailedEntries();
+                          final db = ref.read(driftDatabaseProvider);
+                          await db.outboxDao.retryFailedEntries();
                           if (context.mounted) await _triggerMetronSync();
                         },
                   child: const Text("Try again"),
@@ -421,168 +421,5 @@ class _ApiUsageCard extends ConsumerWidget {
           ),
         ),
     ]);
-  }
-}
-
-void _showFailedChangesSheet(BuildContext context, WidgetRef ref) {
-  TakionBottomSheet.show(
-    context: context,
-    title: "Failed sync changes",
-    child: _FailedChangesSheetContent(ref: ref),
-  );
-}
-
-class _FailedChangesSheetContent extends StatefulWidget {
-  final WidgetRef ref;
-  const _FailedChangesSheetContent({required this.ref});
-
-  @override
-  State<_FailedChangesSheetContent> createState() =>
-      _FailedChangesSheetContentState();
-}
-
-class _FailedChangesSheetContentState
-    extends State<_FailedChangesSheetContent> {
-  List<OutboxOperation>? _failedEntries;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadEntries();
-  }
-
-  Future<void> _loadEntries() async {
-    final db = widget.ref.read(driftDatabaseProvider);
-    final entries = await db.outboxDao.getFailedEntries();
-    if (mounted) {
-      setState(() {
-        _failedEntries = entries;
-        _isLoading = false;
-      });
-    }
-  }
-
-  String _formatOperation(OutboxOperation entry) {
-    final entity = switch (entry.entityType) {
-      "collection" => "Collection",
-      "subscription" || "pull_list" => "Pull list",
-      "wishlist" || "wish_list" => "Wishlist",
-      _ => entry.entityType,
-    };
-    final op = switch (entry.operation) {
-      "create" => "Add to",
-      "delete" => "Remove from",
-      "patch" || "update" => "Update in",
-      "scrobble" => "Mark read in",
-      "acquire" => "Acquire in",
-      _ => entry.operation,
-    };
-    final idStr = entry.entityRemoteId != null
-        ? " (#${entry.entityRemoteId})"
-        : " (Local #${entry.entityLocalId})";
-    return "$op $entity$idStr";
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    if (_isLoading) {
-      return const Center(
-        child: SpacedPadding(padding: EdgeInsets.all(24), child: StarLoader()),
-      );
-    }
-
-    final entries = _failedEntries ?? [];
-    if (entries.isEmpty) {
-      return const SpacedPadding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: Text("No failed changes in queue")),
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          "Metron did not accept these changes. Try them again, or remove the "
-          "ones you no longer need.",
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const VGap(12),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.45,
-          ),
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: entries.length,
-            itemBuilder: (ctx, index) {
-              final entry = entries[index];
-              return GroupedSurface(
-                isFirst: index == 0,
-                isLast: index == entries.length - 1,
-                horizontalMargin: 0,
-                color: SheetRows.color(context),
-                child: SettingsRow(
-                  icon: Icons.error_outline,
-                  iconColor: theme.colorScheme.error,
-                  title: _formatOperation(entry),
-                  subtitle: entry.lastErrorMessage ?? "Unknown error",
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    tooltip: "Remove from queue",
-                    onPressed: () async {
-                      final db = widget.ref.read(driftDatabaseProvider);
-                      await db.outboxDao.deleteById(entry.id);
-                      await _loadEntries();
-                      if (entries.length <= 1 && ctx.mounted) {
-                        Navigator.of(ctx).pop();
-                      }
-                    },
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const VGap(16),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () async {
-                  final db = widget.ref.read(driftDatabaseProvider);
-                  await db.outboxDao.clearFailedEntries();
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                child: const Text("Clear all"),
-              ),
-            ),
-            const HGap(12),
-            Expanded(
-              child: FilledButton(
-                onPressed: () async {
-                  final db = widget.ref.read(driftDatabaseProvider);
-                  await db.outboxDao.retryFailedEntries();
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                    final syncManager = widget.ref.read(
-                      metronSyncManagerProvider,
-                    );
-                    syncManager.syncAll();
-                  }
-                },
-                child: const Text("Retry all"),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
   }
 }

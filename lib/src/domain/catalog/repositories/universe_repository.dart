@@ -3,18 +3,15 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class UniverseRepository {
-  Future<UniverseListPage> getUniverseList({
-    String? nextUrl,
+  Future<CatalogPage<UniverseList>> getUniverseList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<UniverseListPage> searchUniverses(
+  Future<CatalogPage<UniverseList>> searchUniverses(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,

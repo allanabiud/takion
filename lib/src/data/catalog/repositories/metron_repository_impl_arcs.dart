@@ -1,483 +1,91 @@
 part of "metron_repository_impl.dart";
 
 mixin _ArcsRepositoryMixin on _RepositoryState {
-  Future<ArcListPage> getArcList({
-    String? nextUrl,
+  Future<CatalogPage<ArcList>> getArcList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
-  }) async {
-    final cachedDtos = await _localDataSource.getArcListResults(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
-    final cachedAt = await _localDataSource.getArcListResultsCachedAt(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
-    final cachedMeta = await _localDataSource.getArcListResultsMeta(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
+  }) => _page(
+    cache: _local.arcList,
+    key: MetronPageCacheKeys.list("arc_list", page, limit),
+    policy: MetronCachePolicies.arcList,
+    fetch: (cancelToken) =>
+        _remote.getArcList(page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+  );
 
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.arcList.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.getArcList(
-                    nextUrl: Uri.parse(nextUrl),
-                    modifiedGt: modifiedGt,
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.getArcList(
-                    page: page,
-                    modifiedGt: modifiedGt,
-                    cancelToken: cancelToken,
-                  );
-            await _localDataSource.cacheArcListResults(
-              remotePage.results,
-              page: page,
-              limit: limit,
-              modifiedGt: modifiedGt,
-              count: remotePage.count,
-              next: remotePage.next,
-              previous: remotePage.previous,
-            );
-          },
-          cacheKey: 'arc_list:${nextUrl ?? "$page"}|$modifiedGt',
-          cooldown: MetronCachePolicies.arcList.refreshCooldown,
-        );
-      }
-      if (cachedMeta != null) {
-        return ArcListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-    }
-
-    try {
-      final key = '${nextUrl ?? "$page"}|$modifiedGt|$forceRefresh';
-      return _coalesce(_arcListInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.getArcList(
-                nextUrl: Uri.parse(nextUrl),
-                modifiedGt: modifiedGt,
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.getArcList(
-                page: page,
-                modifiedGt: modifiedGt,
-                cancelToken: cancelToken,
-              );
-        await _localDataSource.cacheArcListResults(
-          remotePage.results,
-          page: page,
-          limit: limit,
-          modifiedGt: modifiedGt,
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-        );
-        return ArcListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return ArcListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-      rethrow;
-    }
-  }
-
-  Future<ArcListPage> searchArcs(
+  Future<CatalogPage<ArcList>> searchArcs(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
     bool forceRefresh = false,
-  }) async {
-    final cachedDtos = await _localDataSource.getArcSearchResults(
-      query,
-      page: page,
-      limit: limit,
-    );
-    final cachedAt = await _localDataSource.getArcSearchResultsCachedAt(
-      query,
-      page: page,
-      limit: limit,
-    );
-    final cachedMeta = await _localDataSource.getArcSearchResultsMeta(
-      query,
-      page: page,
-      limit: limit,
-    );
+  }) => _page(
+    cache: _local.arcSearch,
+    key: MetronPageCacheKeys.search(query, page, limit),
+    policy: MetronCachePolicies.arcSearchResults,
+    fetch: (cancelToken) =>
+        _remote.searchArcs(query, page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+  );
 
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.arcSearchResults.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.searchArcs(
-                    query,
-                    nextUrl: Uri.parse(nextUrl),
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.searchArcs(
-                    query,
-                    page: page,
-                    cancelToken: cancelToken,
-                  );
-            await _localDataSource.cacheArcSearchResults(
-              query,
-              remotePage.results,
-              page: page,
-              limit: limit,
-              count: remotePage.count,
-              next: remotePage.next,
-              previous: remotePage.previous,
-            );
-          },
-          cacheKey: nextUrl ?? "search:arc:$query:$page",
-          cooldown: MetronCachePolicies.arcSearchResults.refreshCooldown,
-        );
-      }
-      if (cachedMeta != null) {
-        return ArcListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-    }
-
-    try {
-      final key = nextUrl ?? "$query|$page|$limit|$forceRefresh";
-      return _coalesce(_arcSearchInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.searchArcs(
-                query,
-                nextUrl: Uri.parse(nextUrl),
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.searchArcs(
-                query,
-                page: page,
-                cancelToken: cancelToken,
-              );
-        await _localDataSource.cacheArcSearchResults(
-          query,
-          remotePage.results,
-          page: page,
-          limit: limit,
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-        );
-        return ArcListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return ArcListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-      rethrow;
-    }
-  }
-
-  Future<ArcDetails> getArcDetails(
-    int arcId, {
-    bool forceRefresh = false,
-  }) async {
-    final cached = await _metronEntityDao.getArc(arcId);
-
-    if (!forceRefresh && cached != null && cached.isFullyHydrated) {
-      AppPerformanceMetrics.instance.recordCacheHit("arc_details");
-      return _arcRowToEntity(cached);
-    }
-
-    final cachedJson = await _localDataSource.getCachedArcDetailsResponse(
-      arcId,
-    );
-    if (cachedJson != null && !forceRefresh) {
-      final cachedAt = await _localDataSource.getCachedArcDetailsCachedAt(
-        arcId,
+  Future<ArcDetails> getArcDetails(int arcId, {bool forceRefresh = false}) =>
+      _details(
+        name: "arc_details",
+        id: arcId,
+        forceRefresh: forceRefresh,
+        policy: MetronCachePolicies.arcDetails,
+        cache: _local.arcDetails,
+        getRow: _metronEntityDao.getArc,
+        isComplete: (row) => row.isFullyHydrated,
+        fromRow: _arcRowToEntity,
+        fetch: _remote.getArcDetails,
+        parse: ArcDetailsDto.fromJson,
+        store: _upsertArcDetails,
+        fromDto: (dto) => dto.toEntity(),
       );
-      final now = _now();
-      if (cachedAt != null &&
-          MetronCachePolicies.arcDetails.isFresh(cachedAt, now)) {
-        AppPerformanceMetrics.instance.recordCacheHit("arc_details_response");
-        final dto = ArcDetailsDto.fromJson(cachedJson);
-        await _upsertArcDetails(dto);
-        return dto.toEntity();
-      }
-    }
 
-    AppPerformanceMetrics.instance.recordCacheMiss("arc_details");
-
-    try {
-      final response = await _remoteDataSource.getArcDetails(arcId);
-      if (response.statusCode == 304) {
-        final cachedJson = await _localDataSource.getCachedArcDetailsResponse(
-          arcId,
-        );
-        if (cachedJson != null) {
-          await _localDataSource.cacheArcDetailsResponse(arcId, cachedJson);
-          final dto = ArcDetailsDto.fromJson(cachedJson);
-          await _upsertArcDetails(dto);
-          return dto.toEntity();
-        }
-        return _arcRowToEntity(
-          cached ?? (throw StateError("Arc $arcId not found")),
-        );
-      }
-      final dto = ArcDetailsDto.fromJson(jsonToMap(response.data));
-      if (!forceRefresh &&
-          cached != null &&
-          cached.isFullyHydrated &&
-          cached.modified != null &&
-          dto.modified != null &&
-          cached.modified == dto.modified) {
-        return _arcRowToEntity(cached);
-      }
-      await _upsertArcDetails(dto);
-      await _localDataSource.cacheArcDetailsResponse(arcId, response.data);
-      return dto.toEntity();
-    } catch (e) {
-      AppLogger.error("Failed to fetch arc details", error: e);
-      final cachedJson = await _localDataSource.getCachedArcDetailsResponse(
-        arcId,
-      );
-      if (cachedJson != null) {
-        final dto = ArcDetailsDto.fromJson(cachedJson);
-        await _upsertArcDetails(dto);
-        return dto.toEntity();
-      }
-      if (cached != null) {
-        return _arcRowToEntity(cached);
-      }
-      rethrow;
-    }
-  }
-
-  Future<ArcIssueListPage> getArcIssueList(
+  Future<CatalogPage<IssueList>> getArcIssueList(
     int arcId, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
     bool forceRefresh = false,
-  }) async {
-    final cachedDtos = await _localDataSource.getArcIssueListResults(
-      arcId,
-      page: page,
-      limit: limit,
-    );
-    final cachedAt = await _localDataSource.getArcIssueListResultsCachedAt(
-      arcId,
-      page: page,
-      limit: limit,
-    );
-    final cachedMeta = await _localDataSource.getArcIssueListResultsMeta(
-      arcId,
-      page: page,
-      limit: limit,
-    );
-
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.arcIssueList.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.getArcIssueList(
-                    arcId,
-                    nextUrl: Uri.parse(nextUrl),
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.getArcIssueList(
-                    arcId,
-                    page: page,
-                    cancelToken: cancelToken,
-                  );
-            if (_isValidIssueListPage(
-              count: remotePage.count,
-              resultCount: remotePage.results.length,
-            )) {
-              await _localDataSource.cacheArcIssueListResults(
-                arcId,
-                remotePage.results,
-                page: page,
-                limit: limit,
-                count: remotePage.count,
-                next: remotePage.next,
-                previous: remotePage.previous,
-              );
-            }
-            _upsertIssueListStubs(remotePage.results);
-            _indexSeriesNamesFromIssueList(remotePage.results);
-          },
-          cacheKey: nextUrl ?? "arc_issue_list:$arcId:$page",
-          cooldown: MetronCachePolicies.arcIssueList.refreshCooldown,
-        );
-      }
-      return ArcIssueListPage(
-        count: cachedMeta?.count ?? cachedDtos.length,
-        next: cachedMeta?.next,
-        previous: cachedMeta?.previous,
-        results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-        currentPage: page,
-        realPageSize: _issuePageSize(
-          resultCount: cachedDtos.length,
-          hasNext: cachedMeta?.next != null,
-        ),
-      );
-    }
-
-    try {
-      final key = nextUrl ?? "$arcId|$page|$forceRefresh|$limit";
-      return _coalesce(_arcIssueListInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.getArcIssueList(
-                arcId,
-                nextUrl: Uri.parse(nextUrl),
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.getArcIssueList(
-                arcId,
-                page: page,
-                cancelToken: cancelToken,
-              );
-        if (remotePage.results.isEmpty &&
-            cachedDtos != null &&
-            cachedDtos.isNotEmpty) {
-          return ArcIssueListPage(
-            count: cachedMeta?.count ?? cachedDtos.length,
-            next: cachedMeta?.next,
-            previous: cachedMeta?.previous,
-            results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-            currentPage: page,
-            realPageSize: _issuePageSize(
-              resultCount: cachedDtos.length,
-              hasNext: cachedMeta?.next != null,
-            ),
-          );
-        }
-        if (_isValidIssueListPage(
-          count: remotePage.count,
-          resultCount: remotePage.results.length,
-        )) {
-          await _localDataSource.cacheArcIssueListResults(
-            arcId,
-            remotePage.results,
-            page: page,
-            limit: limit,
-            count: remotePage.count,
-            next: remotePage.next,
-            previous: remotePage.previous,
-          );
-        }
-        _upsertIssueListStubs(remotePage.results);
-        _indexSeriesNamesFromIssueList(remotePage.results);
-        return ArcIssueListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-          realPageSize: _issuePageSize(
-            resultCount: remotePage.results.length,
-            hasNext: remotePage.next != null,
-          ),
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return ArcIssueListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-          realPageSize: _issuePageSize(
-            resultCount: cachedDtos.length,
-            hasNext: cachedMeta.next != null,
-          ),
-        );
-      }
-      rethrow;
-    }
-  }
+  }) => _page(
+    cache: _local.arcIssueList,
+    key: MetronPageCacheKeys.listOf("arc_issue_list", arcId, page, limit),
+    policy: MetronCachePolicies.arcIssueList,
+    fetch: (cancelToken) =>
+        _remote.getArcIssueList(arcId, page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+    onFetched: _onIssuesFetched,
+  );
 
   Future<List<IssueList>> getArcIssueListAll(
     int arcId, {
     bool forceRefresh = false,
   }) async {
-    final allIssues = <IssueList>[];
-    String? nextUrl;
-    var page = 1;
-    var pageCount = 0;
-
-    while (pageCount < metronMaxListPages) {
-      final pageResult = await getArcIssueList(
+    final issues = <IssueList>[];
+    for (var page = 1; page <= metronMaxListPages; page++) {
+      final result = await getArcIssueList(
         arcId,
         page: page,
-        nextUrl: nextUrl,
         forceRefresh: forceRefresh,
       );
-      allIssues.addAll(pageResult.results);
-      pageCount++;
-      if (!pageResult.hasNext || pageResult.next == null) break;
-      nextUrl = pageResult.next;
-      page++;
+      issues.addAll(result.results);
+      if (!result.hasNext) break;
     }
-
-    return allIssues;
+    return issues;
   }
 
   Future<void> _upsertArcDetails(ArcDetailsDto dto) async {

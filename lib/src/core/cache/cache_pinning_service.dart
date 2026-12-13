@@ -116,6 +116,14 @@ class CachePinningService {
       await (_db.delete(
         _db.pagedQueryCaches,
       )..where((t) => t.cachedAt.isSmallerThanValue(cutoffIso))).go();
+
+      // Earlier versions kept details between the settings.
+      await (_db.delete(_db.appSettings)..where(
+            (t) =>
+                t.key.like("details_cache:%") |
+                t.key.like("details_cache_at:%"),
+          ))
+          .go();
     } catch (_) {}
 
     return staleEvicted + lruEvicted;

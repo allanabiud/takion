@@ -1,11 +1,10 @@
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/domain/common/search_utils.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/search/providers/catalog_search_providers.dart";
 import "package:takion/src/presentation/features/series/providers/all_series_issues_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
@@ -157,7 +156,7 @@ class _AddLocalReadingListItemsBottomSheetState
 
   Widget _buildResults(String query) {
     return ref
-        .watch(seriesSearchProvider(SearchArgs(query: query, page: 1)))
+        .watch(seriesSearchProvider((query: query, page: 1)))
         .when(
           loading: () => const Center(child: StarLoader()),
           error: (error, _) => _message(

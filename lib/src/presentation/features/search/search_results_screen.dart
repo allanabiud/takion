@@ -8,21 +8,12 @@ import "package:takion/src/core/constants/pagination.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
-import "package:takion/src/domain/common/search_utils.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/arcs/providers/arc_search_provider.dart";
-import "package:takion/src/presentation/features/characters/providers/character_search_provider.dart";
-import "package:takion/src/presentation/features/creators/providers/creator_search_provider.dart";
-import "package:takion/src/presentation/features/imprints/providers/imprint_search_provider.dart";
 import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_search_provider.dart";
-import "package:takion/src/presentation/features/publishers/providers/publisher_search_provider.dart";
+import "package:takion/src/presentation/features/search/providers/catalog_search_providers.dart";
 import "package:takion/src/presentation/features/search/providers/library_search_provider.dart";
 import "package:takion/src/presentation/features/search/providers/search_state_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_search_provider.dart";
 import "package:takion/src/presentation/features/series/series_list_tile.dart";
-import "package:takion/src/presentation/features/teams/providers/team_search_provider.dart";
-import "package:takion/src/presentation/features/universes/providers/universe_search_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -46,14 +37,6 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
   ConsumerState<SearchResultsScreen> createState() =>
       _SearchResultsScreenState();
 }
-
-/// One page of results of any type.
-typedef _ResultsPage<T> = (
-  AsyncValue<Object> state,
-  List<T>? results,
-  int? count,
-  SearchPageMixin? links,
-);
 
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late final _controller = TextEditingController(text: widget.query);
@@ -139,17 +122,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   }
 
   Widget _buildResults() {
-    final args = SearchArgs(query: _query, page: _page);
+    final args = (query: _query, page: _page);
     return switch (_target) {
       SearchTarget.series => _section<SeriesList>(
-        page: switch (ref.watch(seriesSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(seriesSearchProvider(args)),
         refresh: () => ref.read(seriesSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchSeries,
         sort: sortSeries,
@@ -168,14 +144,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         ],
       ),
       SearchTarget.issues => _section<IssueList>(
-        page: switch (ref.watch(issueSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(issueSearchProvider(args)),
         refresh: () => ref.read(issueSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchIssues,
         sort: sortIssues,
@@ -195,14 +164,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         ],
       ),
       SearchTarget.characters => _section<CharacterList>(
-        page: switch (ref.watch(characterSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(characterSearchProvider(args)),
         refresh: () =>
             ref.read(characterSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchCharacters,
@@ -216,14 +178,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         emptyIcon: Icons.people_outline,
       ),
       SearchTarget.creators => _section<CreatorList>(
-        page: switch (ref.watch(creatorSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(creatorSearchProvider(args)),
         refresh: () => ref.read(creatorSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchCreators,
         sort: sortCreators,
@@ -236,14 +191,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         emptyIcon: Icons.brush_outlined,
       ),
       SearchTarget.universes => _section<UniverseList>(
-        page: switch (ref.watch(universeSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(universeSearchProvider(args)),
         refresh: () =>
             ref.read(universeSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchUniverses,
@@ -260,14 +208,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         emptyIcon: Icons.language_outlined,
       ),
       SearchTarget.imprints => _section<ImprintList>(
-        page: switch (ref.watch(imprintSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(imprintSearchProvider(args)),
         refresh: () => ref.read(imprintSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchImprints,
         sort: sortImprints,
@@ -283,14 +224,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         emptyIcon: Icons.local_offer_outlined,
       ),
       SearchTarget.teams => _section<TeamList>(
-        page: switch (ref.watch(teamSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(teamSearchProvider(args)),
         refresh: () => ref.read(teamSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchTeams,
         sort: sortTeams,
@@ -305,14 +239,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         emptyIcon: Icons.groups_outlined,
       ),
       SearchTarget.publishers => _section<PublisherList>(
-        page: switch (ref.watch(publisherSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(publisherSearchProvider(args)),
         refresh: () =>
             ref.read(publisherSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchPublishers,
@@ -329,14 +256,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         emptyIcon: Icons.business_outlined,
       ),
       SearchTarget.arcs => _section<ArcList>(
-        page: switch (ref.watch(arcSearchProvider(args))) {
-          final page => (
-            page,
-            page.value?.results,
-            page.value?.count,
-            page.value,
-          ),
-        },
+        page: ref.watch(arcSearchProvider(args)),
         refresh: () => ref.read(arcSearchProvider(args).notifier).refresh(),
         sortContext: SortPreferenceContext.searchArcs,
         sort: sortArcs,
@@ -354,7 +274,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   }
 
   Widget _section<T>({
-    required _ResultsPage<T> page,
+    required AsyncValue<CatalogPage<T>> page,
     required Future<void> Function() refresh,
     required SortPreferenceContext sortContext,
     required List<T> Function(List<T> items, ContentSortOption option) sort,
@@ -362,18 +282,16 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     required IconData emptyIcon,
     List<Widget> fromLibrary = const [],
   }) {
-    final (state, results, _, _) = page;
-    var shown = page;
-    if (results != null) {
-      _lastPage = (_target, _query, page);
+    var shown = page.value;
+    if (shown != null) {
+      _lastPage = (_target, _query, shown);
     } else if (_lastPage case (
       final target,
       final query,
-      final Object last,
+      final CatalogPage<T> last,
     ) when target == _target && query == _query) {
-      shown = last as _ResultsPage<T>;
+      shown = last;
     }
-    final (_, items, count, links) = shown;
     final noun = _target.label.toLowerCase();
 
     final library = <Widget>[
@@ -384,29 +302,32 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       ],
     ];
 
-    if (items == null) {
-      final body = state.hasError
+    if (shown == null) {
+      final body = page.hasError
           ? AsyncStatePanel.fromFailure(
-              failure: ErrorMapper.fromException(state.error!),
+              failure: ErrorMapper.fromException(page.error!),
               onRetry: () => unawaited(_refresh(refresh)),
             )
           : const RowsSkeleton();
       return CustomScrollView(
         slivers: [
           ...library,
-          SliverFillRemaining(hasScrollBody: !state.hasError, child: body),
+          SliverFillRemaining(hasScrollBody: !page.hasError, child: body),
         ],
       );
     }
 
     final sortOption = ref.watch(sortPreferenceForContextProvider(sortContext));
-    final previous = links?.previousPage;
-    final next = links?.nextPage;
+    final previous = shown.previousPage;
+    final next = shown.nextPage;
+    final pageSize = next == null || shown.results.isEmpty
+        ? metronDefaultPageSize
+        : shown.realPageSize ?? shown.results.length;
     return PagedSearchSection<T>(
-      items: sort(items, sortOption),
-      totalCount: count ?? items.length,
+      items: sort(shown.results, sortOption),
+      totalCount: shown.count,
       currentPage: _page,
-      totalPages: ((count ?? 0) / metronDefaultPageSize).ceil().clamp(1, 99999),
+      totalPages: next == null ? _page : (shown.count / pageSize).ceil(),
       hasPrevious: previous != null,
       hasNext: next != null,
       onPreviousPage: previous == null
@@ -417,7 +338,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       sortContext: sortContext,
       sortLabelFn: contentSortLabel,
       onRefresh: () => _refresh(refresh),
-      isLoading: state.isLoading,
+      isLoading: page.isLoading,
       leading: library,
       emptyIcon: emptyIcon,
       emptyMessage: 'No $noun found for "$_query".',

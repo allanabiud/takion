@@ -24,7 +24,7 @@ void main() {
     when(
       () => catalog.getSeriesIssueList(any(), page: any(named: "page")),
     ).thenAnswer(
-      (_) async => SeriesIssueListPage(
+      (_) async => CatalogPage<IssueList>(
         count: 3,
         currentPage: 1,
         results: [
