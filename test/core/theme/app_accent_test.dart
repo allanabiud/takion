@@ -132,7 +132,7 @@ void main() {
       );
       final before = container.read(appThemesProvider).dark.colorScheme.primary;
 
-      await tester.tap(find.text("Wallpaper"));
+      await tester.tap(find.text("Dynamic"));
       await tester.pumpAndSettle();
 
       expect(container.read(accentProvider).value, AppAccent.wallpaper);
@@ -153,7 +153,7 @@ void main() {
       await db.settingsDao.setString(SettingsKeys.accentScheme, "wallpaper");
       final container = await pump(tester);
 
-      expect(find.text("Wallpaper"), findsNothing);
+      expect(find.text("Dynamic"), findsNothing);
       expect(
         container.read(appThemesProvider).dark.colorScheme.primary,
         AppAccent.green.colors.scheme(Brightness.dark).primary,

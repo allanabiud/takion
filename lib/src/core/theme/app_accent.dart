@@ -3,8 +3,8 @@ import "package:takion/src/core/theme/accent_colors.dart";
 
 /// The accents the user can choose from.
 enum AppAccent {
-  /// Follows the phone's wallpaper. Needs Android 12.
-  wallpaper("Wallpaper", null),
+  /// Follows the phone's wallpaper. Needs Android 12. The name is saved.
+  wallpaper("Dynamic", null),
   green(
     "Green",
     FlexScheme.green,
@@ -13,6 +13,16 @@ enum AppAccent {
       secondary: (hue: 183, chroma: 18),
       tertiary: (hue: 178, chroma: 30),
       neutral: (hue: 146, chroma: 8),
+    ),
+  ),
+  teal(
+    "Teal",
+    null,
+    AccentColors(
+      primary: (hue: 190, chroma: 42),
+      secondary: (hue: 200, chroma: 16),
+      tertiary: (hue: 250, chroma: 34),
+      neutral: (hue: 190, chroma: 7),
     ),
   ),
   sky(

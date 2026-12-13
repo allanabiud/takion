@@ -83,7 +83,8 @@ class AppearanceOptions extends ConsumerWidget {
               final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
               final columns = (constraints.maxWidth / (68 * scale))
                   .floor()
-                  .clamp(2, 5);
+                  // Twelve colors fill each row with up to four.
+                  .clamp(2, 4);
               return Wrap(
                 runSpacing: 4,
                 children: [
