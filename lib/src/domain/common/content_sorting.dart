@@ -40,7 +40,15 @@ bool _isDigit(String ch) {
   return c >= 48 && c <= 57;
 }
 
-enum ContentSortOption { nameAsc, nameDesc, dateNewest, dateOldest }
+enum ContentSortOption {
+  nameAsc,
+  nameDesc,
+  dateNewest,
+  dateOldest,
+
+  /// What is out soonest first. Only for subscriptions.
+  nextRelease,
+}
 
 enum SortPreferenceContext {
   searchIssues,
@@ -122,7 +130,17 @@ const Set<SortPreferenceContext> _dateOldestDefaults = {
 extension SortPreferenceContextX on SortPreferenceContext {
   String get storageKey => _storageKeys[this]!;
 
+  List<ContentSortOption> get options => [
+    if (this == SortPreferenceContext.subscriptions)
+      ContentSortOption.nextRelease,
+    for (final option in ContentSortOption.values)
+      if (option != ContentSortOption.nextRelease) option,
+  ];
+
   ContentSortOption get defaultOption {
+    if (this == SortPreferenceContext.subscriptions) {
+      return ContentSortOption.nextRelease;
+    }
     if (_dateNewestDefaults.contains(this)) return ContentSortOption.dateNewest;
     if (_dateOldestDefaults.contains(this)) return ContentSortOption.dateOldest;
     return ContentSortOption.nameAsc;
@@ -139,6 +157,8 @@ String contentSortLabel(ContentSortOption option) {
       return "Newest first";
     case ContentSortOption.dateOldest:
       return "Oldest first";
+    case ContentSortOption.nextRelease:
+      return "Next release";
   }
 }
 
@@ -276,6 +296,7 @@ List<T> sortItemsByNameAndDate<T>(
 
   switch (sortOption) {
     case ContentSortOption.nameAsc:
+    case ContentSortOption.nextRelease:
       sorted.sort(compareByName);
       break;
     case ContentSortOption.nameDesc:

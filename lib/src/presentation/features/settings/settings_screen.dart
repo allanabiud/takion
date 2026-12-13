@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/presentation/features/settings/problem_report.dart";
 import "package:takion/src/presentation/features/settings/providers/debug_mode_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/about_settings.dart";
 import "package:takion/src/presentation/features/settings/widgets/appearance_settings.dart";
@@ -94,9 +95,15 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.info_outline,
             title: "About",
             isFirst: true,
-            isLast: true,
             subtitle: "Takion version and info",
             onTap: () => showAboutSettings(context, ref),
+          ),
+          SettingsNavTile(
+            icon: Icons.flag_outlined,
+            title: "Send a report",
+            isLast: true,
+            subtitle: "Share what went wrong since you opened the app",
+            onTap: () => shareProblemReport(context, ref),
           ),
           const VGap(24),
         ],

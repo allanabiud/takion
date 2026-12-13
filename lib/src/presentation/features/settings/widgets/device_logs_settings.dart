@@ -1,16 +1,13 @@
-import "dart:io";
-
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
-import "package:package_info_plus/package_info_plus.dart";
-import "package:path_provider/path_provider.dart";
-import "package:share_plus/share_plus.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/logging/talker_setup.dart";
 import "package:takion/src/core/sync/sync_diagnostics.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/features/settings/problem_report.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
@@ -49,92 +46,10 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
         "${_pad(dt.hour)}:${_pad(dt.minute)}:${_pad(dt.second)}";
   }
 
-  Future<String> _buildLogContent(List<String> logLines) async {
-    final info = await PackageInfo.fromPlatform();
-    final historyLength = talker.history.length;
-    final buffer = StringBuffer();
-    buffer.writeln("Takion debug logs");
-    buffer.writeln("=" * 50);
-    buffer.writeln();
-    buffer.writeln("App Version: ${info.version}+${info.buildNumber}");
-    buffer.writeln("Package Name: ${info.packageName}");
-    buffer.writeln(
-      "Platform: ${Platform.operatingSystem} "
-      "${Platform.operatingSystemVersion}",
-    );
-    buffer.writeln("Device: ${Platform.localHostname}");
-    buffer.writeln("Generated: ${_formatTimestamp(DateTime.now())}");
-    buffer.writeln("Log Entries: $historyLength");
-    buffer.writeln();
-
-    final diagnostics = ref.read(syncDiagnosticsProvider).value;
-    if (diagnostics != null) {
-      buffer.writeln("--- DRIVE SYNC ---");
-      buffer.writeln(
-        "Last success: "
-        '${diagnostics.lastSuccessTime == null ? 'never' : _formatTimestamp(diagnostics.lastSuccessTime!)}',
-      );
-      if (diagnostics.lastErrorTime != null) {
-        buffer.writeln(
-          "Last failure (${_formatTimestamp(diagnostics.lastErrorTime!)})"
-          '${diagnostics.lastPhase != null ? ' during ${diagnostics.lastPhase}' : ''}: '
-          '${diagnostics.lastError ?? 'unknown'}'
-          '${diagnostics.lastErrorDetail != null ? ' (${diagnostics.lastErrorDetail})' : ''}',
-        );
-      } else {
-        buffer.writeln("Last failure: none");
-      }
-      buffer.writeln("Recent attempts:");
-      for (final entry in diagnostics.recentAttempts.take(20)) {
-        final elapsed = entry.elapsedMs == null
-            ? ""
-            : " [${entry.elapsedMs!}ms]";
-        buffer.writeln(
-          "  ${_formatTimestamp(entry.time)} "
-          '${entry.phase} ${entry.success ? 'OK' : 'FAILED'}'
-          '${entry.success ? '' : ' ${entry.error ?? ''}'}$elapsed',
-        );
-      }
-      buffer.writeln();
-    }
-
-    buffer.writeln("--- LOGS ---");
-    for (final line in logLines) {
-      buffer.writeln(line);
-    }
-    return buffer.toString();
-  }
-
   Future<void> _shareLogs() async {
     setState(() => _sharing = true);
-    try {
-      final logLines = _logLines;
-      if (logLines.isEmpty) {
-        if (mounted) TakionAlerts.info(context, "No logs to share");
-        return;
-      }
-
-      final content = await _buildLogContent(logLines);
-      final dir = await getTemporaryDirectory();
-      final fileName =
-          "takion_logs_${DateTime.now().millisecondsSinceEpoch}.log";
-      final file = File("${dir.path}/$fileName");
-      await file.writeAsString(content);
-
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          subject: "Takion debug logs",
-          text: "Takion debug logs",
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        TakionAlerts.safeError(context, e, userMessage: "Failed to share logs");
-      }
-    } finally {
-      if (mounted) setState(() => _sharing = false);
-    }
+    await shareProblemReport(context, ref);
+    if (mounted) setState(() => _sharing = false);
   }
 
   Future<void> _copyLogs() async {
@@ -146,7 +61,9 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
         return;
       }
 
-      await Clipboard.setData(ClipboardData(text: logLines.join("\n")));
+      await Clipboard.setData(
+        ClipboardData(text: LogSanitizer.sanitize(logLines.join("\n"))),
+      );
       if (mounted) TakionAlerts.success(context, "Logs copied to clipboard");
     } finally {
       if (mounted) setState(() => _copying = false);
@@ -193,8 +110,10 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
           buildSettingsGroup(context, "Actions", [
             SettingsRow(
               icon: Icons.share_outlined,
-              title: "Share log file",
-              subtitle: _sharing ? "Please wait" : "Share as a .log file",
+              title: "Share a report",
+              subtitle: _sharing
+                  ? "Please wait"
+                  : "The log and how syncing went",
               isBusy: _sharing,
               onTap: _shareLogs,
             ),

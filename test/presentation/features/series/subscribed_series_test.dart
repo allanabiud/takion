@@ -4,6 +4,8 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/domain/entities.dart" hide SeriesSubscription;
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
@@ -84,6 +86,45 @@ void main() {
     expect(
       all.firstWhere((item) => item.series.id == 8).series.name,
       "Series 8",
+    );
+  });
+
+  test("by next release, the soonest is first and ended series are last", () {
+    final today = DateTime(2026, 12, 13);
+    SubscribedSeries item(
+      int id,
+      String name, {
+      int? days,
+      bool ended = false,
+    }) => SubscribedSeries(
+      series: SeriesList(id: id, name: name, volume: 1, yearBegan: 2020),
+      isEnded: ended,
+      isQuiet: false,
+      nextIssue: days == null
+          ? null
+          : (id: id * 10, number: "1", date: today.add(Duration(days: days))),
+    );
+    final items = [
+      item(1, "Avengers", ended: true),
+      item(2, "Batman"),
+      item(3, "Wolverine", days: 3),
+      item(4, "Daredevil", days: 3),
+      item(5, "Saga", days: 0),
+      item(6, "Aquaman", days: 40),
+    ];
+    List<int> sorted(ContentSortOption option) => [
+      for (final item in sortSubscriptions(items, option)) item.series.id,
+    ];
+
+    expect(
+      SortPreferenceContext.subscriptions.defaultOption,
+      ContentSortOption.nextRelease,
+    );
+    expect(sorted(ContentSortOption.nextRelease), [5, 4, 3, 6, 2, 1]);
+    expect(sorted(ContentSortOption.nameAsc), [6, 1, 2, 4, 5, 3]);
+    expect(
+      SortPreferenceContext.libraryRead.options,
+      isNot(contains(ContentSortOption.nextRelease)),
     );
   });
 }

@@ -75,8 +75,8 @@ void main() {
 
   test("the progress of each series counts owned and read comics", () async {
     expect(await db.libraryItemDao.watchSeriesProgress().first, {
-      1: (owned: 2, read: 1),
-      2: (owned: 1, read: 0),
+      1: (owned: 2, read: 1, unread: 1),
+      2: (owned: 1, read: 0, unread: 1),
     });
   });
 }

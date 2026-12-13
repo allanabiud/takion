@@ -10,7 +10,10 @@ import "package:takion/src/presentation/features/library/read_screen.dart";
 import "package:takion/src/presentation/features/library/unrated_screen.dart";
 import "package:takion/src/presentation/features/library/unread_screen.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
+import "package:takion/src/presentation/features/series/widgets/series_shelf.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 void main() {
   late AppDatabase db;
@@ -103,4 +106,41 @@ void main() {
       await tester.runAsync(db.close);
     });
   }
+
+  testWidgets("comics that were read but are not owned are not left to read", (
+    tester,
+  ) async {
+    Future<void> show(
+      ({int owned, int read, int unread}) progress,
+      int total,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            seriesProgressProvider.overrideWith(
+              (ref) => Stream.value({1: progress}),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppThemes.dark(),
+            home: Scaffold(body: SeriesShelf(seriesId: 1, total: total)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // Two owned ones to read, and two others that were read elsewhere.
+    await show((owned: 2, read: 2, unread: 2), 10);
+    expect(find.text("2"), findsNWidgets(2));
+    expect(find.text("6"), findsOneWidget);
+
+    // The only comic of a series gets words in place of a lone spine.
+    await show((owned: 1, read: 0, unread: 1), 1);
+    expect(find.byType(ComicSpines), findsNothing);
+    expect(find.text("Owned, still to read"), findsOneWidget);
+    await show((owned: 0, read: 0, unread: 0), 1);
+    expect(find.text("Not in your library"), findsOneWidget);
+  });
 }

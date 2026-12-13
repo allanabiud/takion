@@ -25,9 +25,7 @@ void main() {
       final result = LogSanitizer.sanitize(input);
       expect(
         result,
-        equals(
-          'User payload: {"email": "user@test.com", "password":"[REDACTED]"}',
-        ),
+        equals('User payload: {"email": "[EMAIL]", "password":"[REDACTED]"}'),
       );
     });
 

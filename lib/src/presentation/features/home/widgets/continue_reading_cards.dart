@@ -145,18 +145,12 @@ class _ContinueReadingCard extends ConsumerWidget {
                           ),
                         ),
                       const VGap(8),
-                      if (hasTotal)
-                        SpinesWithCount(
-                          total: total,
-                          read: suggestion.readCount,
-                          height: 20,
-                        )
-                      else
-                        ComicSpines(
-                          total: suggestion.readCount,
-                          read: suggestion.readCount,
-                          height: 20,
-                        ),
+                      SpinesWithCount(
+                        total: hasTotal ? total : suggestion.readCount,
+                        read: suggestion.readCount,
+                        unit: hasTotal ? null : "read",
+                        height: 20,
+                      ),
                     ],
                   ),
                 ),

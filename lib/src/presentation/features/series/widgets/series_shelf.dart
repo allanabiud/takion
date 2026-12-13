@@ -21,7 +21,8 @@ class SeriesShelf extends ConsumerWidget {
       seriesProgressProvider.select((all) => all.value?[seriesId]),
     );
     final read = progress?.read ?? 0;
-    final owned = progress?.owned ?? 0;
+    final unread = progress?.unread ?? 0;
+    final library = read + unread;
     final ownedColor = Color.lerp(
       colors.surfaceContainerHigh,
       colors.primary,
@@ -35,37 +36,56 @@ class SeriesShelf extends ConsumerWidget {
       ),
       child: SpacedPadding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            ComicSpines(
-              total: total,
-              read: read,
-              owned: owned,
-              height: 36,
-              ownedColor: ownedColor,
-            ),
-            Wrap(
-              spacing: 18,
-              runSpacing: 6,
-              children: [
-                _Key(color: colors.primary, count: read, label: "Read"),
-                _Key(
-                  color: ownedColor,
-                  count: math.max(0, owned - read),
-                  label: "To read",
-                ),
-                _Key(
-                  color: colors.surfaceContainerHighest,
-                  count: math.max(0, total - math.max(owned, read)),
-                  label: "Missing",
-                ),
-              ],
-            ),
-          ],
-        ),
+        child: total == 1 && library <= 1
+            ? _buildSingle(context, progress)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  ComicSpines(
+                    total: total,
+                    read: read,
+                    owned: library,
+                    height: 36,
+                    ownedColor: ownedColor,
+                  ),
+                  Wrap(
+                    spacing: 18,
+                    runSpacing: 6,
+                    children: [
+                      _Key(color: colors.primary, count: read, label: "Read"),
+                      _Key(color: ownedColor, count: unread, label: "To read"),
+                      _Key(
+                        color: colors.surfaceContainerHighest,
+                        count: math.max(0, total - library),
+                        label: "Missing",
+                      ),
+                    ],
+                  ),
+                ],
+              ),
       ),
+    );
+  }
+
+  /// A row of one spine says little, so a single comic gets its status.
+  Widget _buildSingle(
+    BuildContext context,
+    ({int owned, int read, int unread})? progress,
+  ) {
+    final isRead = (progress?.read ?? 0) > 0;
+    final isOwned = (progress?.owned ?? 0) > 0;
+    return SingleComicStatus(
+      isRead: isRead,
+      isOwned: isOwned,
+      label: switch ((isOwned, isRead)) {
+        (true, true) => "Owned and read",
+        (true, false) => "Owned, still to read",
+        (false, true) => "Read",
+        _ => "Not in your library",
+      },
+      size: 36,
+      style: Theme.of(context).textTheme.titleMedium,
     );
   }
 }

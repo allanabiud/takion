@@ -1,6 +1,7 @@
 import "package:takion/src/core/logging/talker_setup.dart";
 
-/// Sanitizes sensitive information (tokens, authorization headers, passwords) from logs.
+/// Removes what must not leave the device from logs: tokens, authorization
+/// headers, passwords and email addresses.
 class LogSanitizer {
   static final RegExp _bearerRegex = RegExp(
     r"Bearer\s+([A-Za-z0-9_\-\.]+)",
@@ -21,6 +22,10 @@ class LogSanitizer {
     caseSensitive: false,
   );
 
+  static final RegExp _emailRegex = RegExp(
+    r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+",
+  );
+
   static String sanitize(String message) {
     var result = message;
     result = result.replaceAllMapped(_bearerRegex, (m) => "Bearer [REDACTED]");
@@ -36,7 +41,7 @@ class LogSanitizer {
       _tokenParamRegex,
       (m) => "${m.group(1)}[REDACTED]",
     );
-    return result;
+    return result.replaceAll(_emailRegex, "[EMAIL]");
   }
 }
 

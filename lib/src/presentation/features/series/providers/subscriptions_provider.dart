@@ -1,5 +1,7 @@
+import "package:flutter/foundation.dart" show mergeSort;
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/utils/stored_date.dart";
+import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/data/common/drift/daos/subscription_dao.dart";
@@ -101,6 +103,37 @@ class SubscribedSeries {
   /// The newest comic that is out.
   final SubscribedIssueRow? latestIssue;
   final String? syncStatus;
+}
+
+/// By next release, the series that have one come first, the soonest on top,
+/// and the ones that have ended last.
+List<SubscribedSeries> sortSubscriptions(
+  List<SubscribedSeries> items,
+  ContentSortOption option,
+) {
+  final byId = {for (final item in items) item.series.id: item};
+  final sorted = [
+    for (final series in sortSeries([
+      for (final item in items) item.series,
+    ], option))
+      byId[series.id]!,
+  ];
+  if (option != ContentSortOption.nextRelease) return sorted;
+  final dated = [
+    for (final item in sorted)
+      if (item.nextIssue != null) item,
+  ];
+  // Stays in the order of names for comics that are out on the same day.
+  mergeSort(
+    dated,
+    compare: (a, b) => a.nextIssue!.date.compareTo(b.nextIssue!.date),
+  );
+  return [
+    ...dated,
+    for (final hasEnded in [false, true])
+      for (final item in sorted)
+        if (item.nextIssue == null && item.isEnded == hasEnded) item,
+  ];
 }
 
 final subscribedSeriesProvider =

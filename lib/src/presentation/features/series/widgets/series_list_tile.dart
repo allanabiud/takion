@@ -140,9 +140,11 @@ class SeriesListTile extends ConsumerWidget {
     final progress = ref.watch(
       seriesProgressProvider.select((all) => all.value?[series.id]),
     );
-    final read = progress?.read ?? 0;
     final owned = progress?.owned ?? 0;
-    final count = countsOwned ? owned : math.max(read, owned);
+    final unread = progress?.unread ?? 0;
+    // The bright spines are part of the number beside them.
+    final read = countsOwned ? owned - unread : progress?.read ?? 0;
+    final count = read + unread;
 
     return CoverHero(
       tag: "series-${series.id}",
@@ -170,7 +172,16 @@ class SeriesListTile extends ConsumerWidget {
         ),
         title: series.name,
         titleMaxLines: 2,
-        footer: tally != null
+        footer: (tally?.total ?? math.max(total ?? 0, count)) == 1 && count > 0
+            ? SingleComicStatus(
+                // Unrated ones have been read, and others may be owned.
+                isRead: tally?.unit == "unrated" || (progress?.read ?? 0) > 0,
+                isOwned: tally?.unit != "unrated" && owned > 0,
+                label: tally?.unit == null
+                    ? null
+                    : "${tally!.count} ${tally.unit}",
+              )
+            : tally != null
             ? SpinesWithCount(
                 total: tally.total,
                 read: tally.done,
@@ -181,16 +192,18 @@ class SeriesListTile extends ConsumerWidget {
             : count > 0
             ? SpinesWithCount(
                 // New series can have more comics than Metron said before.
-                total: math.max(total ?? 0, math.max(read, owned)),
+                total: math.max(total ?? 0, count),
                 read: read,
-                owned: owned,
+                owned: count,
                 count: count,
                 // Until Metron's total is known.
                 unit: total != null
                     ? null
-                    : count == owned
+                    : owned == count
                     ? "owned"
-                    : "read",
+                    : read == count
+                    ? "read"
+                    : "in library",
               )
             : total == null
             ? null

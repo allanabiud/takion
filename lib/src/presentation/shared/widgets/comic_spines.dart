@@ -2,6 +2,7 @@ import "dart:math" as math;
 
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/presentation/shared/widgets/status_indicator_icons.dart";
 
 /// A series as comics on a shelf, one spine for each issue: read ones in the
 /// accent color, owned ones lighter, and the rest only as an empty place. A
@@ -22,7 +23,7 @@ class ComicSpines extends StatelessWidget {
   final int total;
   final int read;
 
-  /// How many are owned, whether read or not.
+  /// How many are in the library, the read ones included.
   final int owned;
   final double height;
   final Color? readColor;
@@ -135,7 +136,8 @@ class _SpinesPainter extends CustomPainter {
       old.emptyColor != emptyColor;
 }
 
-/// [ComicSpines] with the amount at the end, as short as it can be.
+/// [ComicSpines] with the amount at the end, as short as it can be. A single
+/// comic is not a row of anything, so it shows its status in words.
 class SpinesWithCount extends StatelessWidget {
   const SpinesWithCount({
     super.key,
@@ -162,6 +164,13 @@ class SpinesWithCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
+    if (total == 1) {
+      return SingleComicStatus(
+        isRead: read > 0,
+        isOwned: owned > 0,
+        label: unit == null ? null : "${count ?? read} $unit",
+      );
+    }
     return Row(
       spacing: 10,
       children: [
@@ -191,6 +200,63 @@ class SpinesWithCount extends StatelessWidget {
             ),
             style: theme.textTheme.labelLarge,
             maxLines: 1,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Where the only comic of a series stands, in place of a lone spine.
+class SingleComicStatus extends StatelessWidget {
+  const SingleComicStatus({
+    super.key,
+    required this.isRead,
+    required this.isOwned,
+    this.label,
+    this.size = 24,
+    this.style,
+  });
+
+  final bool isRead;
+  final bool isOwned;
+
+  /// Instead of "Read", "Owned" or "Not read".
+  final String? label;
+
+  /// The size of the status shapes.
+  final double size;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      spacing: size / 4,
+      children: [
+        if (isRead || isOwned)
+          ExcludeSemantics(
+            child: StatusIndicatorIcons(
+              isPulled: false,
+              isCollected: isOwned,
+              isRead: isRead,
+              isWishlisted: false,
+              size: size,
+            ),
+          ),
+        Flexible(
+          child: Text(
+            label ??
+                (isRead
+                    ? "Read"
+                    : isOwned
+                    ? "Owned"
+                    : "Not read"),
+            style:
+                style ??
+                theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
           ),
         ),
       ],

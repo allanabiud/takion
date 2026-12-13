@@ -272,7 +272,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
             if (d.issueCount case final total? when total > 0)
               DetailSection(
                 child: TitledSection(
-                  title: "Progress",
+                  title: total == 1 ? "Status" : "Progress",
                   child: SeriesShelf(seriesId: d.id, total: total),
                 ),
               ),

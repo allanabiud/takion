@@ -61,14 +61,18 @@ class SeriesSummaryDataRow {
 class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
   LibraryItemDao(super.db);
 
-  /// How many issues of each series are owned and read. One query for all
-  /// series, so a list does not need one for each of its rows.
-  Stream<Map<int, ({int owned, int read})>> watchSeriesProgress() {
+  /// How many issues of each series are owned, read, and owned but not read.
+  /// One that was read is not always owned. One query for all series, so a
+  /// list does not need one for each of its rows.
+  Stream<Map<int, ({int owned, int read, int unread})>> watchSeriesProgress() {
     final items = attachedDatabase.libraryItems;
-    final owned = items.id.count(filter: items.ownershipStatus.equals("owned"));
-    final read = items.id.count(filter: items.isRead.equals(true));
+    final isOwned = items.ownershipStatus.equals("owned");
+    final isRead = items.isRead.equals(true);
+    final owned = items.id.count(filter: isOwned);
+    final read = items.id.count(filter: isRead);
+    final unread = items.id.count(filter: isOwned & isRead.not());
     final query = selectOnly(items)
-      ..addColumns([items.metronSeriesId, owned, read])
+      ..addColumns([items.metronSeriesId, owned, read, unread])
       ..where(
         items.metronSeriesId.isBiggerThanValue(0) & items.deletedAt.isNull(),
       )
@@ -79,6 +83,7 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
           row.read(items.metronSeriesId)!: (
             owned: row.read(owned) ?? 0,
             read: row.read(read) ?? 0,
+            unread: row.read(unread) ?? 0,
           ),
       },
     );

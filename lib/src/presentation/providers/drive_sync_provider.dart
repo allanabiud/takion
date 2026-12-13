@@ -173,7 +173,7 @@ class DriveSyncNotifier extends Notifier<DriveSyncState> {
 
   Future<void> enable({required String email}) async {
     await ensureInitialized();
-    AppLogger.info("Drive sync enabled for $email");
+    AppLogger.info("Drive sync enabled");
     final db = ref.read(driftDatabaseProvider);
     await db.settingsDao.setBool(_enabledKey, true);
     await db.settingsDao.setString(_emailKey, email);

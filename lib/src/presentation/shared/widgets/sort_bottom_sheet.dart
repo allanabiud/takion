@@ -20,7 +20,7 @@ Future<void> showSortBottomSheet(
     child: SingleChildScrollView(
       child: ChoiceRows<ContentSortOption>(
         choices: [
-          for (final option in ContentSortOption.values)
+          for (final option in sortContext.options)
             (value: option, label: labelBuilder(option), icon: null),
         ],
         selected: {currentOption},

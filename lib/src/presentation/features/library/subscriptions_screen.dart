@@ -123,15 +123,12 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
       sortPreferenceForContextProvider(SortPreferenceContext.subscriptions),
     );
     final query = _searchController.text.toLowerCase().trim();
-    final shown = {
+    final shown = sortSubscriptions([
       for (final item in subscribed)
         if (_filter == _Filter.all ||
             item.isEnded == (_filter == _Filter.ended))
           if (query.isEmpty || item.series.name.toLowerCase().contains(query))
-            item.series.id: item,
-    };
-    final series = sortSeries([
-      for (final item in shown.values) item.series,
+            item,
     ], sortOption);
 
     if (subscribed.isEmpty) {
@@ -160,7 +157,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
               ),
             ),
           ),
-          if (series.isEmpty)
+          if (shown.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: query.isEmpty
@@ -178,7 +175,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
           else ...[
             PinnedListHeader(
               child: ListHeader(
-                count: series.length,
+                count: shown.length,
                 unit: "series",
                 pluralUnit: "series",
                 sortLabel: contentSortLabel(sortOption),
@@ -191,12 +188,12 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
               ),
             ),
             SliverList.builder(
-              itemCount: series.length,
+              itemCount: shown.length,
               itemBuilder: (context, index) => SubscriptionListTile(
-                key: ValueKey(series[index].id),
-                subscription: shown[series[index].id]!,
+                key: ValueKey(shown[index].series.id),
+                subscription: shown[index],
                 isFirst: index == 0,
-                isLast: index == series.length - 1,
+                isLast: index == shown.length - 1,
               ),
             ),
             SliverToBoxAdapter(
