@@ -90,17 +90,21 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - The actions of the tabs' app bar leave little room for the title. Do not add more to it.
 - Metron's reading lists come without covers or contents. `metronListPreviewProvider` fetches and keeps the first items of the lists on screen.
 - Lists of catalog entries are a `CatalogListScreen`, and the field to search in a list is a `ListSearchField`.
-- All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages. `ShareStatsScreen` turns them into pictures: each is a `StatsShareCard` of fixed size with its colors from `_Ink`, and is left out when there is nothing to show on it.
+- All stats are on `StatsScreen`, whole library first. Do not add stats tabs to other pages. `ShareStatsScreen` turns them into pictures: each is a `StatsShareCard` of fixed size with its colors from `_Ink`, and is left out when there is nothing to show on it. They are stepped through one at a time, but all stay built, as pictures are taken of those off screen too.
 - Rows in sheets are `SettingsRow` and `SettingsSwitchRow`, in a `buildSettingsGroup` in settings and in `SheetRows` elsewhere. Use `buildSettingsPanel` for plain text and numbers.
 - Sync state belongs in `SyncPill`, not in banners, which move the page. Its label goes away `SyncPill.labelTime` after a change, unless something needs attention.
 - Change several issues at once with `editIssuesWithUndo` or `applyToIssues` (`features/issues/issue_bulk_edit.dart`), in one transaction and without asking Metron for details.
 
 ## Home screen widgets
 
-- `HomeWidgetsWriter` writes what they show to `widgets/` in the app's files, and `HomeWidgets.kt` reads it. Change both together, and keep a default for everything on the Kotlin side, as the file can be from an older version.
+- `HomeWidgetsWriter` writes what they show to `widgets/` in the app's files, and the Kotlin side reads it (`HomeWidgets.kt` for what they share, then `PullsWidgets.kt`, `NextWidget.kt` and `StreakWidget.kt`). Change both together, and keep a default for everything on the Kotlin side, as the file can be from an older version.
 - The writer only uses what is stored and never asks Metron. It also runs in the background isolate, where the widgets pick up the change within half an hour. While the app runs, `homeWidgetsProvider` updates them right away.
 - Data that depends on the day (the week's pulls, the streak) is stored with its dates, so a widget moves on by itself at midnight.
-- `RemoteViews` supports few views and no custom fonts. Set colors with `paint`, which follows light and dark. A tap opens `takion://shortcut/<page>`, handled in `ShortcutHandler`.
+- `RemoteViews` supports few views and no custom fonts. Set colors with `paint`, which follows light and dark. A tap opens `takion://shortcut/<page>`, handled in `ShortcutHandler`, which waits until the app has started. Flutter's own deep links are off in the manifest, or every page would open twice.
+- Each widget picks its layout from `WidgetSize`. Draw covers in the size they are shown in, as views cannot be resized before Android 12. `layout_gravity` center with margins cuts them off.
+- "Mark as read" runs `markReadFromWidget` in the app while it is open, else in the Workmanager isolate (`widgetReadTaskName`), which then draws the widgets again. The change waits `widgetReadHoldTime` before it is sent, as Metron cannot take back a read.
+- Keep `work-runtime` in `android/app/build.gradle.kts` at the version of `workmanager_android`.
+- To see the widgets without a phone, add Robolectric for a moment, apply the `RemoteViews` from `build` at several sizes and draw them to a picture.
 - The pictures in the widget picker are `widget_*_preview.png`, in a light and a night version.
 
 ## Generated code

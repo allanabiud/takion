@@ -89,10 +89,11 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        MethodChannel(
+        homeWidgets = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             HOME_WIDGETS_CHANNEL
-        ).setMethodCallHandler { call, result ->
+        )
+        homeWidgets?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "update" -> {
                     TakionWidget.updateAll(applicationContext)
@@ -103,6 +104,11 @@ class MainActivity : FlutterActivity() {
         }
 
         handleIntent(intent)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        homeWidgets = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     /** Primary, secondary, tertiary and neutral, or null before Android 12. */
@@ -120,7 +126,6 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         val route = extractRoute(intent)
         if (route != null) {
-            pendingShortcut = route
             flutterEngine?.dartExecutor?.binaryMessenger?.let {
                 try {
                     MethodChannel(it, SHORTCUT_CHANNEL).invokeMethod("navigate", route)
@@ -130,6 +135,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        // Opened from the recent apps, the old intent comes again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val route = extractRoute(intent)
         if (route != null) {
             pendingShortcut = route
@@ -140,5 +147,11 @@ class MainActivity : FlutterActivity() {
         val data = intent.data?.toString() ?: return null
         val prefix = "takion://shortcut/"
         return if (data.startsWith(prefix)) data.removePrefix(prefix) else null
+    }
+
+    companion object {
+        /** To the app's code while it runs, for taps on a widget. */
+        var homeWidgets: MethodChannel? = null
+            private set
     }
 }

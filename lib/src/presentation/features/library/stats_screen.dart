@@ -9,6 +9,7 @@ import "package:takion/src/presentation/features/library/providers/collection_st
 import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/features/library/providers/period_stats_provider.dart";
 import "package:takion/src/presentation/features/library/providers/stats_trends.dart";
+import "package:takion/src/presentation/features/library/widgets/day_read_history_sheet.dart";
 import "package:takion/src/presentation/features/library/widgets/library_charts.dart";
 import "package:takion/src/presentation/features/library/widgets/period_stats_sections.dart";
 import "package:takion/src/presentation/features/library/widgets/reading_goal_card.dart";
@@ -24,7 +25,10 @@ const _gap = VGap(24);
 /// goal, and then what was read and collected in a chosen period.
 @RoutePage()
 class StatsScreen extends ConsumerStatefulWidget {
-  const StatsScreen({super.key});
+  const StatsScreen({super.key, this.day});
+
+  /// Opens with what was read on this day.
+  final DateTime? day;
 
   @override
   ConsumerState<StatsScreen> createState() => _StatsScreenState();
@@ -42,6 +46,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     CollectionPeriodStats collection,
   })?
   _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.day case final day?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showDayReadHistorySheet(context, day);
+      });
+    }
+  }
 
   @override
   void dispose() {

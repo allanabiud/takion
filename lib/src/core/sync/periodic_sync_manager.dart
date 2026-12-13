@@ -1,6 +1,7 @@
 import "dart:math";
 import "package:clock/clock.dart";
 import "package:flutter/widgets.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:workmanager/workmanager.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/logging/app_logger.dart";
@@ -15,15 +16,21 @@ import "package:takion/src/core/sync/outbox/outbox_projection_applier.dart";
 import "package:takion/src/core/sync/outbox/outbox_remote_dispatcher.dart";
 import "package:takion/src/core/sync/sync_engine.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source_impl.dart";
-import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
 import "package:takion/src/data/common/services/home_widgets_writer.dart";
 import "package:takion/src/data/pull_list/datasources/remote/metron_pull_list_remote_data_source_impl.dart";
 import "package:takion/src/data/wishlist/datasources/remote/metron_wishlist_remote_data_source_impl.dart";
 import "package:takion/src/presentation/providers/drive_sync_provider.dart";
+import "package:takion/src/presentation/providers/home_widget_actions.dart";
+import "package:takion/src/presentation/providers/repository_providers.dart";
 
 const String periodicSyncTaskName = "com.takion.app.periodic_sync";
 const String metronSyncTaskName = "com.takion.app.metron_sync";
+
+/// Started by the "Mark as read" button of a home screen widget, so the name
+/// is in `NextWidget.kt` too.
+const String widgetReadTaskName = "com.takion.app.widget_read";
+const String sendChangesTaskName = "com.takion.app.send_changes";
 
 @pragma("vm:entry-point")
 void callbackDispatcher() {
@@ -34,11 +41,46 @@ void callbackDispatcher() {
     if (taskName == metronSyncTaskName) {
       return _handleMetronSync();
     }
+    if (taskName == widgetReadTaskName) {
+      return _handleWidgetRead(inputData?["issueId"]);
+    }
+    if (taskName == sendChangesTaskName) {
+      await _handleMetronSync(onlySend: true);
+      // What could not be sent goes with the next sync.
+      return true;
+    }
     return _handleDriveSync();
   });
 }
 
-Future<bool> _handleMetronSync() async {
+Future<bool> _handleWidgetRead(Object? issueId) async {
+  if (issueId is! int) return true;
+  final db = AppDatabase();
+  final container = ProviderContainer(
+    overrides: [driftDatabaseProvider.overrideWithValue(db)],
+  );
+  try {
+    await markReadFromWidget(container, issueId);
+    await HomeWidgetsWriter(db).write();
+    await Workmanager().registerOneOffTask(
+      sendChangesTaskName,
+      sendChangesTaskName,
+      initialDelay: widgetReadHoldTime + const Duration(seconds: 30),
+      existingWorkPolicy: ExistingWorkPolicy.replace,
+      constraints: Constraints(networkType: NetworkType.connected),
+    );
+  } catch (e) {
+    AppLogger.error("Could not mark a comic as read from a widget", error: e);
+  } finally {
+    container.dispose();
+    await db.close();
+  }
+  // The widget is drawn again after this, whatever happened.
+  return true;
+}
+
+/// With [onlySend], sends what was changed on this device and fetches nothing.
+Future<bool> _handleMetronSync({bool onlySend = false}) async {
   AppDatabase? db;
   SyncEngine? syncEngine;
   try {
@@ -52,10 +94,12 @@ Future<bool> _handleMetronSync() async {
       return true;
     }
 
-    await NotificationService.instance.showMetronSyncNotification(
-      title: "Metron Syncing",
-      body: "Starting background sync...",
-    );
+    if (!onlySend) {
+      await NotificationService.instance.showMetronSyncNotification(
+        title: "Metron Syncing",
+        body: "Starting background sync...",
+      );
+    }
 
     // Reuse the shared interceptor chain (rate limiting, 429/5xx retries,
     // auth injection) so background sync cannot diverge from foreground
@@ -131,8 +175,9 @@ Future<bool> _handleMetronSync() async {
 
     final result = await syncEngine.runDueWork(
       trigger: "workmanager_background",
-      pull: SyncPull.ifStale,
+      pull: onlySend ? SyncPull.none : SyncPull.ifStale,
     );
+    if (onlySend) return result.isSuccess;
 
     await NotificationService.instance.cancelMetronSyncNotification();
 
@@ -162,6 +207,7 @@ Future<bool> _handleMetronSync() async {
     return result.isSuccess;
   } catch (e) {
     AppLogger.error("Metron background sync failed", error: e);
+    if (onlySend) return false;
     try {
       await NotificationService.instance.showMetronSyncNotification(
         title: "Metron Sync Failed",

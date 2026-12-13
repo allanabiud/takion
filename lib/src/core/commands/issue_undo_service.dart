@@ -68,9 +68,9 @@ class IssueUndoService {
     });
   }
 
-  /// Keeps the issue's unsent changes on this device for [holdTime].
-  Future<void> hold(int issueId) async {
-    final until = DateTime.now().toUtc().add(holdTime);
+  /// Keeps the issue's unsent changes on this device for a moment.
+  Future<void> hold(int issueId, {Duration time = holdTime}) async {
+    final until = DateTime.now().toUtc().add(time);
     for (final op in await _operations(issueId)) {
       if (!_isWaiting(op)) continue;
       if (op.notBefore?.isAfter(until) ?? false) continue;

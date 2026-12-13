@@ -32,8 +32,8 @@ class HomeWidgetsWriter {
   }) : _folder = folder ?? _defaultFolder,
        _fetchCover = fetchCover ?? DefaultCacheManager().getSingleFile;
 
-  /// How many covers fit on the widest widget.
-  static const _coversPerWeek = 8;
+  /// As many as a large widget shows.
+  static const _pullsPerWeek = 40;
 
   /// Widgets move on to the next week by themselves.
   static const _weeks = 4;
@@ -78,7 +78,7 @@ class HomeWidgetsWriter {
         "from": _date(sunday),
         "count": pulls.length,
         "pulls": [
-          for (final pull in pulls.take(_coversPerWeek))
+          for (final pull in pulls.take(_pullsPerWeek))
             // Covers of later weeks come with a later update.
             await describe(pull, hasCover: i < 2),
         ],
@@ -107,9 +107,10 @@ class HomeWidgetsWriter {
         "lastRead": lastRead == null ? null : _date(lastRead),
         "streak": streak,
         "reads": {
-          for (var i = 6; i >= 0; i--)
-            if (DateTime(today.year, today.month, today.day - i) case final day)
-              _date(day): reads[day] ?? 0,
+          // As far back as the calendar goes, in the app too.
+          for (final MapEntry(key: day, value: count) in reads.entries)
+            if (!day.isBefore(DateTime(today.year - 1, today.month)))
+              _date(day): count,
         },
       }),
     );
@@ -149,6 +150,9 @@ class HomeWidgetsWriter {
       WITH last_read AS (
         SELECT li.metron_series_id AS series_id,
                CAST(mi.number AS REAL) AS number,
+               MAX(li.ownership_status = 'owned') OVER (
+                 PARTITION BY li.metron_series_id
+               ) AS is_collected,
                COALESCE(li.first_read_at, li.updated_at) AS read_at,
                ROW_NUMBER() OVER (
                  PARTITION BY li.metron_series_id
@@ -157,7 +161,6 @@ class HomeWidgetsWriter {
         FROM library_items li
         JOIN metron_issues mi ON mi.id = li.metron_issue_id
         WHERE li.deleted_at IS NULL AND li.is_read = 1
-          AND li.ownership_status = 'owned'
       )
       SELECT n.id AS issue_id, n.number AS number, n.image_url AS image_url,
              s.name AS series_name
@@ -174,7 +177,7 @@ class HomeWidgetsWriter {
         ORDER BY CAST(c.number AS REAL), c.store_date LIMIT 1
       )
       LEFT JOIN metron_series s ON s.id = l.series_id
-      WHERE l.place = 1
+      WHERE l.place = 1 AND l.is_collected = 1
       ORDER BY l.read_at DESC LIMIT 1
       """).getSingleOrNull();
     return row == null ? null : StoredComic.fromRow(row);

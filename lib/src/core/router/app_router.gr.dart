@@ -1682,18 +1682,48 @@ class ShareStatsRouteArgs {
 
 /// generated route for
 /// [_i42.StatsScreen]
-class StatsRoute extends _i55.PageRouteInfo<void> {
-  const StatsRoute({List<_i55.PageRouteInfo>? children})
-    : super(StatsRoute.name, initialChildren: children);
+class StatsRoute extends _i55.PageRouteInfo<StatsRouteArgs> {
+  StatsRoute({_i56.Key? key, DateTime? day, List<_i55.PageRouteInfo>? children})
+    : super(
+        StatsRoute.name,
+        args: StatsRouteArgs(key: key, day: day),
+        initialChildren: children,
+      );
 
   static const String name = 'StatsRoute';
 
   static _i55.PageInfo page = _i55.PageInfo(
     name,
     builder: (data) {
-      return const _i42.StatsScreen();
+      final args = data.argsAs<StatsRouteArgs>(
+        orElse: () => const StatsRouteArgs(),
+      );
+      return _i42.StatsScreen(key: args.key, day: args.day);
     },
   );
+}
+
+class StatsRouteArgs {
+  const StatsRouteArgs({this.key, this.day});
+
+  final _i56.Key? key;
+
+  final DateTime? day;
+
+  @override
+  String toString() {
+    return 'StatsRouteArgs{key: $key, day: $day}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! StatsRouteArgs) return false;
+    return key == other.key && day == other.day;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ day.hashCode;
 }
 
 /// generated route for

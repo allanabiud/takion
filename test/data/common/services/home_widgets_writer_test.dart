@@ -149,6 +149,18 @@ void main() {
     await add(14, 1, "2026-12-12T11:00:00.000");
     await writer.write(now: now);
     expect(((await read())["next"] as Map)["id"], 13);
+
+    // It stays with the series when a comic was read without owning it.
+    await add(21, 2, "2026-12-12T12:00:00.000");
+    await add(13, 1, "2026-12-12T13:00:00.000");
+    await (db.update(
+      db.libraryItems,
+    )..where((t) => t.metronIssueId.equals(13))).write(
+      const LibraryItemsCompanion(ownershipStatus: Value("not_owned")),
+    );
+    await addIssue(15, seriesId: 1, number: "11");
+    await writer.write(now: now);
+    expect(((await read())["next"] as Map)["id"], 15);
   });
 
   test("the streak ends with the last day something was read", () async {
@@ -176,7 +188,7 @@ void main() {
     expect(data["lastRead"], "2026-12-12");
     expect(data["streak"], 3);
     expect((data["reads"] as Map)["2026-12-08"], 1);
-    expect((data["reads"] as Map)["2026-12-13"], 0);
-    expect(data["reads"], hasLength(7));
+    // Days without any are left out.
+    expect(data["reads"], hasLength(4));
   });
 }

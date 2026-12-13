@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Select several comics in releases and My pulls to collect them or mark them read.
 - Skip single comics in My pulls.
 - Subscriptions are a list with each series' next comic and how long until it is out, sorted by next release, and a filter for ongoing and ended ones.
-- Three home screen widgets: this week's pulls, what to read next, and your reading streak.
+- Home screen widgets: this week's pulls as covers or as a list, what to read next with a button to mark it as read, and your reading streak with a calendar.
 - Share your stats as pictures. Choose which ones from the Stats page.
 - Send a report from Settings when something goes wrong. It holds no tokens or email addresses.
 - Reading lists: add comics by range, import and export them, and follow a story arc as a list.

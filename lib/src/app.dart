@@ -30,7 +30,7 @@ class TakionApp extends ConsumerStatefulWidget {
 class _TakionAppState extends ConsumerState<TakionApp>
     with WidgetsBindingObserver {
   late final AppRouter _appRouter;
-  final ShortcutHandler _shortcutHandler = ShortcutHandler();
+  late final ShortcutHandler _shortcutHandler;
   bool _hasSeenOnboarding = false;
   Timer? _launchSyncDelayTimer;
 
@@ -39,7 +39,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _appRouter = AppRouter(AuthGuard(ref));
-    _shortcutHandler.init();
+    _shortcutHandler = ShortcutHandler(_appRouter)..init();
     final navigator = _appRouter;
 
     ref
@@ -58,11 +58,6 @@ class _TakionAppState extends ConsumerState<TakionApp>
             });
           }
         });
-
-    _shortcutHandler.navigateNamed = (route) {
-      if (!_hasSeenOnboarding) return;
-      navigator.push(route);
-    };
 
     NotificationService.instance.onNavigateToMyPulls = () {
       try {
@@ -255,6 +250,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
   void dispose() {
     _launchSyncDelayTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    _shortcutHandler.dispose();
     super.dispose();
   }
 }

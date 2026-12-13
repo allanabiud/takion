@@ -7,6 +7,7 @@ import "package:takion/src/core/storage/drift_database_provider.dart";
 import "package:takion/src/data/common/services/home_widgets_writer.dart";
 import "package:takion/src/presentation/features/library/providers/stats_debounce.dart";
 import "package:takion/src/presentation/providers/appearance_provider.dart";
+import "package:takion/src/presentation/providers/home_widget_actions.dart";
 import "package:takion/src/presentation/providers/theme_provider.dart";
 
 const _channel = MethodChannel("takion/home_widgets");
@@ -72,6 +73,18 @@ final homeWidgetsProvider = Provider<void>((ref) {
       .listen((_) => debounced.schedule(() => update(writer.write)));
   debounced.schedule(() => update(writer.write));
 
+  // "Mark as read" on a widget while the app runs. Without an answer the
+  // widget lets the background isolate do it.
+  _channel.setMethodCallHandler((call) async {
+    if (call.method != "markRead") throw MissingPluginException();
+    await markReadFromWidget(ref.container, call.arguments as int);
+    await update(() async {
+      await writer.write();
+      return true;
+    });
+    return null;
+  });
+
   ref.listen(
     _colorsProvider,
     (_, colors) =>
@@ -80,6 +93,7 @@ final homeWidgetsProvider = Provider<void>((ref) {
   );
 
   ref.onDispose(() {
+    _channel.setMethodCallHandler(null);
     changes.cancel();
     debounced.cancel();
   });

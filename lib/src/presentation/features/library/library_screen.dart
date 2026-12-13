@@ -112,7 +112,7 @@ class LibraryScreen extends ConsumerWidget {
                   (corners) => ReadingWeek(
                     title: "Stats",
                     corners: corners,
-                    onTap: () => open(const StatsRoute()),
+                    onTap: () => open(StatsRoute()),
                   ),
                 ],
                 [

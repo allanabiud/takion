@@ -94,12 +94,10 @@ class HomeScreen extends ConsumerWidget {
       case HomeSection.readingWeek:
         return _Section(
           title: section.title,
-          onViewAll: () => context.pushRoute(const StatsRoute()),
+          onViewAll: () => context.pushRoute(StatsRoute()),
           child: SpacedPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ReadingWeek(
-              onTap: () => context.pushRoute(const StatsRoute()),
-            ),
+            child: ReadingWeek(onTap: () => context.pushRoute(StatsRoute())),
           ),
         );
       case HomeSection.thisWeek:

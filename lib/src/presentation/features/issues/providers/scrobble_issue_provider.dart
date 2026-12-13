@@ -63,6 +63,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
   /// was stored before, for [IssueUndoService.restore].
   Future<IssueSnapshot?> scrobble({
     bool hold = false,
+    Duration holdTime = IssueUndoService.holdTime,
     DateTime? dateRead,
     int? rating,
     bool? addToCollection,
@@ -253,7 +254,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         await db.transaction(() async {
           if (hold) before = await undo.capture(_issueId);
           await save();
-          if (hold) await undo.hold(_issueId);
+          if (hold) await undo.hold(_issueId, time: holdTime);
         });
 
         AppLogger.info("Scrobble completed for issue #$_issueId");
