@@ -14,7 +14,7 @@ class PeriodStatsEngine {
   final AppDatabase _db;
 
   static const _rankingLimit = 100;
-  static const _recentLimit = 5;
+  static const _recentLimit = 9;
 
   late final Set<ResultSetImplementation> readingTables = {
     _db.libraryItems,

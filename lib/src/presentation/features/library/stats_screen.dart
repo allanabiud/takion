@@ -67,9 +67,20 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       _shown = (filter: _filter, reading: reading, collection: collection);
     }
     final shown = _shown;
+    final recent = shown?.reading.recent.take(5).toList() ?? const [];
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Stats")),
+      appBar: AppBar(
+        title: const Text("Stats"),
+        actions: [
+          IconButton(
+            tooltip: "Share stats",
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () =>
+                context.pushRoute(ShareStatsRoute(filter: _filter)),
+          ),
+        ],
+      ),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: RefreshIndicator(
         onRefresh: _refresh,
@@ -105,17 +116,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   read: shown.reading.rankings,
                   collected: shown.collection.rankings,
                 ),
-                if (shown.reading.recent.isNotEmpty)
+                if (recent.isNotEmpty)
                   StatsSection(
                     title: "Recently finished",
                     hasPanel: false,
                     child: Column(
                       children: [
-                        for (final (i, read) in shown.reading.recent.indexed)
+                        for (final (i, read) in recent.indexed)
                           _RecentReadTile(
                             read,
                             isFirst: i == 0,
-                            isLast: i == shown.reading.recent.length - 1,
+                            isLast: i == recent.length - 1,
                           ),
                       ],
                     ),
