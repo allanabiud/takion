@@ -91,7 +91,7 @@ class ReadingListCard extends ConsumerWidget {
                 edgeColor: isSelected
                     ? colors.primaryContainer
                     : colors.surfaceContainer,
-                fetchesAll: !isPreview,
+                fetches: !isMetronBrowse,
               ),
               const HGap(14),
               Expanded(

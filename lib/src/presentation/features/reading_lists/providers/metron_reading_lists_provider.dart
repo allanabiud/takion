@@ -2,7 +2,6 @@ import "package:dio/dio.dart";
 import "package:takion/src/core/constants/durations.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/presentation/providers/keep_alive_for.dart";
-import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/reading_list/services/metron_list_import.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -91,33 +90,15 @@ class MetronReadingListDetailData {
   int get hashCode => Object.hash(detail, Object.hashAll(items));
 }
 
-final _previewFetcherProvider = Provider<SeriesCoverFetcher>((ref) {
-  final repository = ref.watch(metronRepositoryProvider);
-  final fetcher = SeriesCoverFetcher(repository.fetchReadingListPreview);
-  ref.onDispose(fetcher.dispose);
-  return fetcher;
-});
-
 /// The first comics of a Metron list, which the list itself does not mention.
-/// They are asked for once, a few lists at a time, and then kept.
+/// They are known once the list has been opened, and never asked for here.
 final metronListPreviewProvider = StreamProvider.autoDispose
-    .family<List<LocalReadingListItem>, int>((ref, listId) {
-      ref.keepAliveFor(const Duration(minutes: 2));
-      final fetcher = ref.watch(_previewFetcherProvider);
-      final asker = Object();
-      var isMissing = false;
-      ref
-        ..onCancel(() => fetcher.cancel(listId, asker))
-        ..onResume(() {
-          if (isMissing) fetcher.request(listId, asker);
-        });
-      return ref
+    .family<List<LocalReadingListItem>, int>(
+      (ref, listId) => ref
           .watch(metronEntityDaoProvider)
           .watchReadingListPreview(listId)
-          .map((rows) {
-            isMissing = rows.isEmpty;
-            if (isMissing) fetcher.request(listId, asker);
-            return [
+          .map(
+            (rows) => [
               for (final row in rows)
                 LocalReadingListItem(
                   targetId: "issue-${row.issueId}",
@@ -128,6 +109,6 @@ final metronListPreviewProvider = StreamProvider.autoDispose
                   issueNumber: row.number,
                   seriesId: row.seriesId,
                 ),
-            ];
-          });
-    });
+            ],
+          ),
+    );

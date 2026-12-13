@@ -102,13 +102,6 @@ mixin _ReadingListsRepositoryMixin on _RepositoryState {
     return items;
   }
 
-  /// Fetches the start of a list and stores it, which is enough to show what
-  /// the list is about.
-  Future<void> fetchReadingListPreview(int id) async {
-    final dto = await _remote.getReadingListItems(id);
-    await _storeReadingListItems(id, dto.results, isStart: true);
-  }
-
   Future<void> _storeReadingListItems(
     int listId,
     List<ReadingListItemDto> items, {

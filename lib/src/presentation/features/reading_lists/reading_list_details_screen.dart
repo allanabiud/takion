@@ -529,13 +529,24 @@ class _ReadingListDetailsScreenState
             bottom: headerBackdropHeight - sheetTop + 6,
             left: 0,
             right: 0,
-            child: Center(
-              child: ReadingListCover(
-                list: list,
-                cardWidth: 120,
-                iconSize: 36,
-                radius: AppRadius.smallCover,
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // As large as fits between the buttons at the top.
+                final unit = ReadingListCover.sizeFor(1);
+                return Center(
+                  child: ReadingListCover(
+                    list: list,
+                    cardWidth: math
+                        .min(
+                          (constraints.maxWidth - 112) / unit.width,
+                          constraints.maxHeight / unit.height,
+                        )
+                        .clamp(100, 180),
+                    iconSize: 40,
+                    radius: AppRadius.smallCover,
+                  ),
+                );
+              },
             ),
           ),
         ],

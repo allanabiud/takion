@@ -102,7 +102,7 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.flag_outlined,
             title: "Send a report",
             isLast: true,
-            subtitle: "Share what went wrong since you opened the app",
+            subtitle: "Share what went wrong",
             onTap: () => shareProblemReport(context, ref),
           ),
           const VGap(24),

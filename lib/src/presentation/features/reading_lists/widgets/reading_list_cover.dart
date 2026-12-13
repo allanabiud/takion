@@ -40,7 +40,7 @@ class ReadingListCover extends ConsumerWidget {
     this.iconSize = 18,
     this.radius = AppRadius.inner,
     this.edgeColor,
-    this.fetchesAll = true,
+    this.fetches = true,
   });
 
   final LocalReadingList list;
@@ -51,9 +51,10 @@ class ReadingListCover extends ConsumerWidget {
   /// See [CoverFan.edgeColor].
   final Color? edgeColor;
 
-  /// Whether to look up the covers behind the first one too. They are not
-  /// worth it for the many lists on Metron that are only scrolled past.
-  final bool fetchesAll;
+  /// Whether to look up covers that are missing. The many lists on Metron are
+  /// only scrolled past, so those show their covers once all of them are
+  /// stored, which happens when a list is opened.
+  final bool fetches;
 
   /// The same for every list, so that the names beside them line up.
   static Size sizeFor(double cardWidth) =>
@@ -62,14 +63,17 @@ class ReadingListCover extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    final items = list.items.take(3).toList();
+    var items = list.items.take(3).toList();
+    final covers = [
+      for (final item in items)
+        readingListItemCover(ref, item, fetches: fetches),
+    ];
+    if (!fetches && covers.any((cover) => cover == null || cover.isEmpty)) {
+      items = const [];
+    }
 
     Widget card(int index) {
-      final cover = readingListItemCover(
-        ref,
-        items[index],
-        fetches: fetchesAll || index == 0,
-      );
+      final cover = covers[index];
       if (index > 0 && cover == null) return CoverFanBlank(radius: radius);
       return EntityCover(
         imageUrl: cover,

@@ -1,12 +1,21 @@
+import "dart:async";
+
 import "package:drift/drift.dart" show Value;
 import "package:drift/native.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:mocktail/mocktail.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/repositories.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
+import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class _MockRepository extends Mock implements CatalogRepository {}
 
@@ -31,41 +40,42 @@ void main() {
     await db.close();
   });
 
-  test("the first comics of a list are fetched once and shown live", () async {
-    when(() => repository.fetchReadingListPreview(7)).thenAnswer((_) async {
-      await db
-          .into(db.metronSeries)
-          .insert(
-            MetronSeriesCompanion.insert(id: const Value(1), name: "Storm"),
-          );
-      await db
-          .into(db.metronIssues)
-          .insert(
-            MetronIssuesCompanion.insert(
-              id: const Value(11),
-              number: "3",
-              seriesId: const Value(1),
-            ),
-          );
-      await db.junctionDao.replaceMetronReadingListItems(7, [
-        for (var i = 0; i < 5; i++)
-          MetronReadingListItemsCompanion.insert(
-            listId: 7,
-            targetId: 11 + i,
-            order: Value(i),
-          ),
-      ]);
-    });
+  Future<void> store(int id, {String? cover}) => db
+      .into(db.metronIssues)
+      .insertOnConflictUpdate(
+        MetronIssuesCompanion.insert(
+          id: Value(id),
+          number: "$id",
+          seriesId: const Value(1),
+          imageUrl: Value(cover),
+        ),
+      );
 
+  Future<void> storeList() => db.junctionDao.replaceMetronReadingListItems(7, [
+    for (var i = 0; i < 5; i++)
+      MetronReadingListItemsCompanion.insert(
+        listId: 7,
+        targetId: 11 + i,
+        order: Value(i),
+      ),
+  ]);
+
+  test("the first comics are known once the list was opened", () async {
+    await db
+        .into(db.metronSeries)
+        .insert(
+          MetronSeriesCompanion.insert(id: const Value(1), name: "Storm"),
+        );
+    await store(11);
     final subscription = container.listen(
       metronListPreviewProvider(7),
       (_, _) {},
     );
-    for (var i = 0; i < 100; i++) {
-      if (subscription.read().value?.isNotEmpty ?? false) break;
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
+    await container.read(metronListPreviewProvider(7).future);
+    expect(subscription.read().value, isEmpty);
 
+    await storeList();
+    await pumpEventQueue();
     final items = subscription.read().value!;
     expect(items.map((item) => item.targetId), [
       "issue-11",
@@ -73,20 +83,76 @@ void main() {
       "issue-13",
     ]);
     expect(items.first.seriesName, "Storm");
-    expect(items.first.issueNumber, "3");
-    verify(() => repository.fetchReadingListPreview(7)).called(1);
+    verifyZeroInteractions(repository);
   });
 
-  test("a stored list is not fetched again", () async {
-    await db.junctionDao.replaceMetronReadingListItems(7, [
-      MetronReadingListItemsCompanion.insert(listId: 7, targetId: 11),
-    ]);
-    final subscription = container.listen(
-      metronListPreviewProvider(7),
-      (_, _) {},
+  testWidgets("a list being browsed shows its covers when all are stored", (
+    tester,
+  ) async {
+    final covers = <int, StreamController<String?>>{
+      for (final id in [11, 12, 13]) id: StreamController(),
+    };
+    final now = DateTime(2026);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          metronRepositoryProvider.overrideWithValue(repository),
+          metronListPreviewProvider.overrideWith(
+            (ref, id) => Stream.value([
+              for (final id in covers.keys)
+                LocalReadingListItem(
+                  targetId: "issue-$id",
+                  isSeries: false,
+                  role: ItemRole.standard,
+                  isRead: false,
+                  seriesId: 1,
+                ),
+            ]),
+          ),
+          storedIssueCoverProvider.overrideWith(
+            (ref, id) => covers[id]!.stream,
+          ),
+          readingListProgressProvider.overrideWith(
+            (ref, list) => (readCount: 0, totalCount: 3),
+          ),
+          isReadingListFavoriteProvider.overrideWith(
+            (ref, id) => Stream.value(false),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ReadingListCard(
+              isMetronBrowse: true,
+              onTap: () {},
+              list: LocalReadingList(
+                id: "metron-7",
+                title: "Storm",
+                description: "",
+                isOrdered: true,
+                contentType: ListContentType.issue,
+                createdAt: now,
+                updatedAt: now,
+                items: const [],
+                metronSourceId: 7,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
-    await container.read(metronListPreviewProvider(7).future);
-    expect(subscription.read().value, hasLength(1));
-    verifyNever(() => repository.fetchReadingListPreview(any()));
+
+    covers[11]!.add("https://example.com/1.jpg");
+    covers[12]!.add("https://example.com/2.jpg");
+    covers[13]!.add(null);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(EntityCover), findsNothing);
+    expect(find.byIcon(Icons.list_alt_outlined), findsOneWidget);
+
+    covers[13]!.add("https://example.com/3.jpg");
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(EntityCover), findsNWidgets(3));
+    verifyZeroInteractions(repository);
   });
 }
