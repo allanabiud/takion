@@ -10,8 +10,8 @@ abstract final class DetailLayout {
   );
   static const double margin = 16;
 
-  /// The space above each section of the sheet.
-  static const double sectionGap = 20;
+  /// The space above each section of the sheet. Section titles add a little.
+  static const double sectionGap = 14;
 }
 
 /// The bar at the top of a details sheet.

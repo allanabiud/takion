@@ -285,76 +285,88 @@ class DetailScreenShell<T> extends ConsumerWidget {
     final (effectiveHeroWidth, effectiveHeroHeight) = _heroSize(context);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          SizedBox(
-            height: effectiveHeaderHeight,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (headerBackground != null)
-                  ...headerBackground!(context, data)
-                else ...[
-                  if (hasImage)
-                    ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                      child: _CachedImageWithFallback(
-                        imageUrl: imageUrl,
-                        fallbackImageUrl: fallbackImageUrl,
-                        fit: BoxFit.cover,
-                        httpHeaders: imageHeaders,
-                        placeholder: (context, url) => ColoredBox(
-                          color: theme.colorScheme.surfaceContainerHighest,
+      body: SheetCoverScope(
+        child: Stack(
+          children: [
+            SizedBox(
+              height: effectiveHeaderHeight,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (headerBackground != null)
+                    ...headerBackground!(context, data)
+                  else ...[
+                    if (hasImage)
+                      ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                        child: _CachedImageWithFallback(
+                          imageUrl: imageUrl,
+                          fallbackImageUrl: fallbackImageUrl,
+                          fit: BoxFit.cover,
+                          httpHeaders: imageHeaders,
+                          placeholder: (context, url) => ColoredBox(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                          ),
+                          errorWidget: (context, url, error) =>
+                              imageErrorPlaceholder(
+                                context,
+                                url,
+                                error,
+                                label: null,
+                              ),
                         ),
-                        errorWidget: (context, url, error) =>
-                            imageErrorPlaceholder(
-                              context,
-                              url,
-                              error,
-                              label: null,
-                            ),
+                      )
+                    else
+                      ColoredBox(
+                        color: theme.colorScheme.surfaceContainerHighest,
                       ),
-                    )
-                  else
-                    ColoredBox(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                    ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          scaffoldBg.withValues(alpha: 0.75),
-                          Colors.transparent,
-                          scaffoldBg.withValues(alpha: 0.75),
-                        ],
-                        stops: const [0.0, 0.5, 1.0],
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            scaffoldBg.withValues(alpha: 0.75),
+                            Colors.transparent,
+                            scaffoldBg.withValues(alpha: 0.75),
+                          ],
+                          stops: const [0.0, 0.5, 1.0],
+                        ),
                       ),
                     ),
-                  ),
-                ],
-                if (showHero)
-                  Positioned(
-                    top: topPadding + 8.0,
-                    bottom: (effectiveHeaderHeight - sheetTop) + 6.0,
-                    left: 0,
-                    right: 0,
-                    child: Center(
-                      child: hasImage
-                          ? Hero(
-                              key: coverKey,
-                              tag: heroTag,
-                              transitionOnUserGestures: true,
-                              child: GestureDetector(
-                                onTap: () => context.pushRoute(
-                                  ImagePreviewRoute(
-                                    imageUrl: imageUrl,
-                                    title: title,
-                                    heroTag: heroTag,
+                  ],
+                  if (showHero)
+                    Positioned(
+                      top: topPadding + 8.0,
+                      bottom: (effectiveHeaderHeight - sheetTop) + 6.0,
+                      left: 0,
+                      right: 0,
+                      child: SheetCoverHero(
+                        child: Center(
+                          child: hasImage
+                              ? Hero(
+                                  key: coverKey,
+                                  tag: heroTag,
+                                  transitionOnUserGestures: true,
+                                  child: GestureDetector(
+                                    onTap: () => context.pushRoute(
+                                      ImagePreviewRoute(
+                                        imageUrl: imageUrl,
+                                        title: title,
+                                        heroTag: heroTag,
+                                      ),
+                                    ),
+                                    child: _buildHeroClip(
+                                      context,
+                                      imageUrl: imageUrl,
+                                      fallbackImageUrl: fallbackImageUrl,
+                                      title: title,
+                                      width: effectiveHeroWidth,
+                                      height: effectiveHeroHeight,
+                                    ),
                                   ),
-                                ),
-                                child: _buildHeroClip(
+                                )
+                              : _buildHeroClip(
                                   context,
                                   imageUrl: imageUrl,
                                   fallbackImageUrl: fallbackImageUrl,
@@ -362,181 +374,177 @@ class DetailScreenShell<T> extends ConsumerWidget {
                                   width: effectiveHeroWidth,
                                   height: effectiveHeroHeight,
                                 ),
-                              ),
-                            )
-                          : _buildHeroClip(
-                              context,
-                              imageUrl: imageUrl,
-                              fallbackImageUrl: fallbackImageUrl,
-                              title: title,
-                              width: effectiveHeroWidth,
-                              height: effectiveHeroHeight,
-                            ),
-                    ),
-                  ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: AppBar(
-                    backgroundColor: Colors.transparent,
-                    elevation: 0,
-                    leading: Center(
-                      child: BackButton(
-                        style: detailHeaderIconButtonStyle(theme),
+                        ),
                       ),
                     ),
-                    actions: [
-                      if (isRevalidating)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Center(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHigh
-                                    .withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.group,
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: AppBar(
+                      backgroundColor: Colors.transparent,
+                      elevation: 0,
+                      leading: Center(
+                        child: BackButton(
+                          style: detailHeaderIconButtonStyle(theme),
+                        ),
+                      ),
+                      actions: [
+                        if (isRevalidating)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Center(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
                                 ),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withValues(
-                                    alpha: 0.3,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surfaceContainerHigh
+                                      .withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.group,
                                   ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  SizedBox(
-                                    width: 12,
-                                    height: 12,
-                                    child: StarLoader(
-                                      color: theme.colorScheme.primary,
+                                  border: Border.all(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.3,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    "Updating...",
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: 12,
+                                      height: 12,
+                                      child: StarLoader(
+                                        color: theme.colorScheme.primary,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      "Updating...",
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        )
-                      else if (asyncValue.hasError)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.errorContainer
-                                    .withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.group,
+                          )
+                        else if (asyncValue.hasError)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
                                 ),
-                                border: Border.all(
-                                  color: theme.colorScheme.error.withValues(
-                                    alpha: 0.3,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.errorContainer
+                                      .withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.group,
+                                  ),
+                                  border: Border.all(
+                                    color: theme.colorScheme.error.withValues(
+                                      alpha: 0.3,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.cloud_off_outlined,
-                                    size: 12,
-                                    color: theme.colorScheme.onErrorContainer,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    "Cached",
-                                    style: theme.textTheme.labelSmall?.copyWith(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.cloud_off_outlined,
+                                      size: 12,
                                       color: theme.colorScheme.onErrorContainer,
-                                      fontWeight: FontWeight.bold,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      "Cached",
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onErrorContainer,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: Center(
-                          child: EntityDetailActions(
-                            style: detailHeaderIconButtonStyle(theme),
-                            onAddToReadingList: onAddToReadingList,
-                            onRefresh: onRefresh != null
-                                ? () => onRefresh!(data)
-                                : null,
-                            onShare: onShare != null
-                                ? () => onShare!(data)
-                                : null,
-                            onOpenInBrowser: onOpenInBrowser != null
-                                ? () => onOpenInBrowser!(data)
-                                : null,
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Center(
+                            child: EntityDetailActions(
+                              style: detailHeaderIconButtonStyle(theme),
+                              onAddToReadingList: onAddToReadingList,
+                              onRefresh: onRefresh != null
+                                  ? () => onRefresh!(data)
+                                  : null,
+                              onShare: onShare != null
+                                  ? () => onShare!(data)
+                                  : null,
+                              onOpenInBrowser: onOpenInBrowser != null
+                                  ? () => onOpenInBrowser!(data)
+                                  : null,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: DetailLayout.sheetSize,
-            minChildSize: DetailLayout.sheetSize,
-            maxChildSize: DetailLayout.sheetMaxSize,
-            snap: true,
-            snapSizes: const [
-              DetailLayout.sheetSize,
-              DetailLayout.sheetMaxSize,
-            ],
-            builder: (context, scrollController) {
-              return Material(
-                color: theme.colorScheme.surface,
-                borderRadius: DetailLayout.sheetRadius,
-                clipBehavior: Clip.antiAlias,
-                child: FadeInOnce(
-                  child: CustomScrollView(
-                    controller: scrollController,
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: DetailSheetHeader(
-                          title: title,
-                          meta: toMeta?.call(data) ?? const [],
-                          favorite: toFavorite?.call(data),
-                          actions: toActions?.call(data),
+            DraggableScrollableSheet(
+              initialChildSize: DetailLayout.sheetSize,
+              minChildSize: DetailLayout.sheetSize,
+              maxChildSize: DetailLayout.sheetMaxSize,
+              snap: true,
+              snapSizes: const [
+                DetailLayout.sheetSize,
+                DetailLayout.sheetMaxSize,
+              ],
+              builder: (context, scrollController) {
+                return Material(
+                  color: theme.colorScheme.surface,
+                  borderRadius: DetailLayout.sheetRadius,
+                  clipBehavior: Clip.antiAlias,
+                  child: FadeInOnce(
+                    child: CustomScrollView(
+                      controller: scrollController,
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: DetailSheetHeader(
+                            title: title,
+                            meta: toMeta?.call(data) ?? const [],
+                            favorite: toFavorite?.call(data),
+                            actions: toActions?.call(data),
+                          ),
                         ),
-                      ),
-                      ...sheetContentBuilder(context, data, ref),
-                      SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: MediaQuery.of(context).padding.bottom + 24,
+                        ...sheetContentBuilder(context, data, ref),
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: MediaQuery.of(context).padding.bottom + 24,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

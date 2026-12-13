@@ -2,8 +2,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
-import "package:takion/src/presentation/shared/widgets/shimmer_widget.dart";
-import "package:takion/src/presentation/shared/widgets/skeleton.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class SeriesProgressCards extends ConsumerWidget {
   final int seriesId;
@@ -30,131 +29,120 @@ class SeriesProgressCards extends ConsumerWidget {
         child: Row(
           children: [
             Expanded(
-              child: SkeletonBox(height: 64, borderRadius: AppRadius.cover),
+              child: SkeletonBox(height: 92, borderRadius: AppRadius.group),
             ),
-            SizedBox(width: 12),
+            SizedBox(width: GroupedSurface.gap),
             Expanded(
-              child: SkeletonBox(height: 64, borderRadius: AppRadius.cover),
+              child: SkeletonBox(height: 92, borderRadius: AppRadius.group),
             ),
           ],
         ),
       );
     }
 
-    return Row(
-      children: [
-        Expanded(
-          child: ProgressStatCard(
-            value: owned,
-            total: total,
-            label: "Collected",
-            icon: Icons.inventory_2,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: GroupedSurface.gap,
+        children: [
+          Expanded(
+            child: _ProgressTile(
+              value: owned,
+              total: total,
+              label: "Collected",
+              icon: Icons.inventory_2_outlined,
+              isFirst: true,
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: ProgressStatCard(
-            value: read,
-            total: total,
-            label: "Read",
-            icon: Icons.bookmark_added,
+          Expanded(
+            child: _ProgressTile(
+              value: read,
+              total: total,
+              label: "Read",
+              icon: Icons.bookmark_added_outlined,
+              isFirst: false,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class ProgressStatCard extends StatelessWidget {
-  final int value;
-  final int total;
-  final String label;
-  final IconData icon;
-
-  const ProgressStatCard({
-    super.key,
+/// One half of a pair: how much of the series is collected or read.
+class _ProgressTile extends StatelessWidget {
+  const _ProgressTile({
     required this.value,
     required this.total,
     required this.label,
     required this.icon,
+    required this.isFirst,
   });
+
+  final int value;
+  final int total;
+  final String label;
+  final IconData icon;
+  final bool isFirst;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fraction = total > 0 ? (value / total).clamp(0.0, 1.0) : 0.0;
-    final percent = (fraction * 100).round();
+    final colors = theme.colorScheme;
+    const outer = Radius.circular(AppRadius.group);
+    const inner = Radius.circular(AppRadius.inner);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(AppRadius.cover),
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.horizontal(
+          left: isFirst ? outer : inner,
+          right: isFirst ? inner : outer,
+        ),
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 40,
-            height: 40,
-            child: Stack(
-              fit: StackFit.expand,
-              alignment: Alignment.center,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              spacing: 8,
               children: [
-                CircularProgressIndicator(
-                  value: fraction,
-                  strokeWidth: 4,
-                  strokeCap: StrokeCap.round,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                ),
-                Center(
-                  child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+                Icon(icon, size: 20, color: colors.primary),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text.rich(
+            const SizedBox(height: 6),
+            Text.rich(
+              TextSpan(
+                text: "$value",
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                children: [
                   TextSpan(
-                    children: [
-                      TextSpan(
-                        text: "$value/$total",
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
-                      TextSpan(
-                        text: " · $percent%",
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                    text: " of $total",
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            WavyProgress(
+              value: total > 0 ? value / total : 0,
+              semanticsLabel: label,
+            ),
+          ],
+        ),
       ),
     );
   }

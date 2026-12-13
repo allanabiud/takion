@@ -104,6 +104,13 @@ abstract final class AppThemes {
         ),
         actionsIconTheme: const IconThemeData(size: 30),
       ),
+      switchTheme: SwitchThemeData(
+        thumbIcon: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? const Icon(Icons.check)
+              : null,
+        ),
+      ),
       tabBarTheme: base.tabBarTheme.copyWith(
         labelColor: scheme.primary,
         unselectedLabelColor: scheme.onSurfaceVariant,

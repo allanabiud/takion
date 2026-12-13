@@ -72,9 +72,12 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Use `ConnectedButtonGroup` for a choice of two to four options, `ConnectedToggle` for on and off, `WavyProgress` for a known amount, and `StarLoader` while waiting.
 - Paged and weekly lists keep the last results in view while loading: `AppBarLoadingLine`, `SliverStale`, `PageBar`, and `RowsSkeleton` for the first load only. Do not replace a visible list with a spinner.
 - Covers that open a page go in a `CoverHero`. Put nothing on top of a cover except the favorite, role and failed sync badges.
-- A page that covers fly to wraps its layouts in `RouteArrival` and gives the cover in both the loading and the loaded layout its `coverKey`. Replacing the `Hero` during the transition shows the cover twice.
+- A page that covers fly to wraps its layouts in `RouteArrival` and gives the cover in both the loading and the loaded layout its `coverKey`. Replacing the `Hero` during the transition shows the cover twice. `SheetCoverScope` and `SheetCoverHero` keep the cover from flying while the sheet is over it.
 - The tabs are a `FloatingNavBar` over the page, so end each tab's scroll view with `FloatingNavBar.bottomSpace`.
-- Facts on details screens are `DetailPropertyItem` tiles in a `DetailsPropertyCard`. Names under covers are a `TwoLineTitle`, which keeps the status icons of a row level.
+- Facts on details screens are `DetailPropertyItem` tiles in a `DetailsPropertyCard`. A list of names is a `DetailRows`, and words that open nothing are `TagPills`. Put a heading on them with `TitledSection`, which keeps the gaps between sections equal.
+- Text under covers is a `CoverCaption`: the number and status icons first, then the name, so the icons of a row stay level. Sideways lists take their height from the card's `heightFor`, never from a fixed number.
+- `OverviewCard` tops the Releases and Library tabs. Each part shows a number and opens the page it counts.
+- Rows in settings sheets are `SettingsRow` and `SettingsSwitchRow` in a `buildSettingsGroup`. Use `buildSettingsPanel` for plain text and numbers.
 - Sync state belongs in `SyncPill`, not in banners, which move the page.
 - Change several issues at once with `editIssuesWithUndo` or `applyToIssues` (`features/issues/issue_bulk_edit.dart`), in one transaction and without asking Metron for details.
 

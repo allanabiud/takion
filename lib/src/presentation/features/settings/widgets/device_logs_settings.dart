@@ -11,6 +11,7 @@ import "package:takion/src/core/logging/talker_setup.dart";
 import "package:takion/src/core/sync/sync_diagnostics.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
@@ -165,7 +166,6 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
       newest = history.last.time;
     }
 
-    final theme = Theme.of(context);
     final maxHistory = talker.settings.maxHistoryItems;
     final isCapped = historyLength >= maxHistory;
 
@@ -173,7 +173,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildSettingsGroup(context, "Overview", [
+          buildSettingsPanel(context, "Overview", [
             _statRow(context, "Total entries", "$historyLength"),
             if (isCapped)
               _statRow(context, "Retention", "Capped at $maxHistory"),
@@ -192,62 +192,19 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
           ]),
           const SizedBox(height: 16),
           buildSettingsGroup(context, "Actions", [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.share_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: const Text(
-                "Share log file",
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                _sharing ? "Preparing..." : "Share as .log file",
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              trailing: _sharing
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: StarLoader(color: theme.colorScheme.primary),
-                    )
-                  : Icon(
-                      Icons.chevron_right,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                    ),
-              onTap: _sharing ? null : _shareLogs,
+            SettingsRow(
+              icon: Icons.share_outlined,
+              title: "Share log file",
+              subtitle: _sharing ? "Please wait" : "Share as a .log file",
+              isBusy: _sharing,
+              onTap: _shareLogs,
             ),
-            const Divider(height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.copy_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: const Text(
-                "Copy logs to clipboard",
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                _copying ? "Copying..." : "Copy all log entries",
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              trailing: _copying
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: StarLoader(color: theme.colorScheme.primary),
-                    )
-                  : Icon(
-                      Icons.chevron_right,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                    ),
-              onTap: _copying ? null : _copyLogs,
+            SettingsRow(
+              icon: Icons.copy_outlined,
+              title: "Copy logs",
+              subtitle: _copying ? "Please wait" : "Copy every entry",
+              isBusy: _copying,
+              onTap: _copyLogs,
             ),
           ]),
           const SizedBox(height: 16),
@@ -287,7 +244,7 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
     final diagnosticsAsync = ref.watch(syncDiagnosticsProvider);
     final diagnostics = diagnosticsAsync.value;
 
-    return buildSettingsGroup(context, "Recent logs", [
+    return buildSettingsPanel(context, "Recent logs", [
       if (diagnostics != null && diagnostics.lastErrorTime != null) ...[
         _statRow(
           context,

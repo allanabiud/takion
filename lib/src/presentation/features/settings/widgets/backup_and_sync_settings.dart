@@ -9,6 +9,7 @@ import "package:takion/src/data/common/services/drive_rest_client.dart";
 import "package:takion/src/data/common/services/local_backup_service.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -65,7 +66,7 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildLocalBackupSection(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           _buildCloudBackupSection(),
         ],
       ),
@@ -73,62 +74,37 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
   }
 
   Widget _buildLocalBackupSection() {
-    final theme = Theme.of(context);
     return buildSettingsGroup(context, "Local backup", [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: _isBackingUp
-            ? const SizedBox(width: 24, height: 24, child: StarLoader())
-            : Icon(Icons.save_outlined, color: theme.colorScheme.primary),
-        title: Text(
-          _isBackingUp ? "Creating backup..." : "Create local backup",
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          _isBackingUp ? "Please wait" : "Save a .tkbak file of your data",
-        ),
-        onTap: _isBackingUp ? null : _createLocalBackup,
-        enabled: !_isBackingUp,
+      SettingsRow(
+        icon: Icons.save_outlined,
+        title: _isBackingUp ? "Creating backup" : "Create local backup",
+        subtitle: _isBackingUp
+            ? "Please wait"
+            : "Save a .tkbak file of your data",
+        isBusy: _isBackingUp,
+        onTap: _createLocalBackup,
       ),
-      const Divider(height: 1),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: _isRestoring
-            ? const SizedBox(width: 24, height: 24, child: StarLoader())
-            : Icon(
-                Icons.folder_open_outlined,
-                color: theme.colorScheme.primary,
-              ),
-        title: Text(
-          _isRestoring ? "Restoring..." : "Restore from local backup",
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          _isRestoring ? "Please wait" : "Import data from a .tkbak file",
-        ),
-        onTap: _isRestoring ? null : _restoreFromLocalBackup,
-        enabled: !_isRestoring,
+      SettingsRow(
+        icon: Icons.folder_open_outlined,
+        title: _isRestoring ? "Restoring" : "Restore from local backup",
+        subtitle: _isRestoring ? "Please wait" : "Read a .tkbak file",
+        isBusy: _isRestoring,
+        onTap: _restoreFromLocalBackup,
       ),
     ]);
   }
 
   Widget _buildCloudBackupSection() {
-    final theme = Theme.of(context);
     final syncState = ref.watch(driveSyncProvider);
     final driveService = ref.read(driveSyncServiceProvider);
 
     return buildSettingsGroup(context, "Cloud backup", [
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text(
-          "Cloud backup",
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          syncState.enabled
-              ? (syncState.email ?? "Connected to Google Drive")
-              : "Sign in to enable cloud backups",
-        ),
+      SettingsSwitchRow(
+        icon: Icons.cloud_outlined,
+        title: "Back up to Google Drive",
+        subtitle: syncState.enabled
+            ? (syncState.email ?? "Connected to Google Drive")
+            : "Sign in to turn on cloud backups",
         value: syncState.enabled,
         onChanged: (value) async {
           final syncNotifier = ref.read(driveSyncProvider.notifier);
@@ -156,77 +132,41 @@ class _BackupContentState extends ConsumerState<_BackupContent> {
         },
       ),
       if (syncState.enabled) ...[
-        const Divider(height: 1),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: _isCloudBackingUp
-              ? const SizedBox(width: 24, height: 24, child: StarLoader())
-              : Icon(
-                  Icons.cloud_upload_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-          title: Text(
-            _isCloudBackingUp ? "Backing up..." : "Create cloud backup",
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: _buildCloudBackupSubtitle(),
-          onTap: _isCloudBackingUp ? null : _cloudBackupNow,
-          enabled: !_isCloudBackingUp,
+        SettingsRow(
+          icon: Icons.cloud_upload_outlined,
+          title: _isCloudBackingUp ? "Backing up" : "Create cloud backup",
+          subtitleWidget: _buildCloudBackupSubtitle(),
+          isBusy: _isCloudBackingUp,
+          onTap: _cloudBackupNow,
         ),
-        const Divider(height: 1),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: _isCloudRestoring
-              ? const SizedBox(width: 24, height: 24, child: StarLoader())
-              : Icon(
-                  Icons.cloud_download_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-          title: Text(
-            _isCloudRestoring ? "Restoring..." : "Restore from cloud backup",
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(
-            _isCloudRestoring
-                ? "Please wait"
-                : "Download and restore data from Google Drive",
-          ),
-          onTap: _isCloudRestoring ? null : _restoreFromCloudBackup,
-          enabled: !_isCloudRestoring,
+        SettingsRow(
+          icon: Icons.cloud_download_outlined,
+          title: _isCloudRestoring ? "Restoring" : "Restore from cloud backup",
+          subtitle: _isCloudRestoring
+              ? "Please wait"
+              : "Bring back your data from Google Drive",
+          isBusy: _isCloudRestoring,
+          onTap: _restoreFromCloudBackup,
         ),
-        const Divider(height: 1),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text(
-            "Automatic backups",
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: const Text("Backup to Google Drive periodically"),
+        SettingsSwitchRow(
+          icon: Icons.autorenew,
+          title: "Automatic backups",
+          subtitle: "Back up to Google Drive regularly",
           value: syncState.autoBackupOnRestart,
-          onChanged: (value) {
-            ref
-                .read(driveSyncProvider.notifier)
-                .updateAutoBackupOnRestart(value);
-          },
+          onChanged: ref
+              .read(driveSyncProvider.notifier)
+              .updateAutoBackupOnRestart,
         ),
-        const Divider(height: 1),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          enabled: !_isDeletingBackup,
-          leading: _isDeletingBackup
-              ? const SizedBox(width: 24, height: 24, child: StarLoader())
-              : Icon(Icons.delete_outline, color: theme.colorScheme.error),
-          title: Text(
-            _isDeletingBackup
-                ? "Deleting backup..."
-                : "Delete backup from Drive",
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(
-            _isDeletingBackup
-                ? "Please wait"
-                : "Remove backup file from Google Drive",
-          ),
+        SettingsRow(
+          icon: Icons.delete_outline,
+          title: _isDeletingBackup
+              ? "Deleting backup"
+              : "Delete backup from Drive",
+          subtitle: _isDeletingBackup
+              ? "Please wait"
+              : "Your data on this phone stays",
+          isBusy: _isDeletingBackup,
+          isDestructive: true,
           onTap: () async {
             final confirm = await showDialog<bool>(
               context: context,

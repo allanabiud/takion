@@ -41,29 +41,69 @@ void main() {
     });
   }
 
-  testWidgets("names of one and two lines take the same height", (
-    tester,
-  ) async {
+  testWidgets("status icons line up under names of any length", (tester) async {
+    Widget caption(String key, String name) => SizedBox(
+      width: 120,
+      child: CoverCaption(
+        label: "#1",
+        name: name,
+        status: SizedBox.square(key: ValueKey(key), dimension: 22),
+      ),
+    );
     await pump(
       tester,
-      const Row(
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 120, child: TwoLineTitle("Saga #1")),
-          SizedBox(
-            width: 120,
-            child: TwoLineTitle("The Amazing Adventures of Everyone #1"),
-          ),
+          caption("short", "Saga"),
+          caption("long", "The Amazing Adventures of Everyone"),
         ],
       ),
       scale: 1.3,
     );
-    final titles = find.byType(TwoLineTitle);
     expect(
-      tester.getSize(titles.first).height,
-      closeTo(tester.getSize(titles.last).height, 0.5),
+      tester.getTopLeft(find.byKey(const ValueKey("short"))).dy,
+      tester.getTopLeft(find.byKey(const ValueKey("long"))).dy,
+    );
+    // Nothing is reserved for a second line.
+    expect(
+      tester.getSize(find.byType(CoverCaption).first).height,
+      lessThan(tester.getSize(find.byType(CoverCaption).last).height),
     );
   });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets("a card is as tall as it says at text size $scale", (
+      tester,
+    ) async {
+      const name = "The Amazing Adventures of Everyone";
+      late double said;
+      await pump(
+        tester,
+        Align(
+          alignment: Alignment.topLeft,
+          child: Builder(
+            builder: (context) {
+              said = CoverCaption.heightFor(
+                context,
+                names: const ["Saga", name],
+                width: 120,
+              );
+              return const SizedBox(
+                width: 120,
+                child: CoverCaption(label: "#1", name: name),
+              );
+            },
+          ),
+        ),
+        scale: scale,
+      );
+      expect(
+        tester.getSize(find.byType(CoverCaption)).height,
+        closeTo(said, 1),
+      );
+    });
+  }
 
   testWidgets("the navigation bar names the open tab", (tester) async {
     var selected = 0;

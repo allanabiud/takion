@@ -1,12 +1,39 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 
+/// A titled group of `SettingsRow`s, each on its own surface.
 Widget buildSettingsGroup(
   BuildContext context,
   String title,
-  List<Widget> children, {
-  EdgeInsets? padding,
-}) {
+  List<Widget> rows,
+) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: _groupTitle(context, title),
+      ),
+      const SizedBox(height: 8),
+      for (final (i, row) in rows.indexed)
+        GroupedSurface(
+          horizontalMargin: 0,
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          isFirst: i == 0,
+          isLast: i == rows.length - 1,
+          child: row,
+        ),
+    ],
+  );
+}
+
+/// A titled surface for lines of text and numbers.
+Widget buildSettingsPanel(
+  BuildContext context,
+  String title,
+  List<Widget> children,
+) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -19,7 +46,7 @@ Widget buildSettingsGroup(
         color: Theme.of(context).colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(AppRadius.group),
         child: Padding(
-          padding: padding ?? const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Column(children: children),
         ),
       ),

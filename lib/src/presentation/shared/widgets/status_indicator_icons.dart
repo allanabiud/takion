@@ -12,6 +12,7 @@ class StatusIndicatorIcons extends StatefulWidget {
     required this.isRead,
     required this.isWishlisted,
     this.size = 24,
+    this.alignEnd = false,
   });
 
   final bool isPulled;
@@ -22,6 +23,9 @@ class StatusIndicatorIcons extends StatefulWidget {
   /// The size of each chip. The row keeps this height when it is empty, so
   /// nothing moves when a status changes.
   final double size;
+
+  /// Whether the last chip touches the right edge.
+  final bool alignEnd;
 
   List<bool> get _flags => [isPulled, isCollected, isRead, isWishlisted];
 
@@ -124,7 +128,9 @@ class _StatusIndicatorIconsState extends State<StatusIndicatorIcons>
       child: Container(
         width: size,
         height: size,
-        margin: const EdgeInsets.only(right: 4),
+        margin: widget.alignEnd
+            ? const EdgeInsets.only(left: 4)
+            : const EdgeInsets.only(right: 4),
         decoration: BoxDecoration(
           color: fill.$1,
           borderRadius: BorderRadius.circular(size / 24 * AppRadius.inner),

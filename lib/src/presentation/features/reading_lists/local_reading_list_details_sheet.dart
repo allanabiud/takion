@@ -61,9 +61,7 @@ class LocalReadingListDetailsSheetHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: DetailLayout.sectionGap),
-              const SectionHeader(title: "Progress"),
-              const SizedBox(height: 12),
-              _buildProgress(context),
+              TitledSection(title: "Progress", child: _buildProgress(context)),
               if (description.isNotEmpty) ...[
                 const SizedBox(height: DetailLayout.sectionGap),
                 ExpandableDescription(description: description),

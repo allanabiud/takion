@@ -29,32 +29,31 @@ class IssuesPreviewStrip extends StatelessWidget {
   final ({int id, String name})? series;
 
   static const _title = "Issues";
-  static const double _height = 246;
 
   @override
   Widget build(BuildContext context) {
     final items = issues.value;
     if (items == null) {
       if (issues.hasError) {
-        return Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: DetailLayout.margin),
-              child: SectionHeader(title: _title),
-            ),
-            AsyncStatePanel.error(
-              errorMessage: "Failed to load issues",
-              onRetry: onRetry,
-            ),
-          ],
+        return TitledSection(
+          title: _title,
+          headerMargin: DetailLayout.margin,
+          child: AsyncStatePanel.error(
+            errorMessage: "Failed to load issues",
+            onRetry: onRetry,
+          ),
         );
       }
       return DetailCardStrip(
         title: _title,
-        height: _height,
+        height: IssueCard.heightFor(
+          context,
+          titles: [if (series == null) "Series"],
+        ),
         spacing: 12,
         itemCount: 4,
-        itemBuilder: (_, _) => const ShimmerWidget(child: IssueCardSkeleton()),
+        itemBuilder: (_, _) =>
+            ShimmerWidget(child: IssueCardSkeleton(hasName: series == null)),
       );
     }
     if (items.isEmpty) return const SizedBox.shrink();
@@ -63,23 +62,17 @@ class IssuesPreviewStrip extends StatelessWidget {
       title: _title,
       count: count,
       onViewAll: onViewAll,
-      height: _height,
+      height: IssueCard.heightFor(context, titles: items.map(_titleOf)),
       spacing: 12,
       itemCount: items.length,
       itemBuilder: (context, index) {
         final issue = items[index];
         final issueId = issue.id;
-        final name = issue.name.trim();
-        final number = issue.number.trim();
         final seriesName = series?.name ?? issue.series?.name;
         return IssueCard(
           issueId: issueId,
           imageUrl: issue.image,
-          title: seriesName != null && number.isNotEmpty
-              ? "$seriesName #$number"
-              : name.isNotEmpty
-              ? name
-              : seriesName ?? "Issue",
+          title: _titleOf(issue),
           seriesId: series?.id ?? issue.series?.id,
           seriesName: seriesName,
           releaseDate: issue.storeDate ?? issue.coverDate,
@@ -95,5 +88,17 @@ class IssuesPreviewStrip extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// On a series' own page, only the number.
+  String _titleOf(IssueList issue) {
+    final number = issue.number.trim();
+    final name = issue.name.trim();
+    final seriesName = issue.series?.name;
+    if (number.isNotEmpty) {
+      if (series != null) return "#$number";
+      if (seriesName != null) return "$seriesName #$number";
+    }
+    return name.isNotEmpty ? name : series?.name ?? seriesName ?? "Issue";
   }
 }

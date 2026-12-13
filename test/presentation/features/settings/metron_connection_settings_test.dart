@@ -82,9 +82,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text("Metron synchronization"), findsOneWidget);
-      expect(find.text("Metron sync"), findsOneWidget);
-      expect(find.text("No changes to sync"), findsOneWidget);
+      expect(find.text("Sync"), findsOneWidget);
+      expect(find.text("Synced with Metron"), findsOneWidget);
+      expect(find.text("Everything is sent"), findsOneWidget);
       expect(find.text("Sync now"), findsOneWidget);
       expect(find.text("API usage"), findsOneWidget);
       expect(find.text("480"), findsOneWidget);
@@ -128,7 +128,7 @@ void main() {
 
         await tester.pumpAndSettle();
 
-        expect(find.text("3 changes not synced"), findsOneWidget);
+        expect(find.text("3 changes to send"), findsOneWidget);
       },
     );
   });

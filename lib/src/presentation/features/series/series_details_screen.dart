@@ -14,7 +14,6 @@ import "package:takion/src/presentation/features/series/providers/series_details
 import "package:takion/src/presentation/features/series/providers/series_issue_list_provider.dart";
 import "package:takion/src/presentation/features/series/series_issue_bulk_actions.dart";
 import "package:takion/src/presentation/features/series/widgets/series_associated_card.dart";
-import "package:takion/src/presentation/features/series/widgets/series_genres_card.dart";
 import "package:takion/src/presentation/features/series/widgets/series_info_card.dart";
 import "package:takion/src/presentation/features/series/widgets/series_progress_cards.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -271,12 +270,9 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
           return [
             if (d.issueCount case final total? when total > 0)
               DetailSection(
-                child: Column(
-                  children: [
-                    const SectionHeader(title: "Progress"),
-                    const SizedBox(height: 12),
-                    SeriesProgressCards(seriesId: d.id, total: total),
-                  ],
+                child: TitledSection(
+                  title: "Progress",
+                  child: SeriesProgressCards(seriesId: d.id, total: total),
                 ),
               ),
             if (d.description?.trim() case final description?
@@ -305,7 +301,14 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
                 child: SeriesAssociatedCard(associated: associated),
               ),
             if (d.genres.isNotEmpty)
-              DetailSection(child: SeriesGenresCard(genres: d.genres)),
+              DetailSection(
+                child: TitledSection(
+                  title: "Genres",
+                  child: TagPills(
+                    labels: [for (final genre in d.genres) genre.name],
+                  ),
+                ),
+              ),
             DetailSection(
               child: DatabaseIdsSection(
                 metronId: d.id,

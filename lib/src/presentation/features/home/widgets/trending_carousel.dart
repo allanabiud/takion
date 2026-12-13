@@ -13,7 +13,7 @@ import "package:takion/src/presentation/features/home/providers/home_trending_pr
 import "package:takion/src/presentation/features/issues/scrobble_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
-/// Trending covers, one large and the next ones peeking in. It goes round and
+/// Trending covers, one large and the next one peeking in. It goes round and
 /// round, moving on by itself until it is touched. The name is below so that
 /// the cover stays clear.
 class TrendingCarousel extends ConsumerStatefulWidget {
@@ -31,7 +31,7 @@ class TrendingCarousel extends ConsumerStatefulWidget {
 }
 
 class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
-  static const _weights = [6, 2, 1];
+  static const _weights = [3, 1];
 
   static const _coverWidth = 720;
   static const _pause = Duration(seconds: 5);
@@ -128,7 +128,7 @@ class _TrendingCarouselState extends ConsumerState<TrendingCarousel> {
     final entries = widget.entries;
     // As tall as a cover that fills the large place.
     final width = MediaQuery.sizeOf(context).width - 24;
-    final height = (width * 6 / 9 * 1.35).clamp(220.0, 420.0);
+    final height = (width * 3 / 4 * 1.3).clamp(220.0, 420.0);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.card),
     );

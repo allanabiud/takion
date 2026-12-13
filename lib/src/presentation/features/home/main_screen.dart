@@ -446,8 +446,10 @@ class _HeaderTitle extends StatelessWidget {
         Flexible(
           child: AnimatedSwitcher(
             duration: AppMotion.of(context, AppMotion.standardDuration),
-            switchInCurve: AppMotion.standard,
-            switchOutCurve: AppMotion.fade,
+            // One title leaves before the next comes in, as two at once on the
+            // same spot cannot be read.
+            switchInCurve: const Interval(0.35, 1, curve: Curves.easeOutCubic),
+            switchOutCurve: const Interval(0.7, 1),
             layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.centerLeft,
               children: [...previous, ?current],
@@ -456,7 +458,7 @@ class _HeaderTitle extends StatelessWidget {
               opacity: animation,
               child: SlideTransition(
                 position: Tween(
-                  begin: const Offset(0, 0.25),
+                  begin: const Offset(0, 0.3),
                   end: Offset.zero,
                 ).animate(animation),
                 child: child,

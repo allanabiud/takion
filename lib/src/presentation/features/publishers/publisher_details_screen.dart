@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issue_card.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_details_provider.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_series_list_provider.dart";
 import "package:takion/src/presentation/features/series/series_card.dart";
@@ -147,37 +148,34 @@ class _PublisherSeriesSection extends ConsumerWidget {
     return seriesAsync.when(
       loading: () => DetailCardStrip(
         title: "Series",
-        height: 246,
+        height: IssueCard.heightFor(context, titles: const ["Series"]),
         spacing: 12,
         itemCount: 4,
         itemBuilder: (_, _) => const ShimmerWidget(child: IssueCardSkeleton()),
       ),
-      error: (_, _) => Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: DetailLayout.margin),
-            child: SectionHeader(title: "Series"),
-          ),
-          AsyncStatePanel.error(
-            errorMessage: "Failed to load series",
-            onRetry: () =>
-                ref.invalidate(publisherSeriesListProvider(publisherId)),
-          ),
-        ],
+      error: (_, _) => TitledSection(
+        title: "Series",
+        headerMargin: DetailLayout.margin,
+        child: AsyncStatePanel.error(
+          errorMessage: "Failed to load series",
+          onRetry: () =>
+              ref.invalidate(publisherSeriesListProvider(publisherId)),
+        ),
       ),
       data: (page) {
         if (page.results.isEmpty) return const SizedBox.shrink();
 
+        final shown = page.results.take(5).toList();
         return DetailCardStrip(
           title: "Series",
           count: page.count,
           onViewAll: () =>
               context.pushRoute(PublisherSeriesRoute(publisherId: publisherId)),
-          height: 246,
+          height: SeriesCard.heightFor(context, series: shown),
           spacing: 12,
-          itemCount: page.results.length.clamp(0, 5),
+          itemCount: shown.length,
           itemBuilder: (context, index) {
-            final series = page.results[index];
+            final series = shown[index];
             return SeriesCard(
               series: series,
               width: 120,

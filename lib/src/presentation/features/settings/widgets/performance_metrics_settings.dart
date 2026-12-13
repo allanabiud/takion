@@ -75,7 +75,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                 children: [
                   _buildRateQuotaGroup(context, rateState),
                   const SizedBox(height: 16),
-                  buildSettingsGroup(context, "Network health", [
+                  buildSettingsPanel(context, "Network health", [
                     buildSettingsRow(
                       "Total requests",
                       "${metrics.totalApiRequests}",
@@ -97,7 +97,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                     ),
                   ]),
                   const SizedBox(height: 16),
-                  buildSettingsGroup(context, "Cache efficiency", [
+                  buildSettingsPanel(context, "Cache efficiency", [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -145,7 +145,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                     conflictCount: metrics.conflictCount,
                   ),
                   const SizedBox(height: 16),
-                  buildSettingsGroup(
+                  buildSettingsPanel(
                     context,
                     "Recent network activity",
                     metrics.recentApiRecords.isEmpty
@@ -211,7 +211,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                               .toList(),
                   ),
                   const SizedBox(height: 16),
-                  buildSettingsGroup(
+                  buildSettingsPanel(
                     context,
                     "Provider latency",
                     metrics.providerCalls.isEmpty
@@ -246,7 +246,7 @@ Widget _buildRateQuotaGroup(BuildContext context, RateLimitState rateState) {
   final now = DateTime.now().toUtc();
   final wait = blockedUntil?.difference(now);
 
-  return buildSettingsGroup(context, "Metron rate quota", [
+  return buildSettingsPanel(context, "Metron rate quota", [
     buildSettingsRow(
       "Burst (per minute)",
       "${rateState.burstRemaining} / ${rateState.burstLimit}",
@@ -277,7 +277,7 @@ Widget _buildSyncHealthGroup(
   required AsyncValue<int> pendingJobs,
   required int conflictCount,
 }) {
-  return buildSettingsGroup(context, "Sync health", [
+  return buildSettingsPanel(context, "Sync health", [
     outboxTelemetry.when(
       loading: () => buildSettingsRow("Outbox", "Loading…"),
       error: (e, _) => buildSettingsRow("Outbox", "Unavailable"),

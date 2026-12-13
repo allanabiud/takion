@@ -1,103 +1,61 @@
 import "package:auto_route/auto_route.dart";
-import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
+/// A row that opens an imprint's page.
 class ImprintCard extends ConsumerWidget {
-  const ImprintCard({
-    super.key,
-    required this.imprintId,
-    required this.name,
-    this.imageUrl,
-    this.publisherName,
-    this.width = 240,
-    this.height = 80,
-  });
+  const ImprintCard({super.key, required this.imprintId, required this.name});
 
   final int imprintId;
   final String name;
-  final String? imageUrl;
-  final String? publisherName;
-  final double width;
-  final double height;
+
+  static const double _logoSize = 56;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    var effectiveImageUrl = imageUrl;
-    if ((effectiveImageUrl == null || effectiveImageUrl.trim().isEmpty) &&
-        imprintId > 0) {
-      effectiveImageUrl = ref
-          .watch(imprintImageStreamProvider(imprintId))
-          .asData
-          ?.value;
-    }
+    final imageUrl = imprintId > 0
+        ? ref.watch(imprintImageStreamProvider(imprintId)).value
+        : null;
 
-    return SizedBox(
-      width: width,
-      height: height,
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () =>
-              context.pushRoute(ImprintDetailsRoute(imprintId: imprintId)),
-          child: Row(
-            children: [
-              Container(
-                width: height,
-                height: height,
-                color: theme.colorScheme.primaryContainer.withValues(
-                  alpha: 0.8,
-                ),
-                child: EntityCover(
-                  imageUrl: effectiveImageUrl,
-                  placeholderLabel: initials(name),
-                  width: height,
-                  height: height,
-                  borderRadius: 0,
-                  aspectRatio: 1,
-                  iconSize: 20,
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        name,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (publisherName != null &&
-                          publisherName!.trim().isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          publisherName!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
-                  ),
+    return GroupedSurface(
+      horizontalMargin: 0,
+      isFirst: true,
+      isLast: true,
+      onTap: () => context.pushRoute(ImprintDetailsRoute(imprintId: imprintId)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+        child: Row(
+          children: [
+            EntityCover(
+              imageUrl: imageUrl,
+              placeholderLabel: initials(name),
+              width: _logoSize,
+              height: _logoSize,
+              borderRadius: AppRadius.cover,
+              aspectRatio: 1,
+              iconSize: 20,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                name,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );

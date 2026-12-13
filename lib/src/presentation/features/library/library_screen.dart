@@ -38,18 +38,6 @@ class LibraryScreen extends ConsumerWidget {
             CompactListSection(
               items: [
                 CompactListSectionItem(
-                  icon: Icons.menu_book_outlined,
-                  label: "Unread",
-                  value: stats?.unreadCount.toString(),
-                  onTap: () => open(const UnreadRoute()),
-                ),
-                CompactListSectionItem(
-                  icon: Icons.bookmark_added_outlined,
-                  label: "Read",
-                  value: stats?.readCount.toString(),
-                  onTap: () => open(ReadRoute()),
-                ),
-                CompactListSectionItem(
                   icon: Icons.turned_in_not,
                   label: "Wishlist",
                   value: stats?.wishlistCount.toString(),
@@ -124,29 +112,41 @@ class _LibrarySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = this.stats;
-    final owned = stats?.totalQuantity ?? 0;
+    final owned = stats?.totalQuantity;
     final read = stats?.readCount ?? 0;
-    final unread = stats?.unreadCount ?? 0;
-    return SummaryCard(
-      title: stats == null
-          ? "Your comics"
-          : owned == 1
-          ? "1 comic"
-          : "$owned comics",
-      subtitle: stats == null
-          ? "Counting your library"
-          : owned == 0 && read == 0
-          ? "Comics you collect or read show up here"
-          : "$read read, $unread to go",
-      progress: read + unread == 0 ? 0 : read / (read + unread),
-      primary: (
-        icon: Icons.inventory_2,
+    final total = read + (stats?.unreadCount ?? 0);
+    return OverviewCard(
+      main: OverviewItem(
+        icon: Icons.inventory_2_outlined,
         label: "My comics",
+        value: owned,
         onTap: () => context.pushRoute(const MyComicsRoute()),
       ),
-      secondary: (
-        icon: Icons.bar_chart_rounded,
+      caption: switch (owned) {
+        0 => "Comics you collect show up here",
+        1 => "comic in your collection",
+        _ => "comics in your collection",
+      },
+      parts: [
+        OverviewItem(
+          icon: Icons.menu_book_outlined,
+          label: "Unread",
+          value: stats?.unreadCount,
+          onTap: () => context.pushRoute(const UnreadRoute()),
+        ),
+        OverviewItem(
+          icon: Icons.bookmark_added_outlined,
+          label: "Read",
+          value: stats?.readCount,
+          onTap: () => context.pushRoute(ReadRoute()),
+        ),
+      ],
+      footer: OverviewProgress(
         label: "Stats",
+        caption: total == 0
+            ? "Nothing read yet"
+            : "${(read / total * 100).round()}% read",
+        value: total == 0 ? 0 : read / total,
         onTap: () => context.pushRoute(ReadRoute(showStats: true)),
       ),
     );

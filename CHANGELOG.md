@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A new look for the whole app, with matching rows, cards, buttons and progress lines on every page. Covers move smoothly into a comic's page and back.
-- Home starts with what is trending this week and what to read next, and Library and Releases open with a summary of your comics and your week.
+- Home starts with what is trending this week and what to read next, and Library and Releases open with your numbers. Each one opens the comics it counts.
 - A small sync label at the top of the app, in place of the banners that moved the page. Tap it to see what is waiting to be sent to Metron.
 - Select several comics in the weekly releases, new #1s, FOC calendar and My pulls to collect them or mark them read in one go, with Undo.
 - Skip single comics in My pulls. The series stays subscribed.
@@ -28,8 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The details of a comic, series, character, publisher or creator are now easy-to-scan tiles. Tap a barcode, SKU or database ID to copy it.
-- The number of comics in a section stands out more, and the status icons under covers line up.
+- The details of a comic, series, character, publisher or creator are now easy-to-scan tiles, and its summary, progress, stories, reprints and genres match them. Tap a barcode, SKU or database ID to copy it.
+- The number of comics in a section stands out more, and covers show the issue number and status icons first, with the name below.
+- Settings use the same rows and buttons as the rest of the app.
 - Opening a comic you have just seen shows its whole page at once.
 - Moving to another week or page keeps the current comics in view until the new ones are ready.
 - Changing many comics of a series at once can now be undone.
@@ -61,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Fixed Continue reading showing comics without covers after setting up the app. It also makes far fewer requests to Metron.
+- Fixed a cover jumping in front of the page when going back with the details pulled up.
 - Fixed covers showing twice for a moment while a comic's page opened.
 - Back issues and skipped issues of a series you follow no longer show as pulled.
 - Your pulls for the week now update as soon as your pull list changes.

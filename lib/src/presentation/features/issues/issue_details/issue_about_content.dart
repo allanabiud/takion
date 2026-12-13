@@ -2,7 +2,6 @@ import "package:auto_route/auto_route.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
@@ -60,164 +59,52 @@ class IssueAboutContent extends StatelessWidget {
     return names;
   }
 
-  Widget _buildStoriesSection(BuildContext context) {
-    final stories = _storyNames();
+  Widget _buildStoriesSection() => TitledSection(
+    title: "Stories",
+    child: DetailRows(
+      icon: Icons.auto_stories_outlined,
+      rows: [for (final story in _storyNames()) (label: story, onTap: null)],
+    ),
+  );
 
-    if (stories.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeader(title: "Stories"),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: stories
-              .map(
-                (story) => Chip(
-                  label: Text(
-                    story,
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-              )
-              .toList(),
-        ),
+  Widget _buildReprintsSection(BuildContext context) => TitledSection(
+    title: _isCollectedEdition(issue.series?.seriesType?.name)
+        ? "Reprints"
+        : "Reprinted in",
+    child: DetailRows(
+      icon: Icons.menu_book_outlined,
+      rows: [
+        for (final reprint in issue.reprints)
+          if (reprint.id > 0)
+            (
+              label: reprint.issue?.trim().isNotEmpty ?? false
+                  ? reprint.issue!.trim()
+                  : "Issue ${reprint.id}",
+              onTap: () =>
+                  context.pushRoute(IssueDetailsRoute(issueId: reprint.id)),
+            ),
       ],
-    );
-  }
-
-  Widget _buildReprintsSection(BuildContext context) {
-    final reprints = issue.reprints.where((reprint) => reprint.id > 0).toList();
-
-    if (reprints.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    final isCollected = _isCollectedEdition(issue.series?.seriesType?.name);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(title: isCollected ? "Reprints" : "Reprinted in"),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: reprints.map((reprint) {
-            final issueText = reprint.issue?.trim();
-            final label = issueText != null && issueText.isNotEmpty
-                ? issueText
-                : "Issue ${reprint.id}";
-            final chipWidth = MediaQuery.of(context).size.width - 48;
-            return ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: chipWidth),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primaryContainer.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(AppRadius.smallCover),
-                  border: Border.all(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.5),
-                    width: 1,
-                  ),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
-                    onTap: () {
-                      context.pushRoute(IssueDetailsRoute(issueId: reprint.id));
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.link,
-                            size: 14,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
+    ),
+  );
 
   Widget _buildCreatorsSection() {
     final credits = List<IssueDetailsCredit>.from(issue.credits)
       ..sort((a, b) => _creditPriority(a).compareTo(_creditPriority(b)));
 
-    return DetailCardStrip(
-      title: "Creators",
-      height: 148,
-      itemCount: credits.length,
-      itemBuilder: (context, index) {
-        final credit = credits[index];
-        final creator = credit.creator?.trim() ?? "";
-        final roles = credit.roles
-            .map((role) => role.name.trim())
-            .where((name) => name.isNotEmpty)
-            .toSet();
-        return PersonCard(
-          creatorId: credit.creatorId ?? (credit.id > 0 ? credit.id : null),
-          name: creator.isEmpty ? "Unknown Creator" : creator,
-          subtitle: roles.isEmpty ? null : roles.join(", "),
-          width: 95,
-        );
-      },
-    );
-  }
-
-  Widget _buildCharactersSection() {
-    return DetailCardStrip(
-      title: "Characters",
-      height: 126,
-      itemCount: issue.characters.length,
-      itemBuilder: (context, index) {
-        final character = issue.characters[index];
-        final name = character.name.trim();
-        return PersonCard(
-          characterId: character.id,
-          name: name.isEmpty ? "Unknown Character" : name,
-          width: 95,
-        );
-      },
+    return DetailPeopleStrip(
+      kind: DetailPeople.creators,
+      people: [
+        for (final credit in credits)
+          (
+            id: credit.creatorId ?? (credit.id > 0 ? credit.id : null),
+            name: credit.creator ?? "",
+            role: credit.roles
+                .map((role) => role.name.trim())
+                .where((name) => name.isNotEmpty)
+                .toSet()
+                .join(", "),
+          ),
+      ],
     );
   }
 
@@ -341,50 +228,10 @@ class IssueAboutContent extends StatelessWidget {
     return DetailsPropertyCard(title: "Details", items: allItems);
   }
 
-  Widget _buildImprintSection(BuildContext context) {
-    final imprint = issue.imprint;
-    if (imprint == null || imprint.name.trim().isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeader(title: "Imprint"),
-        const SizedBox(height: 12),
-        ImprintCard(imprintId: imprint.id, name: imprint.name),
-      ],
-    );
-  }
-
-  Widget _buildGenresSection(BuildContext context) {
-    final genres = issue.series?.genres;
-    if (genres == null || genres.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeader(title: "Genres"),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: genres
-              .map(
-                (genre) => Chip(
-                  label: Text(
-                    genre.name,
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-              )
-              .toList(),
-        ),
-      ],
-    );
-  }
+  Widget _buildImprintSection(IssueDetailsNamedRef imprint) => TitledSection(
+    title: "Imprint",
+    child: ImprintCard(imprintId: imprint.id, name: imprint.name),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -417,7 +264,16 @@ class IssueAboutContent extends StatelessWidget {
         if (issue.credits.isNotEmpty)
           DetailSection(fullWidth: true, child: _buildCreatorsSection()),
         if (_named(issue.characters).isNotEmpty)
-          DetailSection(fullWidth: true, child: _buildCharactersSection()),
+          DetailSection(
+            fullWidth: true,
+            child: DetailPeopleStrip(
+              kind: DetailPeople.characters,
+              people: [
+                for (final character in issue.characters)
+                  (id: character.id, name: character.name, role: null),
+              ],
+            ),
+          ),
         if (teams.isNotEmpty)
           DetailSection(
             fullWidth: true,
@@ -450,15 +306,21 @@ class IssueAboutContent extends StatelessWidget {
             ),
           ),
         if (_storyNames().isNotEmpty)
-          DetailSection(child: _buildStoriesSection(context)),
+          DetailSection(child: _buildStoriesSection()),
         if (hasAdditionalInfo)
           DetailSection(child: _buildAdditionalInformationSection(context)),
         if (issue.reprints.any((reprint) => reprint.id > 0))
           DetailSection(child: _buildReprintsSection(context)),
-        if (issue.imprint?.name.trim().isNotEmpty ?? false)
-          DetailSection(child: _buildImprintSection(context)),
-        if (issue.series?.genres.isNotEmpty ?? false)
-          DetailSection(child: _buildGenresSection(context)),
+        if (issue.imprint case final imprint?
+            when imprint.name.trim().isNotEmpty)
+          DetailSection(child: _buildImprintSection(imprint)),
+        if (issue.series?.genres case final genres? when genres.isNotEmpty)
+          DetailSection(
+            child: TitledSection(
+              title: "Genres",
+              child: TagPills(labels: [for (final genre in genres) genre.name]),
+            ),
+          ),
         DetailSection(
           child: DatabaseIdsSection(
             metronId: issue.id,

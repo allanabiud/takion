@@ -26,6 +26,23 @@ class SeriesCard extends ConsumerWidget {
     this.role,
   });
 
+  /// How tall a card this wide is under the longest of these names.
+  static double heightFor(
+    BuildContext context, {
+    required Iterable<SeriesList> series,
+    double width = 120,
+  }) =>
+      width / (2 / 3) +
+      _captionGap +
+      CoverCaption.heightFor(context, names: series.map(_nameOf), width: width);
+
+  static const double _captionGap = 6;
+
+  /// Without the year, which has its own line.
+  static String _nameOf(SeriesList series) => series.yearBegan == null
+      ? series.name
+      : series.name.replaceFirst(RegExp(r"\s*\(\d{4}\)\s*$"), "");
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -69,31 +86,32 @@ class SeriesCard extends ConsumerWidget {
                   cacheWidth: 300,
                 ),
               ),
-              const SizedBox(height: 6),
-              TwoLineTitle(series.name),
-              const SizedBox(height: 4),
-              SizedBox(
-                height: 20,
-                child: Row(
-                  children: [
-                    if (isSubscribed)
-                      Icon(
-                        Icons.notifications_active,
-                        size: 16,
-                        semanticLabel: "Subscribed",
-                        color: theme.colorScheme.primary,
+              const SizedBox(height: _captionGap),
+              CoverCaption(
+                label: series.yearBegan?.toString(),
+                name: _nameOf(series),
+                status:
+                    series.yearBegan == null && !isSubscribed && isRead != true
+                    ? null
+                    : Row(
+                        children: [
+                          if (isSubscribed)
+                            Icon(
+                              Icons.notifications_active,
+                              size: 18,
+                              semanticLabel: "Subscribed",
+                              color: theme.colorScheme.primary,
+                            ),
+                          StatusIndicatorIcons(
+                            isPulled: false,
+                            isCollected: false,
+                            isRead: isRead ?? false,
+                            isWishlisted: false,
+                            size: CoverCaption.statusSize(),
+                            alignEnd: true,
+                          ),
+                        ],
                       ),
-                    if (isSubscribed && isRead == true)
-                      const SizedBox(width: 6),
-                    StatusIndicatorIcons(
-                      isPulled: false,
-                      isCollected: false,
-                      isRead: isRead ?? false,
-                      isWishlisted: false,
-                      size: 20,
-                    ),
-                  ],
-                ),
               ),
             ],
           ),

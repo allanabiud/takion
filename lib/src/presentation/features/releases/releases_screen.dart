@@ -29,11 +29,7 @@ class ReleasesScreen extends ConsumerWidget {
     final wednesday = DateFormatter.weekdayDate(
       DateTime(week.year, week.month, week.day + 3),
     );
-    final out = switch (releases) {
-      AsyncValue(:final value?) => "${value.length} comics out, $wednesday",
-      AsyncError() => "Releases could not be loaded",
-      _ => wednesday,
-    };
+    final all = releases.value;
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -44,24 +40,32 @@ class ReleasesScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SummaryCard(
-              title: switch (pulls?.length) {
-                null => "This week",
-                0 => "No pulls this week",
-                1 => "1 pull this week",
-                final count => "$count pulls this week",
-              },
-              subtitle: out,
-              primary: (
-                icon: Icons.shopping_bag,
-                label: "My pulls",
+            OverviewCard(
+              main: OverviewItem(
+                icon: Icons.shopping_bag_outlined,
+                label: "My pulls this week",
+                value: pulls?.length,
                 onTap: () => openThisWeek(const MyPullsRoute()),
               ),
-              secondary: (
-                icon: Icons.new_releases_outlined,
-                label: "All releases",
-                onTap: () => openThisWeek(const WeeklyReleasesRoute()),
-              ),
+              caption: releases.hasError && all == null
+                  ? "Releases could not be loaded"
+                  : pulls != null && pulls.isEmpty
+                  ? "Subscribe to a series to fill this"
+                  : "Out $wednesday",
+              parts: [
+                OverviewItem(
+                  icon: Icons.new_releases_outlined,
+                  label: "All releases",
+                  value: all?.length,
+                  onTap: () => openThisWeek(const WeeklyReleasesRoute()),
+                ),
+                OverviewItem(
+                  icon: Icons.looks_one_outlined,
+                  label: "New #1s",
+                  value: all?.where((issue) => issue.number == "1").length,
+                  onTap: () => openThisWeek(const NewFirstIssuesRoute()),
+                ),
+              ],
             ),
             AnimatedSize(
               duration: AppMotion.of(context, AppMotion.standardDuration),
@@ -95,11 +99,6 @@ class ReleasesScreen extends ConsumerWidget {
                   label: "Subscriptions",
                   value: subscriptions?.toString(),
                   onTap: () => context.pushRoute(const SubscriptionsRoute()),
-                ),
-                CompactListSectionItem(
-                  icon: Icons.looks_one_outlined,
-                  label: "New #1s",
-                  onTap: () => openThisWeek(const NewFirstIssuesRoute()),
                 ),
                 CompactListSectionItem(
                   icon: Icons.calendar_month_outlined,

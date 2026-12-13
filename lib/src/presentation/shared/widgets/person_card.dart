@@ -6,6 +6,7 @@ import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/shared/widgets/cover_hero.dart";
 import "package:takion/src/presentation/shared/widgets/smart_entity_image.dart";
+import "package:takion/src/presentation/shared/widgets/text_block.dart";
 
 class PersonCard extends ConsumerWidget {
   const PersonCard({
@@ -28,6 +29,35 @@ class PersonCard extends ConsumerWidget {
   final VoidCallback? onTap;
   final double? width;
   final bool isFavorite;
+
+  /// How tall the tallest card with these names is.
+  static double heightFor(
+    BuildContext context, {
+    required Iterable<String> names,
+    Iterable<String> subtitles = const [],
+    required double width,
+  }) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    final subtitle = textBlockHeight(
+      context,
+      subtitles,
+      style: style,
+      width: width - 8,
+      maxLines: 1,
+    );
+    return 4 +
+        80 +
+        6 +
+        (subtitle == 0 ? 0 : subtitle + 2) +
+        textBlockHeight(
+          context,
+          names,
+          style: style?.copyWith(fontWeight: FontWeight.w600),
+          width: width - 8,
+          maxLines: 2,
+        ) +
+        4;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

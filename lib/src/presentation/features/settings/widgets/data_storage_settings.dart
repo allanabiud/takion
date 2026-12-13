@@ -5,6 +5,7 @@ import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/presentation/features/library/export/collection_csv_export.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -23,79 +24,50 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              buildSettingsGroup(context, "Cache", [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.storage_outlined,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  title: const Text("Metadata cache"),
-                  trailing: Text(
+              buildSettingsGroup(context, "Storage", [
+                SettingsRow(
+                  icon: Icons.storage_outlined,
+                  title: "Comic details",
+                  trailing: SettingsValue(
                     cacheSizeAsync.when(
                       data: _formatBytes,
                       loading: () => "...",
                       error: (error, _) => "Unknown",
                     ),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.image_outlined,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  title: const Text("Image cache"),
-                  trailing: Text(
+                SettingsRow(
+                  icon: Icons.image_outlined,
+                  title: "Covers",
+                  trailing: SettingsValue(
                     imageCacheSizeAsync.when(
                       data: _formatBytes,
                       loading: () => "...",
                       error: (error, _) => "Unknown",
                     ),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.sd_card_outlined,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  title: const Text(
-                    "Total",
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  trailing: Text(
-                    () {
-                      final metadata = cacheSizeAsync.value;
-                      final images = imageCacheSizeAsync.value;
-                      if (metadata == null || images == null) return "...";
-                      return _formatBytes(metadata + images);
-                    }(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
+                SettingsRow(
+                  icon: Icons.sd_card_outlined,
+                  title: "Total",
+                  trailing: SettingsValue(switch ((
+                    cacheSizeAsync.value,
+                    imageCacheSizeAsync.value,
+                  )) {
+                    (final details?, final images?) => _formatBytes(
+                      details + images,
                     ),
-                  ),
+                    _ => "...",
+                  }),
                 ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.image_outlined,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(
-                    "Clear image cache",
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                  subtitle: const Text(
-                    "Remove cached cover images (memory & disk) only",
-                  ),
+              ]),
+              const SizedBox(height: 24),
+              buildSettingsGroup(context, "Free up space", [
+                SettingsRow(
+                  icon: Icons.hide_image_outlined,
+                  isDestructive: true,
+                  title: "Clear covers",
+                  subtitle: "They are downloaded again when you see them",
                   onTap: () async {
                     final confirm = await showDialog<bool>(
                       context: context,
@@ -133,24 +105,14 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                     }
                   },
                 ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.delete_sweep_rounded,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(
-                    "Rebuild cache",
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                  subtitle: const Text(
-                    "Rebuilds network metadata and image cache. Your library, "
-                    "reading lists, and offline changes are completely preserved.",
-                  ),
+                SettingsRow(
+                  icon: Icons.delete_sweep_outlined,
+                  isDestructive: true,
+                  isBusy: appSettings.isBusy,
+                  title: "Rebuild cache",
+                  subtitle:
+                      "Downloads details and covers again. Your library, "
+                      "reading lists and unsent changes stay.",
                   onTap: appSettings.isBusy
                       ? null
                       : () async {
@@ -192,16 +154,12 @@ void showDataStorageSettings(BuildContext context, WidgetRef ref) {
                         },
                 ),
               ]),
-              const SizedBox(height: 8),
+              const SizedBox(height: 24),
               buildSettingsGroup(context, "Export", [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.file_download_outlined,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  title: const Text("Export collection"),
-                  subtitle: const Text("Save collection as CSV file"),
+                SettingsRow(
+                  icon: Icons.file_download_outlined,
+                  title: "Export collection",
+                  subtitle: "Save it as a CSV file",
                   onTap: () => exportCollectionToCsv(ref),
                 ),
               ]),

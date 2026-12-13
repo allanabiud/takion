@@ -3,7 +3,6 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/theme/app_motion.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_my_details_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_status_editor.dart";
@@ -230,8 +229,9 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (showRead) _buildReading(context),
-              if (showCollected) _buildCopy(context),
+              if (showRead || showCollected) const SizedBox(height: 8),
+              if (showRead) _buildReading(context, isLast: !showCollected),
+              if (showCollected) _buildCopy(context, isFirst: !showRead),
             ],
           ),
         ),
@@ -239,7 +239,7 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
     );
   }
 
-  Widget _buildReading(BuildContext context) {
+  Widget _buildReading(BuildContext context, {required bool isLast}) {
     final logs =
         ref.watch(issueMyDetailsProvider(issueId)).value?.readLogs ?? const [];
     final lastRead = logs.isEmpty
@@ -249,68 +249,78 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
         ? "Reading history"
         : "Read ${DateFormatter.comicDate(lastRead.toLocal())}";
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          RatingPicker(
-            selectedRating: rating,
-            enabled: true,
-            onChanged: setRating,
-            onReset: clearRating,
-            iconSize: 36,
-            inline: true,
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+    return GroupedSurface(
+      horizontalMargin: 0,
+      isFirst: true,
+      isLast: isLast,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            RatingPicker(
+              selectedRating: rating,
+              enabled: true,
+              onChanged: setRating,
+              onReset: clearRating,
+              iconSize: 36,
+              inline: true,
             ),
-            onPressed: () => showReadingHistorySheet(context, ref, issueId),
-            child: Text(
-              logs.length > 1 ? "$date (${logs.length}×)" : date,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              onPressed: () => showReadingHistorySheet(context, ref, issueId),
+              child: Text(
+                logs.length > 1 ? "$date (${logs.length}×)" : date,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCopy(BuildContext context) {
+  Widget _buildCopy(BuildContext context, {required bool isFirst}) {
     final theme = Theme.of(context);
     final item = ref.watch(issueMyDetailsProvider(issueId)).value?.item;
     final isOwned = item?.ownershipStatus == LibraryOwnershipStatus.owned;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.cover),
+    return GroupedSurface(
+      horizontalMargin: 0,
+      isFirst: isFirst,
+      isLast: true,
       onTap: () => showEditMyDetailsSheet(context, ref, issueId),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: [
-            Icon(
-              Icons.library_books_outlined,
-              size: 20,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                isOwned ? _describeCopy(item!) : "My details",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Icon(
+                Icons.library_books_outlined,
+                size: 22,
+                color: theme.colorScheme.primary,
               ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              size: 20,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  isOwned ? _describeCopy(item!) : "My details",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -3,7 +3,9 @@ import "dart:math" as math;
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/detail_header.dart";
 import "package:takion/src/presentation/shared/widgets/entity_card.dart";
-import "package:takion/src/presentation/shared/widgets/section_header.dart";
+import "package:takion/src/presentation/shared/widgets/person_card.dart";
+import "package:takion/src/presentation/shared/widgets/text_block.dart";
+import "package:takion/src/presentation/shared/widgets/titled_section.dart";
 
 /// A sliver holding one section of a details sheet, spaced like all the others.
 class DetailSection extends StatelessWidget {
@@ -35,50 +37,93 @@ class DetailCardStrip extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.spacing = 8,
+    this.inset = 0,
   });
 
   final String title;
   final int? count;
   final VoidCallback? onViewAll;
 
-  /// At the normal text size. Larger text gets the room it needs.
+  /// How tall the tallest card is. Take it from the card's `heightFor`, as a
+  /// fixed height leaves a gap below cards with short names.
   final double height;
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
   final double spacing;
 
-  /// The height of the text on the tallest card.
-  static const double _textHeight = 48;
+  /// The empty space at the sides of each card's picture, taken off the margin
+  /// so that the first picture lines up with the title.
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
-    final extraHeight =
-        MediaQuery.textScalerOf(context).scale(_textHeight) - _textHeight;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: DetailLayout.margin),
-          child: SectionHeader(
-            title: title,
-            count: count,
-            onViewAll: onViewAll,
+    return TitledSection(
+      title: title,
+      count: count,
+      onViewAll: onViewAll,
+      headerMargin: DetailLayout.margin,
+      child: SizedBox(
+        height: height,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(
+            horizontal: DetailLayout.margin - inset,
           ),
+          itemCount: itemCount,
+          separatorBuilder: (_, _) => SizedBox(width: spacing),
+          itemBuilder: itemBuilder,
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: height + math.max(0, extraHeight),
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-              horizontal: DetailLayout.margin,
-            ),
-            itemCount: itemCount,
-            separatorBuilder: (_, _) => SizedBox(width: spacing),
-            itemBuilder: itemBuilder,
-          ),
-        ),
-      ],
+      ),
+    );
+  }
+}
+
+enum DetailPeople { creators, characters }
+
+/// A [DetailCardStrip] of creators or characters.
+class DetailPeopleStrip extends StatelessWidget {
+  const DetailPeopleStrip({
+    super.key,
+    required this.kind,
+    required this.people,
+  });
+
+  final DetailPeople kind;
+
+  /// What each one did goes above the name.
+  final List<({int? id, String name, String? role})> people;
+
+  static const double _width = 95;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCreators = kind == DetailPeople.creators;
+    String nameOf(({int? id, String name, String? role}) person) {
+      final name = person.name.trim();
+      if (name.isNotEmpty) return name;
+      return isCreators ? "Unknown creator" : "Unknown character";
+    }
+
+    return DetailCardStrip(
+      title: isCreators ? "Creators" : "Characters",
+      height: PersonCard.heightFor(
+        context,
+        names: people.map(nameOf),
+        subtitles: people.map((person) => person.role ?? ""),
+        width: _width,
+      ),
+      inset: (_width - 80) / 2,
+      itemCount: people.length,
+      itemBuilder: (context, index) {
+        final person = people[index];
+        return PersonCard(
+          creatorId: isCreators ? person.id : null,
+          characterId: isCreators ? null : person.id,
+          name: nameOf(person),
+          subtitle: person.role,
+          width: _width,
+        );
+      },
     );
   }
 }
@@ -98,11 +143,24 @@ class DetailEntityStrip extends StatelessWidget {
   final List<({int id, String name})> items;
   final ValueChanged<int> onOpen;
 
+  static const double _width = 95;
+  static const double _imageHeight = 126;
+
   @override
   Widget build(BuildContext context) {
+    final names = textBlockHeight(
+      context,
+      items.map((item) => item.name),
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+      width: _width - 8,
+      maxLines: 2,
+    );
     return DetailCardStrip(
       title: title,
-      height: 172,
+      height: 4 + _imageHeight + 6 + math.max(16, names) + 4,
+      inset: (_width - 84) / 2,
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
@@ -111,9 +169,9 @@ class DetailEntityStrip extends StatelessWidget {
           entityType: entityType,
           entityId: item.id,
           name: name.isEmpty ? "Unknown" : name,
-          width: 95,
+          width: _width,
           imageWidth: 84,
-          imageHeight: 126,
+          imageHeight: _imageHeight,
           fit: BoxFit.cover,
           onTap: () => onOpen(item.id),
         );

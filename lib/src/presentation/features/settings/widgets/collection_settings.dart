@@ -2,6 +2,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_row.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 void showCollectionSettings(BuildContext context, WidgetRef ref) {
@@ -20,106 +21,59 @@ void showCollectionSettings(BuildContext context, WidgetRef ref) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              buildSettingsGroup(context, "Default format", [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.tune,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              "Format",
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              "Applied when adding new collection items",
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                RadioGroup<CollectionDefaultFormat>(
-                  groupValue: selected,
-                  onChanged: (value) {
-                    if (formatAsync.isLoading || value == null) return;
-                    ref
-                        .read(collectionDefaultFormatProvider.notifier)
-                        .setDefaultFormat(value);
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      RadioListTile<CollectionDefaultFormat>(
-                        value: CollectionDefaultFormat.digital,
-                        title: const Text("Digital"),
-                        contentPadding: EdgeInsets.zero,
-                        enabled: !formatAsync.isLoading,
-                      ),
-                      RadioListTile<CollectionDefaultFormat>(
+              buildSettingsGroup(context, "New comics", [
+                SettingsRow(
+                  icon: Icons.menu_book_outlined,
+                  title: "Default format",
+                  subtitle: "For comics you add to your collection",
+                  below: ConnectedButtonGroup(
+                    offColor: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    buttons: const [
+                      ConnectedButton(
                         value: CollectionDefaultFormat.print,
-                        title: const Text("Print"),
-                        contentPadding: EdgeInsets.zero,
-                        enabled: !formatAsync.isLoading,
+                        label: "Print",
                       ),
-                      RadioListTile<CollectionDefaultFormat>(
+                      ConnectedButton(
+                        value: CollectionDefaultFormat.digital,
+                        label: "Digital",
+                      ),
+                      ConnectedButton(
                         value: CollectionDefaultFormat.both,
-                        title: const Text("Both"),
-                        contentPadding: EdgeInsets.zero,
-                        enabled: !formatAsync.isLoading,
+                        label: "Both",
                       ),
                     ],
+                    selected: selected,
+                    onSelected: formatAsync.isLoading
+                        ? null
+                        : ref
+                              .read(collectionDefaultFormatProvider.notifier)
+                              .setDefaultFormat,
                   ),
                 ),
               ]),
-              const SizedBox(height: 16),
-              buildSettingsGroup(context, "Automation", [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    "Collect when read",
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    "Automatically add to collection when marked as read",
-                  ),
+              const SizedBox(height: 24),
+              buildSettingsGroup(context, "Automatic", [
+                SettingsSwitchRow(
+                  icon: Icons.bookmark_added_outlined,
+                  title: "Collect when read",
+                  subtitle: "Comics you mark as read join your collection",
                   value: ref.watch(autoCollectOnReadProvider).value ?? false,
-                  onChanged: (v) => ref
+                  onChanged: ref
                       .read(autoCollectOnReadProvider.notifier)
-                      .setEnabled(v),
+                      .setEnabled,
                 ),
-                const Divider(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    "Collect pulls",
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    "Automatically move released pull list items to owned collection",
-                  ),
+                SettingsSwitchRow(
+                  icon: Icons.shopping_bag_outlined,
+                  title: "Collect pulls",
+                  subtitle: "Pulls join your collection once they are out",
                   value: ref.watch(autoPullToCollectionProvider).value ?? false,
-                  onChanged: (v) => ref
+                  onChanged: ref
                       .read(autoPullToCollectionProvider.notifier)
-                      .setEnabled(v),
+                      .setEnabled,
                 ),
               ]),
-              const SizedBox(height: 16),
               const SizedBox(height: 16),
             ],
           ),

@@ -18,11 +18,16 @@ class ConnectedButtonGroup<T> extends StatelessWidget {
     required this.buttons,
     required this.selected,
     required this.onSelected,
+    this.offColor,
   });
 
   final List<ConnectedButton<T>> buttons;
   final T selected;
   final ValueChanged<T>? onSelected;
+
+  /// For the buttons that are not chosen, where the usual color would not
+  /// stand out from what is behind them.
+  final Color? offColor;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +45,7 @@ class ConnectedButtonGroup<T> extends StatelessWidget {
                 isFirst: index == 0,
                 isLast: index == buttons.length - 1,
                 isChoice: true,
+                offColor: offColor,
                 onTap: onSelected == null
                     ? null
                     : () {
@@ -135,7 +141,9 @@ class ConnectedToggle extends StatelessWidget {
         duration: AppMotion.of(context, AppMotion.expressiveDuration),
         curve: AppMotion.expressive,
         builder: (context, shape, child) => Material(
-          color: isOn
+          color: isOn && onTap == null
+              ? colors.onSurface.withValues(alpha: 0.12)
+              : isOn
               ? onColor ?? colors.primary
               : offColor ?? colors.surfaceContainerHigh,
           // The spring can overshoot below zero.

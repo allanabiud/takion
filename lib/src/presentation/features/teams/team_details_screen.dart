@@ -1,17 +1,16 @@
 import "package:auto_route/auto_route.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:flutter_riverpod/flutter_riverpod.dart";
-
+import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/teams/providers/team_details_provider.dart";
 import "package:takion/src/presentation/features/teams/providers/team_issue_list_provider.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/issues/issues_preview_strip.dart";
-import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class TeamDetailsScreen extends ConsumerStatefulWidget {
@@ -111,20 +110,12 @@ class _TeamDetailsScreenState extends ConsumerState<TeamDetailsScreen>
     if (details.creators.isNotEmpty) {
       yield DetailSection(
         fullWidth: true,
-        child: DetailCardStrip(
-          title: "Creators",
-          height: 126,
-          itemCount: details.creators.length,
-          itemBuilder: (context, index) {
-            final creator = details.creators[index];
-            return PersonCard(
-              creatorId: creator.id,
-              name: creator.name.trim().isEmpty
-                  ? "Unknown Creator"
-                  : creator.name.trim(),
-              width: 95,
-            );
-          },
+        child: DetailPeopleStrip(
+          kind: DetailPeople.creators,
+          people: [
+            for (final creator in details.creators)
+              (id: creator.id, name: creator.name, role: null),
+          ],
         ),
       );
     }

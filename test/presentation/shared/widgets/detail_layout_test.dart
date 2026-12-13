@@ -1,3 +1,4 @@
+import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -68,32 +69,40 @@ void main() {
     expect((opened, toggled), (true, true));
   });
 
-  testWidgets("cards get room for larger text", (tester) async {
-    await pump(
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets("people fit their strip exactly at text size $scale", (
       tester,
-      textScale: 1.5,
-      DetailCardStrip(
-        title: "Creators",
-        height: 126,
-        itemCount: 1,
-        itemBuilder: (_, _) => const Column(
-          children: [
-            SizedBox(height: 94),
-            SizedBox(
-              width: 60,
-              child: Text(
-                "Two long words",
-                maxLines: 2,
-                style: TextStyle(fontSize: 12, height: 4 / 3),
-              ),
-            ),
-          ],
+    ) async {
+      await pump(
+        tester,
+        textScale: scale,
+        const ProviderScope(
+          child: DetailPeopleStrip(
+            kind: DetailPeople.creators,
+            people: [
+              (id: null, name: "Bo", role: "Writer"),
+              (id: null, name: "Two long words here", role: "Artist, Inker"),
+            ],
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(tester.takeException(), isNull);
-  });
+      expect(tester.takeException(), isNull);
+      final strip = tester.getSize(find.byType(ListView)).height;
+      final tallest = tester
+          .getSize(
+            find
+                .descendant(
+                  of: find.byType(PersonCard).last,
+                  matching: find.byType(Column),
+                )
+                .first,
+          )
+          .height;
+      // The card has a margin of 4 above and below.
+      expect(strip - tallest, closeTo(8, 2));
+    });
+  }
 
   testWidgets("a folded summary shows whole lines at any text size", (
     tester,

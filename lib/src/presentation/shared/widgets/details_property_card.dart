@@ -3,7 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
-import "package:takion/src/presentation/shared/widgets/section_header.dart";
+import "package:takion/src/presentation/shared/widgets/titled_section.dart";
 
 /// How a fact stands out from the ones around it.
 enum DetailTone { plain, good, warning }
@@ -75,37 +75,37 @@ class DetailsPropertyCard extends StatelessWidget {
     final rows = _rows(isLargeText ? 1 : columns);
     if (rows.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(title: title),
-        const SizedBox(height: 12),
-        for (final (i, row) in rows.indexed) ...[
-          if (i > 0) const SizedBox(height: GroupedSurface.gap),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: GroupedSurface.gap,
-              children: [
-                for (final (j, item) in row.indexed)
-                  Expanded(
-                    child: _FactTile(
-                      item: item,
-                      radius: BorderRadius.only(
-                        topLeft: _corner(i == 0 && j == 0),
-                        topRight: _corner(i == 0 && j == row.length - 1),
-                        bottomLeft: _corner(i == rows.length - 1 && j == 0),
-                        bottomRight: _corner(
-                          i == rows.length - 1 && j == row.length - 1,
+    return TitledSection(
+      title: title,
+      child: Column(
+        children: [
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) const SizedBox(height: GroupedSurface.gap),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: GroupedSurface.gap,
+                children: [
+                  for (final (j, item) in row.indexed)
+                    Expanded(
+                      child: _FactTile(
+                        item: item,
+                        radius: BorderRadius.only(
+                          topLeft: _corner(i == 0 && j == 0),
+                          topRight: _corner(i == 0 && j == row.length - 1),
+                          bottomLeft: _corner(i == rows.length - 1 && j == 0),
+                          bottomRight: _corner(
+                            i == rows.length - 1 && j == row.length - 1,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

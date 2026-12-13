@@ -7,7 +7,6 @@ import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_motion.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_card.dart";
@@ -459,7 +458,6 @@ class _IssuesView extends ConsumerWidget {
   );
 
   Widget _buildGrid(BuildContext context) {
-    final textHeight = MediaQuery.textScalerOf(context).scale(13) * 1.25;
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       sliver: SliverLayoutBuilder(
@@ -473,12 +471,11 @@ class _IssuesView extends ConsumerWidget {
               crossAxisCount: columns,
               crossAxisSpacing: spacing,
               mainAxisSpacing: spacing,
-              mainAxisExtent:
-                  coverWidth / (2 / 3) +
-                  textHeight +
-                  // The gaps and the status row of an IssueCard.
-                  AppRadius.inner +
-                  30,
+              mainAxisExtent: IssueCard.heightFor(
+                context,
+                titles: const [],
+                width: coverWidth,
+              ),
             ),
             itemCount: issues.length,
             itemBuilder: (context, index) {

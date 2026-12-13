@@ -346,183 +346,190 @@ class _IssueDetailsScreenState extends ConsumerState<IssueDetailsScreen>
     final headerBackdropHeight = math.max(350.0, sheetTop + 48);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          SizedBox(
-            height: headerBackdropHeight,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  switchInCurve: Curves.easeIn,
-                  switchOutCurve: Curves.easeOut,
-                  child: KeyedSubtree(
-                    key: ValueKey(_currentCoverUrl ?? _currentIssueId),
-                    child: SizedBox.expand(
-                      child:
-                          (_currentCoverUrl != null &&
-                              _currentCoverUrl!.trim().isNotEmpty)
-                          ? ImageFiltered(
-                              imageFilter: ImageFilter.blur(
-                                sigmaX: 8,
-                                sigmaY: 8,
+      body: SheetCoverScope(
+        child: Stack(
+          children: [
+            SizedBox(
+              height: headerBackdropHeight,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 400),
+                    switchInCurve: Curves.easeIn,
+                    switchOutCurve: Curves.easeOut,
+                    child: KeyedSubtree(
+                      key: ValueKey(_currentCoverUrl ?? _currentIssueId),
+                      child: SizedBox.expand(
+                        child:
+                            (_currentCoverUrl != null &&
+                                _currentCoverUrl!.trim().isNotEmpty)
+                            ? ImageFiltered(
+                                imageFilter: ImageFilter.blur(
+                                  sigmaX: 8,
+                                  sigmaY: 8,
+                                ),
+                                child: CachedNetworkImage(
+                                  imageUrl: _currentCoverUrl!,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 720,
+                                ),
+                              )
+                            : ColoredBox(
+                                color:
+                                    theme.colorScheme.surfaceContainerHighest,
                               ),
-                              child: CachedNetworkImage(
-                                imageUrl: _currentCoverUrl!,
-                                fit: BoxFit.cover,
-                                memCacheWidth: 720,
-                              ),
-                            )
-                          : ColoredBox(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                            ),
-                    ),
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        theme.colorScheme.surface.withValues(alpha: 0.75),
-                        Colors.transparent,
-                        theme.colorScheme.surface.withValues(alpha: 0.75),
-                      ],
-                      stops: const [0.0, 0.5, 1.0],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: topPadding + 6.0,
-                  bottom: (headerBackdropHeight - sheetTop) + 18.0,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: IssueCoverCarousel(
-                      key: coverKey,
-                      currentIssueId: _currentIssueId,
-                      currentImageUrl:
-                          _currentCoverUrl ??
-                          (isCurrentData ? issue.image : null),
-                      slideDirection: _slideDirection,
-                      previousIssueId: previousIssueId,
-                      nextIssueId: nextIssueId,
-                      previousImageUrl: previousImageUrl,
-                      nextImageUrl: nextImageUrl,
-                      onPrevious: previousIssueId == null
-                          ? null
-                          : () => _navigateToIssue(
-                              previousIssueId,
-                              direction: -1,
-                              targetCoverUrl: previousImageUrl,
-                            ),
-                      onNext: nextIssueId == null
-                          ? null
-                          : () => _navigateToIssue(
-                              nextIssueId,
-                              direction: 1,
-                              targetCoverUrl: nextImageUrl,
-                            ),
-                      onTapCover: isCurrentData
-                          ? () => _openCoverGallery(displayIssue)
-                          : null,
-                    ),
-                  ),
-                ),
-                // Below the menu, where it stays clear of the cover.
-                Positioned(
-                  top: topPadding + kToolbarHeight,
-                  right: 8,
-                  child: _RefreshStatus(
-                    isRefreshing: issueAsync.isLoading && issueAsync.hasValue,
-                    hasFailed: issueAsync.hasError,
-                  ),
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: AppBar(
-                    backgroundColor: Colors.transparent,
-                    elevation: 0,
-                    leading: Center(
-                      child: BackButton(
-                        style: detailHeaderIconButtonStyle(theme),
                       ),
                     ),
-                    actions: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: Center(
-                          child: EntityDetailActions(
-                            style: detailHeaderIconButtonStyle(theme),
-                            onRefresh: isCurrentData
-                                ? () => refreshDetails(context)
-                                : null,
-                            isSubscribed: isSubscribed,
-                            onToggleSubscription:
-                                isCurrentData && seriesId != null
-                                ? () => _setSeriesSubscription(
-                                    !isSubscribed,
-                                    seriesId,
-                                  )
-                                : null,
-                            onAddToReadingList: isCurrentData
-                                ? () => AddToLocalReadingListBottomSheet.show(
-                                    context: context,
-                                    targetId: "issue-$_currentIssueId",
-                                    isSeries: false,
-                                  )
-                                : null,
-                            onShare: () =>
-                                shareResourceUrl(context, displayIssue),
-                            onOpenInBrowser: () =>
-                                openResourceUrlInBrowser(context, displayIssue),
-                          ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          theme.colorScheme.surface.withValues(alpha: 0.75),
+                          Colors.transparent,
+                          theme.colorScheme.surface.withValues(alpha: 0.75),
+                        ],
+                        stops: const [0.0, 0.5, 1.0],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: topPadding + 6.0,
+                    bottom: (headerBackdropHeight - sheetTop) + 18.0,
+                    left: 0,
+                    right: 0,
+                    child: SheetCoverHero(
+                      child: Center(
+                        child: IssueCoverCarousel(
+                          key: coverKey,
+                          currentIssueId: _currentIssueId,
+                          currentImageUrl:
+                              _currentCoverUrl ??
+                              (isCurrentData ? issue.image : null),
+                          slideDirection: _slideDirection,
+                          previousIssueId: previousIssueId,
+                          nextIssueId: nextIssueId,
+                          previousImageUrl: previousImageUrl,
+                          nextImageUrl: nextImageUrl,
+                          onPrevious: previousIssueId == null
+                              ? null
+                              : () => _navigateToIssue(
+                                  previousIssueId,
+                                  direction: -1,
+                                  targetCoverUrl: previousImageUrl,
+                                ),
+                          onNext: nextIssueId == null
+                              ? null
+                              : () => _navigateToIssue(
+                                  nextIssueId,
+                                  direction: 1,
+                                  targetCoverUrl: nextImageUrl,
+                                ),
+                          onTapCover: isCurrentData
+                              ? () => _openCoverGallery(displayIssue)
+                              : null,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  // Below the menu, where it stays clear of the cover.
+                  Positioned(
+                    top: topPadding + kToolbarHeight,
+                    right: 8,
+                    child: _RefreshStatus(
+                      isRefreshing: issueAsync.isLoading && issueAsync.hasValue,
+                      hasFailed: issueAsync.hasError,
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: AppBar(
+                      backgroundColor: Colors.transparent,
+                      elevation: 0,
+                      leading: Center(
+                        child: BackButton(
+                          style: detailHeaderIconButtonStyle(theme),
+                        ),
+                      ),
+                      actions: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Center(
+                            child: EntityDetailActions(
+                              style: detailHeaderIconButtonStyle(theme),
+                              onRefresh: isCurrentData
+                                  ? () => refreshDetails(context)
+                                  : null,
+                              isSubscribed: isSubscribed,
+                              onToggleSubscription:
+                                  isCurrentData && seriesId != null
+                                  ? () => _setSeriesSubscription(
+                                      !isSubscribed,
+                                      seriesId,
+                                    )
+                                  : null,
+                              onAddToReadingList: isCurrentData
+                                  ? () => AddToLocalReadingListBottomSheet.show(
+                                      context: context,
+                                      targetId: "issue-$_currentIssueId",
+                                      isSeries: false,
+                                    )
+                                  : null,
+                              onShare: () =>
+                                  shareResourceUrl(context, displayIssue),
+                              onOpenInBrowser: () => openResourceUrlInBrowser(
+                                context,
+                                displayIssue,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          DraggableScrollableSheet(
-            initialChildSize: DetailLayout.sheetSize,
-            minChildSize: DetailLayout.sheetSize,
-            maxChildSize: DetailLayout.sheetMaxSize,
-            snap: true,
-            snapSizes: const [
-              DetailLayout.sheetSize,
-              DetailLayout.sheetMaxSize,
-            ],
-            builder: (context, scrollController) {
-              return AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
-                child: KeyedSubtree(
-                  key: ValueKey(_currentIssueId),
-                  child: IssueDetailsSheet(
-                    scrollController: scrollController,
-                    issue: displayIssue,
-                    issueId: _currentIssueId,
-                    isLoaded: isCurrentData,
-                    displayTitle: _displayTitle(displayIssue),
-                    isSubscribed: isCurrentData && isSubscribed,
-                    onNavigateToSeries: isCurrentData
-                        ? () => _navigateToSeries(displayIssue)
-                        : null,
-                    isFavorite: isCurrentData && isFavorite,
-                    onToggleFavorite: isCurrentData ? toggleFavorite : null,
+            DraggableScrollableSheet(
+              initialChildSize: DetailLayout.sheetSize,
+              minChildSize: DetailLayout.sheetSize,
+              maxChildSize: DetailLayout.sheetMaxSize,
+              snap: true,
+              snapSizes: const [
+                DetailLayout.sheetSize,
+                DetailLayout.sheetMaxSize,
+              ],
+              builder: (context, scrollController) {
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: KeyedSubtree(
+                    key: ValueKey(_currentIssueId),
+                    child: IssueDetailsSheet(
+                      scrollController: scrollController,
+                      issue: displayIssue,
+                      issueId: _currentIssueId,
+                      isLoaded: isCurrentData,
+                      displayTitle: _displayTitle(displayIssue),
+                      isSubscribed: isCurrentData && isSubscribed,
+                      onNavigateToSeries: isCurrentData
+                          ? () => _navigateToSeries(displayIssue)
+                          : null,
+                      isFavorite: isCurrentData && isFavorite,
+                      onToggleFavorite: isCurrentData ? toggleFavorite : null,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

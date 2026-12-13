@@ -49,8 +49,33 @@ class IssueCard extends ConsumerWidget {
     this.issueNumber,
   });
 
+  /// How tall a card this wide is under the longest of these titles.
+  static double heightFor(
+    BuildContext context, {
+    required Iterable<String> titles,
+    double width = 120,
+  }) =>
+      width / (2 / 3) +
+      _captionGap +
+      CoverCaption.heightFor(
+        context,
+        names: titles.map((title) => splitTitle(title).name),
+        width: width,
+      );
+
+  static const double _captionGap = 6;
+
+  /// "Saga #12" as its name and number, either of which can be empty.
+  static ({String name, String number}) splitTitle(String title) {
+    final match = RegExp(r"^(.*?)\s*(#\S+)$").firstMatch(title.trim());
+    return match == null
+        ? (name: title.trim(), number: "")
+        : (name: match[1]!, number: match[2]!);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final (:name, :number) = splitTitle(title);
     final isFavorite =
         issueId != null &&
         ref.watch(favoriteIssueIdsProvider).asData?.value.contains(issueId!) ==
@@ -76,6 +101,12 @@ class IssueCard extends ConsumerWidget {
     final effectiveIsRead = providerStatus?.isRead ?? isRead ?? false;
     final effectiveSyncStatus = providerStatus?.syncStatus ?? syncStatus;
 
+    final hasStatus =
+        isPulled ||
+        effectiveIsCollected ||
+        effectiveIsRead ||
+        effectiveIsWishlisted;
+
     final devicePixelRatio = MediaQuery.of(context).devicePixelRatio;
     final cacheWidth = width.isInfinite
         ? null
@@ -90,7 +121,9 @@ class IssueCard extends ConsumerWidget {
                   context: context,
                   ref: ref,
                   issueId: issueId!,
-                  sheetTitle: title,
+                  sheetTitle: name.isEmpty && seriesName != null
+                      ? "$seriesName $title"
+                      : title,
                   seriesId: seriesId,
                   seriesName: seriesName,
                   issueNumber: issueNumber,
@@ -124,15 +157,21 @@ class IssueCard extends ConsumerWidget {
                     cacheWidth: cacheWidth,
                   ),
                 ),
-                const SizedBox(height: 6),
-                TwoLineTitle(title, fontSize: compact ? 12 : 13),
-                const SizedBox(height: 4),
-                StatusIndicatorIcons(
-                  isCollected: effectiveIsCollected,
-                  isRead: effectiveIsRead,
-                  isPulled: isPulled,
-                  isWishlisted: effectiveIsWishlisted,
-                  size: compact ? 20 : 22,
+                const SizedBox(height: _captionGap),
+                CoverCaption(
+                  compact: compact,
+                  label: number,
+                  name: name,
+                  status: number.isEmpty && !hasStatus
+                      ? null
+                      : StatusIndicatorIcons(
+                          isCollected: effectiveIsCollected,
+                          isRead: effectiveIsRead,
+                          isPulled: isPulled,
+                          isWishlisted: effectiveIsWishlisted,
+                          size: CoverCaption.statusSize(compact: compact),
+                          alignEnd: true,
+                        ),
                 ),
               ],
             ),

@@ -209,20 +209,12 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
           if (data.creators.isNotEmpty)
             DetailSection(
               fullWidth: true,
-              child: DetailCardStrip(
-                title: "Creators",
-                height: 126,
-                itemCount: data.creators.length,
-                itemBuilder: (context, index) {
-                  final creator = data.creators[index];
-                  return PersonCard(
-                    creatorId: creator.id,
-                    name: creator.name.trim().isEmpty
-                        ? "Unknown Creator"
-                        : creator.name.trim(),
-                    width: 95,
-                  );
-                },
+              child: DetailPeopleStrip(
+                kind: DetailPeople.creators,
+                people: [
+                  for (final creator in data.creators)
+                    (id: creator.id, name: creator.name, role: null),
+                ],
               ),
             ),
           if (data.teams.isNotEmpty)
