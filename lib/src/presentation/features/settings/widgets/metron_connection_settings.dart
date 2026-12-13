@@ -455,15 +455,7 @@ class _ApiUsageCard extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: 12),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.inner),
-        child: LinearProgressIndicator(
-          value: ratio,
-          minHeight: 8,
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          valueColor: AlwaysStoppedAnimation(progressColor),
-        ),
-      ),
+      WavyProgress(value: ratio, color: progressColor),
       if (state.sustainedReset > 0)
         Padding(
           padding: const EdgeInsets.only(top: 8),

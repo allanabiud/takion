@@ -38,11 +38,7 @@ class _MigrationContentState extends ConsumerState<_MigrationContent> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (isRunning) ...[
-              LinearProgressIndicator(
-                value: progress.progressFraction,
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(3),
-              ),
+              WavyProgress(value: progress.progressFraction),
               const SizedBox(height: 16),
               _ProgressRow(
                 label: "Collection",
@@ -288,11 +284,7 @@ class _ProgressRow extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: fraction,
-                minHeight: 4,
-                borderRadius: BorderRadius.circular(2),
-              ),
+              WavyProgress(value: fraction),
             ],
           ),
         ),

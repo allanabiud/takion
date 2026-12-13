@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A new look for the whole app, with matching rows, cards, buttons and progress lines on every page. Covers move smoothly into a comic's page and back.
+- Home starts with what is trending this week and what to read next, and Library and Releases open with a summary of your comics and your week.
+- A small sync label at the top of the app, in place of the banners that moved the page. Tap it to see what is waiting to be sent to Metron.
+- Select several comics in the weekly releases, new #1s, FOC calendar and My pulls to collect them or mark them read in one go, with Undo.
+- Skip single comics in My pulls. The series stays subscribed.
+- Search shows matches from your own library first, and lets you change the words or the type without leaving the results.
+- A series' list of comics shows how many you own and have read, and can be shown as covers.
+- Pinch or double-tap a cover to zoom in.
 - A Wallpaper color that follows your phone's wallpaper, on Android 12 and later.
 - New stats for My Comics and Read that follow the week, month, year or all-time choice, with arrows comparing them with the same point in the period before. My Comics shows comics and value added, new series and pulls. Read shows comics read, reading days, average rating, best streak, series and re-reads.
 - Collected, Read and Wishlist can now be switched with one tap on a comic's page. Your rating, read date and copy details appear there once they apply.
@@ -18,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Moving to another week or page keeps the current comics in view until the new ones are ready.
+- Changing many comics of a series at once can now be undone.
+- Comics that are waiting to be sent to Metron no longer carry a badge on their cover. The sync label shows them instead.
+- Search results no longer have a separate box to filter them. Change the search itself instead.
+- Text is never smaller than 12 points, and pages fit larger text sizes better.
 - Redrawn colors. Every one now has matching buttons, cards and backgrounds, with readable text in light, dark and pure black. Your choice is kept, and each color has a name in the picker.
 - Buttons are fully rounded and change shape when pressed.
 - The app opens in your theme instead of starting in green and switching.

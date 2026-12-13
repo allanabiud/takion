@@ -114,8 +114,8 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    "Changelog",
-                                    style: theme.textTheme.headlineMedium
+                                    "What's new",
+                                    style: theme.textTheme.headlineSmall
                                         ?.copyWith(fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -175,11 +175,13 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                 Positioned(
                   right: 16,
                   bottom: 40,
-                  child: _ViewOnGithubButton(
+                  child: FilledButton.tonalIcon(
                     onPressed: () => launchUrl(
                       Uri.parse(_githubChangelogUrl),
                       mode: LaunchMode.externalApplication,
                     ),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: const Text("View on GitHub"),
                   ),
                 ),
               ],
@@ -200,7 +202,6 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
     return MarkdownStyleSheet(
       p: textTheme.bodyMedium?.copyWith(
         fontSize: (textTheme.bodyMedium?.fontSize ?? 14) + 1,
-        fontWeight: FontWeight.w600,
       ),
       h1: textTheme.headlineSmall?.copyWith(
         color: primary,
@@ -296,49 +297,6 @@ class _ReleaseHeadingBuilder extends MarkdownElementBuilder {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ViewOnGithubButton extends StatelessWidget {
-  const _ViewOnGithubButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.primaryContainer,
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.smallCover),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.code,
-                size: 18,
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                "View on GitHub",
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onPrimaryContainer,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

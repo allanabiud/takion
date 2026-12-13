@@ -154,82 +154,86 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
           ),
         ),
         const SizedBox(height: 12),
-        if (effectiveSeriesId != null)
-          _SubscribeTile(
-            seriesId: effectiveSeriesId,
-            initialSubscribed: isSubscribed,
-            callerContext: callerContext,
-          ),
-        ListTile(
-          leading: const Icon(Icons.playlist_add),
-          title: const Text("Add to reading list"),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => AddToLocalReadingListBottomSheet.show(
-            context: callerContext,
-            targetId: "issue-$issueId",
-            isSeries: false,
-          ),
-        ),
-        if (isCollected)
-          ListTile(
-            leading: const Icon(Icons.library_books_outlined),
-            title: const Text("My details"),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showEditMyDetailsSheet(callerContext, ref, issueId),
-          ),
-        if (isRead)
-          ListTile(
-            leading: const Icon(Icons.history),
-            title: const Text("Reading history"),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showReadingHistorySheet(callerContext, ref, issueId),
-          ),
-        ListTile(
-          leading: _isSharing
-              ? const SizedBox(width: 24, height: 24, child: StarLoader())
-              : const Icon(Icons.share),
-          title: const Text("Share"),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _isSharing
-              ? null
-              : () async {
-                  setState(() => _isSharing = true);
-                  try {
-                    AppLogger.info("Share: fetching issue #$issueId details");
-                    final repo = ref.read(catalogRepositoryProvider);
-                    final details = await repo.getIssueDetails(issueId);
+        _GroupedRows(
+          children: [
+            if (effectiveSeriesId != null)
+              _SubscribeTile(
+                seriesId: effectiveSeriesId,
+                initialSubscribed: isSubscribed,
+                callerContext: callerContext,
+              ),
+            ListTile(
+              leading: const Icon(Icons.playlist_add),
+              title: const Text("Add to reading list"),
+              onTap: () => AddToLocalReadingListBottomSheet.show(
+                context: callerContext,
+                targetId: "issue-$issueId",
+                isSeries: false,
+              ),
+            ),
+            if (isCollected)
+              ListTile(
+                leading: const Icon(Icons.library_books_outlined),
+                title: const Text("My details"),
+                onTap: () =>
+                    showEditMyDetailsSheet(callerContext, ref, issueId),
+              ),
+            if (isRead)
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: const Text("Reading history"),
+                onTap: () =>
+                    showReadingHistorySheet(callerContext, ref, issueId),
+              ),
+            ListTile(
+              leading: _isSharing
+                  ? const SizedBox(width: 24, height: 24, child: StarLoader())
+                  : const Icon(Icons.share),
+              title: const Text("Share"),
+              onTap: _isSharing
+                  ? null
+                  : () async {
+                      setState(() => _isSharing = true);
+                      try {
+                        AppLogger.info(
+                          "Share: fetching issue #$issueId details",
+                        );
+                        final repo = ref.read(catalogRepositoryProvider);
+                        final details = await repo.getIssueDetails(issueId);
 
-                    if (!context.mounted) return;
+                        if (!context.mounted) return;
 
-                    final resourceUrl = details.resourceUrl?.trim();
-                    AppLogger.info(
-                      "Share: issue #$issueId resourceUrl=$resourceUrl",
-                    );
+                        final resourceUrl = details.resourceUrl?.trim();
+                        AppLogger.info(
+                          "Share: issue #$issueId resourceUrl=$resourceUrl",
+                        );
 
-                    if (resourceUrl == null || resourceUrl.isEmpty) {
-                      TakionAlerts.noShareUrl(callerContext, "issue");
-                      return;
-                    }
+                        if (resourceUrl == null || resourceUrl.isEmpty) {
+                          TakionAlerts.noShareUrl(callerContext, "issue");
+                          return;
+                        }
 
-                    await shareIssueResourceUrl(callerContext, details);
-                    AppLogger.info("Share: completed for issue #$issueId");
-                  } catch (e) {
-                    AppLogger.warning(
-                      "Share: failed for issue #$issueId",
-                      error: e,
-                    );
-                    if (context.mounted) {
-                      TakionAlerts.error(
-                        callerContext,
-                        "Could not load issue details",
-                      );
-                    }
-                  } finally {
-                    if (context.mounted) {
-                      setState(() => _isSharing = false);
-                    }
-                  }
-                },
+                        await shareIssueResourceUrl(callerContext, details);
+                        AppLogger.info("Share: completed for issue #$issueId");
+                      } catch (e) {
+                        AppLogger.warning(
+                          "Share: failed for issue #$issueId",
+                          error: e,
+                        );
+                        if (context.mounted) {
+                          TakionAlerts.error(
+                            callerContext,
+                            "Could not load issue details",
+                          );
+                        }
+                      } finally {
+                        if (context.mounted) {
+                          setState(() => _isSharing = false);
+                        }
+                      }
+                    },
+            ),
+          ],
         ),
         if (submitError != null) ...[
           const SizedBox(height: 6),
@@ -257,6 +261,26 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
       ],
     );
   }
+}
+
+class _GroupedRows extends StatelessWidget {
+  const _GroupedRows({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final (i, child) in children.indexed)
+        GroupedSurface(
+          isFirst: i == 0,
+          isLast: i == children.length - 1,
+          horizontalMargin: 0,
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          child: child,
+        ),
+    ],
+  );
 }
 
 class _SubscribeTile extends ConsumerStatefulWidget {

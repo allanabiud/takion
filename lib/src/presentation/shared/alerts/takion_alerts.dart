@@ -21,7 +21,7 @@ class TakionAlerts {
       context: context,
       message: message,
       icon: Icons.emoji_events_rounded,
-      color: Colors.amber.shade700,
+      color: Theme.of(context).colorScheme.tertiary,
     );
   }
 

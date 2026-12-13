@@ -59,15 +59,12 @@ class ActivityLogGroupTile extends ConsumerWidget {
           child: Card(
             elevation: 0,
             margin: EdgeInsets.zero,
-            color: theme.colorScheme.surfaceContainerLow,
+            color: theme.colorScheme.surfaceContainer,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.cover),
-              side: BorderSide(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
-              ),
+              borderRadius: BorderRadius.circular(AppRadius.group),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(12.0),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -75,7 +72,6 @@ class ActivityLogGroupTile extends ConsumerWidget {
                     DateFormatter.comicTimeDate(group.latestTimestamp),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
-                      fontStyle: FontStyle.italic,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -271,13 +267,13 @@ class ActivityLogGroupTile extends ConsumerWidget {
       case ActivityEventType.unwishlisted:
         return theme.colorScheme.outline;
       case ActivityEventType.rated:
-        return Colors.amber;
+        return theme.colorScheme.tertiary;
       case ActivityEventType.subscribed:
         return theme.colorScheme.primary;
       case ActivityEventType.unsubscribed:
         return theme.colorScheme.outline;
       case ActivityEventType.favorited:
-        return Colors.redAccent;
+        return theme.colorScheme.primary;
       case ActivityEventType.unfavorited:
         return theme.colorScheme.outline;
       case ActivityEventType.pulled:

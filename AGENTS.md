@@ -63,6 +63,17 @@ Barrel files: `domain/entities.dart`, `domain/repositories.dart`, `presentation/
 - Take colors from `Theme.of(context).colorScheme`. Accents are `AccentColors` entries in `core/theme/app_accent.dart`, and one recipe (`AccentColors.scheme`) turns each of them, and the wallpaper's colors, into light, dark and pure black. `app_accent_test.dart` checks that text stays readable in all of them.
 - Wallpaper colors come from a channel in `MainActivity`. Do not add the `dynamic_color` package: it applies the old Kotlin Gradle plugin.
 - Check `presentation/shared/widgets/` before building a card, list tile, skeleton, bottom sheet or cover image.
+- Write labels in sentence case ("Reading lists"), never in capitals. Nothing is smaller than 12 points. Check new layouts at text scale 2.
+
+### Shared look
+
+- Corner sizes come from `AppRadius` and animation timings from `AppMotion`. Wrap durations in `AppMotion.of(context, ...)`, which respects the system's reduced motion setting.
+- Rows in a list are a `GroupedSurface` with `isFirst` and `isLast`. `IssueListTile`, `SeriesListTile` and `ReadingListCard` already are one, so pass them both.
+- Use `ConnectedButtonGroup` for a choice of two to four options, `ConnectedToggle` for on and off, `WavyProgress` for a known amount, and `StarLoader` while waiting.
+- Paged and weekly lists keep the last results in view while loading: `AppBarLoadingLine`, `SliverStale`, `PageBar`, and `RowsSkeleton` for the first load only. Do not replace a visible list with a spinner.
+- Covers that open a page go in a `CoverHero`. Put nothing on top of a cover except the favorite, role and failed sync badges.
+- Sync state belongs in `SyncPill`, not in banners, which move the page.
+- Change several issues at once with `editIssuesWithUndo` or `applyToIssues` (`features/issues/issue_bulk_edit.dart`), in one transaction and without asking Metron for details.
 
 ## Generated code
 

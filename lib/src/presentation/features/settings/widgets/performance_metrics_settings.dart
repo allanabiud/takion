@@ -5,7 +5,6 @@ import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/dio_client.dart";
 import "package:takion/src/core/network/rate_limit_interceptor.dart";
 import "package:takion/src/core/performance/performance_metrics.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -84,7 +83,9 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                     buildSettingsRow(
                       "Rate limit hits",
                       "${metrics.http429Count}",
-                      color: metrics.http429Count > 0 ? Colors.red : null,
+                      color: metrics.http429Count > 0
+                          ? Theme.of(context).colorScheme.error
+                          : null,
                     ),
                     buildSettingsRow(
                       "Retries after 429",
@@ -113,13 +114,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        LinearProgressIndicator(
-                          value: cacheEfficiency,
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(AppRadius.inner),
-                        ),
+                        WavyProgress(value: cacheEfficiency),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -175,8 +170,12 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                                           color:
                                               record.statusCode != null &&
                                                   record.statusCode! < 300
-                                              ? Colors.green
-                                              : Colors.red,
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.primary
+                                              : Theme.of(
+                                                  context,
+                                                ).colorScheme.error,
                                           borderRadius: BorderRadius.circular(
                                             2,
                                           ),
@@ -261,10 +260,14 @@ Widget _buildRateQuotaGroup(BuildContext context, RateLimitState rateState) {
         "Rate limited until",
         "${blockedUntil.toLocal().toIso8601String().substring(11, 19)}"
             " (${_formatWait(wait ?? Duration.zero)})",
-        color: Colors.red,
+        color: Theme.of(context).colorScheme.error,
       )
     else
-      buildSettingsRow("Status", "Unthrottled", color: Colors.green),
+      buildSettingsRow(
+        "Status",
+        "Unthrottled",
+        color: Theme.of(context).colorScheme.primary,
+      ),
   ]);
 }
 
@@ -283,7 +286,9 @@ Widget _buildSyncHealthGroup(
           buildSettingsRow(
             "Outbox pending",
             "${telemetry.pendingCount}",
-            color: telemetry.pendingCount > 0 ? Colors.orange : null,
+            color: telemetry.pendingCount > 0
+                ? Theme.of(context).colorScheme.tertiary
+                : null,
           ),
           buildSettingsRow(
             "Oldest pending",
@@ -300,13 +305,13 @@ Widget _buildSyncHealthGroup(
       data: (count) => buildSettingsRow(
         "Pending sync jobs",
         "$count",
-        color: count > 0 ? Colors.orange : null,
+        color: count > 0 ? Theme.of(context).colorScheme.tertiary : null,
       ),
     ),
     buildSettingsRow(
       "Conflicts resolved",
       "$conflictCount",
-      color: conflictCount > 0 ? Colors.orange : null,
+      color: conflictCount > 0 ? Theme.of(context).colorScheme.tertiary : null,
     ),
   ]);
 }
