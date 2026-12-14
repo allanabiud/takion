@@ -20,37 +20,23 @@ abstract class IssueRepository {
     bool forceRefresh = false,
   });
 
-  Future<IssueSearchPage> searchIssues(
+  Future<CatalogPage<IssueList>> searchIssues(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<IssueSearchPage> searchIssuesByUpc(
+  Future<CatalogPage<IssueList>> searchIssuesByUpc(
     String upc, {
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<IssueSearchPage> searchIssuesByUpcPrefix(
+  Future<CatalogPage<IssueList>> searchIssuesByUpcPrefix(
     String prefix, {
     CancelToken? cancelToken,
     bool forceRefresh = false,
-  });
-
-  Future<IssueSearchPage> getIssueList({
-    String? nextUrl,
-    int page = 1,
-    bool forceRefresh = false,
-    String? ordering,
-    DateTime? modifiedGt,
-    DateTime? coverDateRangeAfter,
-    DateTime? coverDateRangeBefore,
-    bool? descIsSolicitation,
-    int? limit,
-    CancelToken? cancelToken,
   });
 }

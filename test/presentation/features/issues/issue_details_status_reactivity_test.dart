@@ -1,16 +1,14 @@
 import "dart:async";
 import "package:drift/drift.dart" as drift;
 import "package:drift/native.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/data/common/drift/database.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_details/issue_details_sheet.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
-import "package:takion/src/presentation/features/series/series_list_tile.dart";
+import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
 import "package:takion/src/presentation/shared/widgets/entity_card.dart";
 import "package:takion/src/presentation/shared/widgets/entity_list_tile.dart";
@@ -19,90 +17,42 @@ import "package:takion/src/presentation/shared/widgets/smart_entity_image.dart";
 
 void main() {
   group("Status and Data Flow Reactivity Tests", () {
-    testWidgets(
-      "IssueDetailsSheet reflects pulled icon and button when series is subscribed even if isInPullList is false",
-      (tester) async {
-        const dummyIssue = IssueDetails(
-          id: 555,
-          number: "1",
-          series: IssueDetailsSeries(
-            id: 100,
-            name: "Batman",
-            volume: 1,
-            yearBegan: 2020,
+    testWidgets("SeriesListTile shows nothing when the year is not known", (
+      tester,
+    ) async {
+      const seriesWithoutYear = SeriesList(
+        id: 999,
+        name: "Action Comics",
+        yearBegan: null,
+        volume: 1,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            seriesStreamProvider(999).overrideWith((ref) => Stream.value(null)),
+            cachedSeriesIssueCountProvider(
+              999,
+            ).overrideWith((ref) => Stream.value(null)),
+            seriesCoverImageProvider(
+              999,
+            ).overrideWith((ref) => Stream.value(null)),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: SeriesListTile(series: seriesWithoutYear)),
           ),
-        );
+        ),
+      );
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: IssueDetailsSheet(
-                scrollController: ScrollController(),
-                issue: dummyIssue,
-                issueId: 555,
-                collectionStatus: null,
-                isInPullList:
-                    false, // Not individually pulled in pull_list_entries
-                isFavorite: false,
-                displayTitle: "Batman #1",
-                onShowScrobbleSheet: () {},
-                onToggleFavorite: () {},
-                onNavigateToSeries: () {},
-                seriesId: 100,
-                isSubscribed: true, // But series is subscribed!
-              ),
-            ),
-          ),
-        );
+      await tester.pump();
 
-        await tester.pump();
+      // Must not display "Unknown"
+      expect(find.text("Unknown"), findsNothing);
+      expect(find.text("…"), findsNothing);
 
-        // Pulled shopping bag icon should be filled (Icons.shopping_bag)
-        expect(find.byIcon(Icons.shopping_bag), findsWidgets);
-        expect(find.text("Pulled"), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      "SeriesListTile gracefully displays ellipsis placeholder instead of 'Unknown' when year is null or zero",
-      (tester) async {
-        const seriesWithoutYear = SeriesList(
-          id: 999,
-          name: "Action Comics",
-          yearBegan: null,
-          volume: 1,
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              seriesStreamProvider(
-                999,
-              ).overrideWith((ref) => Stream.value(null)),
-              cachedSeriesIssueCountProvider(
-                999,
-              ).overrideWith((ref) => Stream.value(null)),
-              seriesCoverImageProvider(
-                999,
-              ).overrideWith((ref) => Stream.value(null)),
-            ],
-            child: const MaterialApp(
-              home: Scaffold(body: SeriesListTile(series: seriesWithoutYear)),
-            ),
-          ),
-        );
-
-        await tester.pump();
-
-        // Must not display "Unknown"
-        expect(find.text("Unknown"), findsNothing);
-        // Displays ellipsis placeholder "…"
-        expect(find.text("…"), findsWidgets);
-
-        await tester.pumpWidget(const SizedBox());
-        await tester.pump(const Duration(milliseconds: 100));
-      },
-    );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
 
     testWidgets(
       "SmartEntityImage and PersonCard reactively display creator avatar when image is populated",

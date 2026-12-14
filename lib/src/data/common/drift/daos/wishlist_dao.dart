@@ -1,5 +1,6 @@
 import "package:drift/drift.dart";
 import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/data/common/drift/series_cover_query.dart";
 import "package:takion/src/data/common/drift/daos/library_item_dao.dart";
 
 part "wishlist_dao.g.dart";
@@ -9,41 +10,42 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
     with _$WishlistDaoMixin {
   WishlistDao(super.db);
 
-  Stream<List<WishlistItem>> watchAll() {
-    return (select(wishlistItems)
-          ..where((t) => t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.priority, mode: OrderingMode.asc),
-            (t) => OrderingTerm(expression: t.addedOn, mode: OrderingMode.desc),
-          ]))
-        .watch();
+  Stream<List<WishlistItem>> watchAll() =>
+      _active().watch().map(_withSeriesNames);
+
+  Stream<List<WishlistItem>> watchBySeries(int seriesId) =>
+      (_active()..where(wishlistItems.seriesId.equals(seriesId))).watch().map(
+        _withSeriesNames,
+      );
+
+  JoinedSelectStatement<HasResultSet, dynamic> _active() {
+    final series = attachedDatabase.metronSeries;
+    return select(wishlistItems).join([
+        leftOuterJoin(
+          series,
+          series.id.equalsExp(wishlistItems.seriesId),
+          useColumns: false,
+        ),
+      ])
+      ..addColumns([series.name])
+      ..where(wishlistItems.deletedAt.isNull())
+      ..orderBy([
+        OrderingTerm.asc(wishlistItems.priority),
+        OrderingTerm.desc(wishlistItems.addedOn),
+      ]);
   }
 
-  Stream<List<WishlistItem>> watchBySeries(int seriesId) {
-    return (select(wishlistItems)
-          ..where((t) => t.seriesId.equals(seriesId) & t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.priority, mode: OrderingMode.asc),
-            (t) => OrderingTerm(expression: t.addedOn, mode: OrderingMode.desc),
-          ]))
-        .watch();
-  }
+  /// The name saved with an item is the one Metron sent for it, which does not
+  /// say whether it is a collected edition.
+  List<WishlistItem> _withSeriesNames(List<TypedResult> rows) => [
+    for (final row in rows)
+      row
+          .readTable(wishlistItems)
+          .copyWith(seriesName: row.read(attachedDatabase.metronSeries.name)),
+  ];
 
-  Stream<WishlistItem?> watchItem(int id) {
-    return (select(
-      wishlistItems,
-    )..where((t) => t.id.equals(id))).watchSingleOrNull();
-  }
-
-  Future<List<WishlistItem>> getAll() {
-    return (select(wishlistItems)
-          ..where((t) => t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm(expression: t.priority, mode: OrderingMode.asc),
-            (t) => OrderingTerm(expression: t.addedOn, mode: OrderingMode.desc),
-          ]))
-        .get();
-  }
+  Future<List<WishlistItem>> getAll() async =>
+      _withSeriesNames(await _active().get());
 
   Future<WishlistItem?> getById(int id) {
     return (select(
@@ -58,24 +60,24 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
     return results.isEmpty ? null : results.first;
   }
 
-  Future<List<WishlistItem>> getByIssueIds(List<int> issueIds) {
+  /// Set [includeDeleted] to also get items whose removal has not been sent.
+  Future<List<WishlistItem>> getByIssueIds(
+    List<int> issueIds, {
+    bool includeDeleted = false,
+  }) {
     if (issueIds.isEmpty) return Future.value([]);
-    return (select(
-      wishlistItems,
-    )..where((t) => t.issueId.isIn(issueIds) & t.deletedAt.isNull())).get();
+    final query = select(wishlistItems)..where((t) => t.issueId.isIn(issueIds));
+    if (!includeDeleted) query.where((t) => t.deletedAt.isNull());
+    return query.get();
   }
 
   Future<int> getItemCount() async {
     final countExp = wishlistItems.id.count();
-    final query = selectOnly(wishlistItems)..addColumns([countExp]);
+    final query = selectOnly(wishlistItems)
+      ..addColumns([countExp])
+      ..where(wishlistItems.deletedAt.isNull());
     final result = await query.map((row) => row.read(countExp)).getSingle();
     return result ?? 0;
-  }
-
-  Future<List<WishlistItem>> getBySyncStatus(String syncStatus) {
-    return (select(
-      wishlistItems,
-    )..where((t) => t.syncStatus.equals(syncStatus))).get();
   }
 
   Stream<Map<int, String>> watchSyncStatusSummaryBySeries() {
@@ -96,10 +98,6 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
       return result;
     });
   }
-
-  Future<WishlistItem?> getByLocalId(String localId) => (select(
-    wishlistItems,
-  )..where((t) => t.localId.equals(localId))).getSingleOrNull();
 
   Future<void> applyOptimisticDelete(int id) async {
     final now = DateTime.now().toUtc().toIso8601String();
@@ -150,11 +148,6 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
     return (delete(wishlistItems)..where((t) => t.id.isIn(ids))).go();
   }
 
-  Future<int> batchDeleteByIssueIds(List<int> issueIds) {
-    if (issueIds.isEmpty) return Future.value(0);
-    return (delete(wishlistItems)..where((t) => t.issueId.isIn(issueIds))).go();
-  }
-
   Future<int> clearAll() {
     return delete(wishlistItems).go();
   }
@@ -185,15 +178,22 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
 
   Future<List<SeriesSummaryDataRow>> getSeriesSummaries() async {
     final countCol = attachedDatabase.wishlistItems.id.count();
+    // The name saved with the item, for series that are not stored.
+    final savedNameCol = attachedDatabase.wishlistItems.seriesName.max();
+    final coverUrlCol = seriesCoverOrFallback(
+      attachedDatabase,
+      attachedDatabase.wishlistItems.seriesId,
+    );
     final query = selectOnly(attachedDatabase.wishlistItems)
       ..addColumns([
         attachedDatabase.wishlistItems.seriesId,
         countCol,
+        savedNameCol,
         attachedDatabase.metronSeries.name,
         attachedDatabase.metronSeries.volume,
         attachedDatabase.metronSeries.yearBegan,
         attachedDatabase.metronSeries.issueCount,
-        attachedDatabase.metronSeries.computedCoverUrl,
+        coverUrlCol,
       ])
       ..join([
         leftOuterJoin(
@@ -204,23 +204,29 @@ class WishlistDao extends DatabaseAccessor<AppDatabase>
         ),
       ]);
 
-    query.where(attachedDatabase.wishlistItems.seriesId.isBiggerThanValue(0));
+    query.where(
+      attachedDatabase.wishlistItems.seriesId.isBiggerThanValue(0) &
+          attachedDatabase.wishlistItems.deletedAt.isNull(),
+    );
     query.groupBy([attachedDatabase.wishlistItems.seriesId]);
 
     final rows = await query.get();
 
     return rows.map((row) {
       final seriesId = row.read(attachedDatabase.wishlistItems.seriesId) ?? 0;
-      final name = row.read(attachedDatabase.metronSeries.name);
+      final name =
+          row.read(attachedDatabase.metronSeries.name) ??
+          row.read(savedNameCol);
       final vol = row.read(attachedDatabase.metronSeries.volume);
       final year = row.read(attachedDatabase.metronSeries.yearBegan);
       final totalIssues = row.read(attachedDatabase.metronSeries.issueCount);
-      final coverUrl = row.read(attachedDatabase.metronSeries.computedCoverUrl);
+      final coverUrl = row.read(coverUrlCol);
       final catCount = row.read(countCol) ?? 0;
 
       return SeriesSummaryDataRow(
         seriesId: seriesId,
-        seriesName: (name != null && name.isNotEmpty)
+        seriesName:
+            (name != null && name.isNotEmpty && name != "Unknown Series")
             ? name
             : "Series $seriesId",
         volume: vol,

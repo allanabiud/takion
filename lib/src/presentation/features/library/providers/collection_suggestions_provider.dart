@@ -4,7 +4,6 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/core/logging/app_logger.dart";
 
 class SuggestionIssueTileData {
   const SuggestionIssueTileData({
@@ -41,7 +40,8 @@ LibraryItem _randomLibraryItemByPredicate(
   throw StateError(emptyError);
 }
 
-LibraryItem _pickStableUnreadSuggestion(List<LibraryItem> items) {
+/// The first unread comic of one series. [step] moves on to the next series.
+LibraryItem _pickUnreadSuggestion(List<LibraryItem> items, int step) {
   final unread = items.where((item) {
     final isCollected = item.ownershipStatus == LibraryOwnershipStatus.owned;
     final isWishlisted =
@@ -70,96 +70,40 @@ LibraryItem _pickStableUnreadSuggestion(List<LibraryItem> items) {
     if (bySeries != 0) return bySeries;
     return a.metronIssueId.compareTo(b.metronIssueId);
   });
-  return candidates.first;
+  return candidates[step % candidates.length];
 }
 
-Future<IssueList> _toSuggestionIssueList(Ref ref, LibraryItem item) async {
-  final localCatalog = ref.read(localCatalogRepositoryProvider);
-  try {
-    final localIssue = await localCatalog.getIssue(item.metronIssueId);
-    if (localIssue != null &&
-        localIssue.seriesId != null &&
-        localIssue.seriesId! > 0) {
-      final localSeries = await localCatalog.getSeries(localIssue.seriesId!);
-      if (localSeries != null && localSeries.name.trim().isNotEmpty) {
-        final sName = localSeries.name.trim();
-        final num = localIssue.number.trim();
-        final title = num.isNotEmpty ? "$sName #$num" : sName;
-        return IssueList(
-          id: localIssue.id,
-          name: title,
-          number: localIssue.number,
-          series: Series(
-            id: localSeries.id,
-            name: sName,
-            volume: localSeries.volume,
-            yearBegan: localSeries.yearBegan,
-          ),
-          coverDate: localIssue.coverDate,
-          storeDate: localIssue.storeDate,
-          image: localIssue.imageUrl,
-          modified: localIssue.modified,
-        );
-      }
-    }
-  } catch (_) {}
-
-  final catalogRepository = ref.read(catalogRepositoryProvider);
-  try {
-    final details = await catalogRepository.getIssueDetails(item.metronIssueId);
-    final seriesName = details.series?.name.trim();
-    final issueNumber = details.number.trim();
-    final title = seriesName != null && seriesName.isNotEmpty
-        ? "$seriesName #$issueNumber"
-        : (issueNumber.isNotEmpty
-              ? "Issue #$issueNumber"
-              : "Issue #${item.metronIssueId}");
-
-    return IssueList(
-      id: details.id,
-      name: title,
-      number: details.number,
-      series: details.series == null
-          ? null
-          : Series(
-              id: details.series!.id,
-              name: details.series!.name,
-              volume: details.series!.volume,
-              yearBegan: details.series!.yearBegan,
-              publisherName: details.publisher?.name,
-              description: details.description,
-            ),
-      coverDate: details.coverDate,
-      storeDate: details.storeDate,
-      image: details.image,
-      modified: details.modified,
-    );
-  } catch (e) {
-    AppLogger.warning("Failed to load suggestion issue details", error: e);
-    return IssueList(
-      id: item.metronIssueId,
-      name: "Issue #${item.metronIssueId}",
-      number: "",
-      series: Series(
-        id: item.metronSeriesId,
-        name: "Series ${item.metronSeriesId}",
-        volume: null,
-        yearBegan: null,
-      ),
-      coverDate: null,
-      storeDate: null,
-      image: null,
-      modified: item.updatedAt,
-    );
-  }
-}
-
-Future<SuggestionIssueTileData> _toSuggestionTileData(
+/// [item] with the names and cover that are stored, or null when its series is
+/// not known yet. A sync brings the names, so Metron is not asked for them.
+Future<SuggestionIssueTileData?> _toSuggestionTileData(
   Ref ref,
   LibraryItem item,
 ) async {
+  final catalog = ref.read(localCatalogRepositoryProvider);
+  final issue = await catalog.getIssue(item.metronIssueId);
+  final series = await catalog.getSeries(
+    issue?.seriesId ?? item.metronSeriesId,
+  );
+  final seriesName = series?.name.trim() ?? "";
+  if (series == null || seriesName.isEmpty) return null;
+
+  final number = issue?.number.trim() ?? "";
   return SuggestionIssueTileData(
-    issue: await _toSuggestionIssueList(ref, item),
+    issue: IssueList(
+      id: item.metronIssueId,
+      name: number.isEmpty ? seriesName : "$seriesName #$number",
+      number: number,
+      series: Series(
+        id: series.id,
+        name: seriesName,
+        volume: series.volume,
+        yearBegan: series.yearBegan,
+      ),
+      coverDate: issue?.coverDate,
+      storeDate: issue?.storeDate,
+      image: issue?.imageUrl,
+      modified: issue?.modified,
+    ),
     collectionItemId: item.id.hashCode,
     isCollected:
         item.ownershipStatus == LibraryOwnershipStatus.owned &&
@@ -169,10 +113,23 @@ Future<SuggestionIssueTileData> _toSuggestionTileData(
   );
 }
 
+/// How often the user asked for another comic to read.
+class ReadNextStep extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void showAnother() => state++;
+}
+
+final readNextStepProvider = NotifierProvider<ReadNextStep, int>(
+  ReadNextStep.new,
+);
+
 final readingSuggestionProvider = FutureProvider<LibraryItem?>((ref) async {
+  final step = ref.watch(readNextStepProvider);
   final items = await ref.watch(allLibraryItemsProvider.future);
   try {
-    return _pickStableUnreadSuggestion(items);
+    return _pickUnreadSuggestion(items, step);
   } on StateError {
     return null;
   }

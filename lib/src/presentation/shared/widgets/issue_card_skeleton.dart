@@ -1,25 +1,33 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/cover_card.dart";
 import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 
 /// Mirrors an [IssueCard] instead of using one tall placeholder rectangle.
 class IssueCardSkeleton extends StatelessWidget {
-  const IssueCardSkeleton({super.key, this.width = 120});
+  const IssueCardSkeleton({super.key, this.hasName = true});
 
-  final double width;
+  /// Whether a name follows the number.
+  final bool hasName;
 
   @override
   Widget build(BuildContext context) {
-    final coverHeight = width / (2 / 3);
     return SizedBox(
-      width: width,
+      width: CoverCard.widthOf(context),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SkeletonBox(width: width, height: coverHeight, borderRadius: 8),
-          const SizedBox(height: 6),
-          SkeletonBox(width: width * .7, height: 12, borderRadius: 4),
-          const SizedBox(height: 8),
-          SkeletonBox(width: width * .85, height: 14, borderRadius: 4),
+          const AspectRatio(
+            aspectRatio: 2 / 3,
+            child: SkeletonBox(borderRadius: AppRadius.coverCard),
+          ),
+          const VGap(10),
+          const SkeletonBox(width: 50, height: 16, borderRadius: 4),
+          if (hasName) ...[
+            const VGap(10),
+            const SkeletonBox(width: 90, height: 12, borderRadius: 4),
+          ],
         ],
       ),
     );

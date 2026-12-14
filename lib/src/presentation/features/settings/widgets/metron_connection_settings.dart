@@ -1,20 +1,23 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/core/auth/auth_provider.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
-import "package:takion/src/core/sync/periodic_sync_manager.dart";
-
-import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/core/auth/auth_provider.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/data/common/drift/database.dart";
+import "package:takion/src/core/sync/periodic_sync_manager.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/features/sync/sync_pill.dart";
+import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
+import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/rate_limit_status_provider.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 Future<void> disconnectMetronAccount(
   BuildContext context,
@@ -78,20 +81,27 @@ class _MetronConnectionContentState
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "ACCOUNT",
-                style: theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Text(
+                  "Account",
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const VGap(8),
               AnimatedSize(
-                duration: const Duration(milliseconds: 400),
+                duration: AppMotion.of(
+                  context,
+                  const Duration(milliseconds: 400),
+                ),
                 curve: Curves.easeInOutCubic,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 450),
+                  duration: AppMotion.of(
+                    context,
+                    const Duration(milliseconds: 450),
+                  ),
                   switchInCurve: Curves.easeOutBack,
                   switchOutCurve: Curves.easeInCubic,
                   transitionBuilder: (child, animation) {
@@ -122,9 +132,9 @@ class _MetronConnectionContentState
             ],
           ),
           if (isConnected) ...[
-            const SizedBox(height: 16),
+            const VGap(24),
             const _MetronSyncCard(),
-            const SizedBox(height: 16),
+            const VGap(24),
             const _ApiUsageCard(),
           ],
         ],
@@ -198,9 +208,10 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
       final result = await syncManager.syncAll(forceFullSync: true);
       if (!mounted) return;
       if (result.hasError) {
+        AppLogger.warning("Manual sync failed", error: result.errorMessage);
         TakionAlerts.error(
           context,
-          result.errorMessage ?? "Sync completed with errors",
+          "Not everything could be synced. Try again in a moment.",
         );
       } else {
         TakionAlerts.success(context, "Metron sync complete");
@@ -237,166 +248,104 @@ class _MetronSyncCardState extends ConsumerState<_MetronSyncCard>
     final rateLimitState = ref.watch(rateLimitStatusProvider);
     final isRateLimited = isSyncing && rateLimitState.burstRemaining <= 0;
 
-    final String syncSubtitleText;
-    final TextStyle? syncSubtitleStyle;
+    final String subtitle;
+    Color? subtitleColor;
     if (isRateLimited) {
-      syncSubtitleText =
-          "Rate limit reached (${rateLimitState.burstLimit} req/min) · Waiting for next slot...";
-      syncSubtitleStyle = theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.tertiary,
-        fontWeight: FontWeight.w500,
-      );
+      subtitle =
+          "Metron allows ${rateLimitState.burstLimit} requests a minute. "
+          "Waiting for the next one.";
+      subtitleColor = theme.colorScheme.tertiary;
     } else if (isSyncing) {
-      syncSubtitleText = "Please wait while data is synchronizing";
-      syncSubtitleStyle = null;
+      subtitle = syncState.currentPhase ?? "Please wait";
     } else if (syncState.hasError) {
-      syncSubtitleText =
-          syncState.errorMessage ?? "An error occurred during sync";
-      syncSubtitleStyle = theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.error,
-      );
+      subtitle = syncState.errorMessage ?? "Something went wrong";
+      subtitleColor = theme.colorScheme.error;
     } else if (pendingCount > 0) {
-      syncSubtitleText =
-          "$pendingCount change${pendingCount == 1 ? '' : 's'} not synced";
-      syncSubtitleStyle = theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.tertiary,
-        fontWeight: FontWeight.w500,
-      );
+      subtitle = pendingCount == 1
+          ? "1 change to send"
+          : "$pendingCount changes to send";
+      subtitleColor = theme.colorScheme.tertiary;
     } else {
-      syncSubtitleText = "No changes to sync";
-      syncSubtitleStyle = null;
+      subtitle = "Everything is sent";
     }
 
-    final statusColor = syncState.hasError
-        ? theme.colorScheme.error
-        : isSyncing
-        ? theme.colorScheme.tertiary
-        : theme.colorScheme.primary;
-
-    return buildSettingsGroup(context, "Metron Synchronization", [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: isSyncing
-            ? RotationTransition(
-                turns: _syncRotation,
-                child: Icon(Icons.sync, color: theme.colorScheme.primary),
-              )
-            : Icon(
-                syncState.hasError
-                    ? Icons.sync_problem
-                    : Icons.cloud_done_outlined,
-                color: statusColor,
-              ),
-        title: Text(
-          isSyncing
-              ? (syncState.currentPhase ?? "Syncing with Metron...")
-              : syncState.hasError
-              ? "Sync Error"
-              : "Metron Sync",
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(syncSubtitleText, style: syncSubtitleStyle),
-      ),
-      if (isRateLimited)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(
-            children: [
-              Icon(
-                Icons.hourglass_top_rounded,
-                size: 14,
-                color: theme.colorScheme.tertiary,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  "Metron limit: ${rateLimitState.burstLimit} requests/min. Pacing automatically to prevent errors.",
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.tertiary,
-                  ),
-                ),
-              ),
-            ],
+    return buildSettingsGroup(context, "Sync", [
+      SettingsRow(
+        leading: RotationTransition(
+          turns: _syncRotation,
+          child: Icon(
+            isSyncing
+                ? Icons.sync
+                : syncState.hasError
+                ? Icons.sync_problem
+                : Icons.cloud_done_outlined,
+            color: syncState.hasError
+                ? theme.colorScheme.error
+                : theme.colorScheme.primary,
           ),
         ),
-      const SizedBox(height: 12),
-      SizedBox(
-        width: double.infinity,
-        child: FilledButton.tonal(
+        title: isSyncing
+            ? "Syncing"
+            : syncState.hasError
+            ? "Sync failed"
+            : "Synced with Metron",
+        subtitleWidget: Text(subtitle, style: TextStyle(color: subtitleColor)),
+        below: FilledButton.tonal(
           onPressed: isSyncing ? null : _triggerMetronSync,
-          child: isSyncing
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text("Sync Now"),
+          child: const Text("Sync now"),
         ),
-      ),
-      const SizedBox(height: 12),
-      DropdownButtonFormField<int>(
-        initialValue: _syncFrequencyHours,
-        decoration: InputDecoration(
-          labelText: "Background Sync Schedule",
-          prefixIcon: const Icon(Icons.schedule, size: 20),
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        items: const [
-          DropdownMenuItem(value: 24, child: Text("Daily (Recommended)")),
-          DropdownMenuItem(value: 12, child: Text("Every 12 Hours")),
-          DropdownMenuItem(value: 6, child: Text("Every 6 Hours")),
-          DropdownMenuItem(value: 0, child: Text("Manual Only")),
-        ],
-        onChanged: (val) {
-          if (val != null) {
-            _updateSyncFrequency(val);
-          }
-        },
       ),
       if (failedCount > 0)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(
+        SettingsRow(
+          icon: Icons.error_outline,
+          isDestructive: true,
+          title: failedCount == 1
+              ? "1 change could not be sent"
+              : "$failedCount changes could not be sent",
+          below: Row(
+            spacing: 8,
             children: [
-              Icon(
-                Icons.error_outline,
-                size: 16,
-                color: theme.colorScheme.error,
-              ),
-              const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  "$failedCount change${failedCount == 1 ? '' : 's'} failed",
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                    fontWeight: FontWeight.w500,
-                  ),
+                child: OutlinedButton(
+                  onPressed: () => showSyncSheet(context),
+                  child: const Text("Details"),
                 ),
               ),
-              TextButton(
-                onPressed: () => _showFailedChangesSheet(context, ref),
-                child: const Text("Details"),
-              ),
-              TextButton(
-                onPressed: isSyncing
-                    ? null
-                    : () async {
-                        final queue = ref.read(offlineWriteQueueProvider);
-                        await queue.retryFailedEntries();
-                        if (context.mounted) {
-                          await _triggerMetronSync();
-                        }
-                      },
-                child: const Text("Retry"),
+              Expanded(
+                child: FilledButton.tonal(
+                  onPressed: isSyncing
+                      ? null
+                      : () async {
+                          final db = ref.read(driftDatabaseProvider);
+                          await db.outboxDao.retryFailedEntries();
+                          if (context.mounted) await _triggerMetronSync();
+                        },
+                  child: const Text("Try again"),
+                ),
               ),
             ],
           ),
         ),
+      SettingsRow(
+        icon: Icons.schedule,
+        title: "Sync in the background",
+        subtitle: switch (_syncFrequencyHours) {
+          0 => "Turned off",
+          24 => "Once a day",
+          final hours => "Every $hours hours",
+        },
+        below: ConnectedButtonGroup(
+          offColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          buttons: const [
+            ConnectedButton(value: 24, label: "Daily"),
+            ConnectedButton(value: 12, label: "12 h"),
+            ConnectedButton(value: 6, label: "6 h"),
+            ConnectedButton(value: 0, label: "Off"),
+          ],
+          selected: _syncFrequencyHours,
+          onSelected: _updateSyncFrequency,
+        ),
+      ),
     ]);
   }
 }
@@ -417,7 +366,7 @@ class _ApiUsageCard extends ConsumerWidget {
       _ => theme.colorScheme.error,
     };
 
-    return buildSettingsGroup(context, "API Usage", [
+    return buildSettingsPanel(context, "API usage", [
       Row(
         children: [
           Expanded(
@@ -441,10 +390,12 @@ class _ApiUsageCard extends ConsumerWidget {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: context.spaced(
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            ),
             decoration: BoxDecoration(
               color: progressColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.smallCover),
             ),
             child: Text(
               "${state.burstRemaining}/${state.burstLimit}",
@@ -456,18 +407,10 @@ class _ApiUsageCard extends ConsumerWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: LinearProgressIndicator(
-          value: ratio,
-          minHeight: 8,
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          valueColor: AlwaysStoppedAnimation(progressColor),
-        ),
-      ),
+      const VGap(12),
+      WavyProgress(value: ratio, color: progressColor),
       if (state.sustainedReset > 0)
-        Padding(
+        SpacedPadding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(
             children: [
@@ -487,192 +430,5 @@ class _ApiUsageCard extends ConsumerWidget {
           ),
         ),
     ]);
-  }
-}
-
-void _showFailedChangesSheet(BuildContext context, WidgetRef ref) {
-  TakionBottomSheet.show(
-    context: context,
-    title: "Failed Sync Changes",
-    child: _FailedChangesSheetContent(ref: ref),
-  );
-}
-
-class _FailedChangesSheetContent extends StatefulWidget {
-  final WidgetRef ref;
-  const _FailedChangesSheetContent({required this.ref});
-
-  @override
-  State<_FailedChangesSheetContent> createState() =>
-      _FailedChangesSheetContentState();
-}
-
-class _FailedChangesSheetContentState
-    extends State<_FailedChangesSheetContent> {
-  List<OutboxOperation>? _failedEntries;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadEntries();
-  }
-
-  Future<void> _loadEntries() async {
-    final db = widget.ref.read(driftDatabaseProvider);
-    final entries = await db.outboxDao.getFailedEntries();
-    if (mounted) {
-      setState(() {
-        _failedEntries = entries;
-        _isLoading = false;
-      });
-    }
-  }
-
-  String _formatOperation(OutboxOperation entry) {
-    final entity = switch (entry.entityType) {
-      "collection" => "Collection",
-      "subscription" || "pull_list" => "Pull List",
-      "wishlist" || "wish_list" => "Wishlist",
-      _ => entry.entityType,
-    };
-    final op = switch (entry.operation) {
-      "create" => "Add to",
-      "delete" => "Remove from",
-      "patch" || "update" => "Update in",
-      "scrobble" => "Mark read in",
-      "acquire" => "Acquire in",
-      _ => entry.operation,
-    };
-    final idStr = entry.entityRemoteId != null
-        ? " (#${entry.entityRemoteId})"
-        : " (Local #${entry.entityLocalId})";
-    return "$op $entity$idStr";
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    if (_isLoading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
-    final entries = _failedEntries ?? [];
-    if (entries.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: Text("No failed changes in queue")),
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          "The following changes could not be synced after multiple attempts. "
-          "Review the error reason below to resolve the issue, retry, or remove invalid items.",
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 12),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.45,
-          ),
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: entries.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (ctx, index) {
-              final entry = entries[index];
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.error_outline,
-                  color: theme.colorScheme.error,
-                  size: 20,
-                ),
-                title: Text(
-                  _formatOperation(entry),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.lastErrorMessage ?? "Unknown error",
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      "Attempted ${entry.attemptCount} times • State: ${entry.state}",
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  tooltip: "Remove from queue",
-                  onPressed: () async {
-                    final db = widget.ref.read(driftDatabaseProvider);
-                    await db.outboxDao.deleteById(entry.id);
-                    await _loadEntries();
-                    if (entries.length <= 1 && ctx.mounted) {
-                      Navigator.of(ctx).pop();
-                    }
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () async {
-                  final db = widget.ref.read(driftDatabaseProvider);
-                  await db.outboxDao.clearFailedEntries();
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                child: const Text("Clear All"),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton(
-                onPressed: () async {
-                  final db = widget.ref.read(driftDatabaseProvider);
-                  await db.outboxDao.retryFailedEntries();
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                    final syncManager = widget.ref.read(
-                      metronSyncManagerProvider,
-                    );
-                    syncManager.syncAll();
-                  }
-                },
-                child: const Text("Retry All"),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
   }
 }

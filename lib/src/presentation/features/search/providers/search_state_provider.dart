@@ -2,18 +2,22 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/storage/drift_database_provider.dart";
 
-const kSearchBarHeroTag = "discover-search-bar-hero";
-
 enum SearchTarget {
-  series,
-  issues,
-  characters,
-  creators,
-  universes,
-  imprints,
-  teams,
-  publishers,
-  arcs,
+  series("Series"),
+  issues("Issues"),
+  characters("Characters"),
+  creators("Creators"),
+  universes("Universes"),
+  imprints("Imprints"),
+  teams("Teams"),
+  publishers("Publishers"),
+  arcs("Arcs");
+
+  const SearchTarget(this.label);
+
+  final String label;
+
+  String get hint => "Search ${label.toLowerCase()}";
 }
 
 class SearchState {

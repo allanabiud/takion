@@ -1,11 +1,11 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_my_details_provider.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 Future<void> showEditMyDetailsSheet(
   BuildContext context,
@@ -32,7 +32,7 @@ Future<void> showEditMyDetailsSheet(
 
   await TakionBottomSheet.show<void>(
     context: context,
-    title: "My Details",
+    title: "My details",
     child: Consumer(
       builder: (context, ref, _) {
         final saveState = ref.watch(issueMyDetailsControllerProvider(issueId));
@@ -47,7 +47,7 @@ Future<void> showEditMyDetailsSheet(
                   children: [
                     Row(
                       children: [
-                        const Text("Quantity Owned"),
+                        const Text("Quantity owned"),
                         const Spacer(),
                         IconButton(
                           onPressed: saveState.isLoading
@@ -85,7 +85,7 @@ Future<void> showEditMyDetailsSheet(
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const VGap(10),
                     TextFormField(
                       readOnly: true,
                       controller: TextEditingController(
@@ -108,79 +108,70 @@ Future<void> showEditMyDetailsSheet(
                               }
                             },
                       decoration: const InputDecoration(
-                        labelText: "Purchase Date",
+                        labelText: "Purchase date",
                         suffixIcon: Icon(Icons.calendar_today_outlined),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<LibraryItemFormat?>(
-                            isExpanded: true,
-                            initialValue: format,
-                            decoration: const InputDecoration(
-                              labelText: "Format",
-                            ),
-                            hint: const Text("Select format"),
-                            items: const [
-                              DropdownMenuItem(
-                                value: null,
-                                child: Text("Not set"),
-                              ),
-                              DropdownMenuItem(
-                                value: LibraryItemFormat.print,
-                                child: Text("Print"),
-                              ),
-                              DropdownMenuItem(
-                                value: LibraryItemFormat.digital,
-                                child: Text("Digital"),
-                              ),
-                              DropdownMenuItem(
-                                value: LibraryItemFormat.both,
-                                child: Text("Both"),
-                              ),
-                            ],
-                            onChanged: saveState.isLoading
-                                ? null
-                                : (value) =>
-                                      setSheetState(() => format = value),
-                          ),
+                    const VGap(10),
+                    Text(
+                      "Format",
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const VGap(8),
+                    ConnectedButtonGroup<LibraryItemFormat?>(
+                      buttons: const [
+                        ConnectedButton(
+                          value: LibraryItemFormat.print,
+                          label: "Print",
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextFormField(
-                            controller: priceController,
-                            enabled: !saveState.isLoading,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: "Price Paid",
-                            ),
-                          ),
+                        ConnectedButton(
+                          value: LibraryItemFormat.digital,
+                          label: "Digital",
+                        ),
+                        ConnectedButton(
+                          value: LibraryItemFormat.both,
+                          label: "Both",
                         ),
                       ],
+                      selected: format,
+                      onSelected: (value) {
+                        if (saveState.isLoading) return;
+                        // Choosing it again leaves the format open.
+                        setSheetState(
+                          () => format = value == format ? null : value,
+                        );
+                      },
                     ),
-                    const SizedBox(height: 10),
+                    const VGap(14),
+                    TextFormField(
+                      controller: priceController,
+                      enabled: !saveState.isLoading,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: "Price paid",
+                      ),
+                    ),
+                    const VGap(10),
                     TextFormField(
                       controller: conditionController,
                       enabled: !saveState.isLoading,
                       decoration: const InputDecoration(
-                        labelText: "Condition Grade",
+                        labelText: "Condition grade",
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const VGap(10),
                     TextFormField(
                       controller: notesController,
                       enabled: !saveState.isLoading,
                       minLines: 2,
                       maxLines: 5,
                       decoration: const InputDecoration(
-                        labelText: "Additional Notes",
+                        labelText: "Additional notes",
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const VGap(16),
                     Row(
                       children: [
                         TextButton(
@@ -251,11 +242,9 @@ Future<void> showEditMyDetailsSheet(
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
+                                  child: StarLoader(),
                                 )
-                              : const Text("Save Details"),
+                              : const Text("Save details"),
                         ),
                       ],
                     ),
@@ -273,7 +262,7 @@ Future<void> showEditMyDetailsSheet(
                   if (item != null) ...[
                     _detailTile(
                       icon: Icons.inventory_2_outlined,
-                      label: "Quantity Owned",
+                      label: "Quantity owned",
                       value: item.quantityOwned.toString(),
                       theme: theme,
                     ),
@@ -288,14 +277,14 @@ Future<void> showEditMyDetailsSheet(
                     if (item.pricePaid != null)
                       _detailTile(
                         icon: Icons.attach_money,
-                        label: "Price Paid",
+                        label: "Price paid",
                         value: "\$${item.pricePaid!.toStringAsFixed(2)}",
                         theme: theme,
                       ),
                     if (item.purchaseDate != null)
                       _detailTile(
                         icon: Icons.calendar_month_outlined,
-                        label: "Purchase Date",
+                        label: "Purchase date",
                         value: DateFormatter.comicDate(item.purchaseDate!),
                         theme: theme,
                       ),
@@ -303,7 +292,7 @@ Future<void> showEditMyDetailsSheet(
                         item.conditionGrade!.trim().isNotEmpty)
                       _detailTile(
                         icon: Icons.checklist_outlined,
-                        label: "Condition Grade",
+                        label: "Condition grade",
                         value: item.conditionGrade!.trim(),
                         theme: theme,
                       ),
@@ -315,7 +304,7 @@ Future<void> showEditMyDetailsSheet(
                         theme: theme,
                       ),
                   ] else ...[
-                    Padding(
+                    SpacedPadding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Center(
                         child: Text(
@@ -325,7 +314,7 @@ Future<void> showEditMyDetailsSheet(
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
@@ -350,7 +339,7 @@ Widget _detailTile({
   required String value,
   required ThemeData theme,
 }) {
-  return Padding(
+  return SpacedPadding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +349,7 @@ Widget _detailTile({
           height: 36,
           decoration: BoxDecoration(
             color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.smallCover),
           ),
           child: Icon(
             icon,
@@ -368,7 +357,7 @@ Widget _detailTile({
             color: theme.colorScheme.onPrimaryContainer,
           ),
         ),
-        const SizedBox(width: 12),
+        const HGap(12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -396,19 +385,15 @@ Widget _detailTile({
 void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
   TakionBottomSheet.show<void>(
     context: context,
-    title: "Reading History",
+    title: "Reading history",
     child: Consumer(
       builder: (context, ref, _) {
         final detailsAsync = ref.watch(issueMyDetailsProvider(issueId));
         return detailsAsync.when(
           loading: () => const Center(
-            child: Padding(
+            child: SpacedPadding(
               padding: EdgeInsets.all(24),
-              child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: SizedBox(width: 16, height: 16, child: StarLoader()),
             ),
           ),
           error: (e, _) => Text(
@@ -432,37 +417,44 @@ void showReadingHistorySheet(BuildContext context, WidgetRef ref, int issueId) {
                       itemBuilder: (context, index) {
                         final log = logs[index];
                         final dt = DateFormatter.comicDateTime(log.readAt);
-                        return ListTile(
-                          title: Text(dt),
-                          subtitle: (log.notes?.trim().isNotEmpty ?? false)
-                              ? Text(log.notes!.trim())
-                              : null,
-                          trailing: IconButton(
-                            tooltip: "Delete read log",
-                            onPressed: () {
-                              ref
-                                  .read(
-                                    issueMyDetailsControllerProvider(
-                                      issueId,
-                                    ).notifier,
-                                  )
-                                  .deleteReadLogById(log.id);
-                              ref.invalidate(issueMyDetailsProvider(issueId));
-                            },
-                            icon: const Icon(Icons.delete_outline),
+                        return GroupedSurface(
+                          isFirst: index == 0,
+                          isLast: index == logs.length - 1,
+                          horizontalMargin: 0,
+                          color: SheetRows.color(context),
+                          child: SettingsRow(
+                            icon: Icons.check_circle_outline,
+                            title: dt,
+                            subtitle: (log.notes?.trim().isNotEmpty ?? false)
+                                ? log.notes!.trim()
+                                : null,
+                            trailing: IconButton(
+                              tooltip: "Delete read log",
+                              onPressed: () {
+                                ref
+                                    .read(
+                                      issueMyDetailsControllerProvider(
+                                        issueId,
+                                      ).notifier,
+                                    )
+                                    .deleteReadLogById(log.id);
+                                ref.invalidate(issueMyDetailsProvider(issueId));
+                              },
+                              icon: const Icon(Icons.delete_outline),
+                            ),
                           ),
                         );
                       },
                     ),
                   ),
-                const SizedBox(height: 16),
+                const VGap(16),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.tonalIcon(
                     onPressed: () => showLogReadPicker(context, ref, issueId),
                     icon: const Icon(Icons.add, size: 18, weight: 700),
                     label: const Text(
-                      "Log Read",
+                      "Log read",
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),

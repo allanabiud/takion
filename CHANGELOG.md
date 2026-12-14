@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [3.0.0] - 2026-12-14
+
+### Added
+
+- A new look for the whole app, with 12 color schemes, a dynamic one from your wallpaper among them, and a compact layout.
+- Home screen widgets: this week's pulls as covers or as a list, what to read next with a button to mark it as read, and your reading streak with a calendar.
+- A Home you can customize, with new sections for your reading week, suggestions and wishlist releases.
+- One Stats page with periods, comparisons, streaks, goals, top lists and collection value.
+- Share your stats as pictures. Choose which ones from the Stats page.
+- New welcome pages. You can use the app while your library is still being fetched.
+- Undo when you mark a comic read or unread, remove it, or change several at once.
+- Select several comics in releases and My pulls to collect them or mark them read.
+- Skip single comics in My pulls.
+- Subscriptions are a list with each series' next comic and how long until it is out, sorted by next release, and a filter for ongoing and ended ones.
+- Reading lists: add comics by range, import and export them, and follow a story arc as a list.
+- A sync label that shows what is waiting to be sent. It replaces the banners.
+- Search shows your own library first.
+- Progress shown as a row of comics, or in words for a series with just one.
+- Zoom in on covers, and browse a comic's other covers.
+- Send a report from Settings when something goes wrong. It holds no tokens or email addresses.
+
+### Changed
+
+- Far fewer requests to Metron. Covers of a large new library fill in gradually.
+- Pages you have opened work offline, and large libraries open faster.
+- All details pages share one layout.
+- Collected editions have their format in the title, such as Absolute Batman TPB #1.
+- The scanner's pull list action subscribes to the series, because Metron only pulls whole series.
+- Better support for large text.
+
+### Fixed
+
+- Too many requests for single comics, series and lists, which could get you banned by Metron.
+- The app not opening after an update from version 1. Your library is kept and sent to Metron.
+- Reads, ratings, wishlist changes and subscriptions that never reached Metron, or were lost when made offline.
+- Syncs undoing changes, bringing back removed comics or clearing wishlist notes.
+- Reads and removals from other devices missing from your library and stats.
+- Pulled comics and the weekly reminder being out of date.
+- Google Drive backups being replaced or running when turned off.
+- Reads missing on Metron after restoring an old backup.
+- Wrong numbers on the Library, Read, Unread and Unrated pages. They now count only your own comics.
+- Missing covers, series shown as a number, and flickering.
+
 ## [2.2.2] - 2026-11-09
 
 ### Fixed

@@ -1,5 +1,7 @@
 import "dart:convert";
 
+import "package:takion/src/core/sync/adapters/remote_sync_adapter.dart";
+
 class SyncCursorState {
   const SyncCursorState({
     this.watermark,
@@ -33,7 +35,11 @@ class SyncCursorState {
   final DateTime? scanStartedAt;
   final Map<String, dynamic> extra;
 
-  bool get hasActiveScan => scanId != null;
+  bool canResume(DateTime now) =>
+      nextUrl != null &&
+      scanId != null &&
+      scanStartedAt != null &&
+      now.difference(scanStartedAt!) < maxScanAge;
 
   Map<String, dynamic> toJson() => {
     if (watermark != null) "watermark": watermark!.toUtc().toIso8601String(),

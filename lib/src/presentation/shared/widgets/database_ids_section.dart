@@ -1,7 +1,9 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
-import "package:takion/src/presentation/shared/widgets/section_header.dart";
+import "package:takion/src/presentation/shared/widgets/details_property_card.dart";
 
+/// The numbers other comic databases know this page by. Tap one to copy it.
 class DatabaseIdsSection extends StatelessWidget {
   const DatabaseIdsSection({
     super.key,
@@ -19,56 +21,34 @@ class DatabaseIdsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final entries = <Widget>[];
-
-    void addEntry(String label, String value) {
-      entries.add(
-        Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withValues(
-              alpha: 0.4,
-            ),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Text(
-            "$label $value",
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontFamily: "monospace",
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      );
-    }
-
-    addEntry("Metron", "$metronId");
-    if (comicVineId != null) addEntry("CV", "$comicVineId");
-    if (gcdId != null) addEntry("GCD", "$gcdId");
-
-    final formattedDate = modifiedAt != null
-        ? DateFormatter.isoDateTime(modifiedAt!)
-        : null;
+    final items = [
+      for (final (label, id) in [
+        ("Metron", metronId),
+        ("Comic Vine", comicVineId),
+        ("GCD", gcdId),
+      ])
+        if (id != null)
+          DetailPropertyItem(label: label, value: "$id", isCopyable: true),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: "DATABASE IDS"),
-        const SizedBox(height: 12),
-        Wrap(spacing: 6, runSpacing: 6, children: entries),
-        if (formattedDate != null) ...[
-          const SizedBox(height: 16),
-          Text(
-            "Last modified: $formattedDate",
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontStyle: FontStyle.italic,
-              color: theme.colorScheme.onSurfaceVariant,
+        DetailsPropertyCard(
+          title: "Database IDs",
+          columns: items.length,
+          items: items,
+        ),
+        if (modifiedAt case final date?)
+          SpacedPadding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+            child: Text(
+              "Last changed on Metron ${DateFormatter.comicDate(date)}",
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ],
       ],
     );
   }

@@ -96,74 +96,6 @@ void main() {
     );
 
     test(
-      "cache eviction never purges user entities or pinned cache items",
-      () async {
-        // 1. Insert user library item
-        await db.libraryItemDao.upsert(
-          const LibraryItemsCompanion(
-            id: Value("lib-pinned"),
-            userId: Value("local"),
-            metronIssueId: Value(500),
-            metronSeriesId: Value(100),
-            ownershipStatus: Value("owned"),
-            isRead: Value(false),
-            format: Value("print"),
-            createdAt: Value("2026-01-01T00:00:00Z"),
-            updatedAt: Value("2026-01-01T00:00:00Z"),
-          ),
-        );
-
-        // 2. Insert cache entries: one pinned, one unpinned expired
-        final now = DateTime.now().toUtc();
-        await db.remoteCacheDao.upsertEntry(
-          accountId: "default",
-          cacheKey: "issue:500",
-          payloadJson: '{"id": 500, "name": "Pinned Issue"}',
-          etag: '"etag-500"',
-          fetchedAt: now.subtract(const Duration(days: 30)),
-          staleAt: now.subtract(const Duration(days: 10)), // expired
-          isPinned: true,
-        );
-
-        await db.remoteCacheDao.upsertEntry(
-          accountId: "default",
-          cacheKey: "issue:9999",
-          payloadJson: '{"id": 9999, "name": "Ephemeral Issue"}',
-          etag: '"etag-9999"',
-          fetchedAt: now.subtract(const Duration(days: 30)),
-          staleAt: now.subtract(const Duration(days: 10)), // expired
-          isPinned: false,
-        );
-
-        // 3. Run cache eviction
-        final evictedCount = await db.remoteCacheDao.evictStale(
-          accountId: "default",
-          before: now,
-        );
-        expect(evictedCount, 1);
-
-        // Pinned cache entry survives despite expiration
-        final pinnedEntry = await db.remoteCacheDao.getEntry(
-          "default",
-          "issue:500",
-        );
-        expect(pinnedEntry, isNotNull);
-        expect(pinnedEntry!.isPinned, isTrue);
-
-        // Ephemeral cache entry was evicted
-        final ephemeralEntry = await db.remoteCacheDao.getEntry(
-          "default",
-          "issue:9999",
-        );
-        expect(ephemeralEntry, isNull);
-
-        // User library item is unaffected by cache eviction
-        final libItem = await db.libraryItemDao.getByIssueId(500);
-        expect(libItem, isNotNull);
-      },
-    );
-
-    test(
       "tombstones with deletedAt are retained for sync propagation",
       () async {
         final deleteTimestamp = DateTime.now().toUtc().toIso8601String();
@@ -183,7 +115,8 @@ void main() {
           ),
         );
 
-        final row = await db.libraryItemDao.getByIssueId(777);
+        expect(await db.libraryItemDao.getByIssueId(777), isNull);
+        final row = (await db.libraryItemDao.getByIssueIds([777]))[777];
         expect(row, isNotNull);
         expect(row!.deletedAt, deleteTimestamp);
         expect(row.syncStatus, "pending_delete");

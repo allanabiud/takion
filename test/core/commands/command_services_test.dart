@@ -66,8 +66,9 @@ void main() {
         );
 
         // User marks as read and gives rating 5 before remote sync occurs
-        await collectionService.setCollectionState(
+        await collectionService.addToCollection(
           issueId: 1002,
+          seriesId: 50,
           isRead: true,
           rating: 5,
         );
@@ -130,7 +131,7 @@ void main() {
             jsonDecode(ready.first.payloadJson) as Map<String, dynamic>;
         expect(payload["issue"], 2001);
         expect(payload["rating"], 4);
-        expect(payload["date_read"], "2026-10-26");
+        expect(payload["date_read"], "2026-10-26T00:00:00.000Z");
       },
     );
   });

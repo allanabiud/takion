@@ -1,10 +1,11 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/metron_reading_lists_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
 
 void main() {
   testWidgets(
@@ -26,12 +27,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            readingListEffectiveStatusProvider.overrideWith(
-              (ref, l) => const AsyncValue.data((
-                readCount: 0,
-                totalCount: 0,
-                progress: 0.0,
-              )),
+            readingListProgressProvider.overrideWith(
+              (ref, l) => (readCount: 0, totalCount: 0),
             ),
             isReadingListFavoriteProvider.overrideWith(
               (ref, id) => Stream.value(false),
@@ -76,12 +73,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            readingListEffectiveStatusProvider.overrideWith(
-              (ref, l) => const AsyncValue.data((
-                readCount: 0,
-                totalCount: 0,
-                progress: 0.0,
-              )),
+            readingListProgressProvider.overrideWith(
+              (ref, l) => (readCount: 0, totalCount: 0),
             ),
             isReadingListFavoriteProvider.overrideWith(
               (ref, id) => Stream.value(false),
@@ -127,12 +120,11 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            readingListEffectiveStatusProvider.overrideWith(
-              (ref, l) => const AsyncValue.data((
-                readCount: 0,
-                totalCount: 0,
-                progress: 0.0,
-              )),
+            metronListPreviewProvider.overrideWith(
+              (ref, id) => Stream.value(const []),
+            ),
+            readingListProgressProvider.overrideWith(
+              (ref, l) => (readCount: 0, totalCount: 0),
             ),
             isReadingListFavoriteProvider.overrideWith(
               (ref, id) => Stream.value(false),
@@ -155,7 +147,8 @@ void main() {
 
       expect(find.text("Secret Wars"), findsOneWidget);
       expect(find.text("Added"), findsNothing);
-      expect(find.text("EVENT • CMRO"), findsOneWidget);
+      expect(find.text("Event"), findsOneWidget);
+      expect(find.text("CMRO"), findsOneWidget);
     },
   );
 }

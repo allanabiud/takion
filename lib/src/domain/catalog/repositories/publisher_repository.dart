@@ -3,18 +3,15 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class PublisherRepository {
-  Future<PublisherListPage> getPublisherList({
-    String? nextUrl,
+  Future<CatalogPage<PublisherList>> getPublisherList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<PublisherListPage> searchPublishers(
+  Future<CatalogPage<PublisherList>> searchPublishers(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
@@ -26,9 +23,8 @@ abstract class PublisherRepository {
     bool forceRefresh = false,
   });
 
-  Future<SeriesListPage> getPublisherSeriesList(
+  Future<CatalogPage<SeriesList>> getPublisherSeriesList(
     int publisherId, {
-    String? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
     bool forceRefresh = false,

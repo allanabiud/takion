@@ -33,13 +33,13 @@ final class ThemeNotifierProvider
   ThemeNotifier create() => ThemeNotifier();
 }
 
-String _$themeNotifierHash() => r'abb1f31a8a8079d7a163c953482046cf35cd49bc';
+String _$themeNotifierHash() => r'79aaf4f98b2cc8f522c213a881473725f1710e3f';
 
 abstract class _$ThemeNotifier extends $AsyncNotifier<ThemeSettings> {
   FutureOr<ThemeSettings> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<ThemeSettings>, ThemeSettings>;
     final element =
         ref.element
@@ -49,6 +49,6 @@ abstract class _$ThemeNotifier extends $AsyncNotifier<ThemeSettings> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

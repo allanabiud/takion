@@ -57,9 +57,10 @@ class CollectionCommandService {
         await _database.outboxDao.coalesceDelete(
           accountId: effectiveAccount,
           entityType: OutboxEntityType.wishlist,
-          entityLocalId: "wish-${wishItem.id}",
-          entityRemoteId: wishItem.id,
-          coalesceKey: "wishlist:${wishItem.id}",
+          entityLocalId: "wish-$issueId",
+          // An unsent wishlist item still uses its issue ID as its row ID.
+          entityRemoteId: wishItem.id == issueId ? null : wishItem.id,
+          coalesceKey: "wishlist:$issueId",
         );
       }
 
@@ -112,15 +113,19 @@ class CollectionCommandService {
         "rating": ?sanitizedRating,
       };
 
-      if (existing?.metronCollectionId != null) {
-        await _database.outboxDao.coalescePatch(
+      if (!isRead) {
+        await _database.outboxDao.cancelScrobble(
           accountId: effectiveAccount,
-          entityType: OutboxEntityType.collection,
-          entityLocalId: localId,
-          entityRemoteId: existing!.metronCollectionId,
-          coalesceKey: "collection:$localId",
+          issueId: issueId,
+        );
+      }
+
+      if (existing?.metronCollectionId != null) {
+        await _queueItemUpdate(
+          accountId: effectiveAccount,
+          existing: existing!,
+          rating: sanitizedRating,
           payload: payload,
-          baseRemoteModified: existing.remoteModified,
         );
       } else {
         await _database.outboxDao.coalesceCreate(
@@ -137,47 +142,50 @@ class CollectionCommandService {
     });
   }
 
-  /// Optimistically updates read status and/or rating.
-  Future<void> setCollectionState({
-    required int issueId,
-    required bool isRead,
-    int? rating,
-    String? accountId,
+  /// Queues an edit to an item Metron already has. Ratings are the only field
+  /// Metron accepts edits to, so anything else stays on this device.
+  Future<void> _queueItemUpdate({
+    required String accountId,
+    required db.LibraryItem existing,
+    required int? rating,
+    required Map<String, dynamic> payload,
   }) async {
-    final effectiveAccount = accountId ?? defaultAccountId;
-    final localId = idForIssue(issueId);
-    final sanitizedRating = (rating != null && rating > 0) ? rating : null;
+    final outbox = _database.outboxDao;
+    final coalesceKey = "collection:${existing.id}";
 
-    await _database.transaction(() async {
-      final existing = await _database.libraryItemDao.getById(localId);
-      if (existing == null) {
-        throw StateError(
-          "Cannot setCollectionState: issue $issueId is not in collection",
-        );
-      }
+    // Added back before the removal was sent, so Metron never needs to know.
+    final queued = await outbox.getActiveByCoalesceKey(
+      accountId: accountId,
+      coalesceKey: coalesceKey,
+    );
+    if (queued?.operation == OutboxOperationType.delete) {
+      await outbox.deleteById(queued!.id);
+    }
 
-      await _database.libraryItemDao.applyOptimisticPatch(
-        localId,
-        isRead: Value(isRead),
-        rating: Value(sanitizedRating),
-        syncStatus: const Value(ProjectionSyncState.pending),
-      );
+    final inFlight = await outbox.getRunningByCoalesceKey(
+      accountId: accountId,
+      coalesceKey: coalesceKey,
+    );
+    final beingDeleted = inFlight?.operation == OutboxOperationType.delete;
 
-      final patch = <String, dynamic>{
-        "is_read": isRead,
-        "rating": sanitizedRating,
-      };
-
-      await _database.outboxDao.coalescePatch(
-        accountId: effectiveAccount,
+    if (existing.rating != rating || beingDeleted) {
+      await outbox.coalescePatch(
+        accountId: accountId,
         entityType: OutboxEntityType.collection,
-        entityLocalId: localId,
+        entityLocalId: existing.id,
         entityRemoteId: existing.metronCollectionId,
-        coalesceKey: "collection:$localId",
-        payload: patch,
+        coalesceKey: coalesceKey,
+        payload: {...payload, "rating": rating},
         baseRemoteModified: existing.remoteModified,
       );
-    });
+    }
+
+    await _database.libraryItemDao.updateSyncStatus(
+      existing.id,
+      await outbox.hasUnfinishedForIssue(existing.metronIssueId)
+          ? ProjectionSyncState.pending
+          : ProjectionSyncState.synced,
+    );
   }
 
   /// Optimistically removes an issue from the collection.
@@ -191,6 +199,11 @@ class CollectionCommandService {
     await _database.transaction(() async {
       final existing = await _database.libraryItemDao.getById(localId);
       if (existing == null) return;
+
+      await _database.outboxDao.cancelScrobble(
+        accountId: effectiveAccount,
+        issueId: issueId,
+      );
 
       if (existing.metronCollectionId == null) {
         // Created locally and never synced remotely: delete directly and cancel outbox

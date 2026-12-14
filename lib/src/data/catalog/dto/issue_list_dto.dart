@@ -1,3 +1,4 @@
+import "package:takion/src/domain/common/series_format.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:takion/src/data/catalog/dto/dto.dart";
 import "package:takion/src/domain/entities.dart";
@@ -40,14 +41,23 @@ abstract class IssueListDto with _$IssueListDto {
       return issue.toString();
     }
 
+    // Only the name of the issue tells a collected edition from its series.
+    final issueName = parseIssueName(json["issue"]);
+    final series = parseSeries(json["series"]);
+
     return IssueListDto(
       id: (json["id"] as num?)?.toInt() ?? 0,
       number: json["number"]?.toString() ?? "",
-      series: parseSeries(json["series"]),
+      series: series?.copyWith(
+        name: titleWithFormat(
+          series.name,
+          formatInIssueName(issueName, series.name),
+        ),
+      ),
       coverDate: json["cover_date"]?.toString(),
       storeDate: json["store_date"]?.toString(),
       image: json["image"]?.toString(),
-      issueName: parseIssueName(json["issue"]),
+      issueName: issueName,
       modified: json["modified"]?.toString(),
       coverHash: json["cover_hash"]?.toString(),
     );

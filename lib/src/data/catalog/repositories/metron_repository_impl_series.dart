@@ -1,369 +1,78 @@
 part of "metron_repository_impl.dart";
 
 mixin _SeriesRepositoryMixin on _RepositoryState {
-  Future<SeriesSearchPage> searchSeries(
+  Future<CatalogPage<SeriesList>> getSeriesList({
+    int page = 1,
+    int limit = metronDefaultPageSize,
+    CancelToken? cancelToken,
+    bool forceRefresh = false,
+  }) => _page(
+    cache: _local.seriesList,
+    key: MetronPageCacheKeys.list("series_list", page, limit),
+    policy: MetronCachePolicies.searchResults,
+    fetch: (cancelToken) =>
+        _remote.getSeriesList(page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+    onFetched: _onSeriesFetched,
+  );
+
+  Future<CatalogPage<SeriesList>> searchSeries(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
     bool forceRefresh = false,
-  }) async {
-    final cachedDtos = await _localDataSource.getSeriesSearchResults(
-      query,
-      page: page,
-      limit: limit,
-    );
-    final cachedAt = await _localDataSource.getSeriesSearchResultsCachedAt(
-      query,
-      page: page,
-      limit: limit,
-    );
-    final cachedMeta = await _localDataSource.getSeriesSearchResultsMeta(
-      query,
-      page: page,
-      limit: limit,
-    );
-
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.searchResults.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.searchSeries(
-                    query,
-                    nextUrl: Uri.parse(nextUrl),
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.searchSeries(
-                    query,
-                    page: page,
-                    cancelToken: cancelToken,
-                  );
-            await _localDataSource.cacheSeriesSearchResults(
-              query,
-              remotePage.results,
-              page: page,
-              limit: limit,
-              count: remotePage.count,
-              next: remotePage.next,
-              previous: remotePage.previous,
-            );
-            _upsertSeriesListStubs(remotePage.results);
-            for (final dto in remotePage.results) {
-              if (dto.series.trim().isNotEmpty) _indexSeriesName(dto.series);
-            }
-          },
-          cacheKey: 'search:series:$query:${nextUrl ?? "$page"}',
-          cooldown: MetronCachePolicies.searchResults.refreshCooldown,
-        );
-      }
-      if (cachedMeta != null) {
-        return SeriesSearchPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-    }
-
-    try {
-      final key = nextUrl ?? "$query|$page|$limit|$forceRefresh";
-      return _coalesce(_seriesSearchInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.searchSeries(
-                query,
-                nextUrl: Uri.parse(nextUrl),
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.searchSeries(
-                query,
-                page: page,
-                cancelToken: cancelToken,
-              );
-        await _localDataSource.cacheSeriesSearchResults(
-          query,
-          remotePage.results,
-          page: page,
-          limit: limit,
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-        );
-        _upsertSeriesListStubs(remotePage.results);
-        for (final dto in remotePage.results) {
-          if (dto.series.trim().isNotEmpty) _indexSeriesName(dto.series);
-        }
-        return SeriesSearchPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return SeriesSearchPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-      rethrow;
-    }
-  }
-
-  Future<SeriesListPage> getSeriesList({
-    String? nextUrl,
-    int page = 1,
-    bool forceRefresh = false,
-    int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  }) async {
-    final cachedDtos = await _localDataSource.getSeriesListResults(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
-    final cachedAt = await _localDataSource.getSeriesListResultsCachedAt(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
-    final cachedMeta = await _localDataSource.getSeriesListResultsMeta(
-      page: page,
-      limit: limit,
-      modifiedGt: modifiedGt,
-    );
-
-    if (!forceRefresh && cachedDtos != null && cachedDtos.isNotEmpty) {
-      final isFresh =
-          cachedAt != null &&
-          MetronCachePolicies.searchResults.isFresh(cachedAt, _now());
-      if (!isFresh) {
-        _refreshInBackground(
-          task: () async {
-            final remotePage = nextUrl != null
-                ? await _remoteDataSource.getSeriesList(
-                    nextUrl: Uri.parse(nextUrl),
-                    modifiedGt: modifiedGt,
-                    cancelToken: cancelToken,
-                  )
-                : await _remoteDataSource.getSeriesList(
-                    page: page,
-                    modifiedGt: modifiedGt,
-                    cancelToken: cancelToken,
-                  );
-            await _localDataSource.cacheSeriesListResults(
-              remotePage.results,
-              page: page,
-              limit: limit,
-              modifiedGt: modifiedGt,
-              count: remotePage.count,
-              next: remotePage.next,
-              previous: remotePage.previous,
-            );
-            _upsertSeriesListStubs(remotePage.results);
-          },
-          cacheKey: 'series_list:${nextUrl ?? "$page"}|$modifiedGt',
-          cooldown: MetronCachePolicies.searchResults.refreshCooldown,
-        );
-      }
-      if (cachedMeta != null) {
-        AppPerformanceMetrics.instance.recordCacheHit("series_list");
-        return SeriesListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-    }
-    AppPerformanceMetrics.instance.recordCacheMiss("series_list");
-
-    try {
-      final key = '${nextUrl ?? "$page"}|$modifiedGt|$forceRefresh';
-      return _coalesce(_seriesListInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.getSeriesList(
-                nextUrl: Uri.parse(nextUrl),
-                modifiedGt: modifiedGt,
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.getSeriesList(
-                page: page,
-                modifiedGt: modifiedGt,
-                cancelToken: cancelToken,
-              );
-        await _localDataSource.cacheSeriesListResults(
-          remotePage.results,
-          page: page,
-          limit: limit,
-          modifiedGt: modifiedGt,
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-        );
-        _upsertSeriesListStubs(remotePage.results);
-        return SeriesListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        return SeriesListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-        );
-      }
-      rethrow;
-    }
-  }
-
-  Future<int> refreshSeriesListDelta({DateTime? modifiedGt}) {
-    return runZoned(() async {
-      var page = 1;
-      var synced = 0;
-      while (true) {
-        final result = await getSeriesList(
-          page: page,
-          limit: metronDefaultPageSize,
-          modifiedGt: modifiedGt,
-          forceRefresh: true,
-        );
-        for (final item in result.results) {
-          await getSeriesDetails(item.id, forceRefresh: true);
-          synced++;
-        }
-        if (!result.hasNext) break;
-        page++;
-      }
-      return synced;
-    }, zoneValues: {backgroundZoneKey: true});
-  }
+  }) => _page(
+    cache: _local.seriesSearch,
+    key: MetronPageCacheKeys.search(query, page, limit),
+    policy: MetronCachePolicies.searchResults,
+    fetch: (cancelToken) =>
+        _remote.searchSeries(query, page: page, cancelToken: cancelToken),
+    toEntity: (dto) => dto.toEntity(),
+    page: page,
+    cancelToken: cancelToken,
+    forceRefresh: forceRefresh,
+    onFetched: _onSeriesFetched,
+  );
 
   Future<SeriesDetails> getSeriesDetails(
     int seriesId, {
     bool forceRefresh = false,
-  }) async {
-    final cached = await _metronEntityDao.getSeries(seriesId);
+  }) => _details(
+    name: "series_details",
+    id: seriesId,
+    forceRefresh: forceRefresh,
+    policy: MetronCachePolicies.seriesDetails,
+    cache: _local.seriesDetails,
+    getRow: _metronEntityDao.getSeries,
+    isComplete: (row) => row.isFullyHydrated,
+    fromRow: _seriesRowToEntity,
+    fetch: _remote.getSeriesDetails,
+    parse: SeriesDetailsDto.fromJson,
+    store: (dto) async {
+      await _upsertSeriesDetails(dto);
+      _indexSeriesNames([dto.name]);
+    },
+    fromDto: (dto) => dto.toEntity(),
+  );
 
-    if (!forceRefresh && cached != null && cached.isFullyHydrated) {
-      AppPerformanceMetrics.instance.recordCacheHit("series_details");
-      return _seriesRowToEntity(cached);
+  Future<bool> refreshSeriesDetailsOlderThan(
+    int seriesId,
+    Duration maxAge,
+  ) async {
+    final cachedAt = await _local.seriesDetails.cachedAt(seriesId);
+    if (cachedAt != null && _now().difference(cachedAt) < maxAge) {
+      return false;
     }
-
-    final cachedJson = await _localDataSource.getCachedSeriesDetailsResponse(
-      seriesId,
-    );
-    if (cachedJson != null && !forceRefresh) {
-      final cachedAt = await _localDataSource.getCachedSeriesDetailsCachedAt(
-        seriesId,
-      );
-      final now = _now();
-      if (cachedAt != null &&
-          MetronCachePolicies.seriesDetails.isFresh(cachedAt, now)) {
-        AppPerformanceMetrics.instance.recordCacheHit(
-          "series_details_response",
-        );
-        final dto = SeriesDetailsDto.fromJson(cachedJson);
-        await _upsertSeriesDetails(dto);
-        _indexSeriesName(dto.name);
-        return dto.toEntity();
-      }
-    }
-
-    AppPerformanceMetrics.instance.recordCacheMiss("series_details");
-
-    try {
-      final key = "$seriesId|$forceRefresh";
-      return _coalesce(_seriesDetailsInFlight, key, () async {
-        final response = await _remoteDataSource.getSeriesDetails(seriesId);
-        if (response.statusCode == 304) {
-          final cachedJson = await _localDataSource
-              .getCachedSeriesDetailsResponse(seriesId);
-          if (cachedJson != null) {
-            await _localDataSource.cacheSeriesDetailsResponse(
-              seriesId,
-              cachedJson,
-            );
-            final dto = SeriesDetailsDto.fromJson(cachedJson);
-            await _upsertSeriesDetails(dto);
-            _indexSeriesName(dto.name);
-            return dto.toEntity();
-          }
-          if (cached != null) {
-            return _seriesRowToEntity(cached);
-          }
-          throw DioException(
-            requestOptions: response.requestOptions,
-            response: response,
-            message: "304 Not Modified and no cached data available",
-          );
-        }
-        final data = response.data as Map<String, dynamic>;
-        final dto = SeriesDetailsDto.fromJson(data);
-        if (!forceRefresh &&
-            cached != null &&
-            cached.isFullyHydrated &&
-            cached.modified != null &&
-            dto.modified != null &&
-            cached.modified == dto.modified) {
-          return _seriesRowToEntity(cached);
-        }
-        await _upsertSeriesDetails(dto);
-        await _localDataSource.cacheSeriesDetailsResponse(seriesId, data);
-        _indexSeriesName(dto.name);
-        return dto.toEntity();
-      }, timeout: const Duration(seconds: 30));
-    } catch (e) {
-      final cachedJson = await _localDataSource.getCachedSeriesDetailsResponse(
-        seriesId,
-      );
-      if (cachedJson != null) {
-        final dto = SeriesDetailsDto.fromJson(cachedJson);
-        if (!forceRefresh &&
-            cached != null &&
-            cached.isFullyHydrated &&
-            cached.modified != null &&
-            dto.modified != null &&
-            cached.modified == dto.modified) {
-          return _seriesRowToEntity(cached);
-        }
-        await _upsertSeriesDetails(dto);
-        _indexSeriesName(dto.name);
-        return dto.toEntity();
-      }
-      if (cached != null) {
-        return _seriesRowToEntity(cached);
-      }
-      AppLogger.error("Failed to fetch series details", error: e);
-      rethrow;
-    }
+    await getSeriesDetails(seriesId, forceRefresh: true);
+    return true;
   }
 
-  Future<SeriesIssueListPage> getSeriesIssueList(
+  Future<CatalogPage<IssueList>> getSeriesIssueList(
     int seriesId, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     String? ordering,
@@ -372,189 +81,40 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
     CancelToken? cancelToken,
     bool forceRefresh = false,
   }) async {
-    if (!forceRefresh) {
-      final cachedDtos = await _localDataSource.getSeriesIssueListResults(
+    final result = await _page(
+      cache: _local.seriesIssueList,
+      key: MetronPageCacheKeys.seriesIssueList(
         seriesId,
-        page: page,
-        limit: limit,
+        page,
+        limit,
         ordering: ordering,
         storeDateGte: storeDateGte,
         storeDateLte: storeDateLte,
-      );
-      final cachedAt = await _localDataSource.getSeriesIssueListResultsCachedAt(
+      ),
+      policy: MetronCachePolicies.seriesIssueList,
+      fetch: (cancelToken) => _remote.getSeriesIssueList(
         seriesId,
         page: page,
-        limit: limit,
         ordering: ordering,
         storeDateGte: storeDateGte,
         storeDateLte: storeDateLte,
-      );
-      final cachedMeta = await _localDataSource.getSeriesIssueListResultsMeta(
-        seriesId,
-        page: page,
-        limit: limit,
-        ordering: ordering,
-        storeDateGte: storeDateGte,
-        storeDateLte: storeDateLte,
-      );
-
-      if (cachedDtos != null && cachedDtos.isNotEmpty) {
-        final isFresh =
-            cachedAt != null &&
-            MetronCachePolicies.seriesIssueList.isFresh(cachedAt, _now());
-        if (!isFresh) {
-          _refreshInBackground(
-            task: () async {
-              final remotePage = nextUrl != null
-                  ? await _remoteDataSource.getSeriesIssueList(
-                      seriesId,
-                      nextUrl: Uri.parse(nextUrl),
-                      cancelToken: cancelToken,
-                    )
-                  : await _remoteDataSource.getSeriesIssueList(
-                      seriesId,
-                      page: page,
-                      cancelToken: cancelToken,
-                    );
-              if (_isValidIssueListPage(
-                count: remotePage.count,
-                resultCount: remotePage.results.length,
-              )) {
-                await _localDataSource.cacheSeriesIssueListResults(
-                  seriesId,
-                  remotePage.results,
-                  page: page,
-                  limit: limit,
-                  count: remotePage.count,
-                  next: remotePage.next,
-                  previous: remotePage.previous,
-                  ordering: ordering,
-                  storeDateGte: storeDateGte,
-                  storeDateLte: storeDateLte,
-                );
-              }
-              _upsertIssueListStubs(remotePage.results);
-              _indexSeriesNamesFromIssueList(remotePage.results);
-            },
-            cacheKey: 'series_issue_list:$seriesId:${nextUrl ?? "$page"}',
-            cooldown: MetronCachePolicies.seriesIssueList.refreshCooldown,
-          );
-        }
-        if (cachedMeta != null) {
-          return SeriesIssueListPage(
-            count: cachedMeta.count,
-            next: cachedMeta.next,
-            previous: cachedMeta.previous,
-            results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-            currentPage: page,
-            realPageSize: _issuePageSize(
-              resultCount: cachedDtos.length,
-              hasNext: cachedMeta.next != null,
-            ),
-          );
-        }
-      }
+        cancelToken: cancelToken,
+      ),
+      toEntity: (dto) => dto.toEntity(),
+      page: page,
+      cancelToken: cancelToken,
+      forceRefresh: forceRefresh,
+      onFetched: _onIssuesFetched,
+    );
+    if (storeDateGte == null && storeDateLte == null) {
+      _rememberIssueCount(seriesId, result.count);
     }
+    return result;
+  }
 
-    try {
-      final key =
-          '$seriesId|${nextUrl ?? "$page"}|$forceRefresh|$limit|$ordering|${storeDateGte?.millisecondsSinceEpoch}|${storeDateLte?.millisecondsSinceEpoch}';
-      return _coalesce(_seriesIssueListInFlight, key, () async {
-        final remotePage = nextUrl != null
-            ? await _remoteDataSource.getSeriesIssueList(
-                seriesId,
-                nextUrl: Uri.parse(nextUrl),
-                ordering: ordering,
-                storeDateGte: storeDateGte,
-                storeDateLte: storeDateLte,
-                cancelToken: cancelToken,
-              )
-            : await _remoteDataSource.getSeriesIssueList(
-                seriesId,
-                page: page,
-                ordering: ordering,
-                storeDateGte: storeDateGte,
-                storeDateLte: storeDateLte,
-                cancelToken: cancelToken,
-              );
-        if (_isValidIssueListPage(
-          count: remotePage.count,
-          resultCount: remotePage.results.length,
-        )) {
-          await _localDataSource.cacheSeriesIssueListResults(
-            seriesId,
-            remotePage.results,
-            page: page,
-            limit: limit,
-            count: remotePage.count,
-            next: remotePage.next,
-            previous: remotePage.previous,
-            ordering: ordering,
-            storeDateGte: storeDateGte,
-            storeDateLte: storeDateLte,
-          );
-        }
-        _upsertIssueListStubs(remotePage.results);
-        _indexSeriesNamesFromIssueList(remotePage.results);
-        return SeriesIssueListPage(
-          count: remotePage.count,
-          next: remotePage.next,
-          previous: remotePage.previous,
-          results: remotePage.results.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-          realPageSize: _issuePageSize(
-            resultCount: remotePage.results.length,
-            hasNext: remotePage.next != null,
-          ),
-        );
-      }, timeout: const Duration(seconds: 30));
-    } catch (error) {
-      if (_isCancelled(error)) rethrow;
-      final cachedDtos = await _localDataSource.getSeriesIssueListResults(
-        seriesId,
-        page: page,
-        limit: limit,
-        ordering: ordering,
-        storeDateGte: storeDateGte,
-        storeDateLte: storeDateLte,
-      );
-      final cachedMeta = await _localDataSource.getSeriesIssueListResultsMeta(
-        seriesId,
-        page: page,
-        limit: limit,
-        ordering: ordering,
-        storeDateGte: storeDateGte,
-        storeDateLte: storeDateLte,
-      );
-      if (cachedDtos != null && cachedDtos.isNotEmpty && cachedMeta != null) {
-        if (error is DioException && error.response?.statusCode == 304) {
-          await _localDataSource.cacheSeriesIssueListResults(
-            seriesId,
-            cachedDtos,
-            page: page,
-            limit: limit,
-            count: cachedMeta.count,
-            next: cachedMeta.next,
-            previous: cachedMeta.previous,
-            ordering: ordering,
-            storeDateGte: storeDateGte,
-            storeDateLte: storeDateLte,
-          );
-        }
-        return SeriesIssueListPage(
-          count: cachedMeta.count,
-          next: cachedMeta.next,
-          previous: cachedMeta.previous,
-          results: cachedDtos.map((entry) => entry.toEntity()).toList(),
-          currentPage: page,
-          realPageSize: _issuePageSize(
-            resultCount: cachedDtos.length,
-            hasNext: cachedMeta.next != null,
-          ),
-        );
-      }
-      rethrow;
-    }
+  void _rememberIssueCount(int seriesId, int count) {
+    if (count <= 0) return;
+    unawaited(_metronEntityDao.setIssueCountIfMissing(seriesId, count));
   }
 
   Future<void> _upsertSeriesDetails(SeriesDetailsDto dto) async {
@@ -604,13 +164,10 @@ mixin _SeriesRepositoryMixin on _RepositoryState {
 
       for (final associated in dto.associated) {
         if (associated.id <= 0) continue;
-        await _metronEntityDao.upsertSeries(
-          MetronSeriesCompanion(
-            id: Value(associated.id),
-            name: Value(associated.series),
-            isFullyHydrated: const Value(false),
-          ),
-        );
+        final (:name, :year) = splitYear(associated.series);
+        await _metronEntityDao.addMissingSeries([
+          (id: associated.id, name: name, volume: null, yearBegan: year),
+        ]);
         await _junctionDao.insertIgnoreAssociatedSeries(
           AssociatedSeriesCompanion(
             seriesId: Value(dto.id),

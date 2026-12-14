@@ -1,101 +1,90 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
+import "package:takion/src/presentation/features/series/providers/all_series_issues_provider.dart";
+import "package:takion/src/presentation/features/series/providers/series_completion_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
-final readingListItemEffectiveReadStatusProvider = Provider.autoDispose
-    .family<AsyncValue<bool>, LocalReadingListItem>((ref, item) {
-      final idString = item.targetId.replaceAll(RegExp(r"^.*-"), "");
-      final id = int.tryParse(idString) ?? 0;
+typedef ReadingListProgress = ({int readCount, int totalCount});
 
-      if (item.isSeries) {
-        return ref.watch(seriesAllIssuesReadProvider(id));
-      } else {
-        final statusAsync = ref.watch(collectionIssueStatusMapProvider);
-        return statusAsync.when(
-          data: (statusMap) {
-            final status = statusMap[id];
-            // Absent from library means not read.
-            return AsyncValue.data(status?.isRead ?? false);
-          },
-          loading: () => AsyncValue.data(item.isRead),
-          error: (error, stack) => AsyncValue.data(item.isRead),
-        );
-      }
+/// Whether as many issues of a series are read as it is known to have. Only
+/// looks at what is stored.
+final isSeriesReadProvider = Provider.autoDispose.family<bool, int>((ref, id) {
+  final read = ref.watch(
+    seriesProgressProvider.select((all) => all.value?[id]?.read ?? 0),
+  );
+  if (read == 0) return false;
+  final details = ref
+      .watch(
+        readingListItemMetadataProvider((
+          id: id,
+          isSeries: true,
+          isNamed: true,
+        )),
+      )
+      .value;
+  final count = details is SeriesDetails ? details.issueCount ?? 0 : 0;
+  return count > 0 && read >= count;
+});
+
+final readingListItemIsReadProvider = Provider.autoDispose
+    .family<bool, LocalReadingListItem>((ref, item) {
+      if (item.isSeries) return ref.watch(isSeriesReadProvider(item.metronId));
+      return ref.watch(
+        collectionIssueStatusMapProvider.select((statuses) {
+          final map = statuses.value;
+          if (map == null) return item.isRead;
+          return map[item.metronId]?.isRead ?? false;
+        }),
+      );
     });
 
-final readingListEffectiveStatusProvider = Provider.autoDispose
-    .family<
-      AsyncValue<({int readCount, int totalCount, double progress})>,
-      LocalReadingList
-    >((ref, list) {
-      final itemsStatuses = list.items
-          .map(
-            (item) =>
-                ref.watch(readingListItemEffectiveReadStatusProvider(item)),
-          )
-          .toList();
-
-      bool isLoading = false;
-      int readCount = 0;
-
-      for (final status in itemsStatuses) {
-        if (status is AsyncLoading) {
-          isLoading = true;
-        } else if (status.value == true) {
-          readCount++;
+/// How many comics of a list are read. Lists can be long, so their comics are
+/// counted in one go rather than watched one by one.
+final readingListProgressProvider = Provider.autoDispose
+    .family<ReadingListProgress, LocalReadingList>((ref, list) {
+      final readIssues = ref.watch(
+        collectionIssueStatusMapProvider.select((statuses) {
+          final map = statuses.value;
+          return list.items
+              .where(
+                (item) =>
+                    !item.isSeries &&
+                    (map == null
+                        ? item.isRead
+                        : map[item.metronId]?.isRead ?? false),
+              )
+              .length;
+        }),
+      );
+      var readSeries = 0;
+      for (final item in list.items) {
+        if (item.isSeries && ref.watch(isSeriesReadProvider(item.metronId))) {
+          readSeries++;
         }
       }
-
-      final totalCount = list.items.length;
-      final progress = totalCount > 0 ? readCount / totalCount : 0.0;
-
-      if (isLoading) {
-        return AsyncValue.data((
-          readCount: readCount,
-          totalCount: totalCount,
-          progress: progress,
-        ));
-      }
-
-      return AsyncValue.data((
-        readCount: readCount,
-        totalCount: totalCount,
-        progress: progress,
-      ));
+      return (
+        readCount: readIssues + readSeries,
+        totalCount: list.items.length,
+      );
     });
 
+/// Whether every issue of a series has been read, after marking one of them.
 final seriesAllIssuesReadProvider = FutureProvider.autoDispose
     .family<bool, int>((ref, seriesId) async {
-      final metronRepo = ref.read(metronRepositoryProvider);
+      final db = ref.watch(driftDatabaseProvider);
+      final read = {
+        for (final item in await db.libraryItemDao.getBySeriesId(seriesId))
+          if (item.isRead) item.metronIssueId,
+      };
+      final count = (await db.metronEntityDao.getSeries(seriesId))?.issueCount;
+      // Only ask Metron for the issues when the numbers already match.
+      if (count == null || count == 0 || read.length < count) return false;
 
-      // Fetch all issues for the series across pages.
-      final allIssues = <int>[];
-      int currentPage = 1;
-      bool hasNext = true;
-
-      while (hasNext) {
-        final page = await metronRepo.getSeriesIssueList(
-          seriesId,
-          page: currentPage,
-        );
-        for (final issue in page.results) {
-          if (issue.id != null) allIssues.add(issue.id!);
-        }
-        hasNext = page.next != null;
-        currentPage++;
-        if (currentPage > 20) break; // Safety cap.
-      }
-
-      if (allIssues.isEmpty) return false;
-
-      final statusMap = await ref.watch(
-        collectionIssueStatusMapProvider.future,
-      );
-
-      for (final id in allIssues) {
-        final status = statusMap[id];
-        if (status == null || !status.isRead) return false;
-      }
-      return true;
+      final issues = await ref
+          .watch(catalogRepositoryProvider)
+          .getAllSeriesIssues(seriesId);
+      return issues.isNotEmpty &&
+          issues.every((issue) => read.contains(issue.id));
     });

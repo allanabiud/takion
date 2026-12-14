@@ -1,6 +1,10 @@
-import "package:flutter/material.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 void showLicensesSheet(BuildContext context) {
   showModalBottomSheet(
@@ -8,7 +12,7 @@ void showLicensesSheet(BuildContext context) {
     isScrollControlled: true,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),
     builder: (_) => const _LicensesSheet(),
   );
@@ -58,7 +62,9 @@ class _LicensesSheetState extends State<_LicensesSheet> {
       expand: false,
       builder: (context, scrollController) {
         return ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.card),
+          ),
           child: Container(
             color: theme.colorScheme.surface,
             child: CustomScrollView(
@@ -68,7 +74,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Padding(
+                      SpacedPadding(
                         padding: const EdgeInsets.only(top: 12, bottom: 16),
                         child: Center(
                           child: Container(
@@ -81,7 +87,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                           ),
                         ),
                       ),
-                      Padding(
+                      SpacedPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Row(
                           children: [
@@ -93,10 +99,10 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                                 BlendMode.srcIn,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const HGap(12),
                             Expanded(
                               child: Text(
-                                "Open Source Licenses",
+                                "Open source licenses",
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -105,7 +111,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const VGap(16),
                       Divider(
                         height: 1,
                         color: theme.colorScheme.outlineVariant,
@@ -114,9 +120,7 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                   ),
                 ),
                 if (_licenses == null)
-                  const SliverFillRemaining(
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+                  const SliverFillRemaining(child: Center(child: StarLoader()))
                 else
                   SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
@@ -136,10 +140,12 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                                 }
                               });
                             },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 14,
+                            child: SpacedPadding(
+                              padding: context.spaced(
+                                const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 14,
+                                ),
                               ),
                               child: Row(
                                 children: [
@@ -163,8 +169,10 @@ class _LicensesSheetState extends State<_LicensesSheet> {
                             ),
                           ),
                           if (isExpanded)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                            SpacedPadding(
+                              padding: context.spaced(
+                                const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                              ),
                               child: SelectableText(
                                 entry.paragraphs.map((p) => p.text).join("\n"),
                                 style: theme.textTheme.bodySmall?.copyWith(

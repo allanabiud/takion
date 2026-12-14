@@ -3,18 +3,15 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class TeamRepository {
-  Future<TeamListPage> getTeamList({
-    String? nextUrl,
+  Future<CatalogPage<TeamList>> getTeamList({
     int page = 1,
     int limit = metronDefaultPageSize,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
     bool forceRefresh = false,
   });
 
-  Future<TeamListPage> searchTeams(
+  Future<CatalogPage<TeamList>> searchTeams(
     String query, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,
@@ -23,9 +20,8 @@ abstract class TeamRepository {
 
   Future<TeamDetails> getTeamDetails(int teamId, {bool forceRefresh = false});
 
-  Future<CharacterIssueListPage> getTeamIssueList(
+  Future<CatalogPage<IssueList>> getTeamIssueList(
     int teamId, {
-    String? nextUrl,
     int page = 1,
     int limit = metronDefaultPageSize,
     CancelToken? cancelToken,

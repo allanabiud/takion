@@ -1,27 +1,25 @@
 import "package:auto_route/auto_route.dart";
 import "package:cached_network_image/cached_network_image.dart";
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
+import "package:takion/src/presentation/features/issues/widgets/issues_preview_strip.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/add_to_local_reading_list_bottom_sheet.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
-import "package:takion/src/presentation/features/series/providers/series_issue_list_provider.dart";
+import "package:takion/src/presentation/features/series/series_issue_bulk_actions.dart";
 import "package:takion/src/presentation/features/series/widgets/series_associated_card.dart";
-import "package:takion/src/presentation/features/series/widgets/series_genres_card.dart";
 import "package:takion/src/presentation/features/series/widgets/series_info_card.dart";
-import "package:takion/src/presentation/features/series/widgets/series_more_options_sheet.dart";
-import "package:takion/src/presentation/features/series/widgets/series_progress_cards.dart";
+import "package:takion/src/presentation/features/series/widgets/series_shelf.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
@@ -74,7 +72,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
   void invalidateDetails() {
     ref.invalidate(seriesDetailsProvider(widget.seriesId));
     ref.invalidate(seriesFullDetailsProvider(widget.seriesId));
-    ref.invalidate(seriesIssueListProvider);
+    ref.invalidate(issueListProvider);
     ref.invalidate(
       seriesMissingIssuesProvider(
         SeriesMissingIssuesArgs(seriesId: widget.seriesId),
@@ -172,7 +170,6 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
       _optimisticFavorite = null;
     }
     final isFavorite = _optimisticFavorite ?? dbFavorite;
-    final isSubscriptionLoading = _isUpdatingSubscription;
 
     return Scaffold(
       body: DetailScreenShell<SeriesDetails>(
@@ -180,169 +177,32 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
         entityId: widget.seriesId,
         loadingImageUrl: widget.initialImageUrl,
         entityType: "series",
-        initialChildSize: 0.60,
-        headerHeight: 350,
         showHero: false,
         toImageUrl: (d) => null,
         toHeroTag: (d) => "series-${d.id}",
         toTitle: (d) {
-          final cleanName = d.name.toUpperCase().replaceAll(
-            RegExp(r"\s*\(\d{4}\)\s*$"),
-            "",
-          );
-          return d.yearBegan != null
-              ? "$cleanName (${d.yearBegan})"
-              : cleanName;
+          final name = d.name.replaceAll(RegExp(r"\s*\(\d{4}\)\s*$"), "");
+          return d.yearBegan != null ? "$name (${d.yearBegan})" : name;
         },
-        toHeaderExtra: (d) {
-          final theme = Theme.of(context);
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (d.publisher != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: GestureDetector(
-                    onTap: () => context.pushRoute(
-                      PublisherDetailsRoute(publisherId: d.publisher!.id),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          d.publisher!.name,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 18,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: FilledButton(
-                      style: isSubscribed
-                          ? FilledButton.styleFrom(
-                              backgroundColor: theme.colorScheme.errorContainer,
-                              foregroundColor:
-                                  theme.colorScheme.onErrorContainer,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              textStyle: theme.textTheme.titleMedium,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            )
-                          : FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              textStyle: theme.textTheme.titleMedium,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                      onPressed: isSubscriptionLoading
-                          ? null
-                          : () => _setSeriesSubscription(!isSubscribed),
-                      child: isSubscriptionLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isSubscribed
-                                      ? Icons.notifications_active
-                                      : Icons.notifications_outlined,
-                                  size: 26,
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    isSubscribed ? "Unsubscribe" : "Subscribe",
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 1,
-                    child: isFavorite
-                        ? FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor:
-                                  theme.colorScheme.primaryContainer,
-                              foregroundColor:
-                                  theme.colorScheme.onPrimaryContainer,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              iconSize: 28,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: _toggleFavorite,
-                            child: const Icon(Icons.favorite),
-                          )
-                        : FilledButton.tonal(
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              iconSize: 28,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: _toggleFavorite,
-                            child: const Icon(Icons.favorite_border),
-                          ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 1,
-                    child: FilledButton.tonal(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.surfaceContainerHigh,
-                        foregroundColor: theme.colorScheme.onSurfaceVariant,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        iconSize: 28,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () => showSeriesMoreOptionsSheet(
-                        context,
-                        ref,
-                        widget.seriesId,
-                        seriesName: d.name,
-                        seriesYear: d.yearBegan,
-                      ),
-                      child: const Icon(Icons.more_vert),
-                    ),
-                  ),
-                ],
+        toMeta: (d) => [
+          if (d.publisher case final publisher?)
+            DetailLink(
+              label: publisher.name,
+              onTap: () => context.pushRoute(
+                PublisherDetailsRoute(publisherId: publisher.id),
               ),
-              if (d.issueCount != null && d.issueCount! > 0) ...[
-                const SizedBox(height: 12),
-                const SectionHeader(title: "PROGRESS"),
-                const SizedBox(height: 8),
-                SeriesProgressCards(seriesId: d.id, total: d.issueCount!),
-              ],
-            ],
-          );
-        },
+            ),
+        ],
+        toFavorite: (_) => FavoriteToggleButton(
+          isFavorite: isFavorite,
+          onToggleFavorite: _toggleFavorite,
+        ),
+        toActions: (d) => _buildActions(d, isSubscribed: isSubscribed),
+        onAddToReadingList: () => AddToLocalReadingListBottomSheet.show(
+          context: context,
+          ids: [widget.seriesId],
+          isSeries: true,
+        ),
         onRefresh: (_) => refreshDetails(context),
         onRetry: () => refreshDetails(context),
         onShare: (d) => shareResourceUrl(context, d),
@@ -397,154 +257,114 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
           ),
         ],
         sheetContentBuilder: (context, d, ref) {
-          final description = d.description?.trim();
-          final showDescription = description != null && description.isNotEmpty;
           final associated = d.associated
               .where((entry) => entry.series.trim().isNotEmpty)
               .toList();
-          final showAssociated = associated.isNotEmpty;
+          final issuesAsync = ref.watch(
+            issueListProvider((
+              owner: IssueListOwner.series,
+              id: widget.seriesId,
+              page: 1,
+            )),
+          );
 
           return [
-            if (showDescription) ...[
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ExpandableDescription(description: description),
+            if (d.issueCount case final total? when total > 0)
+              DetailSection(
+                child: TitledSection(
+                  title: total == 1 ? "Status" : "Progress",
+                  child: SeriesShelf(seriesId: d.id, total: total),
                 ),
               ),
-            ],
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-            // Recent Issues Preview
-            SliverToBoxAdapter(
-              child: _buildRecentIssuesPreview(context, ref, d),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SeriesInfoCard(details: d),
+            if (d.description?.trim() case final description?
+                when description.isNotEmpty)
+              DetailSection(
+                child: ExpandableDescription(description: description),
               ),
-            ),
-            if (showAssociated) ...[
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SeriesAssociatedCard(associated: associated),
-                ),
-              ),
-            ],
-            if (d.genres.isNotEmpty) ...[
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SeriesGenresCard(genres: d.genres),
+            if (issuesAsync.value?.results.isNotEmpty ?? true)
+              DetailSection(
+                fullWidth: true,
+                child: IssuesPreviewStrip(
+                  issues: issuesAsync.whenData(
+                    (page) => page.results.take(10).toList(),
+                  ),
+                  count: issuesAsync.value?.count,
+                  series: (id: widget.seriesId, name: d.name),
+                  onViewAll: () => context.pushRoute(
+                    SeriesIssuesRoute(seriesId: widget.seriesId),
+                  ),
+                  onRetry: () => ref.invalidate(issueListProvider),
                 ),
               ),
-            ],
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 20,
+            DetailSection(child: SeriesInfoCard(details: d)),
+            if (associated.isNotEmpty)
+              DetailSection(
+                child: SeriesAssociatedCard(associated: associated),
+              ),
+            if (d.genres.isNotEmpty)
+              DetailSection(
+                child: TitledSection(
+                  title: "Genres",
+                  child: TagPills(
+                    labels: [for (final genre in d.genres) genre.name],
+                  ),
                 ),
-                child: DatabaseIdsSection(
-                  metronId: d.id,
-                  comicVineId: d.cvId,
-                  gcdId: d.gcdId,
-                  modifiedAt: d.modified,
-                ),
+              ),
+            DetailSection(
+              child: DatabaseIdsSection(
+                metronId: d.id,
+                comicVineId: d.cvId,
+                gcdId: d.gcdId,
+                modifiedAt: d.modified,
               ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 80)),
           ];
         },
       ),
     );
   }
 
-  Widget _buildRecentIssuesPreview(
-    BuildContext context,
-    WidgetRef ref,
-    SeriesDetails series,
-  ) {
-    final issuesPageAsync = ref.watch(
-      seriesIssueListProvider(
-        SeriesIssueListArgs(seriesId: widget.seriesId, page: 1),
-      ),
-    );
+  Widget _buildActions(SeriesDetails details, {required bool isSubscribed}) {
+    final theme = Theme.of(context);
+    final style = detailActionButtonStyle(theme);
 
-    return issuesPageAsync.when(
-      loading: () => const SizedBox(
-        height: 140,
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (e, _) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: AsyncStatePanel.error(
-          errorMessage: "Failed to load issues",
-          onRetry: () => ref.invalidate(seriesIssueListProvider),
-        ),
-      ),
-      data: (page) {
-        final issues = page.results;
-        if (issues.isEmpty) {
-          return const SizedBox.shrink();
-        }
-
-        final previewIssues = issues.take(10).toList();
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionHeader(
-                title: "${page.count} Issues",
-                onViewAll: () => context.pushRoute(
-                  SeriesIssuesRoute(seriesId: widget.seriesId),
+    return DetailActionRow(
+      primary: FilledButton.icon(
+        style: isSubscribed
+            ? style.copyWith(
+                backgroundColor: WidgetStatePropertyAll(
+                  theme.colorScheme.primaryContainer,
                 ),
+                foregroundColor: WidgetStatePropertyAll(
+                  theme.colorScheme.onPrimaryContainer,
+                ),
+              )
+            : style,
+        onPressed: _isUpdatingSubscription
+            ? null
+            : () => _setSeriesSubscription(!isSubscribed),
+        icon: _isUpdatingSubscription
+            ? const SizedBox.square(dimension: 20, child: StarLoader())
+            : Icon(
+                isSubscribed
+                    ? Icons.notifications_active
+                    : Icons.notifications_outlined,
               ),
-              const SizedBox(height: 12),
-              HorizontalPreviewSection(
-                title: "",
-                onViewAll: null,
-                itemCount: previewIssues.length,
-                height: 256,
-                emptyText: "No issues available.",
-                itemBuilder: (context, index) {
-                  final issue = previewIssues[index];
-                  final issueId = issue.id;
-                  final issueNum = issue.number.trim();
-                  final title = issueNum.isNotEmpty
-                      ? "${series.name} #$issueNum"
-                      : (issue.name.trim().isNotEmpty
-                            ? issue.name.trim()
-                            : series.name);
-                  return IssueCard(
-                    issueId: issueId,
-                    imageUrl: issue.image,
-                    title: title,
-                    seriesId: widget.seriesId,
-                    seriesName: series.name,
-                    issueNumber: issue.number,
-                    onTap: issueId == null
-                        ? null
-                        : () => context.pushRoute(
-                            IssueDetailsRoute(
-                              issueId: issueId,
-                              initialImageUrl: issue.image,
-                            ),
-                          ),
-                  );
-                },
-              ),
-            ],
+        label: Text(isSubscribed ? "Subscribed" : "Subscribe"),
+      ),
+      secondary: [
+        DetailIconAction(
+          icon: Icons.playlist_add_check_rounded,
+          tooltip: "Bulk actions",
+          onPressed: () => showSeriesIssueBulkActionsSheet(
+            context: context,
+            ref: ref,
+            seriesId: widget.seriesId,
+            seriesName: details.name,
+            seriesYear: details.yearBegan,
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }

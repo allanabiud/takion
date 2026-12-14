@@ -7,6 +7,7 @@ import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
 import "package:takion/src/core/notifications/notification_settings_provider.dart";
 import "package:takion/src/data/common/services/drive_backup_service.dart";
+import "package:takion/src/data/common/services/storage_cleanup.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/providers/drive_sync_provider.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
@@ -86,8 +87,13 @@ class SessionCoordinator {
     if (!await service.getConnection()) return false;
 
     try {
+      await _ref.read(outboxDaoProvider).retryWaitingEntries();
       final syncManager = _ref.read(metronSyncManagerProvider);
-      final result = await syncManager.syncAll(forceFullSync: forceFullSync);
+      final result = await syncManager.syncAll(
+        forceFullSync: forceFullSync,
+        automatic: true,
+      );
+      await StorageCleanup(_ref.read(driftDatabaseProvider)).runIfDue();
       return result.isSuccess;
     } catch (error) {
       AppLogger.warning("Metron synchronization failed", error: error);
@@ -104,7 +110,7 @@ class SessionCoordinator {
     await syncNotifier.ensureInitialized();
     final syncState = _ref.read(driveSyncProvider);
 
-    if (!syncState.enabled) {
+    if (!syncState.enabled || !syncState.autoBackupOnRestart) {
       AppLogger.info("Drive auto sync skipped: disabled");
       return false;
     }
@@ -161,6 +167,13 @@ class SessionCoordinator {
       AppLogger.debug("Metron sync skipped: cooldown (< 5m since last sync)");
     }
     await runDriveAutoSync(onInvalidateCache: onInvalidateCache);
+  }
+
+  /// Sends what was changed without a connection.
+  Future<void> onReconnected() async {
+    if (_ref.read(authStateProvider).value != AuthStatus.authenticated) return;
+    await _ref.read(outboxDaoProvider).retryWaitingEntries();
+    _ref.read(metronSyncManagerProvider).scheduleSync(reason: "reconnected");
   }
 
   /// Resets session validation flag on auth status changes.

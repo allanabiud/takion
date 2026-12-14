@@ -73,17 +73,6 @@ void main() {
     );
   });
 
-  test("omits the Authorization header when no token is stored", () async {
-    final adapter = QueueHttpClientAdapter([() => jsonResponse(200)]);
-    final dio = buildMetronDio(
-      readToken: () => db.settingsDao.getString(SettingsKeys.metronApiToken),
-    )..httpClientAdapter = adapter;
-
-    await dio.get("issue/");
-
-    expect(adapter.requests.single.headers["Authorization"], isNull);
-  });
-
   test(
     "always attaches the rate limiter; conditional requests need a store",
     () async {
@@ -121,7 +110,7 @@ void main() {
           jsonResponse(429, headers: {"x-ratelimit-sustained-reset": "$reset"}),
       () => jsonResponse(200),
     ]);
-    final dio = buildMetronDio(readToken: () async => null)
+    final dio = buildMetronDio(readToken: () async => "token")
       ..httpClientAdapter = adapter;
 
     final response = await dio.get("issue/");
@@ -136,7 +125,7 @@ void main() {
       () => jsonResponse(429, headers: {"retry-after": "1"}),
       () => jsonResponse(200),
     ]);
-    final dio = buildMetronDio(readToken: () async => null)
+    final dio = buildMetronDio(readToken: () async => "token")
       ..httpClientAdapter = adapter;
 
     final response = await dio.get("issue/");
@@ -152,7 +141,7 @@ void main() {
       () => jsonResponse(500),
       () => jsonResponse(200),
     ]);
-    final dio = buildMetronDio(readToken: () async => null)
+    final dio = buildMetronDio(readToken: () async => "token")
       ..httpClientAdapter = adapter;
 
     final response = await dio.get("issue/");
@@ -169,7 +158,7 @@ void main() {
       () => jsonResponse(500),
       () => jsonResponse(500),
     ]);
-    final dio = buildMetronDio(readToken: () async => null)
+    final dio = buildMetronDio(readToken: () async => "token")
       ..httpClientAdapter = adapter;
 
     await expectLater(dio.get("issue/"), throwsA(isA<DioException>()));

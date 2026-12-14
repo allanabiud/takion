@@ -17,6 +17,8 @@ class SyncDeltaExtractor {
   final DateTime Function() clock;
 
   Future<Map<String, dynamic>> extractDelta(DateTime? since) async {
+    // Taken before reading, so edits made meanwhile are in the next delta.
+    final takenAt = clock().toUtc().toIso8601String();
     final sinceStr = since?.toUtc().toIso8601String();
     final tablesData = <String, Map<String, dynamic>>{};
     final allMeta = await _db.syncMetaDao.getAll();
@@ -199,7 +201,7 @@ class SyncDeltaExtractor {
       "version": 2,
       "deviceId": await getDeviceId(),
       "fromTimestamp": sinceStr,
-      "toTimestamp": clock().toUtc().toIso8601String(),
+      "toTimestamp": takenAt,
       "tables": tablesData,
     };
 

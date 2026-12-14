@@ -36,10 +36,8 @@ void main() {
     await db.close();
   });
 
-  const url = "https://metron.cloud/api/arc/1/issue_list/?page=1";
-  final canonicalKey = ConditionalRequestInterceptor.canonicalCacheKey(
-    Uri.parse(url),
-  );
+  const url = "https://metron.cloud/api/arc/1/";
+  const canonicalKey = "/api/arc/1/";
 
   RequestOptions requestOptions({Map<String, dynamic> extra = const {}}) {
     return RequestOptions(method: "GET", path: url, extra: extra);
@@ -85,10 +83,11 @@ void main() {
     },
   );
 
-  test("skips conditional headers when bypass_conditional is set", () async {
+  test("never answers a sync from what was stored", () async {
+    const path = "/api/collection/";
     await db.remoteCacheDao.upsertEntry(
       accountId: "local-user",
-      cacheKey: canonicalKey,
+      cacheKey: path,
       etag: '"abc"',
       payloadJson: jsonEncode({"results": []}),
       fetchedAt: DateTime.now().toUtc(),
@@ -97,13 +96,20 @@ void main() {
 
     final handler = CapturingRequestHandler();
     await interceptor.onRequest(
-      requestOptions(extra: {"bypass_conditional": true}),
+      RequestOptions(method: "GET", path: "https://metron.cloud$path"),
       handler,
     );
 
-    expect(handler.captured, isNotNull);
     expect(handler.captured!.headers["If-None-Match"], isNull);
-    expect(handler.captured!.headers["If-Modified-Since"], isNull);
+
+    final answer = Response<dynamic>(
+      requestOptions: handler.captured!,
+      statusCode: 200,
+      data: {"results": <Object>[], "count": 7},
+    );
+    await interceptor.onResponse(answer, CapturingResponseHandler());
+    final entry = await db.remoteCacheDao.getEntry("local-user", path);
+    expect(entry!.payloadJson, isNot(contains("7")));
   });
 
   test("restores cached body on 304 Not Modified response", () async {

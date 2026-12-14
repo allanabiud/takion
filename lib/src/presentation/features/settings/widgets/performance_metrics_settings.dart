@@ -1,14 +1,15 @@
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/dio_client.dart";
 import "package:takion/src/core/network/rate_limit_interceptor.dart";
 import "package:takion/src/core/performance/performance_metrics.dart";
 import "package:takion/src/data/common/drift/daos/outbox_dao.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 /// One-shot outbox queue health (count + oldest pending age) for the
 /// diagnostics sheet.
@@ -33,17 +34,17 @@ String _formatWait(Duration d) {
 void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
     context: context,
-    title: "Performance & Diagnostics",
+    title: "Performance & diagnostics",
     actions: [
       IconButton(
         onPressed: () => _copyDiagnosticsReport(context, ref),
         icon: const Icon(Icons.copy),
-        tooltip: "Copy Diagnostics Report",
+        tooltip: "Copy diagnostics report",
       ),
       IconButton(
         onPressed: () => ref.read(performanceMetricsProvider).clear(),
         icon: const Icon(Icons.refresh),
-        tooltip: "Reset Metrics",
+        tooltip: "Reset metrics",
       ),
     ],
     child: Consumer(
@@ -74,35 +75,37 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildRateQuotaGroup(context, rateState),
-                  const SizedBox(height: 16),
-                  buildSettingsGroup(context, "Network Health", [
+                  const VGap(16),
+                  buildSettingsPanel(context, "Network health", [
                     buildSettingsRow(
-                      "Total Requests",
+                      "Total requests",
                       "${metrics.totalApiRequests}",
                     ),
                     buildSettingsRow(
-                      "Rate Limit Hits",
+                      "Rate limit hits",
                       "${metrics.http429Count}",
-                      color: metrics.http429Count > 0 ? Colors.red : null,
+                      color: metrics.http429Count > 0
+                          ? Theme.of(context).colorScheme.error
+                          : null,
                     ),
                     buildSettingsRow(
                       "Retries after 429",
                       "${metrics.retryAfter429Count}",
                     ),
                     buildSettingsRow(
-                      "Time Spent Throttled",
+                      "Time spent throttled",
                       _formatWait(metrics.rateLimitThrottleDuration),
                     ),
                   ]),
-                  const SizedBox(height: 16),
-                  buildSettingsGroup(context, "Cache Efficiency", [
+                  const VGap(16),
+                  buildSettingsPanel(context, "Cache efficiency", [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text("Hit Rate (incl. 304)"),
+                            const Text("Hit rate (incl. 304)"),
                             Text(
                               "${(cacheEfficiency * 100).toStringAsFixed(1)}%",
                               style: const TextStyle(
@@ -111,19 +114,13 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(
-                          value: cacheEfficiency,
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                        const VGap(8),
+                        WavyProgress(value: cacheEfficiency),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const VGap(12),
                     buildSettingsRow(
-                      "Cache Hits",
+                      "Cache hits",
                       "${outcomes[CacheOutcome.cacheHit] ?? 0}",
                     ),
                     buildSettingsRow(
@@ -135,23 +132,23 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                       "${outcomes[CacheOutcome.network200Fresh] ?? 0}",
                     ),
                     buildSettingsRow(
-                      "Cache Misses",
+                      "Cache misses",
                       "${outcomes[CacheOutcome.cacheMiss] ?? 0}",
                     ),
-                    buildSettingsRow("Tracked Hits", "$cacheHitRate"),
-                    buildSettingsRow("Tracked Misses", "$cacheMissRate"),
+                    buildSettingsRow("Tracked hits", "$cacheHitRate"),
+                    buildSettingsRow("Tracked misses", "$cacheMissRate"),
                   ]),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                   _buildSyncHealthGroup(
                     context,
                     outboxTelemetry: outboxTelemetry,
                     pendingJobs: pendingJobs,
                     conflictCount: metrics.conflictCount,
                   ),
-                  const SizedBox(height: 16),
-                  buildSettingsGroup(
+                  const VGap(16),
+                  buildSettingsPanel(
                     context,
-                    "Recent Network Activity",
+                    "Recent network activity",
                     metrics.recentApiRecords.isEmpty
                         ? [
                             const Text(
@@ -174,14 +171,18 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                                           color:
                                               record.statusCode != null &&
                                                   record.statusCode! < 300
-                                              ? Colors.green
-                                              : Colors.red,
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.primary
+                                              : Theme.of(
+                                                  context,
+                                                ).colorScheme.error,
                                           borderRadius: BorderRadius.circular(
                                             2,
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      const HGap(8),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
@@ -210,10 +211,10 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                               )
                               .toList(),
                   ),
-                  const SizedBox(height: 16),
-                  buildSettingsGroup(
+                  const VGap(16),
+                  buildSettingsPanel(
                     context,
-                    "Provider Latency",
+                    "Provider latency",
                     metrics.providerCalls.isEmpty
                         ? [
                             const Text(
@@ -230,7 +231,7 @@ void showPerformanceMetrics(BuildContext context, WidgetRef ref) {
                             );
                           }).toList(),
                   ),
-                  const SizedBox(height: 16),
+                  const VGap(16),
                 ],
               ),
             );
@@ -246,7 +247,7 @@ Widget _buildRateQuotaGroup(BuildContext context, RateLimitState rateState) {
   final now = DateTime.now().toUtc();
   final wait = blockedUntil?.difference(now);
 
-  return buildSettingsGroup(context, "Metron Rate Quota", [
+  return buildSettingsPanel(context, "Metron rate quota", [
     buildSettingsRow(
       "Burst (per minute)",
       "${rateState.burstRemaining} / ${rateState.burstLimit}",
@@ -257,13 +258,17 @@ Widget _buildRateQuotaGroup(BuildContext context, RateLimitState rateState) {
     ),
     if (blockedUntil != null)
       buildSettingsRow(
-        "Rate Limited Until",
+        "Rate limited until",
         "${blockedUntil.toLocal().toIso8601String().substring(11, 19)}"
             " (${_formatWait(wait ?? Duration.zero)})",
-        color: Colors.red,
+        color: Theme.of(context).colorScheme.error,
       )
     else
-      buildSettingsRow("Status", "Unthrottled", color: Colors.green),
+      buildSettingsRow(
+        "Status",
+        "Unthrottled",
+        color: Theme.of(context).colorScheme.primary,
+      ),
   ]);
 }
 
@@ -273,19 +278,21 @@ Widget _buildSyncHealthGroup(
   required AsyncValue<int> pendingJobs,
   required int conflictCount,
 }) {
-  return buildSettingsGroup(context, "Sync Health", [
+  return buildSettingsPanel(context, "Sync health", [
     outboxTelemetry.when(
       loading: () => buildSettingsRow("Outbox", "Loading…"),
       error: (e, _) => buildSettingsRow("Outbox", "Unavailable"),
       data: (telemetry) => Column(
         children: [
           buildSettingsRow(
-            "Outbox Pending",
+            "Outbox pending",
             "${telemetry.pendingCount}",
-            color: telemetry.pendingCount > 0 ? Colors.orange : null,
+            color: telemetry.pendingCount > 0
+                ? Theme.of(context).colorScheme.tertiary
+                : null,
           ),
           buildSettingsRow(
-            "Oldest Pending",
+            "Oldest pending",
             telemetry.pendingCount == 0
                 ? "-"
                 : _formatWait(telemetry.oldestAge),
@@ -294,18 +301,18 @@ Widget _buildSyncHealthGroup(
       ),
     ),
     pendingJobs.when(
-      loading: () => buildSettingsRow("Pending Sync Jobs", "Loading…"),
-      error: (e, _) => buildSettingsRow("Pending Sync Jobs", "Unavailable"),
+      loading: () => buildSettingsRow("Pending sync jobs", "Loading…"),
+      error: (e, _) => buildSettingsRow("Pending sync jobs", "Unavailable"),
       data: (count) => buildSettingsRow(
-        "Pending Sync Jobs",
+        "Pending sync jobs",
         "$count",
-        color: count > 0 ? Colors.orange : null,
+        color: count > 0 ? Theme.of(context).colorScheme.tertiary : null,
       ),
     ),
     buildSettingsRow(
-      "Conflicts Resolved",
+      "Conflicts resolved",
       "$conflictCount",
-      color: conflictCount > 0 ? Colors.orange : null,
+      color: conflictCount > 0 ? Theme.of(context).colorScheme.tertiary : null,
     ),
   ]);
 }
@@ -325,18 +332,15 @@ Future<void> _copyDiagnosticsReport(BuildContext context, WidgetRef ref) async {
 
     await Clipboard.setData(ClipboardData(text: report));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Diagnostics report copied (sensitive data redacted)"),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      TakionAlerts.success(context, "Report copied, without any private data");
     }
   } catch (e) {
     AppLogger.error("Failed to copy diagnostics report", error: e);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Failed to build diagnostics report")),
+      TakionAlerts.safeError(
+        context,
+        e,
+        userMessage: "Could not make the report",
       );
     }
   }

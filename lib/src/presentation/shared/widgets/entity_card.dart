@@ -1,7 +1,8 @@
 import "dart:math" as math;
 
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -17,7 +18,7 @@ class EntityCard extends ConsumerWidget {
     this.imageUrl,
     this.imageWidth,
     this.imageHeight,
-    this.borderRadius = 10,
+    this.borderRadius = AppRadius.cover,
     this.cacheWidth,
     this.cacheHeight,
     this.fit = BoxFit.cover,
@@ -58,63 +59,60 @@ class EntityCard extends ConsumerWidget {
       effectiveImageUrl = watchEntityImageUrl(ref, entityType, entityId);
     }
 
-    Widget card = InkWell(
-      borderRadius: BorderRadius.circular(borderRadius),
+    Widget card = CoverHero(
+      tag: entityId > 0 ? "$entityType-image-$entityId" : null,
+      imageUrl: effectiveImageUrl,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(borderRadius),
-              child: Container(
-                width: effectiveImageWidth,
-                height: effectiveImageHeight,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(
-                    alpha: 0.8,
+      fit: fit,
+      builder: (context, hero, onTap) => InkWell(
+        borderRadius: BorderRadius.circular(borderRadius),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              hero(
+                ColoredCover(
+                  borderRadius: borderRadius,
+                  child: EntityCover(
+                    imageUrl: effectiveImageUrl,
+                    placeholderLabel: initials(name),
+                    width: effectiveImageWidth,
+                    height: effectiveImageHeight,
+                    borderRadius: 0,
+                    fit: fit,
+                    aspectRatio: effectiveImageWidth / effectiveImageHeight,
+                    cacheWidth: effectiveCacheWidth,
+                    cacheHeight: effectiveCacheHeight,
+                    iconSize: 24,
                   ),
                 ),
-                child: EntityCover(
-                  imageUrl: effectiveImageUrl,
-                  placeholderLabel: initials(name),
-                  width: effectiveImageWidth,
-                  height: effectiveImageHeight,
-                  borderRadius: 0,
-                  fit: fit,
-                  aspectRatio: effectiveImageWidth / effectiveImageHeight,
-                  cacheWidth: effectiveCacheWidth,
-                  cacheHeight: effectiveCacheHeight,
-                  iconSize: 24,
-                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
-              Text(
-                subtitle!,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10,
-                  color: theme.colorScheme.onSurfaceVariant,
+              const VGap(6),
+              if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                 ),
-                maxLines: 1,
+                const SizedBox(height: 2),
+              ],
+              Text(
+                name,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 2),
             ],
-            Text(
-              name,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ],
+          ),
         ),
       ),
     );

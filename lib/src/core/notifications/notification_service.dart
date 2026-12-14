@@ -1,8 +1,7 @@
+import "package:flutter/foundation.dart";
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import "package:timezone/timezone.dart" as tz;
 
-import "notification_settings_provider.dart";
-import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 
 class NotificationService {
@@ -12,7 +11,11 @@ class NotificationService {
 
   static const _channelId = "weekly_pull_channel";
   static const _channelName = "Weekly Pull Summary";
+  static const _myPullsPayload = "my_pulls";
+
+  /// The first of [reminderWeeks] IDs in a row, one for each week ahead.
   static const _notificationId = 1001;
+  static const reminderWeeks = 4;
 
   static const _syncChannelId = "drive_sync_channel";
   static const _syncChannelName = "Drive Sync";
@@ -25,11 +28,9 @@ class NotificationService {
   bool Function()? onNavigateToMyPulls;
 
   bool _pendingNavigateToMyPulls = false;
-  bool get hasPendingMyPullsNavigation => _pendingNavigateToMyPulls;
 
-  int? _lastCount;
-  NotificationDay? _lastDay;
-  Future<void>? _pendingSchedule;
+  List<({tz.TZDateTime time, int count})>? _scheduledReminders;
+  Future<void> _lastSchedule = Future.value();
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -42,7 +43,7 @@ class NotificationService {
 
     try {
       await _plugin.initialize(
-        settings,
+        settings: settings,
         onDidReceiveNotificationResponse: _onNotificationResponse,
         onDidReceiveBackgroundNotificationResponse:
             backgroundNotificationHandler,
@@ -104,7 +105,12 @@ class NotificationService {
     );
     final details = NotificationDetails(android: androidDetails);
     try {
-      await _plugin.show(_syncNotificationId, title, body, details);
+      await _plugin.show(
+        id: _syncNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: details,
+      );
     } catch (e) {
       AppLogger.warning("Failed to show sync notification", error: e);
     }
@@ -112,7 +118,7 @@ class NotificationService {
 
   Future<void> cancelSyncNotification() async {
     try {
-      await _plugin.cancel(_syncNotificationId);
+      await _plugin.cancel(id: _syncNotificationId);
     } catch (e) {
       AppLogger.warning("Failed to cancel sync notification", error: e);
     }
@@ -138,48 +144,20 @@ class NotificationService {
     );
     final details = NotificationDetails(android: androidDetails);
     try {
-      await _plugin.show(_metronSyncNotificationId, title, body, details);
+      await _plugin.show(
+        id: _metronSyncNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: details,
+      );
     } catch (e) {
       AppLogger.warning("Failed to show Metron sync notification", error: e);
     }
   }
 
-  Future<void> updateMetronSyncProgress({
-    required int progress,
-    required int maxProgress,
-    required String body,
-  }) async {
-    final androidDetails = AndroidNotificationDetails(
-      _metronSyncChannelId,
-      _metronSyncChannelName,
-      channelDescription: "Notifications for Metron sync status",
-      importance: Importance.low,
-      priority: Priority.low,
-      icon: "ic_notification",
-      ongoing: true,
-      autoCancel: false,
-      showProgress: true,
-      progress: progress,
-      maxProgress: maxProgress,
-      indeterminate: false,
-      showWhen: true,
-    );
-    final details = NotificationDetails(android: androidDetails);
-    try {
-      await _plugin.show(
-        _metronSyncNotificationId,
-        "Metron Syncing",
-        body,
-        details,
-      );
-    } catch (e) {
-      AppLogger.warning("Failed to update Metron sync notification", error: e);
-    }
-  }
-
   Future<void> cancelMetronSyncNotification() async {
     try {
-      await _plugin.cancel(_metronSyncNotificationId);
+      await _plugin.cancel(id: _metronSyncNotificationId);
     } catch (e) {
       AppLogger.warning("Failed to cancel Metron sync notification", error: e);
     }
@@ -203,9 +181,8 @@ class NotificationService {
         NotificationResponseType.selectedNotification) {
       return;
     }
-    if (response.payload == "my_pulls" ||
-        response.payload == null ||
-        response.payload!.isEmpty) {
+    // Sync notifications have no payload and only open the app.
+    if (response.payload == _myPullsPayload) {
       _pendingNavigateToMyPulls = true;
       tryNavigateToMyPulls();
     }
@@ -223,100 +200,63 @@ class NotificationService {
     return false;
   }
 
-  tz.TZDateTime _nextDayAt8PM(NotificationDay day) {
-    final now = tz.TZDateTime.now(tz.local);
-    int daysUntil = day.dartWeekday - now.weekday;
-    if (daysUntil < 0 || (daysUntil == 0 && now.hour >= 20)) {
-      daysUntil += 7;
-    }
-    final targetDate = now.add(Duration(days: daysUntil));
-    return tz.TZDateTime(
-      tz.local,
-      targetDate.year,
-      targetDate.month,
-      targetDate.day,
-      20,
-      0,
+  /// Replaces the weekly reminders with one for each time in [pullsByTime]
+  /// that has any pulls.
+  Future<void> scheduleWeeklyPulls(Map<tz.TZDateTime, int> pullsByTime) {
+    // One at a time, so the latest settings are always the ones left in place.
+    return _lastSchedule = _lastSchedule.then(
+      (_) => _replaceWeeklyPulls(pullsByTime),
     );
   }
 
-  Future<void> scheduleWeekly(int count, NotificationDay day) async {
-    if (_lastCount == count && _lastDay == day) {
-      AppLogger.info("Weekly pull notification already scheduled; skipping");
-      return;
-    }
-    if (_pendingSchedule != null) {
-      AppLogger.info("Weekly pull notification already scheduled; skipping");
-      return;
-    }
-    final future = _doScheduleWeekly(count, day);
-    _pendingSchedule = future;
+  Future<void> _replaceWeeklyPulls(Map<tz.TZDateTime, int> pullsByTime) async {
+    final reminders = [
+      for (final MapEntry(key: time, value: count) in pullsByTime.entries)
+        if (count > 0) (time: time, count: count),
+    ];
+    if (listEquals(reminders, _scheduledReminders)) return;
+    _scheduledReminders = null;
+
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channelId,
+        _channelName,
+        channelDescription: "Weekly summary of your comic pulls",
+        importance: Importance.high,
+        priority: Priority.high,
+        icon: "ic_notification",
+      ),
+    );
+
     try {
-      await future;
-      _lastCount = count;
-      _lastDay = day;
-    } finally {
-      if (identical(_pendingSchedule, future)) {
-        _pendingSchedule = null;
+      for (var i = 0; i < reminderWeeks; i++) {
+        await _plugin.cancel(id: _notificationId + i);
       }
-    }
-  }
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final isExact = await android?.canScheduleExactNotifications() ?? false;
 
-  Future<void> _doScheduleWeekly(int count, NotificationDay day) async {
-    await cancel();
-
-    if (count <= 0) {
-      AppLogger.info("No pulls this week; weekly pull notification cancelled");
-      return;
-    }
-
-    final scheduledDate = _nextDayAt8PM(day);
-    AppLogger.info(
-      "Scheduling weekly pull notification: $count pulls on ${day.name} at ${DateFormatter.time(scheduledDate)} (${scheduledDate.location.name})",
-    );
-
-    const androidDetails = AndroidNotificationDetails(
-      _channelId,
-      _channelName,
-      channelDescription: "Weekly summary of your comic pulls",
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: "ic_notification",
-    );
-    const details = NotificationDetails(android: androidDetails);
-
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    final canScheduleExactly =
-        await android?.canScheduleExactNotifications() ?? false;
-
-    try {
-      await _plugin.zonedSchedule(
-        _notificationId,
-        "Weekly Pull Summary",
-        count == 1
-            ? "You have 1 pull this week"
-            : "You have $count pulls this week",
-        scheduledDate,
-        details,
-        payload: "my_pulls",
-        androidScheduleMode: canScheduleExactly
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.wallClockTime,
-      );
-      AppLogger.info(
-        "Weekly pull notification scheduled successfully for $scheduledDate",
-      );
+      for (final (i, (:time, :count)) in reminders.indexed) {
+        await _plugin.zonedSchedule(
+          id: _notificationId + i,
+          title: "Weekly Pull Summary",
+          body: count == 1
+              ? "You have 1 pull this week"
+              : "You have $count pulls this week",
+          scheduledDate: time,
+          notificationDetails: details,
+          payload: _myPullsPayload,
+          androidScheduleMode: isExact
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
+      _scheduledReminders = reminders;
+      AppLogger.info("Scheduled ${reminders.length} weekly pull reminders");
     } catch (e) {
-      AppLogger.warning(
-        "Failed to schedule weekly pull notification",
-        error: e,
-      );
+      AppLogger.warning("Failed to schedule weekly pull reminders", error: e);
     }
   }
 
@@ -340,17 +280,6 @@ class NotificationService {
         await android.canScheduleExactNotifications() ?? false;
     if (!canScheduleExactly) {
       await android.requestExactAlarmsPermission();
-    }
-  }
-
-  Future<void> cancel() async {
-    _lastCount = null;
-    _lastDay = null;
-    try {
-      await _plugin.cancel(_notificationId);
-      AppLogger.info("Weekly pull notification cancelled");
-    } catch (e) {
-      AppLogger.warning("Failed to cancel weekly pull notification", error: e);
     }
   }
 }

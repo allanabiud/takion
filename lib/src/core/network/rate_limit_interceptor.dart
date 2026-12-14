@@ -2,10 +2,12 @@ import "dart:async";
 
 import "package:dio/dio.dart";
 import "package:flutter/widgets.dart";
+import "package:takion/src/core/network/entry_lookup_guard.dart";
 import "package:takion/src/core/network/metron_request_scheduler.dart";
 import "package:takion/src/core/network/rate_limit_state_store.dart";
 import "package:takion/src/core/network/request_priority.dart";
 
+export "entry_lookup_guard.dart";
 export "metron_request_scheduler.dart" show RateLimitState;
 export "request_priority.dart" show backgroundZoneKey;
 
@@ -37,13 +39,15 @@ class RateLimitInterceptor extends Interceptor {
            ),
        _stateStore = stateStore {
     if (scheduler == null && stateStore != null) {
-      unawaited(hydrate());
+      _hydrated = hydrate();
+      unawaited(_hydrated);
     }
   }
 
   final MetronRequestScheduler _scheduler;
   final RateLimitStateStore? _stateStore;
   final String accountId;
+  Future<void>? _hydrated;
 
   MetronRequestScheduler get scheduler => _scheduler;
 
@@ -78,6 +82,25 @@ class RateLimitInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     final priority = resolveRequestPriority(options);
+    if (EntryLookupGuard.isEntryLookup(options)) {
+      final isWanted = Zone.current[isWantedZoneKey];
+      if (isWanted is bool Function()) {
+        await Future<void>.delayed(_settleTime);
+        if (!isWanted()) {
+          return handler.reject(_notSent(options, "The page was closed"), true);
+        }
+      }
+      try {
+        // The stored count comes first, or a restart would begin at zero.
+        await _hydrated;
+        _scheduler.entryLookups.record(isAutomatic: priority.isBackground);
+      } on EntryLookupLimitException catch (limit) {
+        return handler.reject(
+          DioException(requestOptions: options, error: limit),
+          true,
+        );
+      }
+    }
     try {
       final originalConnectTimeout = options.connectTimeout;
       // Do not count queue waiting time towards socket connection timeout
@@ -88,22 +111,31 @@ class RateLimitInterceptor extends Interceptor {
       );
       options.connectTimeout = originalConnectTimeout;
       if (result == RequestDispatch.sent) {
+        // Closing connections looks like flooding to Metron, so a request that
+        // was sent is finished even when its page closes. The answer is stored.
+        options.cancelToken = null;
         handler.next(options);
       } else {
         handler.reject(
-          DioException(
-            requestOptions: options,
-            type: DioExceptionType.cancel,
-            message: "Request dropped by rate-limit scheduler",
-          ),
+          _notSent(options, "Request dropped by rate-limit scheduler"),
+          true,
         );
       }
     } catch (e) {
       handler.reject(
         DioException(requestOptions: options, error: e.toString()),
+        true,
       );
     }
   }
+
+  static const _settleTime = Duration(milliseconds: 250);
+
+  DioException _notSent(RequestOptions options, String message) => DioException(
+    requestOptions: options,
+    type: DioExceptionType.cancel,
+    message: message,
+  );
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {

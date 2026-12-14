@@ -138,10 +138,10 @@ void main() {
 
       // ---- Reopen: drift runs the 17 → 20 migration on first use ----
       final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
-      expect(migrated.schemaVersion, 20);
+      expect(migrated.schemaVersion, 22);
       await migrated.customSelect("SELECT 1").getSingle(); // force open
 
-      expect(await userVersion(migrated), 20);
+      expect(await userVersion(migrated), 22);
 
       final tablesAfter = await tableNames(migrated);
       expect(tablesAfter, isNot(contains("api_cache")));

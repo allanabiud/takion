@@ -41,13 +41,13 @@ final class SettingsNotifierProvider
   }
 }
 
-String _$settingsNotifierHash() => r'4c0bcdc68aad85c97082ec97645593b7731c45be';
+String _$settingsNotifierHash() => r'f7952c6d6e530264f6c7f7e3da40974e4e4cc809';
 
 abstract class _$SettingsNotifier extends $Notifier<AppSettings> {
   AppSettings build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AppSettings, AppSettings>;
     final element =
         ref.element
@@ -57,6 +57,6 @@ abstract class _$SettingsNotifier extends $Notifier<AppSettings> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

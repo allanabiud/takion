@@ -1,228 +1,360 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:intl/intl.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_covers_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/selected_week_provider.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
-import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/issues/issue_card.dart";
-import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
+
+enum _Week {
+  last("Last week", -7),
+  current("This week", 0),
+  next("Next week", 7);
+
+  const _Week(this.label, this.days);
+
+  final String label;
+  final int days;
+
+  DateTime get start {
+    final week = weekStart(DateTime.now());
+    return DateTime(week.year, week.month, week.day + days);
+  }
+}
 
 @RoutePage()
-class ReleasesScreen extends ConsumerWidget {
+class ReleasesScreen extends ConsumerStatefulWidget {
   const ReleasesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currentIssuesAsync = ref.watch(weeklyReleasesProvider());
-    final pullsCountAsync = ref.watch(currentWeekPullsCountProvider);
-    final pullsAsync = ref.watch(currentWeekPullsProvider);
-    final subscriptionsAsync = ref.watch(activeSubscriptionsProvider);
-    final subscriptionsCount = ref.watch(activeSubscriptionsCountProvider);
+  ConsumerState<ReleasesScreen> createState() => _ReleasesScreenState();
+}
+
+class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
+  var _week = _Week.current;
+
+  void _open(PageRouteInfo route) {
+    ref.read(selectedWeekProvider.notifier).setDate(_week.start);
+    context.pushRoute(route);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final start = _week.start;
+    final releases = ref.watch(weeklyReleasesProvider(start));
+    final pulls = ref.watch(pullsIssuesForWeekProvider(start));
+    final subscriptions = ref.watch(activeSubscriptionsProvider).value?.length;
+    final subscribed = ref.watch(shelfCoversProvider(Shelf.subscribed)).value;
+
+    final pullIds = {
+      for (final issue in pulls.value ?? <IssueList>[]) issue.id,
+    };
+    final all = releases.value;
+    // The pulls are already on the page, so other comics come first.
+    final othersFirst = [
+      for (final isPull in [false, true])
+        for (final issue in all ?? const <IssueList>[])
+          if (pullIds.contains(issue.id) == isPull) issue,
+    ];
+    final firsts = [
+      for (final issue in all ?? const <IssueList>[])
+        if (issue.number == "1") issue,
+    ];
+    List<String>? covers(List<IssueList> issues) => all == null
+        ? null
+        : [
+            for (final issue in issues)
+              if (issue.image?.trim() case final image? when image.isNotEmpty)
+                image,
+          ];
 
     return Scaffold(
-      appBar: currentIssuesAsync.isLoading || pullsAsync.isLoading
-          ? AppBar(
-              toolbarHeight: 0,
-              bottom: const PreferredSize(
-                preferredSize: Size.fromHeight(4),
-                child: LinearProgressIndicator(),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(weeklyReleasesProvider(start).future),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(
+            top: 4,
+            bottom: FloatingDock.bottomSpace(context),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SpacedPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ConnectedButtonGroup(
+                  buttons: [
+                    for (final week in _Week.values)
+                      ConnectedButton(value: week, label: week.label),
+                  ],
+                  selected: _week,
+                  onSelected: (week) => setState(() => _week = week),
+                ),
               ),
-            )
-          : null,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: Row(
-                children: [
-                  ActionCard(
-                    icon: Icons.new_releases_outlined,
-                    value: currentIssuesAsync.when(
-                      data: (issues) => issues.length.toString(),
-                      loading: () => "--",
-                      error: (_, _) => "!",
+              const VGap(16),
+              AnimatedSwitcher(
+                duration: AppMotion.of(context, AppMotion.fadeDuration),
+                child: Column(
+                  key: ValueKey(_week),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PullsHeader(
+                      date: DateTime(start.year, start.month, start.day + 3),
+                      count: pulls.value?.length,
+                      onTap: () => _open(const MyPullsRoute()),
                     ),
-                    label: "This Week",
-                    onTap: () {
-                      ref
-                          .read(selectedWeekProvider.notifier)
-                          .setDate(DateTime.now());
-                      context.pushRoute(const WeeklyReleasesRoute());
-                    },
+                    const VGap(12),
+                    if (pulls.value case final issues?)
+                      issues.isEmpty
+                          ? _NoPulls(
+                              onTap: () =>
+                                  context.pushRoute(const SubscriptionsRoute()),
+                            )
+                          : IssueStrip(issues: issues)
+                    else if (releases.hasError)
+                      SpacedPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: EmptyContentState(
+                          icon: Icons.cloud_off_outlined,
+                          message: "Releases could not be loaded.",
+                          actionLabel: "Try again",
+                          onAction: () =>
+                              ref.invalidate(weeklyReleasesProvider(start)),
+                        ),
+                      )
+                    else
+                      const IssueStrip.loading(),
+                    const VGap(24),
+                    TileGroup(
+                      rows: [
+                        [
+                          (corners) => ShelfTile(
+                            entry: ShelfEntry(
+                              icon: Icons.notifications_outlined,
+                              label: "Subscriptions",
+                              count: subscriptions,
+                              covers: subscribed,
+                              onTap: () =>
+                                  context.pushRoute(const SubscriptionsRoute()),
+                            ),
+                            isWide: true,
+                            corners: corners,
+                          ),
+                        ],
+                      ],
+                    ),
+                    const VGap(16),
+                    TileGroup(
+                      rows: [
+                        ...ShelfTile.arrange(context, [
+                          ShelfEntry(
+                            icon: Icons.new_releases_outlined,
+                            label: "All releases",
+                            count: all?.length,
+                            covers: covers(othersFirst),
+                            onTap: () => _open(const WeeklyReleasesRoute()),
+                          ),
+                          ShelfEntry(
+                            icon: Icons.looks_one_outlined,
+                            label: "New #1s",
+                            count: all == null ? null : firsts.length,
+                            covers: covers(firsts),
+                            onTap: () => _open(const NewFirstIssuesRoute()),
+                          ),
+                        ]),
+                        [
+                          (corners) => PageLinkTile(
+                            icon: Icons.calendar_month_outlined,
+                            label: "Final order cutoffs",
+                            corners: corners,
+                            onTap: () => _open(const FocReleasesRoute()),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The day the week's comics come out, as a leaf of a calendar, and how many of
+/// them are the user's.
+class _PullsHeader extends StatelessWidget {
+  const _PullsHeader({
+    required this.date,
+    required this.count,
+    required this.onTap,
+  });
+
+  final DateTime date;
+  final int? count;
+  final VoidCallback onTap;
+
+  String get _when {
+    final now = DateTime.now();
+    final days = DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    return switch (days) {
+      0 => "Out today",
+      1 => "Out tomorrow",
+      -1 => "Out since yesterday",
+      > 0 => "Out in $days days",
+      _ => "Out now",
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: SpacedPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          spacing: 14,
+          children: [
+            Semantics(
+              label: DateFormatter.weekdayDate(date),
+              excludeSemantics: true,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 60),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.cover),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: IntrinsicWidth(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ColoredBox(
+                        color: colors.primary,
+                        child: SpacedPadding(
+                          padding: context.spaced(
+                            const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                          ),
+                          child: Text(
+                            DateFormat.MMM().format(date),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.onPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SpacedPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Text(
+                          "${date.day}",
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  ActionCard(
-                    icon: Icons.notifications_outlined,
-                    value: subscriptionsAsync.isLoading
-                        ? "--"
-                        : subscriptionsCount.toString(),
-                    label: "Subscriptions",
-                    onTap: () {
-                      context.pushRoute(const SubscriptionsRoute());
-                    },
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          "My pulls",
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (count case final count? when count > 0)
+                        CountBadge("$count"),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  ActionCard(
-                    icon: Icons.shopping_bag_outlined,
-                    value: pullsAsync.isLoading
-                        ? "--"
-                        : pullsCountAsync.toString(),
-                    label: "Pulls",
-                    onTap: () {
-                      ref
-                          .read(selectedWeekProvider.notifier)
-                          .setDate(DateTime.now());
-                      context.pushRoute(const MyPullsRoute());
-                    },
+                  Text(
+                    _when,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            CompactListSection(
-              title: "Browse",
-              items: [
-                CompactListSectionItem(
-                  icon: Icons.new_releases_outlined,
-                  label: "New #1s",
-                  onTap: () {
-                    ref
-                        .read(selectedWeekProvider.notifier)
-                        .setDate(DateTime.now());
-                    context.pushRoute(const NewFirstIssuesRoute());
-                  },
-                ),
-                CompactListSectionItem(
-                  icon: Icons.calendar_month_outlined,
-                  label: "FOC Calendar",
-                  onTap: () {
-                    ref
-                        .read(selectedWeekProvider.notifier)
-                        .setDate(DateTime.now());
-                    context.pushRoute(const FocReleasesRoute());
-                  },
-                ),
-              ],
+            Icon(Icons.chevron_right, color: colors.primary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoPulls extends StatelessWidget {
+  const _NoPulls({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return GroupedSurface(
+      isFirst: true,
+      isLast: true,
+      onTap: onTap,
+      child: SpacedPadding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          spacing: 14,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: ShapeDecoration(
+                color: colors.secondaryContainer,
+                shape: const CircleBorder(),
+              ),
+              child: Icon(
+                Icons.shopping_bag_outlined,
+                color: colors.onSecondaryContainer,
+              ),
             ),
-            if (pullsCountAsync > 0)
-              pullsAsync.when(
-                data: (issues) {
-                  if (issues.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-
-                  final previewIssues = issues.take(10).toList();
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 24),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                        child: Text.rich(
-                          TextSpan(
-                            text: "$pullsCountAsync",
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: pullsCountAsync == 1
-                                    ? " Pull This Week"
-                                    : " Pulls This Week",
-                                style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 260,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          scrollDirection: Axis.horizontal,
-                          itemCount: previewIssues.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 12),
-                          itemBuilder: (context, index) {
-                            final issue = previewIssues[index];
-                            final issueId = issue.id;
-                            final collectionStatus = issueId != null
-                                ? ref.watch(
-                                    issueCollectionStatusProvider(issueId),
-                                  )
-                                : null;
-                            final pullEntryAsync = issueId != null
-                                ? ref.watch(issuePullListEntryProvider(issueId))
-                                : null;
-                            final isCollected =
-                                collectionStatus?.isCollected ?? false;
-                            final isWishlisted =
-                                collectionStatus?.isWishlisted ?? false;
-                            final isRead = collectionStatus?.isRead ?? false;
-                            final isPulled =
-                                pullEntryAsync?.asData?.value != null;
-
-                            return IssueCard(
-                              issueId: issueId,
-                              imageUrl: issue.image,
-                              title: issue.name,
-                              seriesId: issue.series?.id,
-                              seriesName: issue.series?.name,
-                              issueNumber: issue.number,
-                              isCollected: isCollected,
-                              isWishlisted: isWishlisted,
-                              isRead: isRead,
-                              isPulled: isPulled,
-                              onTap: issueId == null
-                                  ? null
-                                  : () {
-                                      context.pushRoute(
-                                        IssueDetailsRoute(
-                                          issueId: issueId,
-                                          initialImageUrl: issue.image,
-                                        ),
-                                      );
-                                    },
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                  );
-                },
-                loading: () => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: SizedBox(
-                    height: 232,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: 5,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (_, _) =>
-                          const ShimmerWidget(child: IssueCardSkeleton()),
-                    ),
-                  ),
-                ),
-                error: (_, _) => const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Text("Could not load pulls preview."),
+            Expanded(
+              child: Text(
+                "Nothing to pull. Comics of the series you subscribe to "
+                "show up here.",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
+            ),
           ],
         ),
       ),

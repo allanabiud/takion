@@ -1,6 +1,8 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/commands/issue_undo_service.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_event_names.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_my_details_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_series_resolver.dart";
 import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
@@ -54,7 +56,14 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<void> scrobble({
+  /// Saves the sheet's state. A [rating] of 0 clears the rating, while null
+  /// leaves it as it is.
+  ///
+  /// Set [hold] to wait a moment before sending the change. This returns what
+  /// was stored before, for [IssueUndoService.restore].
+  Future<IssueSnapshot?> scrobble({
+    bool hold = false,
+    Duration holdTime = IssueUndoService.holdTime,
     DateTime? dateRead,
     int? rating,
     bool? addToCollection,
@@ -63,6 +72,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
   }) async {
     final keepAlive = ref.keepAlive();
     state = const AsyncValue.loading();
+    IssueSnapshot? before;
 
     state = await AsyncValue.guard(() async {
       try {
@@ -111,10 +121,22 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         final readLogs = await libraryRepository.getReadLogsByIssueId(_issueId);
 
         // Resolve metadata before opening database transaction so network is not held inside tx.
-        final metadata = await _resolveIssueMetadata();
+        final metadata = await _eventNames();
         final db = ref.read(driftDatabaseProvider);
 
-        await db.transaction(() async {
+        Future<void> deleteFirstRead() async {
+          final firstReadAt = existing?.firstReadAt?.toUtc();
+          if (!wasRead || firstReadAt == null) return;
+          for (final log in readLogs) {
+            if (log.readAt.toUtc().isAtSameMomentAs(firstReadAt)) {
+              await libraryRepository.deleteReadLogById(log.id);
+              AppLogger.info("Scrobble: deleted read log for issue #$_issueId");
+              return;
+            }
+          }
+        }
+
+        Future<void> save() async {
           // Enforce strict mutual exclusivity across collection and wishlist
           if (targetIsCollected) {
             await ref
@@ -137,6 +159,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
 
           if (!targetIsCollected && !targetIsRead && !targetIsWishlisted) {
             if (existing != null) {
+              await deleteFirstRead();
               await libraryRepository.deleteItemByIssueId(_issueId);
             }
             await ref
@@ -152,7 +175,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
               isRead: false,
               wasRating: existing?.rating,
               isRating: null,
-              resolvedMetadata: metadata,
+              resolvedNames: metadata,
             );
             AppLogger.info("Scrobble: deleted item for issue #$_issueId");
             return;
@@ -192,6 +215,11 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
                     return remaining.first.readAt;
                   })(),
             format: existing?.format ?? _resolveDefaultFormat(),
+            // The sheet does not edit these, so carry them over.
+            quantityOwned: existing?.quantityOwned ?? 1,
+            purchaseDate: existing?.purchaseDate,
+            conditionGrade: existing?.conditionGrade,
+            notes: existing?.notes,
             acquiredOn:
                 existing?.acquiredOn ?? dateRead ?? DateTime.now().toUtc(),
           );
@@ -205,21 +233,8 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
             AppLogger.info(
               "Scrobble: created read log for issue #$_issueId at $readAt",
             );
-          } else if (!targetIsRead &&
-              wasRead &&
-              existing?.firstReadAt != null) {
-            final firstLog = readLogs
-                .where(
-                  (log) =>
-                      log.readAt.toUtc().toIso8601String() ==
-                      existing!.firstReadAt!.toUtc().toIso8601String(),
-                )
-                .cast()
-                .toList();
-            if (firstLog.isNotEmpty) {
-              await libraryRepository.deleteReadLogById(firstLog.first.id);
-              AppLogger.info("Scrobble: deleted read log for issue #$_issueId");
-            }
+          } else if (!targetIsRead) {
+            await deleteFirstRead();
           }
           await _recordActivityEvents(
             seriesId: seriesId,
@@ -231,8 +246,15 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
             isRead: targetIsRead,
             wasRating: existing?.rating,
             isRating: rating,
-            resolvedMetadata: metadata,
+            resolvedNames: metadata,
           );
+        }
+
+        final undo = ref.read(issueUndoServiceProvider);
+        await db.transaction(() async {
+          if (hold) before = await undo.capture(_issueId);
+          await save();
+          if (hold) await undo.hold(_issueId, time: holdTime);
         });
 
         AppLogger.info("Scrobble completed for issue #$_issueId");
@@ -241,6 +263,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         keepAlive.close();
       }
     });
+    return state.hasError ? null : before;
   }
 
   Future<void> _recordActivityEvents({
@@ -253,10 +276,9 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     required bool isRead,
     int? wasRating,
     int? isRating,
-    _IssueMetadata? resolvedMetadata,
+    IssueEventNames? resolvedNames,
   }) async {
-    final metadata = resolvedMetadata ?? await _resolveIssueMetadata();
-    if (metadata == null) return;
+    final metadata = resolvedNames ?? await _eventNames();
 
     final repository = ref.read(activityRepositoryProvider);
 
@@ -321,56 +343,22 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     }
   }
 
-  Future<_IssueMetadata?> _resolveIssueMetadata() async {
-    try {
-      // Prefer metadata passed in from the UI layer.
-      final ctx = _context;
-      String seriesName = ctx?.seriesName ?? "Unknown Series";
-      String issueNumber = ctx?.issueNumber ?? "#$_issueId";
-      String? imageUrl = ctx?.imageUrl;
-
-      if (imageUrl == null ||
-          imageUrl.isEmpty ||
-          seriesName == "Unknown Series") {
-        try {
-          final catalogRepository = ref.read(catalogRepositoryProvider);
-          final details = await catalogRepository.getIssueDetails(_issueId);
-          seriesName = details.series?.name ?? seriesName;
-          if (details.number.isNotEmpty) {
-            issueNumber = details.number;
-          }
-          imageUrl ??= details.image;
-        } catch (e) {
-          AppLogger.debug(
-            "Failed to load issue details for scrobble metadata",
-            error: e,
-          );
-        }
-      }
-
-      return _IssueMetadata(
-        seriesName: seriesName,
-        issueNumber: issueNumber,
-        imageUrl: imageUrl,
-      );
-    } catch (_) {
-      return null;
-    }
+  /// The names the page already shows, completed with what is stored.
+  Future<IssueEventNames> _eventNames() async {
+    final stored = await storedIssueNames(
+      ref.read(driftDatabaseProvider),
+      _issueId,
+    );
+    final cover = _context?.imageUrl;
+    return (
+      seriesId: stored.seriesId,
+      seriesName: _context?.seriesName ?? stored.seriesName,
+      issueNumber: _context?.issueNumber ?? stored.issueNumber,
+      imageUrl: cover == null || cover.isEmpty ? stored.imageUrl : cover,
+    );
   }
 
   void reset() {
     state = const AsyncValue.data(null);
   }
-}
-
-class _IssueMetadata {
-  const _IssueMetadata({
-    required this.seriesName,
-    required this.issueNumber,
-    this.imageUrl,
-  });
-
-  final String seriesName;
-  final String issueNumber;
-  final String? imageUrl;
 }

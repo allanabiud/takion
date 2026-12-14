@@ -1,14 +1,14 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
+import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
-import "package:takion/src/presentation/features/reading_lists/reading_list_card.dart";
-import "package:takion/src/presentation/features/series/series_list_tile.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class FavoritesScreen extends ConsumerStatefulWidget {
@@ -40,15 +40,14 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text("Favorites"),
-          bottom: const TabBar(
+          bottom: const ConnectedTabBar(
             isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: "Issues"),
-              Tab(text: "Series"),
-              Tab(text: "Characters"),
-              Tab(text: "Creators"),
-              Tab(text: "Reading Lists"),
+            labels: [
+              "Issues",
+              "Series",
+              "Characters",
+              "Creators",
+              "Reading lists",
             ],
           ),
         ),
@@ -87,20 +86,19 @@ class _FavoriteSeriesTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: seriesList.length,
           itemBuilder: (context, index) {
             final series = seriesList[index];
             return SeriesListTile(
               series: series,
-              showProgressBar: true,
               isFirst: index == 0,
               isLast: index == seriesList.length - 1,
             );
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite series",
         onRetry: () => ref.invalidate(favoriteSeriesListProvider),
@@ -129,7 +127,7 @@ class _FavoriteIssuesTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: issuesList.length,
           itemBuilder: (context, index) {
             final issue = issuesList[index];
@@ -141,7 +139,7 @@ class _FavoriteIssuesTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite issues",
         onRetry: () => ref.invalidate(favoriteIssuesListProvider),
@@ -170,12 +168,14 @@ class _FavoriteReadingListsTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: readingLists.length,
           itemBuilder: (context, index) {
             final list = readingLists[index];
             return ReadingListCard(
               list: list,
+              isFirst: index == 0,
+              isLast: index == readingLists.length - 1,
               onTap: () {
                 context.pushRoute(ReadingListDetailsRoute(listId: list.id));
               },
@@ -183,7 +183,7 @@ class _FavoriteReadingListsTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite reading lists",
         onRetry: () => ref.invalidate(favoriteReadingListsListProvider),
@@ -212,7 +212,7 @@ class _FavoriteCreatorsTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: creators.length,
           itemBuilder: (context, index) {
             final creator = creators[index];
@@ -225,7 +225,7 @@ class _FavoriteCreatorsTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite creators",
         onRetry: () => ref.invalidate(favoriteCreatorsListProvider),
@@ -254,7 +254,7 @@ class _FavoriteCharactersTab extends ConsumerWidget {
 
         return ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
           itemCount: characters.length,
           itemBuilder: (context, index) {
             final character = characters[index];
@@ -267,7 +267,7 @@ class _FavoriteCharactersTab extends ConsumerWidget {
           },
         );
       },
-      loading: () => const AsyncStatePanel.loading(),
+      loading: () => const RowsSkeleton(),
       error: (error, stack) => AsyncStatePanel.error(
         errorMessage: "Failed to load favorite characters",
         onRetry: () => ref.invalidate(favoriteCharactersListProvider),

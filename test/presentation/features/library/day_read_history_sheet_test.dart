@@ -1,12 +1,17 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/presentation/features/library/providers/reading_history_provider.dart";
 import "package:takion/src/presentation/features/library/widgets/day_read_history_sheet.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/widgets/list_header.dart";
 import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
+
+Finder findRow(String number) => find.byWidgetPredicate(
+  (widget) => widget is IssueListTile && widget.issue.number == number,
+);
 
 void main() {
   group("DayReadHistorySheet Tests", () {
@@ -76,11 +81,11 @@ void main() {
       expect(find.text("2 read issues"), findsOneWidget);
 
       // Issues read on Nov 2 should be displayed
-      expect(find.text("Batman #1"), findsOneWidget);
-      expect(find.text("Batman #2"), findsOneWidget);
+      expect(findRow("1"), findsOneWidget);
+      expect(findRow("2"), findsOneWidget);
 
       // Superman #5 read on Nov 1 should NOT be displayed
-      expect(find.text("Superman #5"), findsNothing);
+      expect(findRow("5"), findsNothing);
 
       // Clean up sheet and pending timers
       Navigator.of(tester.element(find.byType(TakionBottomSheet))).pop();

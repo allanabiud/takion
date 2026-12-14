@@ -1,14 +1,15 @@
 import "package:cached_network_image/cached_network_image.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_svg/flutter_svg.dart";
+import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
-import "package:url_launcher/url_launcher.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/settings/providers/debug_mode_provider.dart";
+import "package:takion/src/presentation/features/settings/widgets/licenses_viewer.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/features/settings/widgets/licenses_viewer.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:url_launcher/url_launcher.dart";
 
 Future<void> launchGitHubRepo(BuildContext context) async {
   final url = Uri.parse("https://github.com/allanabiud/takion");
@@ -68,7 +69,7 @@ class _AboutBody extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const HGap(16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,7 +79,7 @@ class _AboutBody extends ConsumerWidget {
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     FutureBuilder<PackageInfo>(
                       future: PackageInfo.fromPlatform(),
                       builder: (context, snapshot) {
@@ -91,7 +92,9 @@ class _AboutBody extends ConsumerWidget {
                           onTap: snapshot.hasData
                               ? () => showChangelogSheet(context)
                               : null,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.smallCover,
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -111,7 +114,7 @@ class _AboutBody extends ConsumerWidget {
                                 ),
                               ],
                               if (debugEnabled) ...[
-                                const SizedBox(width: 6),
+                                const HGap(6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 5,
@@ -119,7 +122,9 @@ class _AboutBody extends ConsumerWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.tertiaryContainer,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.inner,
+                                    ),
                                   ),
                                   child: Text(
                                     "DEBUG",
@@ -127,7 +132,7 @@ class _AboutBody extends ConsumerWidget {
                                       color:
                                           theme.colorScheme.onTertiaryContainer,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 9,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ),
@@ -137,7 +142,7 @@ class _AboutBody extends ConsumerWidget {
                         );
                       },
                     ),
-                    const SizedBox(height: 8),
+                    const VGap(8),
                     GestureDetector(
                       onTap: () => launchGitHubRepo(context),
                       child: Row(
@@ -150,7 +155,7 @@ class _AboutBody extends ConsumerWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            "GitHub Repository",
+                            "GitHub repository",
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: Theme.of(context).colorScheme.primary,
@@ -165,111 +170,41 @@ class _AboutBody extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const VGap(24),
           buildSettingsGroup(context, "Developer", [
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
+            SettingsRow(
+              leading: const CircleAvatar(
                 radius: 20,
                 backgroundImage: CachedNetworkImageProvider(
                   "https://avatars.githubusercontent.com/u/66108188?s=96&v=4",
                 ),
               ),
-              title: Text(
-                "allanabiud",
-                style: TextStyle(fontWeight: FontWeight.bold),
+              title: "allanabiud",
+              subtitle: "Creator and maintainer",
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => launchUrl(
+                Uri.parse("https://github.com/allanabiud"),
+                mode: LaunchMode.externalApplication,
               ),
-              subtitle: Text("Creator and maintainer"),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _DeveloperAction(
-                    icon: Icons.code,
-                    label: "GitHub",
-                    subtitle: "View profile",
-                    onTap: () => launchUrl(
-                      Uri.parse("https://github.com/allanabiud"),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _DeveloperAction(
-                    icon: Icons.coffee_outlined,
-                    label: "Support",
-                    subtitle: "Buy me a coffee",
-                    onTap: () => launchKoFi(context),
-                  ),
-                ),
-              ],
+            SettingsRow(
+              icon: Icons.coffee_outlined,
+              title: "Support",
+              subtitle: "Buy me a coffee",
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => launchKoFi(context),
             ),
           ]),
-          const SizedBox(height: 24),
+          const VGap(24),
           buildSettingsGroup(context, "Legal", [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.description_outlined),
-              title: const Text(
-                "Open Source Licenses",
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: const Text("View licenses for third-party libraries"),
+            SettingsRow(
+              icon: Icons.description_outlined,
+              title: "Open source licenses",
+              subtitle: "The libraries Takion is built with",
               onTap: () => showLicensesSheet(context),
             ),
           ]),
         ],
-      ),
-    );
-  }
-}
-
-class _DeveloperAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _DeveloperAction({
-    required this.icon,
-    required this.label,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: colorScheme.primary),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              Text(
-                subtitle,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

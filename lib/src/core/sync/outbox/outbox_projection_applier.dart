@@ -30,40 +30,48 @@ class OutboxProjectionApplier {
     }
   }
 
+  /// A row only counts as synced once nothing else is queued for it, or the
+  /// next pull would overwrite the change that is still waiting.
+  Future<String> _libraryStatus(int issueId) async =>
+      await _db.outboxDao.hasUnfinishedForIssue(issueId)
+      ? ProjectionSyncState.pending
+      : ProjectionSyncState.synced;
+
   Future<void> _applyCollectionResult(
     OutboxOperation op,
     OutboxActionResult result,
     String now,
   ) async {
+    final issueId = metronIdFromLocalId(op.entityLocalId);
+    final status = issueId == null
+        ? ProjectionSyncState.synced
+        : await _libraryStatus(issueId);
+
     if (op.operation == OutboxOperationType.delete) {
-      if (op.entityRemoteId != null) {
-        await (_db.delete(
-          _db.libraryItems,
-        )..where((t) => t.metronCollectionId.equals(op.entityRemoteId!))).go();
-      }
-      await (_db.delete(
+      await (_db.delete(_db.libraryItems)..where(
+            (t) => t.id.equals(op.entityLocalId) & t.deletedAt.isNotNull(),
+          ))
+          .go();
+      // Still here: the user added it back while the delete was in flight.
+      await (_db.update(
         _db.libraryItems,
-      )..where((t) => t.id.equals(op.entityLocalId))).go();
+      )..where((t) => t.id.equals(op.entityLocalId))).write(
+        LibraryItemsCompanion(
+          metronCollectionId: const Value(null),
+          remoteModified: const Value(null),
+          syncStatus: Value(status),
+        ),
+      );
       return;
     }
 
-    final query = _db.update(_db.libraryItems);
-    if (op.entityLocalId.isNotEmpty) {
-      query.where((t) => t.id.equals(op.entityLocalId));
-    } else if (op.entityRemoteId != null) {
-      query.where((t) => t.metronCollectionId.equals(op.entityRemoteId!));
-    }
-
-    await query.write(
+    await (_db.update(
+      _db.libraryItems,
+    )..where((t) => t.id.equals(op.entityLocalId))).write(
       LibraryItemsCompanion(
-        syncStatus: const Value("synced"),
-        metronCollectionId: result.remoteId != null
-            ? Value(result.remoteId)
-            : const Value.absent(),
-        remoteModified: result.remoteModified != null
-            ? Value(result.remoteModified)
-            : const Value.absent(),
-        deletedAt: const Value(null),
+        syncStatus: Value(status),
+        metronCollectionId: Value.absentIfNull(result.remoteId),
+        remoteModified: Value.absentIfNull(result.remoteModified),
         updatedAt: Value(now),
       ),
     );
@@ -74,21 +82,19 @@ class OutboxProjectionApplier {
     OutboxActionResult result,
     String now,
   ) async {
-    final issueId =
-        op.entityRemoteId ??
-        int.tryParse(op.entityLocalId.replaceFirst("scrobble-", ""));
-    if (issueId != null) {
-      await (_db.update(_db.libraryItems)..where(
-            (t) =>
-                t.id.equals("lib-$issueId") | t.metronIssueId.equals(issueId),
-          ))
-          .write(
-            LibraryItemsCompanion(
-              syncStatus: const Value("synced"),
-              updatedAt: Value(now),
-            ),
-          );
-    }
+    final issueId = metronIdFromLocalId(op.entityLocalId);
+    if (issueId == null) return;
+
+    await (_db.update(
+      _db.libraryItems,
+    )..where((t) => t.metronIssueId.equals(issueId))).write(
+      LibraryItemsCompanion(
+        syncStatus: Value(await _libraryStatus(issueId)),
+        metronCollectionId: Value.absentIfNull(result.remoteId),
+        remoteModified: Value.absentIfNull(result.remoteModified),
+        updatedAt: Value(now),
+      ),
+    );
   }
 
   Future<void> _applyPullSeriesResult(
@@ -96,33 +102,34 @@ class OutboxProjectionApplier {
     OutboxActionResult result,
     String now,
   ) async {
-    final seriesId = int.tryParse(op.entityLocalId) ?? op.entityRemoteId;
+    final seriesId = metronIdFromLocalId(op.entityLocalId);
 
     if (seriesId == null) return;
 
-    if (op.operation == OutboxOperationType.delete) {
-      await (_db.update(
-        _db.seriesSubscriptions,
-      )..where((t) => t.metronSeriesId.equals(seriesId))).write(
-        SeriesSubscriptionsCompanion(
-          isActive: const Value(false),
-          syncStatus: const Value("synced"),
-          deletedAt: Value(now),
-          updatedAt: Value(now),
-        ),
-      );
-    } else {
-      await (_db.update(
-        _db.seriesSubscriptions,
-      )..where((t) => t.metronSeriesId.equals(seriesId))).write(
-        SeriesSubscriptionsCompanion(
-          isActive: const Value(true),
-          syncStatus: const Value("synced"),
-          deletedAt: const Value(null),
-          updatedAt: Value(now),
-        ),
-      );
-    }
+    // A newer change is queued; it decides the final state.
+    final superseded = await _db.outboxDao.hasUnfinishedForKey(
+      accountId: op.accountId,
+      coalesceKey: op.coalesceKey,
+    );
+    final isDelete = op.operation == OutboxOperationType.delete;
+
+    await (_db.update(
+      _db.seriesSubscriptions,
+    )..where((t) => t.metronSeriesId.equals(seriesId))).write(
+      SeriesSubscriptionsCompanion(
+        metronPullListId: isDelete
+            ? const Value(null)
+            : Value.absentIfNull(result.remoteId),
+        isActive: superseded ? const Value.absent() : Value(!isDelete),
+        syncStatus: superseded
+            ? const Value.absent()
+            : const Value(ProjectionSyncState.synced),
+        deletedAt: superseded
+            ? const Value.absent()
+            : Value(isDelete ? now : null),
+        updatedAt: Value(now),
+      ),
+    );
   }
 
   Future<void> _applyWishlistResult(
@@ -132,27 +139,32 @@ class OutboxProjectionApplier {
   ) async {
     if (op.operation == OutboxOperationType.delete ||
         op.operation == OutboxOperationType.acquire) {
-      final remoteId = op.entityRemoteId ?? int.tryParse(op.entityLocalId);
+      final remoteId = op.entityRemoteId;
       if (remoteId != null) {
         await (_db.delete(
           _db.wishlistItems,
-        )..where((t) => t.id.equals(remoteId))).go();
+        )..where((t) => t.id.equals(remoteId) & t.deletedAt.isNotNull())).go();
       }
       return;
     }
 
-    final issueId = int.tryParse(op.entityLocalId);
-    if (issueId != null && result.remoteId != null) {
-      await (_db.update(
-        _db.wishlistItems,
-      )..where((t) => t.issueId.equals(issueId))).write(
-        WishlistItemsCompanion(
-          id: Value(result.remoteId!),
-          syncStatus: const Value("synced"),
-          deletedAt: const Value(null),
-          updatedAt: Value(now),
-        ),
-      );
-    }
+    final issueId = metronIdFromLocalId(op.entityLocalId);
+    if (issueId == null || result.remoteId == null) return;
+
+    final superseded = await _db.outboxDao.hasUnfinishedForKey(
+      accountId: op.accountId,
+      coalesceKey: op.coalesceKey,
+    );
+    await (_db.update(
+      _db.wishlistItems,
+    )..where((t) => t.issueId.equals(issueId))).write(
+      WishlistItemsCompanion(
+        id: Value(result.remoteId!),
+        syncStatus: superseded
+            ? const Value.absent()
+            : const Value(ProjectionSyncState.synced),
+        updatedAt: Value(now),
+      ),
+    );
   }
 }

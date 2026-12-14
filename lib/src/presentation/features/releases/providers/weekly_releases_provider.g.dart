@@ -84,7 +84,7 @@ abstract class _$WeeklyReleases extends $AsyncNotifier<List<IssueList>> {
   FutureOr<List<IssueList>> build([DateTime? date]);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<List<IssueList>>, List<IssueList>>;
     final element =
         ref.element
@@ -94,7 +94,7 @@ abstract class _$WeeklyReleases extends $AsyncNotifier<List<IssueList>> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 
@@ -173,7 +173,7 @@ abstract class _$FocReleases extends $AsyncNotifier<List<IssueList>> {
   FutureOr<List<IssueList>> build(DateTime date);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<List<IssueList>>, List<IssueList>>;
     final element =
         ref.element
@@ -183,6 +183,6 @@ abstract class _$FocReleases extends $AsyncNotifier<List<IssueList>> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

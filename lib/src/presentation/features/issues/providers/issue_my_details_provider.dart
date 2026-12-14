@@ -1,6 +1,6 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_event_names.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_series_resolver.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 
@@ -71,27 +71,8 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
         final wasRead = existing?.isRead ?? false;
 
         final now = DateTime.now().toUtc();
-        String? imageUrl;
-        String seriesName = "Unknown Series";
-        String issueNumber = "#$_issueId";
-        try {
-          final localIssue = await db.metronEntityDao.getIssue(_issueId);
-          imageUrl = localIssue?.imageUrl;
-        } catch (_) {}
-        try {
-          final catalogRepository = ref.read(catalogRepositoryProvider);
-          final details = await catalogRepository.getIssueDetails(_issueId);
-          seriesName = details.series?.name ?? seriesName;
-          issueNumber = details.number.isNotEmpty
-              ? details.number
-              : issueNumber;
-          imageUrl ??= details.image;
-        } catch (e) {
-          AppLogger.debug(
-            "Failed to load issue details for event recording",
-            error: e,
-          );
-        }
+        final (seriesId: _, :seriesName, :issueNumber, :imageUrl) =
+            await storedIssueNames(db, _issueId);
 
         await db.transaction(() async {
           Future<void> recordEvents() async {
@@ -208,27 +189,8 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
 
         final normalizedReadAt = readAt.toUtc();
 
-        String? imageUrl;
-        String seriesName = "Unknown Series";
-        String issueNumber = "#$_issueId";
-        try {
-          final localIssue = await db.metronEntityDao.getIssue(_issueId);
-          imageUrl = localIssue?.imageUrl;
-        } catch (_) {}
-        try {
-          final catalogRepository = ref.read(catalogRepositoryProvider);
-          final details = await catalogRepository.getIssueDetails(_issueId);
-          seriesName = details.series?.name ?? seriesName;
-          issueNumber = details.number.isNotEmpty
-              ? details.number
-              : issueNumber;
-          imageUrl ??= details.image;
-        } catch (e) {
-          AppLogger.debug(
-            "Failed to load issue details for read event",
-            error: e,
-          );
-        }
+        final (seriesId: _, :seriesName, :issueNumber, :imageUrl) =
+            await storedIssueNames(db, _issueId);
 
         await db.transaction(() async {
           await libraryRepository.upsertItem(
@@ -272,10 +234,6 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
         keepAlive.close();
       }
     });
-  }
-
-  Future<void> addReadLogNow() {
-    return addReadLogAt(DateTime.now().toUtc());
   }
 
   Future<void> deleteReadLogById(String readLogId) async {

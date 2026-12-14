@@ -1,4 +1,5 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:flutter/services.dart";
 
 class RatingPicker extends StatelessWidget {
@@ -9,6 +10,7 @@ class RatingPicker extends StatelessWidget {
     required this.onChanged,
     required this.onReset,
     this.iconSize = 44,
+    this.inline = false,
   });
 
   final int selectedRating;
@@ -16,6 +18,9 @@ class RatingPicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final VoidCallback onReset;
   final double iconSize;
+
+  /// Puts the stars at the start and the clear button at the end.
+  final bool inline;
 
   void _updateRatingFromOffset(double localX, double totalWidth) {
     if (!enabled || totalWidth <= 0) return;
@@ -98,7 +103,10 @@ class RatingPicker extends StatelessWidget {
                     : null,
                 icon: AnimatedScale(
                   scale: starValue <= selectedRating ? 1.15 : 1.0,
-                  duration: const Duration(milliseconds: 150),
+                  duration: AppMotion.of(
+                    context,
+                    const Duration(milliseconds: 150),
+                  ),
                   curve: Curves.easeOutBack,
                   child: Icon(
                     starValue <= selectedRating
@@ -112,6 +120,12 @@ class RatingPicker extends StatelessWidget {
               ),
           ],
         ),
+      );
+    }
+
+    if (inline) {
+      return Row(
+        children: [stars(), const Spacer(), if (showReset) resetButton()],
       );
     }
 

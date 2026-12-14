@@ -45,7 +45,7 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
 
     var cursor = await _cursorDao.loadCursor(accountId, resource);
 
-    final bool isResuming = cursor.nextUrl != null && cursor.scanId != null;
+    final bool isResuming = cursor.canResume(now);
     final String scanId = isResuming ? cursor.scanId! : _uuid.v4();
     final DateTime scanStartedAt = isResuming
         ? (cursor.scanStartedAt ?? now)
@@ -61,10 +61,14 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
         ? DateTime.parse(cursor.extra["storeDateBefore"] as String)
         : defaultBefore;
 
-    Uri? nextUrl = cursor.nextUrl;
+    Uri? nextUrl = isResuming ? cursor.nextUrl : null;
     var totalFetched = 0;
     var totalUpdated = 0;
-    final seenIssueIds = <int>{};
+    final seenIssueIds = <int>{
+      // Issues from pages fetched before the scan was interrupted.
+      if (isResuming)
+        ...(cursor.extra["seenIssueIds"] as List? ?? const []).cast<int>(),
+    };
 
     AppLogger.info(
       "Starting PullIssues window sync (resuming: $isResuming, nextUrl: $nextUrl, window: $storeDateAfter -> $storeDateBefore)",
@@ -101,6 +105,7 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
             extra: {
               "storeDateAfter": storeDateAfter.toIso8601String(),
               "storeDateBefore": storeDateBefore.toIso8601String(),
+              "seenIssueIds": seenIssueIds.toList(),
             },
           );
 
@@ -134,6 +139,7 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
           clearNextUrl: true,
           clearScanId: true,
           clearScanStartedAt: true,
+          extra: const {},
         );
 
         await _cursorDao.saveCursor(
@@ -172,9 +178,32 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
 
     final nowIso = DateTime.now().toUtc().toIso8601String();
     final companions = <PullListEntriesCompanion>[];
+    await _db.metronEntityDao.addMissingSeries([
+      for (final issue in remoteIssues)
+        (
+          id: issue.seriesId,
+          name: issue.seriesName,
+          volume: null,
+          yearBegan: null,
+        ),
+    ]);
+    await _db.metronEntityDao.addMissingIssues([
+      for (final issue in remoteIssues)
+        (
+          id: issue.issueId,
+          seriesId: issue.seriesId,
+          number: issue.issueNumber,
+          coverDate: issue.coverDate,
+          storeDate: issue.storeDate,
+          imageUrl: issue.imageUrl,
+        ),
+    ]);
+    final existingByIssue = await _pullListDao.getByIssueIds([
+      for (final issue in remoteIssues) issue.issueId,
+    ]);
 
     for (final issue in remoteIssues) {
-      final existing = await _pullListDao.getByIssueId(issue.issueId);
+      final existing = existingByIssue[issue.issueId];
 
       // Preserve local uncommitted modifications
       if (existing != null && existing.syncStatus != "synced") {
@@ -186,6 +215,16 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
           : (issue.coverDate != null
                 ? DateTime.tryParse(issue.coverDate!)
                 : null);
+
+      // Rewriting identical rows would rebuild the UI and be re-uploaded by
+      // Drive backup on every sync.
+      if (existing != null &&
+          existing.metronSeriesId == issue.seriesId &&
+          existing.metronPullListId == issue.id &&
+          existing.source == "subscription" &&
+          existing.releaseDate?.toUtc() == storeDate?.toUtc()) {
+        continue;
+      }
 
       companions.add(
         PullListEntriesCompanion(

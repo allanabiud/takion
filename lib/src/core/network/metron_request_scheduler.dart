@@ -6,6 +6,7 @@ import "package:clock/clock.dart";
 import "package:dio/dio.dart";
 import "package:flutter/widgets.dart";
 import "package:takion/src/core/logging/app_logger.dart";
+import "package:takion/src/core/network/entry_lookup_guard.dart";
 import "package:takion/src/core/network/request_priority.dart";
 
 enum RequestDispatch { sent, dropped }
@@ -31,6 +32,9 @@ class RateLimitState {
   final int retryAfterUntil;
   final bool hasObservedHeaders;
 
+  /// What [EntryLookupGuard] counted, kept with the rest of the state.
+  final Map<String, dynamic>? entryLookups;
+
   const RateLimitState({
     this.sustainedLimit = 5000,
     this.sustainedRemaining = 5000,
@@ -40,27 +44,10 @@ class RateLimitState {
     this.burstReset = 0,
     this.retryAfterUntil = 0,
     this.hasObservedHeaders = false,
+    this.entryLookups,
   });
 
   bool get isRetryAfterActive => retryAfterUntil > _now();
-
-  bool get isSustainedExhausted =>
-      sustainedRemaining <= 0 && sustainedReset > _now();
-
-  /// True while any form of rate-limit cooldown blocks new requests.
-  bool get isBlocked => isSustainedExhausted || isRetryAfterActive;
-
-  Duration? get sustainedWaitDuration {
-    if (!isSustainedExhausted) return null;
-    final wait = sustainedReset - _now();
-    return Duration(seconds: wait > 0 ? wait + 1 : 0);
-  }
-
-  Duration? get retryAfterWaitDuration {
-    if (!isRetryAfterActive) return null;
-    final wait = retryAfterUntil - _now();
-    return Duration(seconds: wait > 0 ? wait + 1 : 0);
-  }
 
   /// The latest UTC time at which requests may be dispatched again, or null
   /// when no sustained-reset or Retry-After cooldown is active.
@@ -86,6 +73,7 @@ class RateLimitState {
     "burstReset": burstReset,
     "retryAfterUntil": retryAfterUntil,
     "hasObservedHeaders": hasObservedHeaders,
+    "entryLookups": ?entryLookups,
   };
 
   factory RateLimitState.fromJson(Map<String, dynamic> json) => RateLimitState(
@@ -97,6 +85,7 @@ class RateLimitState {
     burstReset: (json["burstReset"] as num?)?.toInt() ?? 0,
     retryAfterUntil: (json["retryAfterUntil"] as num?)?.toInt() ?? 0,
     hasObservedHeaders: json["hasObservedHeaders"] as bool? ?? false,
+    entryLookups: json["entryLookups"] as Map<String, dynamic>?,
   );
 
   static int _now() => clock.now().millisecondsSinceEpoch ~/ 1000;
@@ -183,6 +172,14 @@ class MetronRequestScheduler {
   int _retryAfterUntil = 0;
   bool _hasObservedHeaders = false;
 
+  /// When Metron's own count allows another request, if it is used up. Never
+  /// more than a minute ahead, as the device's clock can be wrong.
+  DateTime? _burstBlockedUntil;
+
+  /// Counts the requests for single entries, and refuses too many.
+  final entryLookups = EntryLookupGuard();
+
+  final Set<RequestOptions> _active = Set.identity();
   int _activeRequests = 0;
   int _activePaginationScans = 0;
   Timer? _wakeTimer;
@@ -208,6 +205,7 @@ class MetronRequestScheduler {
     burstReset: _burstReset,
     retryAfterUntil: _retryAfterUntil,
     hasObservedHeaders: _hasObservedHeaders,
+    entryLookups: entryLookups.toJson(),
   );
 
   void _notify() {
@@ -251,6 +249,7 @@ class MetronRequestScheduler {
     _burstReset = restored.burstReset;
     _retryAfterUntil = restored.retryAfterUntil;
     _hasObservedHeaders = restored.hasObservedHeaders;
+    entryLookups.restore(restored.entryLookups);
     _notify();
     _pump();
   }
@@ -298,6 +297,8 @@ class MetronRequestScheduler {
   }
 
   void requestCompleted({RequestOptions? request}) {
+    // One that was cancelled while it waited never took a place.
+    if (request != null && !_active.remove(request)) return;
     _activeRequests = max(0, _activeRequests - 1);
     if (request != null && isPaginationScan(request)) {
       _activePaginationScans = max(0, _activePaginationScans - 1);
@@ -319,7 +320,7 @@ class MetronRequestScheduler {
     Map<String, List<String>>? headers,
     RequestOptions? request,
   }) {
-    if (statusCode != 429) {
+    if (statusCode == null && request != null && _active.contains(request)) {
       _sustainedRemaining = min(_sustainedLimit, _sustainedRemaining + 1);
       _burstRemaining = min(_burstLimit, _burstRemaining + 1);
     }
@@ -330,6 +331,7 @@ class MetronRequestScheduler {
 
   void _pump() {
     _pruneWindow();
+    _dropCancelled();
     _applyDeadlines();
     if (_isBlocked) {
       _scheduleWake();
@@ -349,6 +351,18 @@ class MetronRequestScheduler {
     final oneMinuteMs = const Duration(minutes: 1).inMilliseconds;
     _recentRequests.removeWhere((ms) => nowMs - ms > oneMinuteMs);
     _recentBackgroundRequests.removeWhere((ms) => nowMs - ms > oneMinuteMs);
+  }
+
+  void _dropCancelled() {
+    for (final queue in _queue) {
+      queue.removeWhere((waiting) {
+        final isCancelled = waiting.request.cancelToken?.isCancelled ?? false;
+        if (isCancelled && !waiting.completer.isCompleted) {
+          waiting.completer.complete(RequestDispatch.dropped);
+        }
+        return isCancelled;
+      });
+    }
   }
 
   void _applyDeadlines() {
@@ -411,6 +425,10 @@ class MetronRequestScheduler {
   bool _canDispatch(_ScheduledRequest req) {
     if (_isBlocked) return false;
     if (_recentRequests.length >= _burstLimit) return false;
+    if (_burstBlockedUntil case final until?) {
+      // Once the wait is over, a single request finds out how many are left.
+      if (clock.now().isBefore(until) || _activeRequests > 0) return false;
+    }
     if (req.priority.isBackground) {
       final bgCap = max(1, _burstLimit - reservedForeground);
       if (_recentBackgroundRequests.length >= bgCap) return false;
@@ -421,6 +439,7 @@ class MetronRequestScheduler {
   void _dispatch(_ScheduledRequest req) {
     _queue[req.priority.level].remove(req);
     _activeRequests++;
+    _active.add(req.request);
     if (isPaginationScan(req.request)) _activePaginationScans++;
     final nowMs = clock.now().millisecondsSinceEpoch;
     _recentRequests.add(nowMs);
@@ -450,6 +469,10 @@ class MetronRequestScheduler {
         _recentBackgroundRequests.first + oneMinuteMs,
       );
       nextWake = _earlier(nextWake, bgExpiry);
+    }
+    if (_burstBlockedUntil case final until?
+        when until.isAfter(now) && _queue.any((queue) => queue.isNotEmpty)) {
+      nextWake = _earlier(nextWake, until);
     }
     if (_sustainedExhausted) {
       nextWake = _earlier(
@@ -525,11 +548,17 @@ class MetronRequestScheduler {
     }
     if (burstRemaining != null) {
       _burstRemaining = burstRemaining;
-      // Infer total burst limit: remaining + already dispatched in this window
-      final inferred = burstRemaining + _recentRequests.length;
-      if (inferred > _burstLimit) _burstLimit = inferred;
     }
     if (burstReset != null) _burstReset = burstReset;
+    if (burstRemaining != null) {
+      // The background sync and other apps use the same count.
+      _burstBlockedUntil = burstRemaining > 0
+          ? null
+          : _earlier(
+              _timestampToDateTime(_burstReset * 1000),
+              clock.now().add(const Duration(minutes: 1)),
+            );
+    }
   }
 
   int? _parseIntHeader(Map<String, List<String>> headers, String name) {
@@ -543,11 +572,4 @@ class MetronRequestScheduler {
     }
     return null;
   }
-}
-
-/// Computes the minimum delay between sequential Metron API requests
-/// based on the current burst limit, with a 200ms safety margin.
-Duration rateLimitDelayFromBurstLimit(int burstLimit) {
-  final ms = 60000 ~/ burstLimit + 200;
-  return Duration(milliseconds: ms);
 }

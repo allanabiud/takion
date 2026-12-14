@@ -44,39 +44,35 @@ class _IssueListCodec extends PagedCacheCodec<IssueListDto> {
 
   @override
   Future<void> upsertEntities(AppDatabase db, List<IssueListDto> items) async {
-    final issues = <MetronIssuesCompanion>[];
-    final series = <MetronSeriesCompanion>[];
-    for (final dto in items) {
-      issues.add(
+    await db.metronEntityDao.upsertSeriesStubsBatch([
+      for (final dto in items)
+        if (dto.series case final series? when series.id != null)
+          MetronSeriesCompanion(
+            id: Value(series.id!),
+            name: Value(series.name),
+            volume: Value<int?>(series.volume),
+            yearBegan: Value<int?>(series.yearBegan),
+          ),
+    ]);
+    await db.metronEntityDao.upsertIssueStubsBatch([
+      for (final dto in items)
         MetronIssuesCompanion(
           id: Value(dto.id),
           number: Value(dto.number),
           seriesId: _present(dto.series?.id),
-          coverDate: _present(dto.coverDate),
-          storeDate: _present(dto.storeDate),
+          coverDate: _present(_isoDate(dto.coverDate)),
+          storeDate: _present(_isoDate(dto.storeDate)),
           imageUrl: _present(dto.image),
           issueName: _present(dto.issueName),
           modified: _present(dto.modified),
           coverHash: _present(dto.coverHash),
         ),
-      );
-      final embedded = dto.series;
-      if (embedded != null && embedded.id != null) {
-        series.add(
-          MetronSeriesCompanion(
-            id: Value(embedded.id!),
-            name: Value(embedded.name),
-            volume: Value<int?>(embedded.volume),
-            yearBegan: Value<int?>(embedded.yearBegan),
-          ),
-        );
-      }
-    }
-    await db.batch((batch) {
-      batch.insertAllOnConflictUpdate(db.metronIssues, issues);
-      batch.insertAllOnConflictUpdate(db.metronSeries, series);
-    });
+    ]);
   }
+
+  /// The format of stored dates, so that they compare as text.
+  static String? _isoDate(String? date) =>
+      DateTime.tryParse(date ?? "")?.toIso8601String();
 
   @override
   Future<List<IssueListDto>?> loadByIds(AppDatabase db, List<int> ids) async {
@@ -137,20 +133,18 @@ class _SeriesListCodec extends PagedCacheCodec<SeriesListDto> {
 
   @override
   Future<void> upsertEntities(AppDatabase db, List<SeriesListDto> items) async {
-    await db.batch((batch) {
-      batch.insertAllOnConflictUpdate(db.metronSeries, [
-        for (final dto in items)
-          MetronSeriesCompanion(
-            id: Value(dto.id),
-            name: Value(dto.series),
-            yearBegan: _present(dto.yearBegan),
-            yearEnd: _present(dto.yearEnd),
-            volume: _present(dto.volume),
-            issueCount: _present(dto.issueCount),
-            modified: _present(dto.modified),
-          ),
-      ]);
-    });
+    await db.metronEntityDao.upsertSeriesStubsBatch([
+      for (final dto in items)
+        MetronSeriesCompanion(
+          id: Value(dto.id),
+          name: Value(dto.series),
+          yearBegan: _present(dto.yearBegan),
+          yearEnd: _present(dto.yearEnd),
+          volume: _present(dto.volume),
+          issueCount: _present(dto.issueCount),
+          modified: _present(dto.modified),
+        ),
+    ]);
   }
 
   @override

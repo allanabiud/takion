@@ -1,7 +1,8 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/universes/providers/universe_details_provider.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
@@ -65,7 +66,19 @@ class _UniverseDetailsScreenState extends ConsumerState<UniverseDetailsScreen>
       toImageUrl: (d) => d.image,
       toHeroTag: (d) => "universe-image-${d.id}",
       toTitle: (d) => d.name,
-      toSubtitle: (d) => d.designation,
+      toMeta: (d) => [
+        if (d.designation?.trim() case final designation?
+            when designation.isNotEmpty)
+          DetailMetaText(designation),
+        if (d.publisher case final publisher?
+            when publisher.name.trim().isNotEmpty)
+          DetailLink(
+            label: publisher.name.trim(),
+            onTap: () => context.pushRoute(
+              PublisherDetailsRoute(publisherId: publisher.id),
+            ),
+          ),
+      ],
       onRefresh: (_) => refreshDetails(context),
       onRetry: () => refreshDetails(context),
       onShare: (d) => shareResourceUrl(context, d),
@@ -73,7 +86,6 @@ class _UniverseDetailsScreenState extends ConsumerState<UniverseDetailsScreen>
       heroWidth: 160,
       heroHeight: 240,
       heroFit: BoxFit.cover,
-      initialChildSize: 0.60,
       sheetContentBuilder: (context, d, ref) =>
           _buildUniverseSheetSlivers(d, context, ref),
     );
@@ -84,57 +96,18 @@ class _UniverseDetailsScreenState extends ConsumerState<UniverseDetailsScreen>
     BuildContext context,
     WidgetRef ref,
   ) sync* {
-    final description = details.desc?.trim();
-    final hasDescription = description != null && description.isNotEmpty;
-    if (hasDescription) {
-      yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-      yield SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ExpandableDescription(description: description),
-        ),
+    if (details.desc?.trim() case final description?
+        when description.isNotEmpty) {
+      yield DetailSection(
+        child: ExpandableDescription(description: description),
       );
     }
-    yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-    yield SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: _UniverseInfoSection(details: details),
+    yield DetailSection(
+      child: DatabaseIdsSection(
+        metronId: details.id,
+        gcdId: details.gcdId,
+        modifiedAt: details.modified,
       ),
-    );
-  }
-}
-
-class _UniverseInfoSection extends StatelessWidget {
-  const _UniverseInfoSection({required this.details});
-
-  final UniverseDetails details;
-
-  @override
-  Widget build(BuildContext context) {
-    final contentItems = <DetailPropertyItem>[
-      DetailPropertyItem(label: "Universe Name", value: details.name),
-      if (details.designation != null && details.designation!.trim().isNotEmpty)
-        DetailPropertyItem(label: "Designation", value: details.designation!),
-      if (details.publisher != null &&
-          details.publisher!.name.trim().isNotEmpty)
-        DetailPropertyItem(
-          label: "Publisher",
-          value: details.publisher!.name.trim(),
-        ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DetailsPropertyCard(title: "DETAILS", items: contentItems),
-        const SizedBox(height: 20),
-        DatabaseIdsSection(
-          metronId: details.id,
-          gcdId: details.gcdId,
-          modifiedAt: details.modified,
-        ),
-      ],
     );
   }
 }

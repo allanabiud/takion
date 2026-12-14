@@ -16,17 +16,6 @@ enum CollectionBookFormat {
         return CollectionBookFormat.print;
     }
   }
-
-  String toApiValue() {
-    switch (this) {
-      case CollectionBookFormat.digital:
-        return "DIGITAL";
-      case CollectionBookFormat.both:
-        return "BOTH";
-      case CollectionBookFormat.print:
-        return "PRINT";
-    }
-  }
 }
 
 class CollectionUserRef {

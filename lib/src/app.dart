@@ -1,7 +1,7 @@
 import "dart:async";
 
 import "package:flex_color_scheme/flex_color_scheme.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/logging/app_logger.dart";
@@ -16,11 +16,9 @@ import "package:takion/src/core/router/app_router.dart";
 import "package:takion/src/core/router/app_router.gr.dart"
     show AuthorizeMetronRoute, MyPullsRoute, OnboardingRoute;
 import "package:takion/src/core/router/auth_guard.dart";
-import "package:takion/src/core/theme/app_theme.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
-import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/utils/shortcut_handler.dart";
+import "package:takion/src/presentation/shared/shortcut_handler.dart";
 
 class TakionApp extends ConsumerStatefulWidget {
   const TakionApp({super.key});
@@ -32,7 +30,7 @@ class TakionApp extends ConsumerStatefulWidget {
 class _TakionAppState extends ConsumerState<TakionApp>
     with WidgetsBindingObserver {
   late final AppRouter _appRouter;
-  final ShortcutHandler _shortcutHandler = ShortcutHandler();
+  late final ShortcutHandler _shortcutHandler;
   bool _hasSeenOnboarding = false;
   Timer? _launchSyncDelayTimer;
 
@@ -41,7 +39,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _appRouter = AppRouter(AuthGuard(ref));
-    _shortcutHandler.init();
+    _shortcutHandler = ShortcutHandler(_appRouter)..init();
     final navigator = _appRouter;
 
     ref
@@ -53,13 +51,13 @@ class _TakionAppState extends ConsumerState<TakionApp>
           setState(() => _hasSeenOnboarding = seen);
           if (seen) {
             NotificationService.instance.tryNavigateToMyPulls();
+            // Not after the sync, which would leave a tap on a widget without
+            // an answer for a while.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _shortcutHandler.checkPending();
+            });
           }
         });
-
-    _shortcutHandler.navigateNamed = (route) {
-      if (!_hasSeenOnboarding) return;
-      navigator.push(route);
-    };
 
     NotificationService.instance.onNavigateToMyPulls = () {
       try {
@@ -116,7 +114,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _shortcutHandler.checkPending();
+        ref.listenManual(homeWidgetsProvider, (_, _) {});
         _maybeEnableShortcuts();
         NotificationService.instance.tryNavigateToMyPulls();
       });
@@ -147,6 +145,13 @@ class _TakionAppState extends ConsumerState<TakionApp>
         }
       });
     }
+
+    ref.listen(connectivityStatusProvider, (previous, next) {
+      if (previous?.value == AppConnectivityStatus.offline &&
+          next.value == AppConnectivityStatus.online) {
+        ref.read(sessionCoordinatorProvider).onReconnected();
+      }
+    });
 
     ref.listen(authStateProvider, (previous, next) async {
       if (!next.isLoading && previous?.value != next.value) {
@@ -193,15 +198,11 @@ class _TakionAppState extends ConsumerState<TakionApp>
           themeMode: ThemeMode.system,
           darkIsTrueBlack: false,
         );
-    final accentScheme =
-        ref.watch(accentSchemeProvider).value ?? FlexScheme.green;
+    final themes = ref.watch(appThemesProvider);
     return MaterialApp.router(
       title: "Takion",
-      theme: AppThemes.light(accentScheme: accentScheme),
-      darkTheme: AppThemes.dark(
-        darkIsTrueBlack: themeSettings.darkIsTrueBlack,
-        accentScheme: accentScheme,
-      ),
+      theme: themes.light,
+      darkTheme: themes.dark,
       themeMode: themeSettings.themeMode,
       debugShowCheckedModeBanner: false,
       routerConfig: _appRouter.config(
@@ -224,7 +225,10 @@ class _TakionAppState extends ConsumerState<TakionApp>
                     ? Brightness.dark
                     : Brightness.light,
               ),
-          child: child!,
+          // flash, talker_flutter and markdown still use the legacy
+          // flutter/material.dart theme, so mirror ours into it.
+          // ignore: deprecated_member_use
+          child: MaterialUiCompatibilityBridge(child: child!),
         );
       },
     );
@@ -234,6 +238,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     AppLogger.debug("App lifecycle state: $state");
     if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(ref.read(wallpaperColorsProvider.notifier).refresh());
       final container = ProviderScope.containerOf(context, listen: false);
       ref
           .read(sessionCoordinatorProvider)
@@ -245,6 +250,7 @@ class _TakionAppState extends ConsumerState<TakionApp>
   void dispose() {
     _launchSyncDelayTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    _shortcutHandler.dispose();
     super.dispose();
   }
 }

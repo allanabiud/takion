@@ -1,15 +1,20 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
-import "package:takion/src/presentation/features/library/activity_log_group.dart";
+import "package:takion/src/presentation/features/library/widgets/activity_log_group.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_group_details_sheet.dart";
-import "package:timelines_plus/timelines_plus.dart";
+import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
+import "package:takion/src/presentation/shared/widgets/timeline_rail.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 
 class ActivityLogGroupTile extends ConsumerWidget {
+  static const double _gap = 8;
+
   final ActivityLogGroup group;
   final bool isFirst;
   final bool isLast;
@@ -25,67 +30,56 @@ class ActivityLogGroupTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final eventColor = _colorForEvent(context, group.type);
+    final line = theme.colorScheme.surfaceContainerHighest;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: TimelineTile(
-        nodeAlign: TimelineNodeAlign.start,
-        node: TimelineNode(
-          indicator: DotIndicator(
-            size: 32,
-            color: eventColor.withValues(alpha: 0.12),
-            child: Icon(_iconForEvent(group.type), color: eventColor, size: 16),
-          ),
-          startConnector: isFirst
-              ? null
-              : SolidLineConnector(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.5,
-                  ),
-                  thickness: 2,
-                ),
-          endConnector: isLast
-              ? null
-              : SolidLineConnector(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: 0.5,
-                  ),
-                  thickness: 2,
-                ),
-        ),
-        contents: Padding(
-          padding: const EdgeInsets.only(left: 12, bottom: 12.0),
-          child: Card(
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            color: theme.colorScheme.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
-              ),
+    return SpacedPadding(
+      padding: const EdgeInsets.only(left: 8, right: 16),
+      child: TimelineRail(
+        above: isFirst ? null : line,
+        below: isLast ? null : line,
+        bottomInset: AppSpacing.of(context).size(_gap),
+        mark: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            // Solid, so that the line does not show through it.
+            color: Color.alphaBlend(
+              eventColor.withValues(alpha: 0.16),
+              theme.colorScheme.surface,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    DateFormatter.comicTimeDate(group.latestTimestamp),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontStyle: FontStyle.italic,
+          ),
+          child: Icon(_iconForEvent(group.type), color: eventColor, size: 16),
+        ),
+        child: SpacedPadding(
+          padding: const EdgeInsets.only(bottom: _gap),
+          child: Material(
+            color: theme.colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(AppRadius.group),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => showActivityGroupDetailsSheet(context, group),
+              child: SpacedPadding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _titleForGroup(),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _titleForGroup(),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: 2),
+                    Text(
+                      DateFormatter.comicTimeDate(group.latestTimestamp),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  _buildCoverStrip(context),
-                ],
+                    _buildCoverStrip(context),
+                  ],
+                ),
               ),
             ),
           ),
@@ -106,64 +100,62 @@ class ActivityLogGroupTile extends ConsumerWidget {
 
     if (coverEntries.isEmpty) return const SizedBox.shrink();
 
-    final maxVisibleCovers = 5;
-    final visibleEntries = coverEntries.length <= maxVisibleCovers
-        ? coverEntries
-        : coverEntries.sublist(0, maxVisibleCovers);
-    final hasMore = coverEntries.length > maxVisibleCovers;
-    final moreCount = coverEntries.length - maxVisibleCovers;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
+    const width = 48.0;
+    const gap = 6.0;
+    final corners = BorderRadius.circular(AppRadius.inner);
+    final colors = Theme.of(context).colorScheme;
+    return SpacedPadding(
+      padding: const EdgeInsets.only(top: 10),
       child: SizedBox(
-        height: 72,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          itemCount: visibleEntries.length + (hasMore ? 1 : 0),
-          separatorBuilder: (_, _) => const SizedBox(width: 6),
-          itemBuilder: (context, index) {
-            if (hasMore && index == visibleEntries.length) {
-              return GestureDetector(
-                onTap: () => showActivityGroupDetailsSheet(context, group),
-                child: Container(
-                  width: 48,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Center(
-                    child: Text(
-                      "+$moreCount",
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+        height: width * 1.5,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final room = ((constraints.maxWidth + gap) / (width + gap)).floor();
+            final shown = coverEntries.length <= room
+                ? coverEntries.length
+                : room - 1;
+            return Row(
+              spacing: gap,
+              children: [
+                for (final entry in coverEntries.take(shown))
+                  GestureDetector(
+                    onTap: () => context.pushRoute(
+                      IssueDetailsRoute(
+                        issueId: entry.issueId,
+                        initialImageUrl: entry.url,
+                      ),
+                    ),
+                    child: SizedBox(
+                      width: width,
+                      child: EntityCover(
+                        imageUrl: entry.url,
+                        corners: corners,
+                        iconSize: 14,
                       ),
                     ),
                   ),
-                ),
-              );
-            }
-            final entry = visibleEntries[index];
-            return GestureDetector(
-              onTap: () => context.pushRoute(
-                IssueDetailsRoute(
-                  issueId: entry.issueId,
-                  initialImageUrl: entry.url,
-                ),
-              ),
-              child: SizedBox(
-                width: 48,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: EntityCover(
-                    imageUrl: entry.url,
-                    aspectRatio: 2 / 3,
-                    borderRadius: 4,
-                    iconSize: 14,
+                // The rest are behind a tap on the tile.
+                if (shown < coverEntries.length)
+                  Container(
+                    width: width,
+                    height: width * 1.5,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: corners,
+                    ),
+                    child: Text(
+                      "+${coverEntries.length - shown}",
+                      textScaler: MediaQuery.textScalerOf(
+                        context,
+                      ).clamp(maxScaleFactor: 1.3),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.onPrimaryContainer,
+                      ),
+                    ),
                   ),
-                ),
-              ),
+              ],
             );
           },
         ),
@@ -230,9 +222,9 @@ class ActivityLogGroupTile extends ConsumerWidget {
       case ActivityEventType.uncollected:
         return Icons.remove_circle_outline;
       case ActivityEventType.read:
-        return Icons.bookmark_added;
+        return Icons.check_circle;
       case ActivityEventType.unread:
-        return Icons.bookmark_added_outlined;
+        return Icons.check_circle_outline;
       case ActivityEventType.wishlisted:
         return Icons.turned_in;
       case ActivityEventType.unwishlisted:
@@ -270,13 +262,13 @@ class ActivityLogGroupTile extends ConsumerWidget {
       case ActivityEventType.unwishlisted:
         return theme.colorScheme.outline;
       case ActivityEventType.rated:
-        return Colors.amber;
+        return theme.colorScheme.tertiary;
       case ActivityEventType.subscribed:
         return theme.colorScheme.primary;
       case ActivityEventType.unsubscribed:
         return theme.colorScheme.outline;
       case ActivityEventType.favorited:
-        return Colors.redAccent;
+        return theme.colorScheme.primary;
       case ActivityEventType.unfavorited:
         return theme.colorScheme.outline;
       case ActivityEventType.pulled:

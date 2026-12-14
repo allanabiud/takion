@@ -1,10 +1,10 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/library/activity_log_group.dart";
-import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
+import "package:takion/src/presentation/features/library/widgets/activity_log_group.dart";
 import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
 
 Future<void> showActivityGroupDetailsSheet(
@@ -26,42 +26,36 @@ Future<void> showActivityGroupDetailsSheet(
         const SizedBox(height: 4),
         Text(
           DateFormatter.comicTimeDate(group.latestTimestamp),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontStyle: FontStyle.italic,
           ),
         ),
       ],
     ),
-    child: ListView.separated(
+    child: ListView.builder(
       shrinkWrap: true,
       itemCount: group.events.length,
-      separatorBuilder: (context, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final event = group.events[index];
-        return ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 0,
-            vertical: 4,
+        final name = event.seriesName?.trim() ?? "";
+        final number = event.issueNumber?.trim() ?? "";
+        return IssueListTile(
+          issue: IssueList(
+            id: event.issueId,
+            name: name.isEmpty && number.isEmpty
+                ? "Issue #${event.issueId}"
+                : name,
+            number: number,
+            series: null,
+            coverDate: null,
+            storeDate: null,
+            image: event.imageUrl,
+            modified: null,
           ),
-          leading: SizedBox(
-            width: 40,
-            child: EntityCover(
-              imageUrl: event.imageUrl,
-              aspectRatio: 2 / 3,
-              borderRadius: 4,
-              iconSize: 12,
-            ),
-          ),
-          title: Text(
-            event.issueNumber?.trim().isNotEmpty == true &&
-                    event.seriesName?.trim().isNotEmpty == true
-                ? "${event.seriesName!.trim()} #${event.issueNumber!.trim()}"
-                : event.issueNumber?.trim().isNotEmpty == true
-                ? "#${event.issueNumber!.trim()}"
-                : "Issue #${event.issueId}",
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
+          allowRemoteHydration: false,
+          horizontalPadding: 0,
+          isFirst: index == 0,
+          isLast: index == group.events.length - 1,
           onTap: () {
             Navigator.of(context).pop();
             context.pushRoute(

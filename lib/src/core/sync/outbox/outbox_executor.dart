@@ -20,6 +20,7 @@ class OutboxDrainResult {
     this.blockedCount = 0,
     this.conflictCount = 0,
     this.stoppedDueToRateLimit = false,
+    this.completedEntityTypes = const {},
   });
 
   final int completedCount;
@@ -27,8 +28,19 @@ class OutboxDrainResult {
   final int blockedCount;
   final int conflictCount;
   final bool stoppedDueToRateLimit;
+  final Set<String> completedEntityTypes;
 
-  bool get hasWorkPending => retryCount > 0 || blockedCount > 0;
+  OutboxDrainResult merge(OutboxDrainResult later) => OutboxDrainResult(
+    completedCount: completedCount + later.completedCount,
+    retryCount: retryCount + later.retryCount,
+    blockedCount: blockedCount + later.blockedCount,
+    conflictCount: conflictCount + later.conflictCount,
+    stoppedDueToRateLimit: stoppedDueToRateLimit || later.stoppedDueToRateLimit,
+    completedEntityTypes: {
+      ...completedEntityTypes,
+      ...later.completedEntityTypes,
+    },
+  );
 }
 
 class OutboxExecutor {
@@ -71,6 +83,11 @@ class OutboxExecutor {
     var blocked = 0;
     var conflicts = 0;
     var stoppedRateLimit = false;
+    final completedEntityTypes = <String>{};
+
+    // The sync lease guarantees nothing else is draining, so anything still
+    // marked running was cut off when the app or worker was killed.
+    await _outboxDao.requeueInterrupted(accountId);
 
     while (DateTime.now().toUtc().isBefore(deadline)) {
       final op = await _outboxDao.claimNextReady(
@@ -83,29 +100,19 @@ class OutboxExecutor {
       try {
         final result = await _dispatcher.execute(op);
 
-        await _db.transaction(() async {
-          await _projectionApplier.applyCanonicalWriteResult(op, result);
-          await _outboxDao.markDone(op.id);
-          if (result.remoteId != null) {
-            await _outboxDao.releaseDependents(op.id, result.remoteId!);
-          }
-        });
+        await _complete(op, result);
 
         completed++;
+        completedEntityTypes.add(op.entityType);
       } catch (e, st) {
         if (e is DioException) {
           final statusCode = e.response?.statusCode;
 
           // 404 on delete is idempotent success: already deleted remotely
           if (statusCode == 404 && op.operation == OutboxOperationType.delete) {
-            await _db.transaction(() async {
-              await _projectionApplier.applyCanonicalWriteResult(
-                op,
-                const OutboxActionResult(),
-              );
-              await _outboxDao.markDone(op.id);
-            });
+            await _complete(op, const OutboxActionResult());
             completed++;
+            completedEntityTypes.add(op.entityType);
             continue;
           }
 
@@ -143,18 +150,25 @@ class OutboxExecutor {
             continue;
           }
 
-          if (_isNetworkConnectivityError(e)) {
+          // Nothing else would get through either, and Metron bans clients
+          // that keep knocking with a refused token. The changes wait until
+          // there is a connection or the user has signed in again.
+          final isRefused =
+              statusCode == 401 || (statusCode == null && !_isOffline(e));
+          if (statusCode == null || isRefused) {
             retries++;
-            final delay = _calculateBackoff(op.attemptCount);
-            final notBefore = DateTime.now().toUtc().add(delay);
             await _outboxDao.finishAttempt(
               op.id,
               state: OutboxState.retry,
-              notBefore: notBefore,
-              errorCode: "NETWORK_ERROR",
-              errorMessage: e.message ?? "Network connectivity error",
+              notBefore: DateTime.now().toUtc().add(
+                isRefused
+                    ? const Duration(minutes: 15)
+                    : _calculateBackoff(op.attemptCount),
+              ),
+              errorCode: isRefused ? "NOT_CONNECTED" : OutboxDao.offlineError,
+              errorMessage: e.message ?? "No connection",
             );
-            continue;
+            break;
           }
 
           if (statusCode == 409) {
@@ -184,7 +198,7 @@ class OutboxExecutor {
             continue;
           }
 
-          // Permanent client / validation / authorization errors (400, 401, 403, 422)
+          // Permanent client / validation / authorization errors (400, 403, 422)
           blocked++;
           final errorMsg = _cleanErrorMessage(e);
           AppLogger.error(
@@ -195,7 +209,7 @@ class OutboxExecutor {
           await _outboxDao.finishAttempt(
             op.id,
             state: OutboxState.blocked,
-            errorCode: statusCode?.toString() ?? "CLIENT_ERROR",
+            errorCode: statusCode.toString(),
             errorMessage: errorMsg,
           );
         } else {
@@ -217,7 +231,38 @@ class OutboxExecutor {
       blockedCount: blocked,
       conflictCount: conflicts,
       stoppedDueToRateLimit: stoppedRateLimit,
+      completedEntityTypes: completedEntityTypes,
     );
+  }
+
+  Future<void> _complete(OutboxOperation op, OutboxActionResult result) {
+    return _db.transaction(() async {
+      await _outboxDao.markDone(op.id);
+      await _outboxDao.releaseDependents(
+        op.id,
+        // The old remote ID is gone once the item has been deleted.
+        op.operation == OutboxOperationType.delete ? null : result.remoteId,
+      );
+
+      final followUp = result.followUpPatch;
+      if (followUp != null &&
+          await _outboxDao.getActiveByCoalesceKey(
+                accountId: op.accountId,
+                coalesceKey: op.coalesceKey,
+              ) ==
+              null) {
+        await _outboxDao.coalescePatch(
+          accountId: op.accountId,
+          entityType: op.entityType,
+          entityLocalId: op.entityLocalId,
+          entityRemoteId: result.remoteId,
+          coalesceKey: op.coalesceKey,
+          payload: followUp,
+        );
+      }
+
+      await _projectionApplier.applyCanonicalWriteResult(op, result);
+    });
   }
 
   Duration _calculateBackoff(int attemptCount) {
@@ -249,7 +294,7 @@ class OutboxExecutor {
     return null;
   }
 
-  bool _isNetworkConnectivityError(DioException e) {
+  bool _isOffline(DioException e) {
     return e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout ||

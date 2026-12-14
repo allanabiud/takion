@@ -48,31 +48,6 @@ class HomeContentCache {
   }
 }
 
-Map<String, dynamic> seriesListToJson(SeriesList series) {
-  return {
-    "id": series.id,
-    "name": series.name,
-    "year_began": series.yearBegan,
-    "volume": series.volume,
-    "issue_count": series.issueCount,
-    "modified": series.modified?.toIso8601String(),
-  };
-}
-
-SeriesList? seriesListFromJson(Map<String, dynamic> json) {
-  final id = (json["id"] as num?)?.toInt();
-  final name = json["name"] as String?;
-  if (id == null || name == null || name.trim().isEmpty) return null;
-  return SeriesList(
-    id: id,
-    name: name,
-    yearBegan: (json["year_began"] as num?)?.toInt(),
-    volume: (json["volume"] as num?)?.toInt(),
-    issueCount: (json["issue_count"] as num?)?.toInt(),
-    modified: DateTime.tryParse(json["modified"] as String? ?? ""),
-  );
-}
-
 Map<String, dynamic> issueListToJson(IssueList issue) {
   final series = issue.series;
   return {

@@ -1,7 +1,6 @@
 import "package:drift/drift.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/storage/drift_database_provider.dart";
-import "package:takion/src/data/common/drift/daos/library_item_dao.dart";
 import "package:takion/src/data/common/drift/database.dart";
 
 class ReadingHistoryEntry {
@@ -18,6 +17,7 @@ class ReadingHistoryEntry {
     this.storeDate,
     this.imageUrl,
     required this.readAt,
+    this.isCollected = false,
     this.rating,
     this.notes,
   });
@@ -33,119 +33,80 @@ class ReadingHistoryEntry {
   final DateTime? coverDate;
   final DateTime? storeDate;
   final String? imageUrl;
+
+  /// In local time, so that it falls on the day the user read it.
   final DateTime readAt;
+  final bool isCollected;
   final int? rating;
   final String? notes;
 }
 
+/// Every reading session of the comics marked read, newest first. Sessions of
+/// comics that were removed or marked unread since are left out, as they are
+/// in the stats.
 final readingHistoryProvider =
     StreamProvider.autoDispose<List<ReadingHistoryEntry>>((ref) {
       final db = ref.watch(driftDatabaseProvider);
-      return db.libraryItemDao.watchHydratedItems(isRead: true).asyncMap((
-        hydratedItems,
-      ) async {
-        final allLogs = await (db.select(
-          db.libraryReadLogs,
-        )..orderBy([(t) => OrderingTerm.desc(t.readAt)])).get();
-
-        final logsByItem = <String, List<LibraryReadLog>>{};
-        for (final log in allLogs) {
-          logsByItem.putIfAbsent(log.collectionItemId, () => []).add(log);
-        }
-
-        final hydratedByItemId = <String, HydratedLibraryItemRow>{
-          for (final h in hydratedItems) h.libraryItem.id: h,
-        };
-
-        final entries = <ReadingHistoryEntry>[];
-
-        // 1. Every distinct read log session
-        for (final log in allLogs) {
-          final hydrated = hydratedByItemId[log.collectionItemId];
-          final issue = hydrated?.issue;
-          final series = hydrated?.series;
-          final libItem = hydrated?.libraryItem;
-          final issueId =
-              libItem?.metronIssueId ??
-              int.tryParse(log.collectionItemId.replaceFirst("lib-", "")) ??
-              0;
-          final readAtDate =
-              DateTime.tryParse(log.readAt) ??
-              DateTime.tryParse(log.createdAt) ??
-              DateTime.now();
-
-          final coverDate = issue?.coverDate != null
-              ? DateTime.tryParse(issue!.coverDate!)
-              : null;
-          final storeDate = issue?.storeDate != null
-              ? DateTime.tryParse(issue!.storeDate!)
-              : null;
-
-          entries.add(
-            ReadingHistoryEntry(
-              id: log.id,
-              issueId: issueId,
-              seriesId: libItem?.metronSeriesId ?? series?.id ?? 0,
-              seriesName: series?.name ?? "Unknown Series",
-              issueNumber: issue?.number ?? "",
-              issueName: issue?.issueName,
-              seriesVolume: series?.volume,
-              seriesYearBegan: series?.yearBegan,
-              coverDate: coverDate,
-              storeDate: storeDate,
-              imageUrl: issue?.imageUrl,
-              readAt: readAtDate,
-              rating: libItem?.rating,
-              notes: log.notes,
+      final query =
+          db.select(db.libraryItems).join([
+            leftOuterJoin(
+              db.libraryReadLogs,
+              db.libraryReadLogs.collectionItemId.equalsExp(db.libraryItems.id),
             ),
+            leftOuterJoin(
+              db.metronIssues,
+              db.metronIssues.id.equalsExp(db.libraryItems.metronIssueId),
+            ),
+            leftOuterJoin(
+              db.metronSeries,
+              db.metronSeries.id.equalsExp(db.libraryItems.metronSeriesId),
+            ),
+          ])..where(
+            db.libraryItems.isRead.equals(true) &
+                db.libraryItems.deletedAt.isNull(),
           );
-        }
 
-        // 2. Read items that don't have read logs in libraryReadLogs yet
-        for (final h in hydratedItems) {
-          if (!logsByItem.containsKey(h.libraryItem.id)) {
-            final issue = h.issue;
-            final series = h.series;
-            final libItem = h.libraryItem;
-            final readAtDate =
-                (libItem.firstReadAt != null
-                    ? DateTime.tryParse(libItem.firstReadAt!)
-                    : null) ??
-                DateTime.tryParse(libItem.updatedAt) ??
-                DateTime.now();
-
-            final coverDate = issue?.coverDate != null
-                ? DateTime.tryParse(issue!.coverDate!)
-                : null;
-            final storeDate = issue?.storeDate != null
-                ? DateTime.tryParse(issue!.storeDate!)
-                : null;
-
-            entries.add(
-              ReadingHistoryEntry(
-                id: "synth-${libItem.id}",
-                issueId: libItem.metronIssueId,
-                seriesId: libItem.metronSeriesId,
-                seriesName: series?.name ?? "Unknown Series",
-                issueNumber: issue?.number ?? "",
-                issueName: issue?.issueName,
-                seriesVolume: series?.volume,
-                seriesYearBegan: series?.yearBegan,
-                coverDate: coverDate,
-                storeDate: storeDate,
-                imageUrl: issue?.imageUrl,
-                readAt: readAtDate,
-                rating: libItem.rating,
-                notes: libItem.notes,
-              ),
-            );
-          }
-        }
-
-        entries.sort((a, b) => b.readAt.compareTo(a.readAt));
-        return entries;
-      });
+      return query.watch().map(
+        (rows) => [
+          for (final row in rows)
+            _toEntry(
+              row.readTable(db.libraryItems),
+              row.readTableOrNull(db.libraryReadLogs),
+              row.readTableOrNull(db.metronIssues),
+              row.readTableOrNull(db.metronSeries),
+            ),
+        ]..sort((a, b) => b.readAt.compareTo(a.readAt)),
+      );
     });
 
-/// Deprecated compatibility alias for existing consumers.
-final readingHistoryCollectionItemsProvider = readingHistoryProvider;
+/// A comic without sessions ([log] is null) is listed on the day it was first
+/// read.
+ReadingHistoryEntry _toEntry(
+  LibraryItem item,
+  LibraryReadLog? log,
+  MetronIssue? issue,
+  MetronSery? series,
+) {
+  DateTime? parse(String? date) => DateTime.tryParse(date ?? "");
+  final readAt = log != null
+      ? parse(log.readAt) ?? parse(log.createdAt)
+      : parse(item.firstReadAt) ?? parse(item.updatedAt);
+
+  return ReadingHistoryEntry(
+    id: log?.id ?? "synth-${item.id}",
+    issueId: item.metronIssueId,
+    seriesId: item.metronSeriesId,
+    seriesName: series?.name ?? "Unknown Series",
+    issueNumber: issue?.number ?? "",
+    issueName: issue?.issueName,
+    seriesVolume: series?.volume,
+    seriesYearBegan: series?.yearBegan,
+    coverDate: parse(issue?.coverDate),
+    storeDate: parse(issue?.storeDate),
+    imageUrl: issue?.imageUrl,
+    readAt: (readAt ?? DateTime.now()).toLocal(),
+    isCollected: item.ownershipStatus == "owned",
+    rating: item.rating,
+    notes: log != null ? log.notes : item.notes,
+  );
+}

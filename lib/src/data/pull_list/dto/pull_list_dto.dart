@@ -1,3 +1,4 @@
+import "package:takion/src/domain/common/series_format.dart";
 import "package:takion/src/domain/pull_list/entities/pull_list_item.dart";
 
 class PullListReadDto {
@@ -54,6 +55,7 @@ class PullListSeriesDto {
   factory PullListSeriesDto.fromJson(Map<String, dynamic> json) {
     final seriesMap = json["series"] as Map<String, dynamic>? ?? {};
     final publisherMap = seriesMap["publisher"] as Map<String, dynamic>? ?? {};
+    final yearBegan = (seriesMap["year_began"] as num?)?.toInt();
 
     return PullListSeriesDto(
       id: (json["id"] as num?)?.toInt() ?? 0,
@@ -61,13 +63,15 @@ class PullListSeriesDto {
           (seriesMap["id"] as num?)?.toInt() ??
           (json["series_id"] as num?)?.toInt() ??
           0,
-      seriesName:
-          (seriesMap["series"] as String?) ??
-          (seriesMap["name"] as String?) ??
-          (json["series_name"] as String?) ??
-          "Unknown Series",
+      seriesName: withoutYear(
+        (seriesMap["series"] as String?) ??
+            (seriesMap["name"] as String?) ??
+            (json["series_name"] as String?) ??
+            "Unknown Series",
+        yearBegan,
+      ),
       volume: (seriesMap["volume"] as num?)?.toInt(),
-      yearBegan: (seriesMap["year_began"] as num?)?.toInt(),
+      yearBegan: yearBegan,
       publisherName:
           publisherMap["name"] as String? ??
           seriesMap["publisher_name"] as String?,
@@ -141,6 +145,8 @@ class PullListIssueDto {
       parsedPrice = double.tryParse(rawPrice);
     }
 
+    final seriesName = seriesMap["name"] as String? ?? "Unknown Series";
+
     return PullListIssueDto(
       id: (json["id"] as num?)?.toInt() ?? 0,
       issueId:
@@ -148,7 +154,10 @@ class PullListIssueDto {
           (json["id"] as num?)?.toInt() ??
           0,
       seriesId: (seriesMap["id"] as num?)?.toInt() ?? 0,
-      seriesName: seriesMap["name"] as String? ?? "Unknown Series",
+      seriesName: titleWithFormat(
+        seriesName,
+        formatInIssueName(json["issue"]?.toString(), seriesName),
+      ),
       issueNumber: json["number"] as String? ?? "",
       coverDate: json["cover_date"] as String?,
       storeDate: json["store_date"] as String?,

@@ -1,15 +1,17 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_card.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_details_provider.dart";
 import "package:takion/src/presentation/features/publishers/providers/publisher_series_list_provider.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/series/series_card.dart";
+import "package:takion/src/presentation/features/series/widgets/series_card.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class PublisherDetailsScreen extends ConsumerStatefulWidget {
@@ -77,7 +79,6 @@ class _PublisherDetailsScreenState extends ConsumerState<PublisherDetailsScreen>
       heroHeight: 240,
       heroFit: BoxFit.cover,
       heroImageAlignment: Alignment.center,
-      initialChildSize: 0.55,
       sheetContentBuilder: (context, d, ref) =>
           _buildPublisherSheetSlivers(d, context, ref),
     );
@@ -88,26 +89,48 @@ class _PublisherDetailsScreenState extends ConsumerState<PublisherDetailsScreen>
     BuildContext context,
     WidgetRef ref,
   ) sync* {
-    final description = details.desc?.trim();
-    final hasDescription = description != null && description.isNotEmpty;
-    if (hasDescription) {
-      yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-      yield SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ExpandableDescription(description: description),
+    if (details.desc?.trim() case final description?
+        when description.isNotEmpty) {
+      yield DetailSection(
+        child: ExpandableDescription(description: description),
+      );
+    }
+    if (ref
+            .watch(publisherSeriesProvider((publisherId: details.id, page: 1)))
+            .value
+            ?.results
+            .isNotEmpty ??
+        true) {
+      yield DetailSection(
+        fullWidth: true,
+        child: _PublisherSeriesSection(publisherId: details.id),
+      );
+    }
+    if (details.founded != null ||
+        (details.country?.trim().isNotEmpty ?? false)) {
+      yield DetailSection(
+        child: DetailsPropertyCard(
+          items: [
+            DetailPropertyItem(
+              label: "Founded",
+              value: details.founded?.toString(),
+              icon: Icons.calendar_today_outlined,
+            ),
+            DetailPropertyItem(
+              label: "Country",
+              value: details.country,
+              icon: Icons.language,
+            ),
+          ],
         ),
       );
     }
-    yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-    yield SliverToBoxAdapter(
-      child: _PublisherSeriesSection(publisherId: details.id),
-    );
-    yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-    yield SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: _PublisherInfoSection(details: details),
+    yield DetailSection(
+      child: DatabaseIdsSection(
+        metronId: details.id,
+        comicVineId: details.cvId,
+        gcdId: details.gcdId,
+        modifiedAt: details.modified,
       ),
     );
   }
@@ -120,106 +143,50 @@ class _PublisherSeriesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final seriesAsync = ref.watch(publisherSeriesListProvider(publisherId));
+    final seriesAsync = ref.watch(
+      publisherSeriesProvider((publisherId: publisherId, page: 1)),
+    );
 
     return seriesAsync.when(
-      loading: () => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: ShimmerWidget(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionHeader(title: "Series"),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 256,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: 4,
-                  itemBuilder: (context, index) => const Padding(
-                    padding: EdgeInsets.only(right: 12),
-                    child: SkeletonBox(
-                      width: 120,
-                      height: 256,
-                      borderRadius: 8,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+      loading: () => DetailCardStrip(
+        title: "Series",
+        height: IssueCard.heightFor(context, titles: const ["Series"]),
+        spacing: 8,
+        itemCount: 4,
+        itemBuilder: (_, _) => const ShimmerWidget(child: IssueCardSkeleton()),
+      ),
+      error: (_, _) => TitledSection(
+        title: "Series",
+        headerMargin: DetailLayout.margin,
+        child: AsyncStatePanel.error(
+          errorMessage: "Failed to load series",
+          onRetry: () => ref.invalidate(
+            publisherSeriesProvider((publisherId: publisherId, page: 1)),
           ),
         ),
       ),
-      error: (error, _) => const SizedBox.shrink(),
-      data: (seriesPage) {
-        if (seriesPage.results.isEmpty) return const SizedBox.shrink();
+      data: (page) {
+        if (page.results.isEmpty) return const SizedBox.shrink();
 
-        final previewCount = seriesPage.results.length.clamp(0, 5);
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionHeader(
-                title: "${seriesPage.count} Series",
-                onViewAll: () => context.pushRoute(
-                  PublisherSeriesRoute(publisherId: publisherId),
-                ),
-              ),
-              const SizedBox(height: 12),
-              HorizontalPreviewSection(
-                title: "",
-                onViewAll: null,
-                itemCount: previewCount,
-                height: 256,
-                emptyText: "No series available.",
-                itemBuilder: (context, index) {
-                  final series = seriesPage.results[index];
-                  return SeriesCard(
-                    series: series,
-                    width: 120,
-                    onTap: () => context.pushRoute(
-                      SeriesDetailsRoute(seriesId: series.id),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
+        final shown = page.results.take(5).toList();
+        return DetailCardStrip(
+          title: "Series",
+          count: page.count,
+          onViewAll: () =>
+              context.pushRoute(PublisherSeriesRoute(publisherId: publisherId)),
+          height: SeriesCard.heightFor(context, series: shown),
+          spacing: 8,
+          itemCount: shown.length,
+          itemBuilder: (context, index) {
+            final series = shown[index];
+            return SeriesCard(
+              series: series,
+              onTap: () =>
+                  context.pushRoute(SeriesDetailsRoute(seriesId: series.id)),
+            );
+          },
         );
       },
-    );
-  }
-}
-
-class _PublisherInfoSection extends StatelessWidget {
-  const _PublisherInfoSection({required this.details});
-
-  final PublisherDetails details;
-
-  @override
-  Widget build(BuildContext context) {
-    final contentItems = <DetailPropertyItem>[
-      DetailPropertyItem(label: "Publisher Name", value: details.name),
-      if (details.founded != null)
-        DetailPropertyItem(label: "Founded", value: "${details.founded}"),
-      if (details.country != null && details.country!.trim().isNotEmpty)
-        DetailPropertyItem(label: "Country", value: details.country!.trim()),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DetailsPropertyCard(title: "DETAILS", items: contentItems),
-        const SizedBox(height: 20),
-        DatabaseIdsSection(
-          metronId: details.id,
-          comicVineId: details.cvId,
-          gcdId: details.gcdId,
-          modifiedAt: details.modified,
-        ),
-      ],
     );
   }
 }

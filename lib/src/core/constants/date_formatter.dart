@@ -3,10 +3,24 @@ import "package:intl/intl.dart";
 class DateFormatter {
   static final DateFormat _comicDateFmt = DateFormat.yMMMd();
   static final DateFormat _comicDateTimeFmt = DateFormat.yMMMd().add_jm();
-  static final DateFormat _isoFmt = DateFormat("yyyy-MM-dd HH:mm");
 
   static String comicDate(DateTime date) {
     return _comicDateFmt.format(date.toLocal());
+  }
+
+  /// A weekday and date without the year, such as "Wednesday 16 December".
+  static String weekdayDate(DateTime date) =>
+      DateFormat("EEEE d MMMM").format(date);
+
+  /// The days of a week, such as "13 to 19 December".
+  static String dayRange(DateTime from, DateTime to) {
+    final end = DateFormat(
+      to.year == DateTime.now().year ? "d MMMM" : "d MMMM y",
+    ).format(to);
+    final start = from.month == to.month
+        ? "${from.day}"
+        : DateFormat("d MMMM").format(from);
+    return "$start to $end";
   }
 
   static String comicDateTime(DateTime date) {
@@ -46,10 +60,6 @@ class DateFormatter {
       return "${(difference / 7).floor()} weeks ago at $timeText";
     }
     return "on ${_dayMonth(date)} at $timeText";
-  }
-
-  static String isoDateTime(DateTime date) {
-    return _isoFmt.format(date);
   }
 
   static String isoDate(DateTime date) {

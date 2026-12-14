@@ -1,129 +1,168 @@
-import "package:flutter/material.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/onboarding/widgets/onboarding_counts.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
+import "package:takion/src/presentation/features/reading_lists/providers/local_reading_lists_provider.dart";
+
+enum RestoreStatus {
+  waiting,
+  fromDrive,
+  fromFile,
+  restored,
+
+  /// Drive had no backup yet, but new ones are made from now on.
+  nothingFound;
+
+  bool get isRunning => this == fromDrive || this == fromFile;
+}
 
 class RestoreBackupPage extends StatelessWidget {
   const RestoreBackupPage({
     super.key,
-    required this.restoreCompleted,
-    required this.isDriveRestoring,
-    required this.isLocalRestoring,
+    required this.status,
     required this.onLocalRestore,
     required this.onDriveRestore,
     required this.onContinue,
+    required this.onBack,
   });
 
-  final bool restoreCompleted;
-  final bool isDriveRestoring;
-  final bool isLocalRestoring;
+  final RestoreStatus status;
   final VoidCallback onLocalRestore;
   final VoidCallback onDriveRestore;
   final VoidCallback onContinue;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final isDone =
+        status == RestoreStatus.restored ||
+        status == RestoreStatus.nothingFound;
+
     return OnboardingPageScaffold(
-      icon: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        transitionBuilder: (child, animation) =>
-            ScaleTransition(scale: animation, child: child),
-        child: Icon(
-          restoreCompleted ? LucideIcons.badgeCheck : LucideIcons.rotateCcw,
-          key: ValueKey(restoreCompleted),
-          size: 48,
-          color: theme.colorScheme.primary,
+      key: ValueKey(isDone),
+      hero: isDone
+          ? OnboardingBadge(
+              color: colors.tertiaryContainer,
+              child: Icon(
+                Icons.check_rounded,
+                size: 96,
+                color: colors.onTertiaryContainer,
+              ),
+            )
+          : OnboardingBadge(
+              color: colors.primaryContainer,
+              child: Icon(
+                Icons.settings_backup_restore,
+                size: 84,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+      title: TextSpan(
+        text: switch (status) {
+          RestoreStatus.restored => "Welcome back",
+          RestoreStatus.nothingFound => "Backup is on",
+          _ => "Used Takion before?",
+        },
+      ),
+      subtitle: switch (status) {
+        RestoreStatus.restored => "Everything from your backup is here again.",
+        RestoreStatus.nothingFound =>
+          "There was no backup on Google Drive yet. Your library is backed up "
+              "there from now on.",
+        _ => "Bring back your library and reading lists from a backup.",
+      },
+      content: switch (status) {
+        RestoreStatus.restored => const _Restored(),
+        RestoreStatus.nothingFound => null,
+        _ => _Sources(
+          status: status,
+          onDrive: onDriveRestore,
+          onFile: onLocalRestore,
         ),
+      },
+      actions: OnboardingActions(
+        label: isDone ? "Continue" : "Start fresh",
+        onPressed: onContinue,
+        onBack: onBack,
+        isLocked: status.isRunning,
       ),
-      title: Text(
-        restoreCompleted ? "Backup Restored" : "Restore from Backup",
-        style: theme.textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.bold,
+    );
+  }
+}
+
+class _Sources extends StatelessWidget {
+  const _Sources({
+    required this.status,
+    required this.onDrive,
+    required this.onFile,
+  });
+
+  final RestoreStatus status;
+  final VoidCallback onDrive;
+  final VoidCallback onFile;
+
+  @override
+  Widget build(BuildContext context) {
+    final chevron = Icon(
+      Icons.chevron_right,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final fromDrive = status == RestoreStatus.fromDrive;
+    final fromFile = status == RestoreStatus.fromFile;
+    return Column(
+      children: [
+        OnboardingRow(
+          isFirst: true,
+          isLast: false,
+          leading: OnboardingIcon(Icons.cloud_outlined, isBusy: fromDrive),
+          title: "From Google Drive",
+          subtitle: fromDrive
+              ? "Looking for your backup"
+              : "Also keeps backing up there",
+          trailing: status.isRunning ? null : chevron,
+          onTap: status.isRunning ? null : onDrive,
         ),
-      ),
-      subtitle: restoreCompleted
-          ? "Your data has been restored successfully."
-          : "If you have a previous Takion backup, you can restore your data now.",
-      content: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!restoreCompleted && !isDriveRestoring && !isLocalRestoring)
-            Column(
-              children: [
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: FilledButton.tonalIcon(
-                    onPressed: onLocalRestore,
-                    icon: const Icon(Icons.folder_open_outlined),
-                    label: const Text("Restore from Local File"),
-                    style: FilledButton.styleFrom(
-                      alignment: Alignment.centerLeft,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: FilledButton.tonalIcon(
-                    onPressed: onDriveRestore,
-                    icon: const Icon(Icons.cloud_upload_outlined),
-                    label: const Text("Restore from Google Drive"),
-                    style: FilledButton.styleFrom(
-                      alignment: Alignment.centerLeft,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          if (isDriveRestoring)
-            const Column(
-              children: [
-                SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: CircularProgressIndicator(strokeWidth: 3),
-                ),
-                SizedBox(height: 16),
-                Text("Restoring from Google Drive..."),
-              ],
-            ),
-          if (isLocalRestoring)
-            const Column(
-              children: [
-                SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: CircularProgressIndicator(strokeWidth: 3),
-                ),
-                SizedBox(height: 16),
-                Text("Restoring from local file..."),
-              ],
-            ),
-        ],
-      ),
-      buttons: [
-        if (restoreCompleted)
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: onContinue,
-              child: const Text("Continue"),
-            ),
-          )
-        else if (!isDriveRestoring && !isLocalRestoring)
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton(
-              onPressed: onContinue,
-              child: const Text("Skip"),
-            ),
+        OnboardingRow(
+          isFirst: false,
+          isLast: true,
+          leading: OnboardingIcon(Icons.folder_open, isBusy: fromFile),
+          title: "From a file on this phone",
+          subtitle: fromFile ? "Restoring your backup" : null,
+          trailing: status.isRunning ? null : chevron,
+          onTap: status.isRunning ? null : onFile,
+        ),
+      ],
+    );
+  }
+}
+
+class _Restored extends ConsumerWidget {
+  const _Restored();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final comics = ref.watch(onboardingOwnedCountProvider).value ?? 0;
+    final lists = ref.watch(localReadingListsProvider).value?.length ?? 0;
+    return Column(
+      children: [
+        OnboardingRow(
+          isFirst: true,
+          isLast: false,
+          leading: OnboardingIcon(
+            Icons.inventory_2,
+            color: colors.primaryContainer,
+            foreground: colors.onPrimaryContainer,
           ),
+          title: comics == 1 ? "1 comic" : "$comics comics",
+        ),
+        OnboardingRow(
+          isFirst: false,
+          isLast: true,
+          leading: const OnboardingIcon(Icons.list_alt),
+          title: lists == 1 ? "1 reading list" : "$lists reading lists",
+        ),
       ],
     );
   }

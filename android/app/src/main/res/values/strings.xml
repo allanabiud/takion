@@ -7,4 +7,26 @@
     <string name="shortcut_my_pulls_long">My Pull List</string>
     <string name="shortcut_library_short">Library</string>
     <string name="shortcut_library_long">My Comic Library</string>
+    <string name="widget_pulls_label">This week\'s pulls</string>
+    <string name="widget_pulls_description">The comics you are pulling this week</string>
+    <string name="widget_pulls_title">This week\'s pulls</string>
+    <string name="widget_pulls_title_short">Pulls</string>
+    <string name="widget_pulls_none">Nothing to pull this week</string>
+    <string name="widget_pulls_list_label">This week\'s pulls, list</string>
+    <string name="widget_pulls_list_description">This week\'s pulls with their names</string>
+    <string name="widget_next_label">Read next</string>
+    <string name="widget_next_description">The next comic of the series you read last</string>
+    <string name="widget_next_title">Read next</string>
+    <string name="widget_next_none">Nothing to continue yet</string>
+    <string name="widget_next_read">Mark as read</string>
+    <string name="widget_next_marking">Saving…</string>
+    <string name="widget_streak_label">Reading streak</string>
+    <string name="widget_streak_description">Your streak and the days you read. Make it larger for a calendar</string>
+    <string name="widget_streak_previous">Previous month</string>
+    <string name="widget_streak_next">Next month</string>
+    <string name="widget_open_app">Open Takion to fill this widget</string>
+    <plurals name="widget_streak_days">
+        <item quantity="one">day streak</item>
+        <item quantity="other">days in a row</item>
+    </plurals>
 </resources>

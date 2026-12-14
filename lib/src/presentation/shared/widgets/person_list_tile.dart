@@ -1,9 +1,9 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/domain/common/string_extensions.dart";
+import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class PersonListTile extends ConsumerWidget {
@@ -27,7 +27,7 @@ class PersonListTile extends ConsumerWidget {
     this.onTap,
     this.isFirst = false,
     this.isLast = false,
-    this.horizontalPadding = 12,
+    this.horizontalPadding = 16,
   });
 
   @override
@@ -70,99 +70,46 @@ class PersonListTile extends ConsumerWidget {
       }
     }
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: horizontalPadding,
-        right: horizontalPadding,
-        top: isFirst ? 12 : 2,
-        bottom: isLast ? 12 : 0,
-      ),
-      child: Column(
-        children: [
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: effectiveOnTap,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Row(
-                  children: [
-                    Stack(
-                      children: [
-                        ClipOval(
-                          child: SizedBox(
-                            width: 60,
-                            height: 60,
-                            child: EntityCover(
-                              imageUrl: effectiveImageUrl,
-                              placeholderLabel: initials(name),
-                              width: 60,
-                              height: 60,
-                              borderRadius: 0,
-                              aspectRatio: 1,
-                              iconSize: 22,
-                              circular: true,
-                              fadeInDuration: Duration.zero,
-                              fadeOutDuration: Duration.zero,
-                            ),
-                          ),
-                        ),
-                        if (isFav)
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            child: Container(
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Icon(
-                                Icons.favorite,
-                                size: 12,
-                                color: theme.colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (subtitle != null &&
-                              subtitle!.trim().isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    final tag = hasCharacterId
+        ? "character-image-$characterId"
+        : hasCreatorId
+        ? "creator-image-$creatorId"
+        : null;
+
+    return CoverHero(
+      tag: tag,
+      imageUrl: effectiveImageUrl,
+      onTap: effectiveOnTap,
+      circular: true,
+      builder: (context, hero, onTap) => CoverRow(
+        isFirst: isFirst,
+        isLast: isLast,
+        horizontalMargin: horizontalPadding,
+        onTap: onTap,
+        title: name,
+        subtitle: subtitle,
+        cover: hero(
+          EntityCover(
+            imageUrl: effectiveImageUrl,
+            placeholderLabel: initials(name),
+            width: 60,
+            height: 60,
+            borderRadius: 0,
+            aspectRatio: 1,
+            iconSize: 22,
+            circular: true,
+            fadeInDuration: Duration.zero,
+            fadeOutDuration: Duration.zero,
           ),
-        ],
+        ),
+        trailing: isFav
+            ? Icon(
+                Icons.favorite,
+                size: 20,
+                semanticLabel: "Favorite",
+                color: theme.colorScheme.primary,
+              )
+            : null,
       ),
     );
   }

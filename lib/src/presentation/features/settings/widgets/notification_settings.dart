@@ -1,9 +1,10 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/notifications/notification_service.dart";
 import "package:takion/src/core/notifications/notification_settings_provider.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 void showNotificationSettings(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
@@ -20,16 +21,11 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              buildSettingsGroup(context, "Pull Notifications", [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    "Pull Notifications",
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    "Get a weekly notification of your pulls",
-                  ),
+              buildSettingsGroup(context, "Pull notifications", [
+                SettingsSwitchRow(
+                  icon: Icons.notifications_outlined,
+                  title: "Weekly reminder",
+                  subtitle: "Tells you what is on your pull list",
                   value: enabled,
                   onChanged: enabledAsync.isLoading
                       ? null
@@ -37,7 +33,16 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
                           if (v) {
                             final granted = await NotificationService.instance
                                 .requestPermissions();
-                            if (!granted) return;
+                            if (!granted) {
+                              if (context.mounted) {
+                                TakionAlerts.info(
+                                  context,
+                                  "Allow notifications for Takion in your "
+                                  "phone's settings first",
+                                );
+                              }
+                              return;
+                            }
                             await NotificationService.instance
                                 .requestExactAlarmPermission();
                           }
@@ -47,76 +52,47 @@ void showNotificationSettings(BuildContext context, WidgetRef ref) {
                           await scheduleWeeklyPullNotification(ref);
                         },
                 ),
-                const Divider(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              "Remind Me On",
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              "${selectedDay.label} at 8:00 PM",
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                RadioGroup<NotificationDay>(
-                  groupValue: selectedDay,
-                  onChanged: (value) async {
-                    if (value == null || !enabled || dayAsync.isLoading) return;
-                    await ref
-                        .read(notificationDayProvider.notifier)
-                        .setDay(value);
-                    await scheduleWeeklyPullNotification(ref);
+                SettingsRow(
+                  icon: Icons.calendar_today_outlined,
+                  title: "Remind me on",
+                  subtitle: switch (selectedDay) {
+                    NotificationDay.tuesday =>
+                      "The day before release day, at 8:00 PM",
+                    NotificationDay.wednesday => "Release day, at 8:00 PM",
+                    NotificationDay.thursday =>
+                      "The day after release day, at 8:00 PM",
                   },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      RadioListTile<NotificationDay>(
+                  below: ConnectedButtonGroup<NotificationDay>(
+                    offColor: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    buttons: const [
+                      ConnectedButton(
                         value: NotificationDay.tuesday,
-                        title: const Text("Before Release Day"),
-                        contentPadding: EdgeInsets.zero,
-                        enabled: enabled && !dayAsync.isLoading,
+                        label: "Tuesday",
                       ),
-                      RadioListTile<NotificationDay>(
+                      ConnectedButton(
                         value: NotificationDay.wednesday,
-                        title: const Text("Release Day"),
-                        contentPadding: EdgeInsets.zero,
-                        enabled: enabled && !dayAsync.isLoading,
+                        label: "Wednesday",
                       ),
-                      RadioListTile<NotificationDay>(
+                      ConnectedButton(
                         value: NotificationDay.thursday,
-                        title: const Text("After Release Day"),
-                        contentPadding: EdgeInsets.zero,
-                        enabled: enabled && !dayAsync.isLoading,
+                        label: "Thursday",
                       ),
                     ],
+                    selected: selectedDay,
+                    onSelected: !enabled || dayAsync.isLoading
+                        ? null
+                        : (day) async {
+                            await ref
+                                .read(notificationDayProvider.notifier)
+                                .setDay(day);
+                            await scheduleWeeklyPullNotification(ref);
+                          },
                   ),
                 ),
               ]),
-              const SizedBox(height: 16),
+              const VGap(16),
             ],
           ),
         );

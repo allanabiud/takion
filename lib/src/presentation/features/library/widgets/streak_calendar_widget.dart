@@ -1,10 +1,12 @@
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:intl/intl.dart" show DateFormat;
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
-import "package:takion/src/presentation/features/library/providers/daily_read_activity_provider.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/features/library/providers/period_stats_provider.dart";
 import "package:takion/src/presentation/features/library/widgets/day_read_history_sheet.dart";
+import "package:takion/src/presentation/features/library/widgets/period_stats_sections.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -62,19 +64,25 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
         final currentMonth = DateTime(now.year, now.month);
         final earliestMonth = DateTime(now.year - 1, now.month);
 
-        return Padding(
+        return SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SectionHeader(title: "READING ACTIVITY"),
-              const SizedBox(height: 12),
-              _buildHeader(theme, currentMonth, earliestMonth),
-              const SizedBox(height: 8),
-              _buildWeekdayLabels(theme),
-              const SizedBox(height: 6),
-              _buildGrid(theme, activity, today),
+              const SectionHeader(title: "Reading activity"),
+              const VGap(12),
+              StatsPanel(
+                child: Column(
+                  children: [
+                    _buildHeader(theme, currentMonth, earliestMonth),
+                    const VGap(8),
+                    _buildWeekdayLabels(theme),
+                    const VGap(6),
+                    _buildGrid(theme, activity, today),
+                  ],
+                ),
+              ),
             ],
           ),
         );
@@ -135,12 +143,14 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
           languageCode,
         ).format(DateTime(2021, 1, 3 + index));
         return Expanded(
-          child: Text(
-            day,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurfaceVariant,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              day,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         );
@@ -211,7 +221,7 @@ class _StreakCalendarWidgetState extends ConsumerState<StreakCalendarWidget> {
   }) {
     final isToday = date.isAtSameMomentAs(today);
     final isActive = count > 0;
-    final radius = BorderRadius.circular(6);
+    final radius = BorderRadius.circular(AppRadius.inner);
 
     final Color background;
     final Color foreground;

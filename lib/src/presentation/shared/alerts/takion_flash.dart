@@ -1,32 +1,46 @@
+import "dart:math" as math;
+
 import "package:flash/flash.dart";
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 class TakionFlash {
-  static void show({
+  /// Returns a function that closes the message early. Undo has to be offered
+  /// for less time than `IssueUndoService.holdTime`.
+  static VoidCallback show({
     required BuildContext context,
     required String message,
     required IconData icon,
     required Color color,
     String? actionLabel,
     VoidCallback? onAction,
+    Duration? duration,
   }) {
-    showFlash(
+    FlashController<dynamic>? shown;
+    var isClosed = false;
+    // Clear of the floating navigation bar, where the page has one.
+    final media = MediaQuery.of(context);
+    final bar = math.max(0.0, media.padding.bottom - media.viewPadding.bottom);
+    showFlash<dynamic>(
       context: context,
-      duration: Duration(seconds: onAction != null ? 2 : 1),
+      duration: duration ?? Duration(seconds: onAction != null ? 5 : 2),
       builder: (context, controller) {
+        shown = controller;
         final theme = Theme.of(context);
         return FlashBar(
           controller: controller,
           behavior: FlashBehavior.floating,
           position: FlashPosition.bottom,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          margin: EdgeInsets.fromLTRB(16, 0, 16, bar + (bar > 0 ? 4 : 16)),
+          padding: context.spaced(
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: color.withValues(alpha: 0.15), width: 1),
+            borderRadius: BorderRadius.circular(AppRadius.group),
           ),
           clipBehavior: Clip.antiAlias,
-          icon: Icon(icon, color: color, size: 20),
+          icon: Icon(icon, color: color, size: 22),
           content: actionLabel != null && onAction != null
               ? Row(
                   children: [
@@ -41,9 +55,11 @@ class TakionFlash {
                     TextButton(
                       style: TextButton.styleFrom(
                         foregroundColor: color,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                        padding: context.spaced(
+                          const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                         ),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -69,7 +85,10 @@ class TakionFlash {
           elevation: 4,
         );
       },
-    );
+    ).whenComplete(() => isClosed = true);
+    return () {
+      if (!isClosed) shown?.dismiss();
+    };
   }
 
   static void success(BuildContext context, String message) {

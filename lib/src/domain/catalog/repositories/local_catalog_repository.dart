@@ -65,8 +65,6 @@ abstract class LocalCatalogRepository {
 
   Stream<List<LocalIssue>> watchIssuesBySeries(int seriesId);
 
-  Stream<List<LocalIssue>> watchAllIssues();
-
   /// Maps cached issues into fully-hydrated [IssueDetails] (including
   /// publisher, characters, and credits from the junction tables).
   Future<List<IssueDetails>> hydrateIssueDetails(List<int> issueIds);

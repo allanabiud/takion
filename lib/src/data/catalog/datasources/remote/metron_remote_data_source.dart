@@ -2,217 +2,166 @@ import "package:dio/dio.dart";
 import "package:takion/src/data/catalog/dto/dto.dart";
 import "package:takion/src/data/reading_list/dto/dto.dart";
 
+/// Metron's catalog. Lists come in pages, and details as plain responses so
+/// that they can be stored as they are.
 abstract class MetronRemoteDataSource {
-  Future<Response> getWeeklyReleasesForDate(
+  /// Issues in stores in the week of [date].
+  Future<PagedResponseDto<IssueListDto>> getWeeklyReleases(
     DateTime date, {
+    int page = 1,
     CancelToken? cancelToken,
   });
-  Future<Response> getFocReleasesForDate(
+
+  /// Issues with their final order cutoff in the week of [date].
+  Future<PagedResponseDto<IssueListDto>> getFocReleases(
     DateTime date, {
+    int page = 1,
     CancelToken? cancelToken,
   });
-  Future<Response> getIssueDetails(int issueId);
-  Future<IssueSearchResponseDto> searchIssuesByUpc(
+
+  Future<PagedResponseDto<IssueListDto>> searchIssues(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  });
+  Future<PagedResponseDto<IssueListDto>> searchIssuesByUpc(
     String upc, {
     CancelToken? cancelToken,
   });
-  Future<IssueSearchResponseDto> searchIssuesByUpcPrefix(
+  Future<PagedResponseDto<IssueListDto>> searchIssuesByUpcPrefix(
     String prefix, {
+    int page = 1,
     CancelToken? cancelToken,
   });
-  Future<IssueSearchResponseDto> getIssueSearchPage(
-    String url, {
+  Future<Response<dynamic>> getIssueDetails(int issueId);
+
+  Future<PagedResponseDto<SeriesListDto>> getSeriesList({
+    int page = 1,
     CancelToken? cancelToken,
   });
-  Future<IssueSearchResponseDto> searchIssues(
+  Future<PagedResponseDto<SeriesListDto>> searchSeries(
     String query, {
-    Uri? nextUrl,
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-  Future<IssueSearchResponseDto> getIssueList({
-    Uri? nextUrl,
-    int page = 1,
-    String? ordering,
-    DateTime? modifiedGt,
-    DateTime? coverDateRangeAfter,
-    DateTime? coverDateRangeBefore,
-    bool? descIsSolicitation,
-    CancelToken? cancelToken,
-  });
-  Future<SeriesListResponseDto> getSeriesList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  });
-  Future<SeriesSearchResponseDto> searchSeries(
-    String query, {
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
-    CancelToken? cancelToken,
-  });
-  Future<Response> getSeriesDetails(int seriesId);
-  Future<SeriesIssueListResponseDto> getSeriesIssueList(
+  Future<Response<dynamic>> getSeriesDetails(int seriesId);
+  Future<PagedResponseDto<IssueListDto>> getSeriesIssueList(
     int seriesId, {
-    Uri? nextUrl,
     int page = 1,
     String? ordering,
     DateTime? storeDateGte,
     DateTime? storeDateLte,
     CancelToken? cancelToken,
   });
-  Future<CharacterListResponseDto> getCharacterList({
-    Uri? nextUrl,
+
+  Future<PagedResponseDto<CharacterListDto>> getCharacterList({
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-  Future<CharacterListResponseDto> searchCharacters(
+  Future<PagedResponseDto<CharacterListDto>> searchCharacters(
     String query, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
-  Future<Response> getCharacterDetails(int characterId);
-  Future<SeriesIssueListResponseDto> getCharacterIssueList(
+  Future<Response<dynamic>> getCharacterDetails(int characterId);
+  Future<PagedResponseDto<IssueListDto>> getCharacterIssueList(
     int characterId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
 
-  Future<CreatorListResponseDto> getCreatorList({
-    Uri? nextUrl,
+  Future<PagedResponseDto<CreatorListDto>> getCreatorList({
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-
-  Future<CreatorListResponseDto> searchCreators(
+  Future<PagedResponseDto<CreatorListDto>> searchCreators(
     String query, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
+  Future<Response<dynamic>> getCreatorDetails(int creatorId);
 
-  Future<Response> getCreatorDetails(int creatorId);
-
-  Future<UniverseListResponseDto> getUniverseList({
-    Uri? nextUrl,
+  Future<PagedResponseDto<UniverseListDto>> getUniverseList({
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-
-  Future<UniverseListResponseDto> searchUniverses(
+  Future<PagedResponseDto<UniverseListDto>> searchUniverses(
     String query, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
+  Future<Response<dynamic>> getUniverseDetails(int universeId);
 
-  Future<Response> getUniverseDetails(int universeId);
-
-  Future<ImprintListResponseDto> getImprintList({
-    Uri? nextUrl,
+  Future<PagedResponseDto<ImprintListDto>> getImprintList({
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-
-  Future<ImprintListResponseDto> searchImprints(
+  Future<PagedResponseDto<ImprintListDto>> searchImprints(
     String query, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
+  Future<Response<dynamic>> getImprintDetails(int imprintId);
 
-  Future<Response> getImprintDetails(int imprintId);
-
-  Future<TeamListResponseDto> getTeamList({
-    Uri? nextUrl,
+  Future<PagedResponseDto<TeamListDto>> getTeamList({
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-
-  Future<TeamListResponseDto> searchTeams(
+  Future<PagedResponseDto<TeamListDto>> searchTeams(
     String query, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
-
-  Future<Response> getTeamDetails(int teamId);
-  Future<SeriesIssueListResponseDto> getTeamIssueList(
+  Future<Response<dynamic>> getTeamDetails(int teamId);
+  Future<PagedResponseDto<IssueListDto>> getTeamIssueList(
     int teamId, {
-    Uri? nextUrl,
     int page = 1,
-    CancelToken? cancelToken,
-  });
-  Future<ArcListResponseDto> getArcList({
-    Uri? nextUrl,
-    int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
 
-  Future<ArcListResponseDto> searchArcs(
-    String query, {
-    Uri? nextUrl,
+  Future<PagedResponseDto<ArcListDto>> getArcList({
     int page = 1,
     CancelToken? cancelToken,
   });
-  Future<Response> getArcDetails(int arcId);
-  Future<SeriesIssueListResponseDto> getArcIssueList(
+  Future<PagedResponseDto<ArcListDto>> searchArcs(
+    String query, {
+    int page = 1,
+    CancelToken? cancelToken,
+  });
+  Future<Response<dynamic>> getArcDetails(int arcId);
+  Future<PagedResponseDto<IssueListDto>> getArcIssueList(
     int arcId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
 
-  Future<PublisherListResponseDto> getPublisherList({
-    Uri? nextUrl,
+  Future<PagedResponseDto<PublisherListDto>> getPublisherList({
     int page = 1,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-
-  Future<PublisherListResponseDto> searchPublishers(
+  Future<PagedResponseDto<PublisherListDto>> searchPublishers(
     String query, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
-
-  Future<Response> getPublisherDetails(int publisherId);
-
-  Future<SeriesListResponseDto> getPublisherSeriesList(
+  Future<Response<dynamic>> getPublisherDetails(int publisherId);
+  Future<PagedResponseDto<SeriesListDto>> getPublisherSeriesList(
     int publisherId, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });
 
-  Future<ReadingListResponseDto> getReadingLists({
-    Uri? nextUrl,
+  Future<PagedResponseDto<ReadingListDto>> getReadingLists({
     int page = 1,
     String? name,
     String? listType,
     String? attributionSource,
     String? publisher,
-    DateTime? modifiedGt,
     CancelToken? cancelToken,
   });
-
-  Future<Response> getReadingListDetail(int id);
-
-  Future<ReadingListItemResponseDto> getReadingListItems(
+  Future<Response<dynamic>> getReadingListDetail(int id);
+  Future<PagedResponseDto<ReadingListItemDto>> getReadingListItems(
     int id, {
-    Uri? nextUrl,
     int page = 1,
     CancelToken? cancelToken,
   });

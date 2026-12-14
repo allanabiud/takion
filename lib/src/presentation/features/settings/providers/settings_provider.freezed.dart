@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'settings_provider.dart';
@@ -9,6 +9,7 @@ part of 'settings_provider.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $AppSettingsCopyWith<AppSettings> get copyWith => _$AppSettingsCopyWithImpl<AppS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.isBusy, isBusy) || other.isBusy == isBusy)&&(identical(other.statusMessage, statusMessage) || other.statusMessage == statusMessage));
+  final _this = this as AppSettings;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettings&&(identical(other.isBusy, _this.isBusy) || other.isBusy == _this.isBusy)&&(identical(other.statusMessage, _this.statusMessage) || other.statusMessage == _this.statusMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isBusy,statusMessage);
+int get hashCode {
+  final _this = this as AppSettings;
+  return Object.hash(runtimeType,_this.isBusy,_this.statusMessage);
+}
 
 @override
 String toString() {
-  return 'AppSettings(isBusy: $isBusy, statusMessage: $statusMessage)';
+  final _this = this as AppSettings;
+  return 'AppSettings(isBusy: ${_this.isBusy}, statusMessage: ${_this.statusMessage})';
 }
 
 
@@ -63,7 +69,7 @@ class _$AppSettingsCopyWithImpl<$Res>
 /// Create a copy of AppSettings
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? isBusy = null,Object? statusMessage = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(AppSettings(
 isBusy: null == isBusy ? _self.isBusy : isBusy // ignore: cast_nullable_to_non_nullable
 as bool,statusMessage: freezed == statusMessage ? _self.statusMessage : statusMessage // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -223,16 +229,18 @@ _$AppSettingsCopyWith<_AppSettings> get copyWith => __$AppSettingsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.isBusy, isBusy) || other.isBusy == isBusy)&&(identical(other.statusMessage, statusMessage) || other.statusMessage == statusMessage));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettings&&(identical(other.isBusy, isBusy) || other.isBusy == isBusy)&&(identical(other.statusMessage, statusMessage) || other.statusMessage == statusMessage));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,isBusy,statusMessage);
+int get hashCode {
+    return Object.hash(runtimeType,isBusy,statusMessage);
+}
 
 @override
 String toString() {
-  return 'AppSettings(isBusy: $isBusy, statusMessage: $statusMessage)';
+    return 'AppSettings(isBusy: $isBusy, statusMessage: $statusMessage)';
 }
 
 

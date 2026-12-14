@@ -1,189 +1,107 @@
-import "package:flex_color_scheme/flex_color_scheme.dart";
-import "package:flutter/material.dart";
-import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/features/onboarding/widgets/cover_wall.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
-import "package:takion/src/presentation/features/settings/providers/settings_provider.dart";
-import "package:takion/src/presentation/features/settings/widgets/appearance_settings.dart";
-import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/widgets/appearance_options.dart";
+import "package:takion/src/presentation/shared/widgets/comic_spines.dart";
+import "package:takion/src/presentation/shared/widgets/cover_fan.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/presentation/shared/widgets/status_indicator_icons.dart";
 
-class AppearancePage extends ConsumerWidget {
-  const AppearancePage({super.key, required this.onContinue});
+class AppearancePage extends StatelessWidget {
+  const AppearancePage({
+    super.key,
+    required this.onContinue,
+    required this.onBack,
+  });
 
   final VoidCallback onContinue;
+  final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final themeAsync = ref.watch(themeProvider);
-    final themeSettings =
-        themeAsync.value ??
-        const ThemeSettings(
-          themeMode: ThemeMode.system,
-          darkIsTrueBlack: false,
-        );
-    final currentScheme =
-        ref.watch(accentSchemeProvider).value ?? FlexScheme.green;
+  Widget build(BuildContext context) => OnboardingPageScaffold(
+    title: const TextSpan(text: "Make it yours"),
+    content: const SpacedPadding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [_Preview(), VGap(20), AppearanceOptions(isShort: true)],
+      ),
+    ),
+    actions: OnboardingActions(
+      label: "Continue",
+      onPressed: onContinue,
+      onBack: onBack,
+    ),
+  );
+}
 
-    return OnboardingPageScaffold(
-      icon: Icon(
-        Icons.palette_outlined,
-        size: 48,
-        color: theme.colorScheme.primary,
-      ),
-      title: Text(
-        "Appearance",
-        style: theme.textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.bold,
+/// What a series looks like with the chosen colors and spacing.
+class _Preview extends StatelessWidget {
+  const _Preview();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(AppRadius.card),
         ),
-      ),
-      subtitle: "Customize your theme and accent color.",
-      content: ListView(
-        children: [
-          Text(
-            "THEME MODE",
-            style: theme.textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: Icon(Icons.brightness_auto_outlined),
-                  label: Text("AUTO"),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  icon: Icon(Icons.light_mode_outlined),
-                  label: Text("LIGHT"),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  icon: Icon(Icons.dark_mode_outlined),
-                  label: Text("DARK"),
-                ),
-              ],
-              selected: {themeSettings.themeMode},
-              onSelectionChanged: (selected) {
-                if (selected.isEmpty) return;
-                ref.read(themeProvider.notifier).setThemeMode(selected.first);
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            "ACCENT COLOR",
-            style: theme.textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: accentSchemes.map((scheme) {
-                  final schemeData = FlexColor.schemes[scheme];
-                  final primary = schemeData?.light.primary ?? Colors.blue;
-                  final selected = currentScheme == scheme;
-                  final luminance = primary.computeLuminance();
-                  final tickColor = luminance > 0.5
-                      ? Colors.black87
-                      : Colors.white;
-                  return GestureDetector(
-                    onTap: () => ref
-                        .read(accentSchemeProvider.notifier)
-                        .setScheme(scheme),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: primary,
-                        borderRadius: BorderRadius.circular(12),
-                        border: selected
-                            ? Border.all(
-                                color: theme.colorScheme.onSurface,
-                                width: 3,
-                              )
-                            : null,
-                        boxShadow: selected
-                            ? [
-                                BoxShadow(
-                                  color: primary.withValues(alpha: 0.39),
-                                  blurRadius: 8,
-                                  spreadRadius: 1,
-                                ),
-                              ]
-                            : null,
+        child: SpacedPadding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              CoverFan(
+                cardWidth: AppSpacing.of(context).cover(68),
+                radius: AppRadius.smallCover,
+                edgeColor: theme.colorScheme.surfaceContainer,
+                cards: const [
+                  BundledCover(
+                    BundledCover.absoluteFlash,
+                    radius: AppRadius.smallCover,
+                  ),
+                  BundledCover(
+                    BundledCover.ghostSpider,
+                    radius: AppRadius.smallCover,
+                  ),
+                  BundledCover(
+                    BundledCover.descender,
+                    radius: AppRadius.smallCover,
+                  ),
+                ],
+              ),
+              const HGap(16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Absolute Flash",
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
-                      child: selected
-                          ? Icon(Icons.check, color: tickColor, size: 22)
-                          : null,
                     ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            "DARK MODE",
-            style: theme.textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Material(
-            color: theme.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  "Pure Black",
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                    const VGap(8),
+                    const StatusIndicatorIcons(
+                      isPulled: true,
+                      isCollected: true,
+                      isRead: true,
+                      isWishlisted: false,
+                    ),
+                    const VGap(10),
+                    const ComicSpines(total: 12, read: 7),
+                  ],
                 ),
-                subtitle: const Text(
-                  "Use a true black background in dark mode",
-                ),
-                value: themeSettings.darkIsTrueBlack,
-                onChanged: (bool value) {
-                  ref.read(themeProvider.notifier).setDarkIsTrueBlack(value);
-                },
               ),
-            ),
-          ),
-        ],
-      ),
-      buttons: [
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: FilledButton(
-            onPressed: onContinue,
-            child: const Text("Continue"),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

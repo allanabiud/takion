@@ -121,7 +121,7 @@ void main() {
         updatedAt: now,
       ),
     );
-    await db.readingListDao.upsertItems([
+    await db.readingListDao.replaceItems("list-1", [
       ReadingListItemsCompanion.insert(
         id: "item-1",
         listId: "list-1",

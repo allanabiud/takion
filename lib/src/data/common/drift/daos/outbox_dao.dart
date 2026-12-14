@@ -24,6 +24,15 @@ class OutboxQueueTelemetry {
   };
 }
 
+/// A change that has not reached Metron yet, with the name it is about.
+typedef QueuedChange = ({
+  String id,
+  String entityType,
+  String operation,
+  String state,
+  String? name,
+});
+
 /// Persistence primitives for the durable outbox.
 /// Supports atomic writes, idempotent coalescing, dependency resolution,
 /// and lease/claim execution transitions.
@@ -101,7 +110,11 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
                           t.notBefore.isSmallerOrEqualValue(reference)) &
                       t.dependsOnId.isNull(),
                 )
-                ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
+                ..orderBy([
+                  (t) => OrderingTerm.asc(t.createdAt),
+                  // Timestamps are stored in whole seconds.
+                  (t) => OrderingTerm.asc(t.rowId),
+                ])
                 ..limit(1))
               .get();
 
@@ -148,6 +161,27 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
         .get();
   }
 
+  /// When the next queued operation may be sent, or null if none is queued.
+  Future<DateTime?> nextSendTime(String accountId) async {
+    final next =
+        await (select(attachedDatabase.outboxOperations)
+              ..where(
+                (t) =>
+                    t.accountId.equals(accountId) &
+                    t.state.isIn(const [
+                      OutboxState.pending,
+                      OutboxState.retry,
+                    ]) &
+                    t.dependsOnId.isNull(),
+              )
+              // SQLite sorts nulls, which may be sent at once, first.
+              ..orderBy([(t) => OrderingTerm.asc(t.notBefore)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (next == null) return null;
+    return next.notBefore ?? DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
   Future<List<OutboxOperation>> getPendingEntries({
     String? accountId,
     int limit = 50,
@@ -169,28 +203,36 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     return query.get();
   }
 
-  Future<List<OutboxOperation>> getFailedEntries({String? accountId}) {
-    final query = select(attachedDatabase.outboxOperations)
-      ..where(
-        (t) => t.state.isIn(const [OutboxState.blocked, OutboxState.conflict]),
-      )
-      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
-    if (accountId != null) {
-      query.where((t) => t.accountId.equals(accountId));
-    }
-    return query.get();
-  }
+  /// The error of changes that could not be sent without a connection.
+  static const offlineError = "NETWORK_ERROR";
 
-  Future<int> clearFailedEntries({String? accountId}) {
-    final query = delete(attachedDatabase.outboxOperations)
-      ..where(
-        (t) => t.state.isIn(const [OutboxState.blocked, OutboxState.conflict]),
-      );
-    if (accountId != null) {
-      query.where((t) => t.accountId.equals(accountId));
-    }
-    return query.go();
-  }
+  /// Lets changes that waited for a connection, or for the user to sign in
+  /// again, be sent right away.
+  Future<int> retryWaitingEntries() =>
+      (update(attachedDatabase.outboxOperations)..where(
+            (t) =>
+                t.state.equals(OutboxState.retry) &
+                t.lastErrorCode.isIn(const [offlineError, "NOT_CONNECTED"]),
+          ))
+          .write(
+            const OutboxOperationsCompanion(
+              attemptCount: Value(0),
+              notBefore: Value(null),
+            ),
+          );
+
+  /// Lets everything that waits be sent now: what is held so that it can be
+  /// undone, and what is to be tried again later. Not after Metron asked for a
+  /// pause, which still counts.
+  Future<int> releaseWaitingEntries() =>
+      (update(attachedDatabase.outboxOperations)..where(
+            (t) =>
+                t.state.isIn(const [OutboxState.pending, OutboxState.retry]) &
+                t.notBefore.isNotNull() &
+                (t.lastErrorCode.isNull() |
+                    t.lastErrorCode.equals("429").not()),
+          ))
+          .write(const OutboxOperationsCompanion(notBefore: Value(null)));
 
   Future<int> retryFailedEntries({String? accountId}) {
     final query = update(attachedDatabase.outboxOperations)
@@ -206,6 +248,46 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
         attemptCount: Value(0),
         notBefore: Value(null),
       ),
+    );
+  }
+
+  /// The changes waiting to be sent, oldest first.
+  Stream<List<QueuedChange>> watchQueue({int limit = 50}) {
+    final unfinished = OutboxState.unfinished.map((s) => "'$s'").join(", ");
+    return customSelect(
+      """
+      SELECT o.id, o.entity_type, o.operation, o.state,
+        COALESCE(
+          s.name,
+          COALESCE(issue_series.name, i.issue_name) || ' #' || i.number
+        ) AS name
+      FROM outbox_operations o
+      LEFT JOIN metron_issues i
+        ON i.id = json_extract(o.payload_json, '\$.issue')
+      LEFT JOIN metron_series issue_series ON issue_series.id = i.series_id
+      LEFT JOIN metron_series s
+        ON s.id = json_extract(o.payload_json, '\$.series')
+      WHERE o.state IN ($unfinished)
+      ORDER BY o.created_at, o.rowid
+      LIMIT ?1
+      """,
+      variables: [Variable(limit)],
+      readsFrom: {
+        attachedDatabase.outboxOperations,
+        attachedDatabase.metronIssues,
+        attachedDatabase.metronSeries,
+      },
+    ).watch().map(
+      (rows) => [
+        for (final row in rows)
+          (
+            id: row.read<String>("id"),
+            entityType: row.read<String>("entity_type"),
+            operation: row.read<String>("operation"),
+            state: row.read<String>("state"),
+            name: row.readNullable<String>("name"),
+          ),
+      ],
     );
   }
 
@@ -298,21 +380,6 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     );
   }
 
-  Stream<List<OutboxOperation>> watchByCoalesceKey({
-    required String accountId,
-    required String coalesceKey,
-  }) {
-    return (select(attachedDatabase.outboxOperations)
-          ..where(
-            (t) =>
-                t.accountId.equals(accountId) &
-                t.coalesceKey.equals(coalesceKey) &
-                t.state.equals(OutboxState.done).not(),
-          )
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .watch();
-  }
-
   Future<void> updateState(
     String id, {
     required String state,
@@ -360,7 +427,67 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
         ),
       );
 
-  Future<void> releaseDependents(String parentId, int remoteId) async {
+  /// Puts operations that were cut off mid-request back in the queue. Only
+  /// call this while holding the sync lease.
+  Future<int> requeueInterrupted(String accountId) =>
+      (update(attachedDatabase.outboxOperations)..where(
+            (t) =>
+                t.accountId.equals(accountId) &
+                t.state.equals(OutboxState.running),
+          ))
+          .write(
+            const OutboxOperationsCompanion(state: Value(OutboxState.pending)),
+          );
+
+  Future<bool> hasUnfinishedForKey({
+    required String accountId,
+    required String coalesceKey,
+  }) async {
+    final rows =
+        await (select(attachedDatabase.outboxOperations)
+              ..where(
+                (t) =>
+                    t.accountId.equals(accountId) &
+                    t.coalesceKey.equals(coalesceKey) &
+                    t.state.isIn(OutboxState.unfinished),
+              )
+              ..limit(1))
+            .get();
+    return rows.isNotEmpty;
+  }
+
+  /// Whether a collection change or read for [issueId] has yet to be sent.
+  Future<bool> hasUnfinishedForIssue(int issueId) async {
+    final rows =
+        await (select(attachedDatabase.outboxOperations)
+              ..where(
+                (t) =>
+                    t.entityLocalId.isIn([
+                      "lib-$issueId",
+                      "scrobble-$issueId",
+                    ]) &
+                    t.state.isIn(OutboxState.unfinished),
+              )
+              ..limit(1))
+            .get();
+    return rows.isNotEmpty;
+  }
+
+  /// Drops an unsent read, for when the issue is marked unread or removed.
+  Future<void> cancelScrobble({
+    required String accountId,
+    required int issueId,
+  }) async {
+    final active = await getActiveByCoalesceKey(
+      accountId: accountId,
+      coalesceKey: "scrobble:$issueId",
+    );
+    if (active != null) await deleteById(active.id);
+  }
+
+  /// Releases operations waiting on [parentId], pointing them at [remoteId]
+  /// or, when it is null, at no remote item.
+  Future<void> releaseDependents(String parentId, int? remoteId) async {
     final now = DateTime.now().toUtc();
     final dependents = await (select(
       attachedDatabase.outboxOperations,
@@ -593,8 +720,13 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     final payload = <String, dynamic>{
       "issue": issueId,
       if (rating != null && rating > 0) "rating": rating,
-      "date_read": (dateRead ?? now).toIso8601String().split("T").first,
+      "date_read": (dateRead ?? now).toUtc().toIso8601String(),
     };
+
+    // The read carries the rating, so it need not be sent on its own.
+    if (payload.containsKey("rating")) {
+      await _dropQueuedRating(accountId, "collection:lib-$issueId");
+    }
 
     final active = await getActiveByCoalesceKey(
       accountId: accountId,
@@ -634,6 +766,26 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     );
     await upsert(op.toCompanion(true));
     return op;
+  }
+
+  Future<void> _dropQueuedRating(String accountId, String coalesceKey) async {
+    final active = await getActiveByCoalesceKey(
+      accountId: accountId,
+      coalesceKey: coalesceKey,
+    );
+    if (active == null) return;
+
+    if (active.operation == OutboxOperationType.patch &&
+        active.entityRemoteId != null) {
+      await deleteById(active.id);
+    } else if (active.operation == OutboxOperationType.create) {
+      final payload = Map<String, dynamic>.from(
+        jsonDecode(active.payloadJson) as Map,
+      )..remove("rating");
+      await upsert(
+        active.copyWith(payloadJson: jsonEncode(payload)).toCompanion(true),
+      );
+    }
   }
 
   /// Coalesces a wishlist acquire into the outbox.

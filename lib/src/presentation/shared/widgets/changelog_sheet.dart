@@ -1,8 +1,13 @@
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_markdown_plus/flutter_markdown_plus.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:markdown/markdown.dart" as md;
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 import "package:url_launcher/url_launcher.dart";
 
 const _collapsedSize = 0.6;
@@ -43,7 +48,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
     if (_sheetController.size > _collapsedSize + 0.01) {
       _sheetController.animateTo(
         _collapsedSize,
-        duration: const Duration(milliseconds: 220),
+        duration: AppMotion.of(context, const Duration(milliseconds: 220)),
         curve: Curves.easeOutCubic,
       );
     } else {
@@ -72,7 +77,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+                top: Radius.circular(AppRadius.card),
               ),
             ),
             child: Stack(
@@ -81,12 +86,12 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                   controller: scrollController,
                   slivers: [
                     SliverToBoxAdapter(
-                      child: Padding(
+                      child: SpacedPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const SizedBox(height: 10),
+                            const VGap(10),
                             Center(
                               child: Container(
                                 width: 32,
@@ -98,7 +103,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const VGap(16),
                             Row(
                               children: [
                                 SvgPicture.asset(
@@ -109,17 +114,17 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                                     BlendMode.srcIn,
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                                const HGap(10),
                                 Expanded(
                                   child: Text(
-                                    "Changelog",
-                                    style: theme.textTheme.headlineMedium
+                                    "What's new",
+                                    style: theme.textTheme.headlineSmall
                                         ?.copyWith(fontWeight: FontWeight.bold),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            const VGap(16),
                           ],
                         ),
                       ),
@@ -129,7 +134,7 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                         future: rootBundle.loadString("CHANGELOG.md"),
                         builder: (context, snapshot) {
                           if (snapshot.hasError) {
-                            return const Padding(
+                            return const SpacedPadding(
                               padding: EdgeInsets.symmetric(vertical: 32),
                               child: Center(
                                 child: Text("Couldn't load the changelog."),
@@ -137,21 +142,21 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                             );
                           }
                           if (!snapshot.hasData) {
-                            return const Padding(
+                            return const SpacedPadding(
                               padding: EdgeInsets.symmetric(vertical: 32),
                               child: Center(
                                 child: SizedBox(
                                   width: 24,
                                   height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
+                                  child: StarLoader(),
                                 ),
                               ),
                             );
                           }
-                          return Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                          return SpacedPadding(
+                            padding: context.spaced(
+                              const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                            ),
                             child: MarkdownBody(
                               data: _prepareChangelog(snapshot.data!),
                               styleSheet: _changelogStyleSheet(theme),
@@ -175,11 +180,13 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
                 Positioned(
                   right: 16,
                   bottom: 40,
-                  child: _ViewOnGithubButton(
+                  child: FilledButton.tonalIcon(
                     onPressed: () => launchUrl(
                       Uri.parse(_githubChangelogUrl),
                       mode: LaunchMode.externalApplication,
                     ),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: const Text("View on GitHub"),
                   ),
                 ),
               ],
@@ -191,24 +198,30 @@ class _ChangelogSheetState extends State<_ChangelogSheet> {
   }
 
   MarkdownStyleSheet _changelogStyleSheet(ThemeData theme) {
-    final base = MarkdownStyleSheet.fromTheme(theme);
+    final textTheme = theme.textTheme;
     final primary = theme.colorScheme.primary;
-    return base.copyWith(
-      p: base.p?.copyWith(
-        fontSize: (base.p?.fontSize ?? 14) + 1,
-        fontWeight: FontWeight.w600,
+    final secondary = theme.colorScheme.secondary;
+    // Built by hand because MarkdownStyleSheet.fromTheme only accepts the
+    // legacy flutter/material.dart ThemeData. Unset styles fall back to the
+    // ambient theme inside the markdown widget.
+    return MarkdownStyleSheet(
+      p: textTheme.bodyMedium?.copyWith(
+        fontSize: (textTheme.bodyMedium?.fontSize ?? 14) + 1,
       ),
-      h1: base.h1?.copyWith(color: primary, fontWeight: FontWeight.bold),
-      h3: base.h3?.copyWith(
-        color: theme.colorScheme.secondary,
+      h1: textTheme.headlineSmall?.copyWith(
+        color: primary,
         fontWeight: FontWeight.bold,
       ),
-      h4: base.h4?.copyWith(
-        color: theme.colorScheme.secondary,
+      h3: textTheme.titleMedium?.copyWith(
+        color: secondary,
         fontWeight: FontWeight.bold,
       ),
-      listBullet: (base.listBullet ?? const TextStyle()).copyWith(
-        color: theme.colorScheme.secondary,
+      h4: textTheme.bodyLarge?.copyWith(
+        color: secondary,
+        fontWeight: FontWeight.bold,
+      ),
+      listBullet: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+        color: secondary,
       ),
     );
   }
@@ -258,13 +271,15 @@ class _ReleaseHeadingBuilder extends MarkdownElementBuilder {
     final isFirst = !_seenRelease;
     _seenRelease = true;
     return Padding(
-      padding: EdgeInsets.only(top: isFirst ? 0 : 20, bottom: 4),
+      padding: context.spaced(
+        EdgeInsets.only(top: isFirst ? 0 : 20, bottom: 4),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isFirst) ...[
             Container(height: 1, color: theme.colorScheme.outlineVariant),
-            const SizedBox(height: 16),
+            const VGap(16),
           ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -289,47 +304,6 @@ class _ReleaseHeadingBuilder extends MarkdownElementBuilder {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ViewOnGithubButton extends StatelessWidget {
-  const _ViewOnGithubButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.primaryContainer,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.code,
-                size: 18,
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                "View on GitHub",
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onPrimaryContainer,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -4,10 +4,6 @@ import "package:takion/src/data/common/drift/database.dart";
 class JunctionDao extends DatabaseAccessor<AppDatabase> {
   JunctionDao(super.db);
 
-  Future<void> insertIgnoreIssueCreator(IssueCreatorsCompanion entry) async {
-    await into(attachedDatabase.issueCreators).insertOnConflictUpdate(entry);
-  }
-
   Future<void> batchInsertIssueCreators(
     List<IssueCreatorsCompanion> entries,
   ) async {
@@ -15,12 +11,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     await batch((b) {
       b.insertAllOnConflictUpdate(attachedDatabase.issueCreators, entries);
     });
-  }
-
-  Future<void> insertIgnoreIssueCharacter(
-    IssueCharactersCompanion entry,
-  ) async {
-    await into(attachedDatabase.issueCharacters).insertOnConflictUpdate(entry);
   }
 
   Future<void> batchInsertIssueCharacters(
@@ -32,10 +22,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
-  Future<void> insertIgnoreIssueArc(IssueArcsCompanion entry) async {
-    await into(attachedDatabase.issueArcs).insertOnConflictUpdate(entry);
-  }
-
   Future<void> batchInsertIssueArcs(List<IssueArcsCompanion> entries) async {
     if (entries.isEmpty) return;
     await batch((b) {
@@ -43,19 +29,11 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
-  Future<void> insertIgnoreIssueTeam(IssueTeamsCompanion entry) async {
-    await into(attachedDatabase.issueTeams).insertOnConflictUpdate(entry);
-  }
-
   Future<void> batchInsertIssueTeams(List<IssueTeamsCompanion> entries) async {
     if (entries.isEmpty) return;
     await batch((b) {
       b.insertAllOnConflictUpdate(attachedDatabase.issueTeams, entries);
     });
-  }
-
-  Future<void> insertIgnoreIssueUniverse(IssueUniversesCompanion entry) async {
-    await into(attachedDatabase.issueUniverses).insertOnConflictUpdate(entry);
   }
 
   Future<void> batchInsertIssueUniverses(
@@ -73,14 +51,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     await into(attachedDatabase.associatedSeries).insertOnConflictUpdate(entry);
   }
 
-  Future<void> insertIgnoreCharacterCreator(
-    CharacterCreatorsCompanion entry,
-  ) async {
-    await into(
-      attachedDatabase.characterCreators,
-    ).insertOnConflictUpdate(entry);
-  }
-
   Future<void> batchInsertCharacterCreators(
     List<CharacterCreatorsCompanion> entries,
   ) async {
@@ -88,10 +58,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     await batch((b) {
       b.insertAllOnConflictUpdate(attachedDatabase.characterCreators, entries);
     });
-  }
-
-  Future<void> insertIgnoreCharacterTeam(CharacterTeamsCompanion entry) async {
-    await into(attachedDatabase.characterTeams).insertOnConflictUpdate(entry);
   }
 
   Future<void> batchInsertCharacterTeams(
@@ -103,14 +69,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
-  Future<void> insertIgnoreCharacterUniverse(
-    CharacterUniversesCompanion entry,
-  ) async {
-    await into(
-      attachedDatabase.characterUniverses,
-    ).insertOnConflictUpdate(entry);
-  }
-
   Future<void> batchInsertCharacterUniverses(
     List<CharacterUniversesCompanion> entries,
   ) async {
@@ -118,10 +76,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     await batch((b) {
       b.insertAllOnConflictUpdate(attachedDatabase.characterUniverses, entries);
     });
-  }
-
-  Future<void> insertIgnoreCreatorTeam(CreatorTeamsCompanion entry) async {
-    await into(attachedDatabase.creatorTeams).insertOnConflictUpdate(entry);
   }
 
   Future<void> batchInsertCreatorTeams(
@@ -133,10 +87,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
-  Future<void> insertIgnoreTeamUniverse(TeamUniversesCompanion entry) async {
-    await into(attachedDatabase.teamUniverses).insertOnConflictUpdate(entry);
-  }
-
   Future<void> batchInsertTeamUniverses(
     List<TeamUniversesCompanion> entries,
   ) async {
@@ -144,14 +94,6 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
     await batch((b) {
       b.insertAllOnConflictUpdate(attachedDatabase.teamUniverses, entries);
     });
-  }
-
-  Future<void> insertIgnoreMetronReadingListItem(
-    MetronReadingListItemsCompanion entry,
-  ) async {
-    await into(
-      attachedDatabase.metronReadingListItems,
-    ).insertOnConflictUpdate(entry);
   }
 
   Future<void> batchInsertMetronReadingListItems(
@@ -165,6 +107,15 @@ class JunctionDao extends DatabaseAccessor<AppDatabase> {
       );
     });
   }
+
+  /// Puts the start of a list in place of everything stored of it.
+  Future<void> replaceMetronReadingListItems(
+    int listId,
+    List<MetronReadingListItemsCompanion> entries,
+  ) => transaction(() async {
+    await clearMetronReadingListItems(listId);
+    await batchInsertMetronReadingListItems(entries);
+  });
 
   Future<void> clearMetronReadingListItems(int listId) async {
     await (delete(

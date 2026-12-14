@@ -1,3 +1,4 @@
+import "package:takion/src/domain/common/series_format.dart";
 import "package:takion/src/domain/entities.dart";
 
 class SeriesListDto {
@@ -42,14 +43,18 @@ class SeriesListDto {
         ? seriesTypeObj
         : null;
 
+    final yearBegan = (json["year_began"] as num?)?.toInt();
+    final name = (json["series"] as String?)?.trim().isNotEmpty == true
+        ? (json["series"] as String)
+        : (json["name"] as String?)?.trim().isNotEmpty == true
+        ? (json["name"] as String)
+        : "Unknown Series";
+
     return SeriesListDto(
       id: (json["id"] as num?)?.toInt() ?? 0,
-      series: (json["series"] as String?)?.trim().isNotEmpty == true
-          ? (json["series"] as String)
-          : (json["name"] as String?)?.trim().isNotEmpty == true
-          ? (json["name"] as String)
-          : "Unknown Series",
-      yearBegan: (json["year_began"] as num?)?.toInt(),
+      // The year is shown beside the name.
+      series: titleWithFormat(withoutYear(name, yearBegan), seriesTypeName),
+      yearBegan: yearBegan,
       yearEnd: (json["year_end"] as num?)?.toInt(),
       volume: (json["volume"] as num?)?.toInt(),
       issueCount: (json["issue_count"] as num?)?.toInt(),

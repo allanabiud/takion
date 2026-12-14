@@ -1,9 +1,13 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/features/series/providers/all_series_issues_provider.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 
 enum SeriesIssueBulkOperation {
   addToCollection,
@@ -36,41 +40,23 @@ Future<List<SeriesIssueBulkCandidate>> allSeriesIssues(
   WidgetRef ref,
   int seriesId,
 ) async {
-  final metronRepository = ref.read(metronRepositoryProvider);
-  var page = 1;
-  var orderIndex = 1;
-  final issues = <SeriesIssueBulkCandidate>[];
-  final visitedPages = <int>{};
-
-  while (true) {
-    if (!visitedPages.add(page)) break;
-    final issuePage = await metronRepository.getSeriesIssueList(
-      seriesId,
-      page: page,
-    );
-    if (issuePage.results.isEmpty) break;
-
-    for (final issue in issuePage.results) {
-      final issueId = issue.id;
-      if (issueId != null) {
-        issues.add(
-          SeriesIssueBulkCandidate(
-            issueId: issueId,
-            orderIndex: orderIndex,
-            issueNumber: issue.number,
-            storeDate: issue.storeDate,
-            imageUrl: issue.image,
-          ),
-        );
-        orderIndex++;
-      }
-    }
-    final nextPage = issuePage.nextPage;
-    if (nextPage == null || nextPage <= page) break;
-    page = nextPage;
-  }
-
-  return issues;
+  final issues = await ref
+      .read(catalogRepositoryProvider)
+      .getAllSeriesIssues(seriesId);
+  final known = [
+    for (final issue in issues)
+      if (issue.id != null) issue,
+  ];
+  return [
+    for (final (index, issue) in known.indexed)
+      SeriesIssueBulkCandidate(
+        issueId: issue.id!,
+        orderIndex: index + 1,
+        issueNumber: issue.number,
+        storeDate: issue.storeDate,
+        imageUrl: issue.image,
+      ),
+  ];
 }
 
 bool matchesSubset({
@@ -307,7 +293,7 @@ Future<void> applySeriesIssueBulkAction({
       }
     }
 
-    await ref.read(driftDatabaseProvider).transaction(() async {
+    Future<int> save() async {
       if (itemsToUpsert.isNotEmpty) {
         await libraryRepository.batchUpsertItems(seriesId, itemsToUpsert);
       }
@@ -341,19 +327,28 @@ Future<void> applySeriesIssueBulkAction({
           type: ActivityEventType.read,
         );
       }
-    });
-
-    if (context.mounted) {
-      final actionText = switch (operation) {
-        SeriesIssueBulkOperation.addToCollection => "Added to Collection",
-        SeriesIssueBulkOperation.removeFromCollection =>
-          "Removed from Collection",
-        SeriesIssueBulkOperation.markAsRead => "Marked as Read",
-        SeriesIssueBulkOperation.markAsUnread => "Marked as Unread",
-      };
-      TakionAlerts.success(context, "$affected $actionText");
-      Navigator.of(context).pop();
+      return affected;
     }
+
+    if (!context.mounted) return;
+    final succeeded = await editIssuesWithUndo(
+      context: context,
+      container: ProviderScope.containerOf(context, listen: false),
+      issueIds: affectedIssueIds,
+      edit: save,
+      message: (count) {
+        final comics = count == 1 ? "1 comic" : "$count comics";
+        return switch (operation) {
+          SeriesIssueBulkOperation.addToCollection =>
+            "$comics added to your collection",
+          SeriesIssueBulkOperation.removeFromCollection =>
+            "$comics removed from your collection",
+          SeriesIssueBulkOperation.markAsRead => "$comics marked as read",
+          SeriesIssueBulkOperation.markAsUnread => "$comics marked as unread",
+        };
+      },
+    );
+    if (succeeded && context.mounted) Navigator.of(context).pop();
   } catch (error) {
     if (context.mounted) {
       TakionAlerts.safeError(
@@ -456,20 +451,20 @@ Future<void> showSeriesIssueBulkActionsSheet({
           }
           return const SizedBox(
             height: 400,
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: StarLoader()),
           );
         }
 
         String operationLabel(SeriesIssueBulkOperation value) {
           switch (value) {
             case SeriesIssueBulkOperation.addToCollection:
-              return "Add to Collection";
+              return "Add to collection";
             case SeriesIssueBulkOperation.removeFromCollection:
-              return "Remove from Collection";
+              return "Remove from collection";
             case SeriesIssueBulkOperation.markAsRead:
-              return "Mark as Read";
+              return "Mark as read";
             case SeriesIssueBulkOperation.markAsUnread:
-              return "Mark as Unread";
+              return "Mark as unread";
           }
         }
 
@@ -562,62 +557,43 @@ Future<void> showSeriesIssueBulkActionsSheet({
                   context,
                 ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 8),
-              RadioGroup<SeriesIssueBulkOperation>(
-                groupValue: selectedOperation,
-                onChanged: (value) {
-                  if (isApplying || value == null) return;
-                  setModalState(() {
-                    selectedOperation = value;
-                  });
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: SeriesIssueBulkOperation.values.map((operation) {
-                    return RadioListTile<SeriesIssueBulkOperation>(
-                      title: Text(operationLabel(operation)),
+              const VGap(8),
+              ChoiceRows<SeriesIssueBulkOperation>(
+                choices: [
+                  for (final operation in SeriesIssueBulkOperation.values)
+                    (
                       value: operation,
-                      contentPadding: EdgeInsets.zero,
-                      enabled: !isApplying,
-                    );
-                  }).toList(),
-                ),
+                      label: operationLabel(operation),
+                      icon: null,
+                    ),
+                ],
+                selected: {selectedOperation},
+                onSelected: isApplying
+                    ? null
+                    : (value) => setModalState(() => selectedOperation = value),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
               Text(
                 "Selection method",
                 style: Theme.of(
                   context,
                 ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<SeriesIssueSelectionMode>(
-                  segments: SeriesIssueSelectionMode.values
-                      .map(
-                        (value) => ButtonSegment(
-                          value: value,
-                          label: Text(selectionModeLabel(value)),
-                        ),
-                      )
-                      .toList(),
-                  selected: {selectedMode},
-                  showSelectedIcon: false,
-                  multiSelectionEnabled: false,
-                  emptySelectionAllowed: false,
-                  onSelectionChanged: isApplying
-                      ? null
-                      : (selection) {
-                          final value = selection.firstOrNull;
-                          if (value == null) return;
-                          setModalState(() {
-                            selectedMode = value;
-                          });
-                        },
-                ),
+              const VGap(8),
+              ConnectedButtonGroup<SeriesIssueSelectionMode>(
+                buttons: [
+                  for (final value in SeriesIssueSelectionMode.values)
+                    ConnectedButton(
+                      value: value,
+                      label: selectionModeLabel(value),
+                    ),
+                ],
+                selected: selectedMode,
+                onSelected: isApplying
+                    ? null
+                    : (value) => setModalState(() => selectedMode = value),
               ),
-              const SizedBox(height: 12),
+              const VGap(12),
               if (selectedMode == SeriesIssueSelectionMode.predefined)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -628,31 +604,21 @@ Future<void> showSeriesIssueBulkActionsSheet({
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: availableSubsets
-                          .map(
-                            (value) => ChoiceChip(
-                              label: Text(
-                                subsetLabel(value),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              selected: value == selectedSubset,
-                              shape: const StadiumBorder(),
-                              onSelected: isApplying
-                                  ? null
-                                  : (_) {
-                                      setModalState(() {
-                                        selectedSubset = value;
-                                      });
-                                    },
-                            ),
-                          )
-                          .toList(),
+                    const VGap(8),
+                    ChoiceRows<SeriesIssueSubset>(
+                      choices: [
+                        for (final subset in availableSubsets)
+                          (
+                            value: subset,
+                            label: subsetLabel(subset),
+                            icon: null,
+                          ),
+                      ],
+                      selected: {selectedSubset},
+                      onSelected: isApplying
+                          ? null
+                          : (value) =>
+                                setModalState(() => selectedSubset = value),
                     ),
                   ],
                 )
@@ -675,7 +641,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const VGap(12),
                     Row(
                       children: [
                         Expanded(
@@ -702,7 +668,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                             },
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const HGap(12),
                         Expanded(
                           child: TextFormField(
                             initialValue: endIssueNumber,
@@ -731,18 +697,17 @@ Future<void> showSeriesIssueBulkActionsSheet({
                     ),
                   ],
                 ),
-              const SizedBox(height: 12),
+              const VGap(12),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
+                padding: context.spaced(
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 ),
                 decoration: BoxDecoration(
                   color: Theme.of(
                     context,
                   ).colorScheme.primaryContainer.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.cover),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -765,7 +730,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
               Row(
                 children: [
                   TextButton(
@@ -819,7 +784,7 @@ Future<void> showSeriesIssueBulkActionsSheet({
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: StarLoader(),
                           )
                         : const Text("Apply"),
                   ),

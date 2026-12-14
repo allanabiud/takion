@@ -40,7 +40,15 @@ bool _isDigit(String ch) {
   return c >= 48 && c <= 57;
 }
 
-enum ContentSortOption { nameAsc, nameDesc, dateNewest, dateOldest }
+enum ContentSortOption {
+  nameAsc,
+  nameDesc,
+  dateNewest,
+  dateOldest,
+
+  /// What is out soonest first. Only for subscriptions.
+  nextRelease,
+}
 
 enum SortPreferenceContext {
   searchIssues,
@@ -122,7 +130,17 @@ const Set<SortPreferenceContext> _dateOldestDefaults = {
 extension SortPreferenceContextX on SortPreferenceContext {
   String get storageKey => _storageKeys[this]!;
 
+  List<ContentSortOption> get options => [
+    if (this == SortPreferenceContext.subscriptions)
+      ContentSortOption.nextRelease,
+    for (final option in ContentSortOption.values)
+      if (option != ContentSortOption.nextRelease) option,
+  ];
+
   ContentSortOption get defaultOption {
+    if (this == SortPreferenceContext.subscriptions) {
+      return ContentSortOption.nextRelease;
+    }
     if (_dateNewestDefaults.contains(this)) return ContentSortOption.dateNewest;
     if (_dateOldestDefaults.contains(this)) return ContentSortOption.dateOldest;
     return ContentSortOption.nameAsc;
@@ -132,13 +150,15 @@ extension SortPreferenceContextX on SortPreferenceContext {
 String contentSortLabel(ContentSortOption option) {
   switch (option) {
     case ContentSortOption.nameAsc:
-      return "Alphabetical (A-Z)";
+      return "A to Z";
     case ContentSortOption.nameDesc:
-      return "Alphabetical (Z-A)";
+      return "Z to A";
     case ContentSortOption.dateNewest:
-      return "Release Date (Newest)";
+      return "Newest first";
     case ContentSortOption.dateOldest:
-      return "Release Date (Oldest)";
+      return "Oldest first";
+    case ContentSortOption.nextRelease:
+      return "Next release";
   }
 }
 
@@ -251,33 +271,6 @@ List<PublisherList> sortPublishers(
   ContentSortOption option,
 ) => _sortByNameOnly(items, option, (p) => p.name);
 
-String _collectionItemName(CollectionItem item) {
-  final seriesName = item.issue?.series?.name.trim() ?? "";
-  final issueNumber = item.issue?.number.trim() ?? "";
-  if (seriesName.isEmpty && issueNumber.isEmpty) return "";
-  return "$seriesName #$issueNumber".trim();
-}
-
-DateTime? _collectionItemDate(CollectionItem item) {
-  return item.purchaseDate ??
-      item.issue?.storeDate ??
-      item.issue?.coverDate ??
-      item.modified ??
-      item.issue?.modified;
-}
-
-List<CollectionItem> sortCollectionItems(
-  List<CollectionItem> items,
-  ContentSortOption sortOption,
-) {
-  return sortItemsByNameAndDate<CollectionItem>(
-    items,
-    sortOption: sortOption,
-    nameOf: _collectionItemName,
-    dateOf: _collectionItemDate,
-  );
-}
-
 List<T> sortItemsByNameAndDate<T>(
   List<T> items, {
   required ContentSortOption sortOption,
@@ -303,6 +296,7 @@ List<T> sortItemsByNameAndDate<T>(
 
   switch (sortOption) {
     case ContentSortOption.nameAsc:
+    case ContentSortOption.nextRelease:
       sorted.sort(compareByName);
       break;
     case ContentSortOption.nameDesc:

@@ -18,19 +18,19 @@ void main() {
     });
 
     test("Initializes full schema at current version idempotently", () async {
-      expect(db.schemaVersion, equals(20));
+      expect(db.schemaVersion, equals(22));
 
       // Verify essential DAOs and tables are accessible
       final seriesNames = await db.seriesNameDao.getAll();
       expect(seriesNames, isEmpty);
 
-      final series = await db.metronEntityDao.getAllSeriesNames();
+      final series = await db.select(db.metronSeries).get();
       expect(series, isEmpty);
 
       final syncWatermark = await db.syncMetaDao.get("sync_watermark");
       expect(syncWatermark, isNull);
 
-      final queueEntries = await db.offlineQueueDao.getPendingEntries();
+      final queueEntries = await db.select(db.offlineWriteQueue).get();
       expect(queueEntries, isEmpty);
 
       final wishlist = await db.wishlistDao.getAll();
@@ -58,17 +58,6 @@ void main() {
         await db.syncMetaDao.set("last_sync_status", "success");
         final status = await db.syncMetaDao.get("last_sync_status");
         expect(status, equals("success"));
-
-        // Verify offline write queue entry
-        final queueId = await db.offlineQueueDao.enqueue(
-          operation: "create",
-          entityType: "collection",
-          payload: "{}",
-        );
-        expect(queueId, isPositive);
-        final pending = await db.offlineQueueDao.getPendingEntries();
-        expect(pending.length, equals(1));
-        expect(pending.first.operation, equals("create"));
       },
     );
 

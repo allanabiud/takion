@@ -1,11 +1,8 @@
 import "dart:async";
 
-import "package:takion/src/core/network/remote_page.dart";
 import "package:takion/src/domain/entities.dart";
 
 abstract class PullListRepository {
-  Stream<PullListEntry?> watchEntryByIssueId(int metronIssueId);
-
   Future<List<PullListEntry>> listEntries({
     DateTime? fromDate,
     DateTime? toDate,
@@ -36,29 +33,4 @@ abstract class PullListRepository {
     List<({int metronSeriesId, int metronIssueId, DateTime? releaseDate})>
     entries,
   );
-}
-
-abstract class MetronPullListRepository {
-  Future<RemotePage<PullListSeriesItem>> getPullListSeriesPage({Uri? pageUrl});
-
-  Future<RemotePage<PullListIssueItem>> getPullListIssuesPage({
-    Uri? pageUrl,
-    DateTime? storeDateAfter,
-    DateTime? storeDateBefore,
-  });
-
-  Future<List<PullListSeriesItem>> getPullListSeries({
-    int page = 1,
-    DateTime? modifiedGt,
-  });
-
-  Future<PullListSeriesItem> addSeriesToPullList(int seriesId);
-
-  Future<void> removeSeriesFromPullList(int seriesId);
-
-  Future<List<PullListIssueItem>> getPullListIssues({
-    int page = 1,
-    DateTime? storeDateAfter,
-    DateTime? storeDateBefore,
-  });
 }

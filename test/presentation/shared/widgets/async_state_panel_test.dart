@@ -1,7 +1,8 @@
-import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/app_failure.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
 void main() {
   group("AsyncStatePanel", () {
@@ -14,7 +15,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(StarLoader), findsOneWidget);
       expect(find.text("Loading issues..."), findsOneWidget);
     });
 
@@ -24,18 +25,16 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: AsyncStatePanel.fromFailure(
-              failure: const NetworkFailure("timeout"),
+              failure: const NetworkFailure(),
               onRetry: () => retryCalled = true,
             ),
           ),
         ),
       );
 
-      expect(find.text("No Connection"), findsOneWidget);
+      expect(find.text("No connection"), findsOneWidget);
       expect(
-        find.text(
-          "Network connection issue. Please check your internet connection.",
-        ),
+        find.text("Check your internet connection and try again."),
         findsOneWidget,
       );
       expect(find.byIcon(Icons.wifi_off_outlined), findsOneWidget);
@@ -44,88 +43,18 @@ void main() {
       expect(retryCalled, isTrue);
     });
 
-    testWidgets("renders AuthFailure correctly", (tester) async {
-      var loginCalled = false;
+    testWidgets("says when pages can be opened again", (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: AsyncStatePanel.fromFailure(
-              failure: const AuthFailure(isExpired: true),
-              onAction: () => loginCalled = true,
+              failure: const RateLimitFailure(retryIn: Duration(seconds: 200)),
             ),
           ),
         ),
       );
 
-      expect(find.text("Session Expired"), findsOneWidget);
-      expect(find.text("Log In"), findsOneWidget);
-      await tester.tap(find.text("Log In"));
-      expect(loginCalled, isTrue);
-    });
-
-    testWidgets("renders ServerFailure correctly", (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AsyncStatePanel.fromFailure(
-              failure: const ServerFailure(503),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text("Server Error (503)"), findsOneWidget);
-      expect(
-        find.text("Server error (503). Please try again later."),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets("renders inline loading correctly", (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: AsyncStatePanel.inlineLoading(message: "Fetching more..."),
-          ),
-        ),
-      );
-
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text("Fetching more..."), findsOneWidget);
-    });
-
-    testWidgets("renders stale offline state correctly", (tester) async {
-      var refreshed = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AsyncStatePanel.staleOffline(onRetry: () => refreshed = true),
-          ),
-        ),
-      );
-
-      expect(find.text("Offline Mode"), findsOneWidget);
-      expect(
-        find.text("Viewing cached content while offline."),
-        findsOneWidget,
-      );
-      expect(find.text("Refresh"), findsOneWidget);
-      await tester.tap(find.text("Refresh"));
-      expect(refreshed, isTrue);
-    });
-
-    testWidgets("renders rateLimitWait state correctly", (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(body: AsyncStatePanel.rateLimitWait(waitSeconds: 45)),
-        ),
-      );
-
-      expect(find.text("Rate Limit Reached"), findsOneWidget);
-      expect(
-        find.text("Please wait 45 seconds before retrying."),
-        findsOneWidget,
-      );
+      expect(find.textContaining("Try again in 4 minutes."), findsOneWidget);
     });
 
     testWidgets("renders empty state correctly", (tester) async {

@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.allanabiud.takion"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -43,6 +43,12 @@ android {
         }
     }
 
+    lint {
+        // The release lint in this AGP version crashes on Java 17 (it calls a
+        // Java 21 method). Drop this once builds run on Java 21.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -66,5 +72,7 @@ flutter {
 }
 
 dependencies {
+    // The version of the workmanager plugin. Used by the home screen widgets.
+    implementation("androidx.work:work-runtime:2.11.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

@@ -1,3 +1,4 @@
+import "package:takion/src/core/utils/stored_date.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/repositories.dart";
@@ -10,35 +11,35 @@ class LocalFavoritesRepository implements FavoritesRepository {
   FavoriteSeries _seriesToDomain(db.FavoriteSery d) {
     return FavoriteSeries(
       metronSeriesId: d.metronSeriesId,
-      createdAt: DateTime.parse(d.createdAt),
+      createdAt: storedDate(d.createdAt),
     );
   }
 
   FavoriteIssue _issueToDomain(db.FavoriteIssue d) {
     return FavoriteIssue(
       metronIssueId: d.metronIssueId,
-      createdAt: DateTime.parse(d.createdAt),
+      createdAt: storedDate(d.createdAt),
     );
   }
 
   FavoriteReadingList _readingListToDomain(db.FavoriteReadingList d) {
     return FavoriteReadingList(
       readingListId: d.readingListId,
-      createdAt: DateTime.parse(d.createdAt),
+      createdAt: storedDate(d.createdAt),
     );
   }
 
   FavoriteCharacter _characterToDomain(db.FavoriteCharacter d) {
     return FavoriteCharacter(
       metronCharacterId: d.metronCharacterId,
-      createdAt: DateTime.parse(d.createdAt),
+      createdAt: storedDate(d.createdAt),
     );
   }
 
   FavoriteCreator _creatorToDomain(db.FavoriteCreator d) {
     return FavoriteCreator(
       metronCreatorId: d.metronCreatorId,
-      createdAt: DateTime.parse(d.createdAt),
+      createdAt: storedDate(d.createdAt),
     );
   }
 

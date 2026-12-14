@@ -1,3 +1,4 @@
+import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/releases/providers/weekly_releases_provider.dart";
@@ -14,16 +15,32 @@ DateTime weekEnd(DateTime date) => weekStart(date).add(const Duration(days: 6));
 
 DateTime dateOnly(DateTime date) => DateTime(date.year, date.month, date.day);
 
-final issuePullListEntryProvider = StreamProvider.family<PullListEntry?, int>((
+/// The status of every pull list entry, by Metron issue ID.
+final _pullStatusesProvider = StreamProvider<Map<int, String>>(
+  (ref) => ref.watch(driftDatabaseProvider).pullListDao.watchStatusByIssueId(),
+);
+
+typedef IssuePullArgs = ({int issueId, int? seriesId, DateTime? releaseDate});
+
+/// Whether the user is pulling an issue: it is on the pull list, or it is a
+/// release from this week on of a series they subscribe to. Skipped issues and
+/// back issues do not count.
+final issueIsPulledProvider = Provider.autoDispose.family<bool, IssuePullArgs>((
   ref,
-  issueId,
+  args,
 ) {
-  final repository = ref.watch(pullListRepositoryProvider);
-  return repository.watchEntryByIssueId(issueId).map((entry) {
-    if (entry == null) return null;
-    if (entry.entryStatus == PullListEntryStatus.skipped) return null;
-    return entry;
-  });
+  final status = ref.watch(
+    _pullStatusesProvider.select((statuses) => statuses.value?[args.issueId]),
+  );
+  if (status != null) return status != PullListEntryStatus.skipped.name;
+
+  final seriesId = args.seriesId;
+  final releaseDate = args.releaseDate;
+  if (seriesId == null || releaseDate == null) return false;
+  if (dateOnly(releaseDate).isBefore(weekStart(DateTime.now()))) return false;
+  return ref.watch(
+    subscribedSeriesIdsSetProvider.select((ids) => ids.contains(seriesId)),
+  );
 });
 
 final seriesSubscriptionProvider =
@@ -32,67 +49,66 @@ final seriesSubscriptionProvider =
       return repository.watchSubscriptionBySeriesId(seriesId);
     });
 
-final pullListEntriesForWeekProvider = FutureProvider.autoDispose
-    .family<List<PullListEntry>, DateTime>((ref, date) async {
-      final repository = ref.watch(pullListRepositoryProvider);
-      return repository.listEntries(
-        fromDate: weekStart(date),
-        toDate: weekEnd(date),
-        status: PullListEntryStatus.upcoming,
-        limit: 500,
-      );
+/// Issues on the pull list, and ones the user skipped, in the week of a date.
+class WeekPullEntries {
+  const WeekPullEntries({required this.pulled, required this.skipped});
+
+  final Set<int> pulled;
+  final Set<int> skipped;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WeekPullEntries &&
+      setEquals(other.pulled, pulled) &&
+      setEquals(other.skipped, skipped);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAllUnordered(pulled),
+    Object.hashAllUnordered(skipped),
+  );
+}
+
+final pullListEntriesForWeekProvider = StreamProvider.autoDispose
+    .family<WeekPullEntries, DateTime>((ref, date) {
+      final dao = ref.watch(driftDatabaseProvider).pullListDao;
+      return dao
+          .watchEntries(fromDate: weekStart(date), toDate: weekEnd(date))
+          .map((rows) {
+            Set<int> withStatus(PullListEntryStatus status) => {
+              for (final row in rows)
+                if (row.entryStatus == status.name) row.metronIssueId,
+            };
+            return WeekPullEntries(
+              pulled: withStatus(PullListEntryStatus.upcoming),
+              skipped: withStatus(PullListEntryStatus.skipped),
+            );
+          })
+          // A sync rewrites many rows. Only a real change reloads the week.
+          .distinct();
     });
 
 final pullsIssuesForWeekProvider = FutureProvider.autoDispose
     .family<List<IssueList>, DateTime>((ref, date) async {
-      final weeklyIssues = await ref.watch(weeklyReleasesProvider(date).future);
-      if (!ref.mounted) return const [];
-      final pullEntries = await ref.watch(
+      final entriesFuture = ref.watch(
         pullListEntriesForWeekProvider(date).future,
       );
-      if (!ref.mounted) return const [];
-      final issueIds = pullEntries.map((entry) => entry.metronIssueId).toSet();
+      final subscriptionsFuture = ref.watch(activeSubscriptionsProvider.future);
+      final weeklyIssues = await ref.watch(weeklyReleasesProvider(date).future);
+      final entries = await entriesFuture;
+      final subscriptions = await subscriptionsFuture;
+      final subscribedSeriesIds = {
+        for (final subscription in subscriptions) subscription.metronSeriesId,
+      };
 
-      final repository = ref.watch(pullListRepositoryProvider);
-      final dismissedEntries = await repository.listEntries(
-        fromDate: weekStart(date),
-        toDate: weekEnd(date),
-        status: PullListEntryStatus.skipped,
-        limit: 500,
-      );
-      if (!ref.mounted) return const [];
-      final dismissedIssueIds = dismissedEntries
-          .map((entry) => entry.metronIssueId)
-          .toSet();
-
-      final activeSubscriptions = await ref.watch(
-        activeSubscriptionsProvider.future,
-      );
-      if (!ref.mounted) return const [];
-      final subscribedSeriesIds = activeSubscriptions
-          .map((s) => s.metronSeriesId)
-          .toSet();
-
-      final issuesToPull = <IssueList>[];
-
-      for (final issue in weeklyIssues) {
-        final issueId = issue.id;
-        if (issueId == null) continue;
-
-        if (issueIds.contains(issueId)) {
-          issuesToPull.add(issue);
-          continue;
-        }
-
-        final seriesId = issue.series?.id;
-        if (seriesId != null &&
-            subscribedSeriesIds.contains(seriesId) &&
-            !dismissedIssueIds.contains(issueId)) {
-          issuesToPull.add(issue);
-        }
-      }
-
-      return issuesToPull;
+      return [
+        for (final issue in weeklyIssues)
+          if (issue.id case final issueId?)
+            if (entries.pulled.contains(issueId) ||
+                (subscribedSeriesIds.contains(issue.series?.id) &&
+                    !entries.skipped.contains(issueId)))
+              issue,
+      ];
     });
 
 final currentWeekPullsProvider = FutureProvider.autoDispose<List<IssueList>>((

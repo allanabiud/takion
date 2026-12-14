@@ -1,13 +1,13 @@
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/imprints/providers/imprint_details_provider.dart";
-import "package:takion/src/presentation/shared/resource_url_actions.dart";
-import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
+import "package:takion/src/presentation/shared/resource_url_actions.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class ImprintDetailsScreen extends ConsumerStatefulWidget {
@@ -65,6 +65,16 @@ class _ImprintDetailsScreenState extends ConsumerState<ImprintDetailsScreen>
       toImageUrl: (d) => d.image,
       toHeroTag: (d) => "imprint-image-${d.id}",
       toTitle: (d) => d.name,
+      toMeta: (d) => [
+        if (d.publisher case final publisher?
+            when publisher.name.trim().isNotEmpty)
+          DetailLink(
+            label: publisher.name.trim(),
+            onTap: () => context.pushRoute(
+              PublisherDetailsRoute(publisherId: publisher.id),
+            ),
+          ),
+      ],
       onRefresh: (_) => refreshDetails(context),
       onRetry: () => refreshDetails(context),
       onShare: (d) => shareResourceUrl(context, d),
@@ -73,7 +83,6 @@ class _ImprintDetailsScreenState extends ConsumerState<ImprintDetailsScreen>
       heroHeight: 240,
       heroFit: BoxFit.cover,
       heroImageAlignment: Alignment.center,
-      initialChildSize: 0.55,
       sheetContentBuilder: (context, d, ref) =>
           _buildImprintSheetSlivers(d, context, ref),
     );
@@ -84,57 +93,32 @@ class _ImprintDetailsScreenState extends ConsumerState<ImprintDetailsScreen>
     BuildContext context,
     WidgetRef ref,
   ) sync* {
-    final description = details.desc?.trim();
-    final hasDescription = description != null && description.isNotEmpty;
-    if (hasDescription) {
-      yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-      yield SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ExpandableDescription(description: description),
+    if (details.desc?.trim() case final description?
+        when description.isNotEmpty) {
+      yield DetailSection(
+        child: ExpandableDescription(description: description),
+      );
+    }
+    if (details.founded case final founded?) {
+      yield DetailSection(
+        child: DetailsPropertyCard(
+          items: [
+            DetailPropertyItem(
+              label: "Founded",
+              value: "$founded",
+              icon: Icons.calendar_today_outlined,
+            ),
+          ],
         ),
       );
     }
-    yield const SliverToBoxAdapter(child: SizedBox(height: 20));
-    yield SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: _ImprintInfoSection(details: details),
+    yield DetailSection(
+      child: DatabaseIdsSection(
+        metronId: details.id,
+        comicVineId: details.cvId,
+        gcdId: details.gcdId,
+        modifiedAt: details.modified,
       ),
-    );
-  }
-}
-
-class _ImprintInfoSection extends StatelessWidget {
-  const _ImprintInfoSection({required this.details});
-
-  final ImprintDetails details;
-
-  @override
-  Widget build(BuildContext context) {
-    final contentItems = <DetailPropertyItem>[
-      DetailPropertyItem(label: "Imprint Name", value: details.name),
-      if (details.founded != null)
-        DetailPropertyItem(label: "Founded", value: "${details.founded}"),
-      if (details.publisher?.name.isNotEmpty == true)
-        DetailPropertyItem(
-          label: "Parent Publisher",
-          value: details.publisher!.name,
-        ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DetailsPropertyCard(title: "DETAILS", items: contentItems),
-        const SizedBox(height: 20),
-        DatabaseIdsSection(
-          metronId: details.id,
-          comicVineId: details.cvId,
-          gcdId: details.gcdId,
-          modifiedAt: details.modified,
-        ),
-      ],
     );
   }
 }

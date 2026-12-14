@@ -1,23 +1,20 @@
-import "package:flutter/material.dart";
+import "dart:math" as math;
+
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_covers_provider.dart";
+import "package:takion/src/presentation/features/onboarding/widgets/cover_wall.dart";
+import "package:takion/src/presentation/features/onboarding/widgets/onboarding_counts.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/features/series/providers/subscriptions_provider.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
-import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/providers/repository_providers.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
+import "package:takion/src/presentation/shared/widgets/star_loader.dart";
 
-final onboardingOwnedCountProvider = StreamProvider.autoDispose<int>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  return db.libraryItemDao.watchOwnedCount();
-});
-
-final onboardingWishlistCountProvider = StreamProvider.autoDispose<int>((ref) {
-  final db = ref.watch(driftDatabaseProvider);
-  return db.wishlistDao.watchAll().map((list) => list.length);
-});
-
+/// Fetches the library. It goes on in the background, so there is no need to
+/// wait here.
 class AllDonePage extends ConsumerStatefulWidget {
   const AllDonePage({super.key, required this.onFinish});
 
@@ -28,233 +25,151 @@ class AllDonePage extends ConsumerStatefulWidget {
 }
 
 class _AllDonePageState extends ConsumerState<AllDonePage> {
-  bool _syncStarted = false;
+  /// Until the sync that was started here has ended.
+  bool _isFetching = false;
 
   @override
   void initState() {
     super.initState();
-    final isConnected = ref.read(metronConnectionProvider).value == true;
-    if (isConnected) {
-      _syncStarted = true;
-      ref.read(metronSyncManagerProvider).syncAll();
+    if (ref.read(metronConnectionProvider).value == true) {
+      _isFetching = true;
+      _fetch();
+    }
+  }
+
+  Future<void> _fetch() async {
+    try {
+      await ref.read(metronSyncManagerProvider).syncAll();
+    } finally {
+      if (mounted) setState(() => _isFetching = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
     final isConnected = ref.watch(metronConnectionProvider).value == true;
-    final syncState =
+    final sync =
         ref.watch(metronSyncStateProvider).value ?? const MetronSyncState();
+    final isSyncing = isConnected && (_isFetching || sync.isSyncing);
 
-    final dbOwnedCount = ref.watch(onboardingOwnedCountProvider).value ?? 0;
-    final dbSubCount = ref.watch(activeSubscriptionsCountProvider);
-    final dbWishCount = ref.watch(onboardingWishlistCountProvider).value ?? 0;
-
-    final displayCollectionCount =
-        syncState.collectionItemsSynced > dbOwnedCount
-        ? syncState.collectionItemsSynced
-        : dbOwnedCount;
-    final displayPullCount = syncState.pullListSeriesSynced > dbSubCount
-        ? syncState.pullListSeriesSynced
-        : dbSubCount;
-    final displayWishlistCount = syncState.wishlistItemsSynced > dbWishCount
-        ? syncState.wishlistItemsSynced
-        : dbWishCount;
-
-    final isSyncing = _syncStarted || (isConnected && syncState.isSyncing);
-    if (_syncStarted && !syncState.isSyncing) {
-      _syncStarted = false;
-    }
-
-    final phase = (syncState.currentPhase ?? "").toLowerCase();
-    final isCollectionActive = isSyncing && phase.contains("collection");
-    final isPullListActive = isSyncing && phase.contains("pull list");
-    final isWishlistActive = isSyncing && phase.contains("wishlist");
-
-    final isCollectionDone =
-        !isCollectionActive &&
-        (displayCollectionCount > 0 ||
-            isPullListActive ||
-            isWishlistActive ||
-            !isSyncing);
-    final isPullListDone =
-        !isPullListActive &&
-        (displayPullCount > 0 || isWishlistActive || !isSyncing);
-    final isWishlistDone =
-        !isWishlistActive &&
-        (displayWishlistCount > 0 || (!isSyncing && !isWishlistActive));
-
-    return PopScope(
-      canPop: false,
-      child: OnboardingPageScaffold(
-        icon: isSyncing
-            ? SizedBox(
-                width: 56,
-                height: 56,
-                child: CircularProgressIndicator(
-                  strokeWidth: 4,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    theme.colorScheme.primary,
-                  ),
-                ),
-              )
-            : TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.0, end: 1.0),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.elasticOut,
-                builder: (context, value, child) => Transform.scale(
-                  scale: value,
-                  child: Transform.rotate(
-                    angle: (1 - value) * -0.26,
-                    child: Opacity(
-                      opacity: value.clamp(0.0, 1.0),
-                      child: child,
-                    ),
-                  ),
-                ),
-                child: Icon(
-                  Icons.verified,
-                  size: 56,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-        title: Text(
-          isSyncing ? "Syncing Your Comics..." : "All Done!",
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+    final phase = isSyncing ? (sync.currentPhase ?? "").toLowerCase() : "";
+    final rows = [
+      (
+        icon: OnboardingIcon(
+          Icons.inventory_2,
+          color: colors.primaryContainer,
+          foreground: colors.onPrimaryContainer,
         ),
-        subtitle: isSyncing
-            ? (syncState.currentPhase ??
-                  "Fetching your collection, pull list and wishlist from Metron...")
-            : "All set to start discovering, tracking and collecting comics.",
-        content: isConnected
-            ? Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.5,
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant.withValues(
-                        alpha: 0.5,
-                      ),
-                    ),
-                  ),
-                  child: Column(
+        title: "Collection",
+        count: math.max(
+          sync.collectionItemsSynced,
+          ref.watch(onboardingOwnedCountProvider).value ?? 0,
+        ),
+        isActive: phase.contains("collection"),
+      ),
+      (
+        icon: const OnboardingIcon(Icons.notifications),
+        title: "Subscriptions",
+        count: math.max(
+          sync.pullListSeriesSynced,
+          ref.watch(activeSubscriptionsCountProvider),
+        ),
+        isActive: phase.contains("pull list"),
+      ),
+      (
+        icon: const OnboardingIcon(Icons.bookmark),
+        title: "Wishlist",
+        count: math.max(
+          sync.wishlistItemsSynced,
+          ref.watch(onboardingWishlistCountProvider).value ?? 0,
+        ),
+        isActive: phase.contains("wishlist"),
+      ),
+    ];
+    final content = isConnected
+        ? Column(
+            children: [
+              for (final (i, row) in rows.indexed)
+                OnboardingRow(
+                  isFirst: i == 0,
+                  isLast: i == rows.length - 1,
+                  leading: row.icon,
+                  title: row.title,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 12,
                     children: [
-                      _buildSyncCounterRow(
-                        context,
-                        icon: Icons.inventory_2_outlined,
-                        label: "Collected Issues",
-                        count: displayCollectionCount,
-                        isActive: isCollectionActive,
-                        isDone: isCollectionDone,
-                      ),
-                      const Divider(height: 16),
-                      _buildSyncCounterRow(
-                        context,
-                        icon: Icons.notifications_active_outlined,
-                        label: "Subscriptions / Pulls",
-                        count: displayPullCount,
-                        isActive: isPullListActive,
-                        isDone: isPullListDone,
-                      ),
-                      const Divider(height: 16),
-                      _buildSyncCounterRow(
-                        context,
-                        icon: Icons.turned_in_not,
-                        label: "Wishlist Items",
-                        count: displayWishlistCount,
-                        isActive: isWishlistActive,
-                        isDone: isWishlistDone,
-                      ),
+                      if (row.isActive) StarLoader.small(color: colors.primary),
+                      _Count(row.count, isWaiting: isSyncing && !row.isActive),
                     ],
                   ),
                 ),
-              )
-            : const SizedBox.shrink(),
-        buttons: [
-          if (!isSyncing)
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: FilledButton(
-                onPressed: widget.onFinish,
-                child: const Text("Finish Setup"),
-              ),
-            ),
-        ],
+            ],
+          )
+        : null;
+
+    if (isSyncing) {
+      return OnboardingPageScaffold(
+        key: const ValueKey("syncing"),
+        hasProgress: false,
+        hero: OnboardingBadge(
+          color: colors.primaryContainer,
+          child: StarLoader(size: 92, color: colors.onPrimaryContainer),
+        ),
+        title: const TextSpan(text: "Getting your library"),
+        subtitle:
+            "It can take a few minutes. You can look around in the meantime.",
+        content: content,
+        actions: OnboardingActions(
+          label: "Go to Takion",
+          onPressed: widget.onFinish,
+          isQuiet: true,
+        ),
+      );
+    }
+
+    final covers = {
+      ...?ref.watch(shelfCoversProvider(Shelf.subscribed)).value,
+      ...?ref.watch(shelfCoversProvider(Shelf.collected)).value,
+    };
+    return OnboardingPageScaffold(
+      key: const ValueKey("done"),
+      hasProgress: false,
+      wall: CoverWall(urls: covers.toList()),
+      title: const TextSpan(text: "You are all set"),
+      subtitle: !isConnected
+          ? "Connect to Metron later to get your library."
+          : sync.hasError
+          ? "Some of your library could not be fetched. Takion tries again "
+                "later."
+          : "Your library is here and up to date.",
+      content: content,
+      actions: OnboardingActions(
+        label: "Open Takion",
+        onPressed: widget.onFinish,
       ),
     );
   }
+}
 
-  Widget _buildSyncCounterRow(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required int count,
-    required bool isActive,
-    required bool isDone,
-  }) {
+class _Count extends StatelessWidget {
+  const _Count(this.value, {required this.isWaiting});
+
+  final int value;
+  final bool isWaiting;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isHighlighted = isActive || isDone || count > 0;
-
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 20,
-          color: isHighlighted
-              ? theme.colorScheme.primary
-              : theme.colorScheme.outline,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w400,
-              color: isHighlighted
-                  ? theme.colorScheme.onSurface
-                  : theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isActive) ...[
-              const SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: 8),
-            ] else if (isDone) ...[
-              Icon(
-                Icons.check_circle_rounded,
-                size: 16,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 6),
-            ],
-            AnimatedCounterText(
-              value: count,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: isHighlighted
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.outline,
-              ),
-            ),
-          ],
-        ),
-      ],
+    return AnimatedCounterText(
+      value: value,
+      style: theme.textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.bold,
+        color: isWaiting && value == 0
+            ? theme.colorScheme.onSurfaceVariant
+            : theme.colorScheme.primary,
+      ),
     );
   }
 }

@@ -112,7 +112,9 @@ void main() {
         resource: "collection",
         cursor: SyncCursorState(
           scanId: "scan-prev",
-          scanStartedAt: DateTime.utc(2026, 10, 26, 10, 0, 0),
+          scanStartedAt: DateTime.now().toUtc().subtract(
+            const Duration(minutes: 5),
+          ),
           nextUrl: page2Uri,
         ),
         isComplete: false,

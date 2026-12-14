@@ -1,8 +1,8 @@
-import "package:flutter/material.dart";
-import "package:takion/src/core/constants/date_formatter.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/domain/common/string_extensions.dart";
 
 Future<List<IssueList>?> showIssuePickerSheet(
   BuildContext context,
@@ -13,7 +13,7 @@ Future<List<IssueList>?> showIssuePickerSheet(
     isScrollControlled: true,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),
     builder: (context) {
       final selectedIds = <int>{};
@@ -38,13 +38,6 @@ Future<List<IssueList>?> showIssuePickerSheet(
           .where((i) => i.id != null)
           .every((i) => selectedIds.contains(i.id));
 
-      String issueTitle(IssueList issue) {
-        if (issue.name.contains("#${issue.number}") || issue.number.isEmpty) {
-          return issue.name;
-        }
-        return "${issue.name} #${issue.number}";
-      }
-
       return StatefulBuilder(
         builder: (context, setSheetState) {
           final theme = Theme.of(context);
@@ -52,22 +45,29 @@ Future<List<IssueList>?> showIssuePickerSheet(
           final selectedCount = selectedIds.length;
 
           return TakionBottomSheet(
-            title: "Select Issues",
+            title: "Select issues",
             titleHeader: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  "Select Issues",
+                  "Select issues",
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(
-                  "$selectedCount of ${issues.length}",
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                if (issues.length > 1)
+                  TextButton(
+                    onPressed: () => setSheetState(() {
+                      if (allSelected()) {
+                        selectedIds.clear();
+                      } else {
+                        selectedIds.addAll(
+                          issues.map((i) => i.id).whereType<int>(),
+                        );
+                      }
+                    }),
+                    child: Text(allSelected() ? "Select none" : "Select all"),
                   ),
-                ),
               ],
             ),
             child: Column(
@@ -91,29 +91,9 @@ Future<List<IssueList>?> showIssuePickerSheet(
                     },
                   ),
                 ),
-                if (issues.length > 1)
-                  CheckboxListTile(
-                    value: allSelected(),
-                    onChanged: (v) {
-                      setSheetState(() {
-                        if (v == true) {
-                          selectedIds.addAll(
-                            issues.map((i) => i.id).whereType<int>(),
-                          );
-                        } else {
-                          selectedIds.clear();
-                        }
-                      });
-                    },
-                    title: Text(
-                      allSelected() ? "Deselect all" : "Select all",
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    dense: true,
-                  ),
+                const SizedBox(height: 4),
                 if (filtered.isEmpty)
-                  Padding(
+                  SpacedPadding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Text(
                       'No issues match "$filterText"',
@@ -130,68 +110,29 @@ Future<List<IssueList>?> showIssuePickerSheet(
                       itemBuilder: (context, index) {
                         final issue = filtered[index];
                         final issueId = issue.id;
-                        final isSelected =
-                            issueId != null && selectedIds.contains(issueId);
-                        final title = issueTitle(issue);
-
-                        return CheckboxListTile(
-                          value: isSelected,
-                          onChanged: issueId == null
-                              ? null
-                              : (v) {
-                                  setSheetState(() {
-                                    if (v == true) {
-                                      selectedIds.add(issueId);
-                                    } else {
-                                      selectedIds.remove(issueId);
-                                    }
-                                  });
-                                },
-                          secondary: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: SizedBox(
-                              width: 42,
-                              height: 63,
-                              child: EntityCover(
-                                imageUrl: issue.image,
-                                placeholderLabel: initials(title),
-                                width: 42,
-                                height: 63,
-                                borderRadius: 0,
-                                aspectRatio: 42 / 63,
-                                iconSize: 20,
-                                fadeInDuration: Duration.zero,
-                                fadeOutDuration: Duration.zero,
-                              ),
-                            ),
-                          ),
-                          title: Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          subtitle:
-                              issue.storeDate != null || issue.coverDate != null
-                              ? Text(
-                                  DateFormatter.comicDate(
-                                    issue.storeDate ?? issue.coverDate!,
-                                  ),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                )
-                              : null,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          dense: true,
+                        final isSelected = selectedIds.contains(issueId);
+                        return IssueListTile(
+                          key: ValueKey(issueId ?? index),
+                          issue: issue,
+                          horizontalPadding: 0,
+                          allowRemoteHydration: false,
+                          isFirst: index == 0,
+                          isLast: index == filtered.length - 1,
+                          selected: isSelected,
+                          trailing: SelectionMark(isSelected: isSelected),
+                          onTap: () {
+                            if (issueId == null) return;
+                            setSheetState(() {
+                              if (!selectedIds.remove(issueId)) {
+                                selectedIds.add(issueId);
+                              }
+                            });
+                          },
                         );
                       },
                     ),
                   ),
-                Padding(
+                SpacedPadding(
                   padding: const EdgeInsets.fromLTRB(0, 8, 0, 0),
                   child: SizedBox(
                     width: double.infinity,
@@ -204,7 +145,9 @@ Future<List<IssueList>?> showIssuePickerSheet(
                                   .toList();
                               Navigator.of(context).pop(selected);
                             },
-                      child: Text("ADD ($selectedCount)"),
+                      child: Text(
+                        selectedCount == 0 ? "Add" : "Add $selectedCount",
+                      ),
                     ),
                   ),
                 ),

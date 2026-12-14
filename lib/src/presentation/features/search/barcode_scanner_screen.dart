@@ -1,19 +1,23 @@
 import "dart:async";
+
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:mobile_scanner/mobile_scanner.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/core/logging/app_logger.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/features/issues/issue_list_tile.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/search/providers/barcode_scan_providers.dart";
 import "package:takion/src/presentation/features/search/widgets/bulk_scan_actions_sheet.dart";
 import "package:takion/src/presentation/features/search/widgets/issue_picker_sheet.dart";
 import "package:takion/src/presentation/features/search/widgets/manual_upc_dialog.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
-import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 const _barcodeFormats = [
   BarcodeFormat.upcA,
@@ -22,8 +26,6 @@ const _barcodeFormats = [
   BarcodeFormat.ean13,
   BarcodeFormat.code128,
 ];
-
-enum _ScanStatus { awaiting, scanning }
 
 @RoutePage()
 class BarcodeScannerScreen extends ConsumerStatefulWidget {
@@ -107,7 +109,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
       AppLogger.info("BarcodeScannerScreen lookup UPC: $upc");
       final repo = ref.read(catalogRepositoryProvider);
 
-      IssueSearchPage result;
+      CatalogPage<IssueList> result;
       if (exactFirst) {
         result = await repo.searchIssuesByUpc(upc);
         if (result.results.isEmpty) {
@@ -194,19 +196,15 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
       return;
     }
     final issueSeriesIds = <int, int>{};
-    final issueReleaseDates = <int, DateTime>{};
     for (final s in scannedIssues) {
       final sid = s.issue.series?.id;
       if (sid != null && sid > 0) issueSeriesIds[s.issueId] = sid;
-      final release = s.issue.storeDate ?? s.issue.coverDate;
-      if (release != null) issueReleaseDates[s.issueId] = release;
     }
     await showBulkScanActionsSheet(
       context,
       ref,
       issueIds: scannedIssues.map((s) => s.issueId).toList(),
       issueSeriesIds: issueSeriesIds,
-      issueReleaseDates: issueReleaseDates,
     );
   }
 
@@ -219,14 +217,11 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
   Widget build(BuildContext context) {
     final scannedIssues = ref.watch(scannedIssueIdsProvider);
     final theme = Theme.of(context);
-    final scanStatus = _isLookingUp
-        ? _ScanStatus.scanning
-        : _ScanStatus.awaiting;
 
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        title: const Text("Barcode Scanner"),
+        title: const Text("Barcode scanner"),
         actions: [
           IconButton(
             tooltip: "Enter UPC manually",
@@ -239,134 +234,89 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
         children: [
           Expanded(
             flex: 1,
-            child: MobileScanner(
-              controller: _scannerController,
-              onDetect: _onBarcodeDetected,
-              overlayBuilder: (context, constraints) =>
-                  _ScannerOverlay(isLookingUp: _isLookingUp),
-              errorBuilder: (context, error, child) {
-                AppLogger.error(
-                  "BarcodeScannerScreen error: ${error.errorCode} "
-                  "${error.errorDetails?.message}",
-                );
-                return Container(
-                  color: Colors.black,
-                  alignment: Alignment.center,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: Colors.redAccent,
-                          size: 32,
+            child: SpacedPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                child: MobileScanner(
+                  controller: _scannerController,
+                  onDetect: _onBarcodeDetected,
+                  overlayBuilder: (context, constraints) =>
+                      _ScannerOverlay(isLookingUp: _isLookingUp),
+                  errorBuilder: (context, error) {
+                    AppLogger.error(
+                      "BarcodeScannerScreen error: ${error.errorCode} "
+                      "${error.errorDetails?.message}",
+                    );
+                    return Container(
+                      color: Colors.black,
+                      alignment: Alignment.center,
+                      child: SpacedPadding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                            const VGap(8),
+                            Text(
+                              error.errorCode ==
+                                      MobileScannerErrorCode.permissionDenied
+                                  ? "Takion needs the camera to scan barcodes. You can turn it on in your phone's settings."
+                                  : "Scanner error: ${error.errorDetails?.message ?? error.errorCode.name}",
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          error.errorCode ==
-                                  MobileScannerErrorCode.permissionDenied
-                              ? "Camera permission denied. Please grant camera permission in your system settings."
-                              : "Scanner error: ${error.errorDetails?.message ?? error.errorCode.name}",
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
           ),
           Expanded(
-            flex: 3,
+            flex: 2,
             child: Column(
               children: [
-                Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  color: scanStatus == _ScanStatus.scanning
-                      ? theme.colorScheme.primaryContainer.withValues(
-                          alpha: 0.3,
-                        )
-                      : theme.colorScheme.surfaceContainer,
+                SpacedPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Row(
                     children: [
-                      if (scanStatus == _ScanStatus.scanning) ...[
-                        SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: theme.colorScheme.primary,
-                          ),
+                      Expanded(
+                        child: Text(
+                          scannedIssues.isEmpty
+                              ? "Scanned comics"
+                              : scannedIssues.length == 1
+                              ? "1 comic"
+                              : "${scannedIssues.length} comics",
+                          style: theme.textTheme.titleMedium,
                         ),
-                        const SizedBox(width: 12),
-                        Text(
-                          "Scanning",
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ] else ...[
-                        Icon(
-                          LucideIcons.scanBarcode,
-                          size: 20,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          "Awaiting Scan...",
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      if (scannedIssues.isNotEmpty)
-                        Text(
-                          '${scannedIssues.length} issue${scannedIssues.length > 1 ? 's' : ''}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
+                      ),
+                      if (_isLookingUp)
+                        const StarLoader.small()
+                      else if (scannedIssues.isNotEmpty)
+                        TextButton(
+                          onPressed: _clearAll,
+                          child: const Text("Clear"),
                         ),
                     ],
                   ),
                 ),
-                const Divider(height: 1),
                 Expanded(
                   child: scannedIssues.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                LucideIcons.scanBarcode,
-                                size: 48,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                "Scan barcodes to add issues",
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                "Swipe left to remove from list",
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
+                      ? const EmptyContentState(
+                          icon: LucideIcons.scanBarcode,
+                          message:
+                              "Point the camera at a comic's barcode. "
+                              "Swipe a comic left to remove it.",
                         )
                       : ListView.builder(
                           itemCount: scannedIssues.length,
@@ -377,7 +327,9 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                               direction: DismissDirection.endToStart,
                               background: Container(
                                 alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 24),
+                                padding: context.spaced(
+                                  const EdgeInsets.only(right: 24),
+                                ),
                                 color: theme.colorScheme.errorContainer,
                                 child: Icon(
                                   Icons.delete_outline,
@@ -407,28 +359,16 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomAppBar(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            TextButton.icon(
-              onPressed: scannedIssues.isEmpty ? null : _clearAll,
-              icon: const Icon(Icons.clear_all),
-              label: const Text("CLEAR"),
-            ),
-            const Spacer(),
-            TextButton.icon(
-              onPressed: scannedIssues.isEmpty ? null : _showBulkActionsSheet,
-              icon: const Icon(Icons.more_horiz),
-              label: Text(
-                scannedIssues.isEmpty
-                    ? "BULK ACTIONS"
-                    : "BULK ACTIONS (${scannedIssues.length})",
+      extendBody: true,
+      bottomNavigationBar: scannedIssues.isEmpty
+          ? null
+          : FloatingDock(
+              child: FilledButton.icon(
+                onPressed: _showBulkActionsSheet,
+                icon: const Icon(Icons.add),
+                label: const Text("Add to my library"),
               ),
             ),
-          ],
-        ),
-      ),
     );
   }
 }

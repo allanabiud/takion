@@ -11,8 +11,6 @@ class SyncBudget {
   final DateTime _startTime;
   int _remainingRequests;
 
-  int get remainingRequests => _remainingRequests;
-
   bool get canMakeAnotherRequest => _remainingRequests > 0 && !isExpired;
 
   bool get isExpired =>
@@ -42,6 +40,10 @@ class SyncAdapterResult {
   final bool isComplete;
   final String? errorMessage;
 }
+
+/// How long an interrupted scan can be resumed. Beyond this, items may have
+/// moved between pages, so finishing it could miss some of them.
+const maxScanAge = Duration(hours: 1);
 
 abstract interface class RemoteSyncAdapter {
   String get resource;

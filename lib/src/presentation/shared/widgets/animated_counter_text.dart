@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 /// Smoothly animates numeric changes over a configurable duration and curve.
 class AnimatedCounterText extends StatefulWidget {
@@ -38,6 +38,7 @@ class _AnimatedCounterTextState extends State<AnimatedCounterText>
   String _prefix = "";
   String _suffix = "";
   int _decimals = 0;
+  bool _grouped = false;
 
   @override
   void initState() {
@@ -84,6 +85,7 @@ class _AnimatedCounterTextState extends State<AnimatedCounterText>
       ).firstMatch(raw.trim());
       if (match != null) {
         _prefix = widget.prefix ?? match.group(1) ?? "";
+        _grouped = match.group(2)?.contains(",") ?? false;
         final numStr = (match.group(2) ?? "0").replaceAll(",", "");
         _targetValue = double.tryParse(numStr) ?? 0.0;
         _suffix = widget.suffix ?? match.group(3) ?? "";
@@ -127,6 +129,12 @@ class _AnimatedCounterTextState extends State<AnimatedCounterText>
       numPart = val.round().toString();
     } else {
       numPart = val.toStringAsFixed(_decimals);
+    }
+    if (_grouped) {
+      numPart = numPart.replaceAllMapped(
+        RegExp(r"\B(?=(\d{3})+(?!\d)(?:\.|$))"),
+        (_) => ",",
+      );
     }
     return "$_prefix$numPart$_suffix";
   }

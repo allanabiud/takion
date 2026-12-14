@@ -1,16 +1,16 @@
 import "dart:async";
 
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/presentation/features/series/series_list_tile.dart";
-import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
+import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
+import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class UnreadScreen extends ConsumerStatefulWidget {
@@ -58,8 +58,8 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
       sortPreferenceForContextProvider(SortPreferenceContext.libraryUnread),
     );
     final viewAsync = ref.watch(
-      categorySeriesViewProvider((
-        category: "unread",
+      shelfSeriesViewProvider((
+        shelf: Shelf.unread,
         query: _isSearching ? _debouncedSearchQuery : "",
       )),
     );
@@ -93,7 +93,7 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
                   ),
                 ),
               )
-            : const Text("Unread Comics"),
+            : const Text("Unread comics"),
         actions: _isSearching
             ? null
             : [
@@ -106,23 +106,25 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
       ),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: viewAsync.when(
-        loading: () => const AsyncStatePanel.loading(),
+        // Keeps the list in place while it updates.
+        skipLoadingOnReload: true,
+        loading: () => const RowsSkeleton(),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load unread series",
         ),
         data: (view) {
           final filtered = view.series;
-          final categoryCounts = view.categoryCounts;
           if (filtered.isEmpty) {
             return RefreshIndicator(
-              onRefresh: () async => ref.invalidate(unreadSeriesProvider),
+              onRefresh: () async =>
+                  ref.invalidate(shelfSeriesProvider(Shelf.unread)),
               child: const CustomScrollView(
                 physics: AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: EmptyContentState(
-                      icon: Icons.bookmark_added_outlined,
+                      icon: Icons.check_circle_outline,
                       message: "No unread comics in your collection.",
                     ),
                   ),
@@ -132,7 +134,8 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
           }
 
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(unreadSeriesProvider),
+            onRefresh: () async =>
+                ref.invalidate(shelfSeriesProvider(Shelf.unread)),
             child: CustomScrollView(
               controller: _scrollController,
               slivers: [
@@ -156,9 +159,7 @@ class _UnreadScreenState extends ConsumerState<UnreadScreen> {
                     final summary = filtered[index];
                     return SeriesListTile(
                       series: summary,
-                      categoryCount: categoryCounts[summary.id],
-                      categoryLabel: "unread",
-                      showProgressBar: true,
+                      tally: SeriesTally.unread(view.counts[summary.id]!),
                       isFirst: index == 0,
                       isLast: index == filtered.length - 1,
                       onTap: () => context.pushRoute(

@@ -13,6 +13,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "takion/native_timezone"
     private val SHORTCUT_CHANNEL = "takion/shortcut"
+    private val WALLPAPER_COLORS_CHANNEL = "takion/wallpaper_colors"
+    private val HOME_WIDGETS_CHANNEL = "takion/home_widgets"
     private var pendingShortcut: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -77,14 +79,53 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            WALLPAPER_COLORS_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getColors" -> result.success(wallpaperColors())
+                else -> result.notImplemented()
+            }
+        }
+
+        homeWidgets = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            HOME_WIDGETS_CHANNEL
+        )
+        homeWidgets?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "update" -> {
+                    TakionWidget.updateAll(applicationContext)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         handleIntent(intent)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        homeWidgets = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    /** Primary, secondary, tertiary and neutral, or null before Android 12. */
+    private fun wallpaperColors(): List<Int>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return listOf(
+            android.R.color.system_accent1_500,
+            android.R.color.system_accent2_500,
+            android.R.color.system_accent3_500,
+            android.R.color.system_neutral1_500
+        ).map { getColor(it) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val route = extractRoute(intent)
         if (route != null) {
-            pendingShortcut = route
             flutterEngine?.dartExecutor?.binaryMessenger?.let {
                 try {
                     MethodChannel(it, SHORTCUT_CHANNEL).invokeMethod("navigate", route)
@@ -94,6 +135,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        // Opened from the recent apps, the old intent comes again.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val route = extractRoute(intent)
         if (route != null) {
             pendingShortcut = route
@@ -104,5 +147,11 @@ class MainActivity : FlutterActivity() {
         val data = intent.data?.toString() ?: return null
         val prefix = "takion://shortcut/"
         return if (data.startsWith(prefix)) data.removePrefix(prefix) else null
+    }
+
+    companion object {
+        /** To the app's code while it runs, for taps on a widget. */
+        var homeWidgets: MethodChannel? = null
+            private set
     }
 }

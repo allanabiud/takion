@@ -38,13 +38,13 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
     final now = DateTime.now().toUtc();
     var cursor = await _cursorDao.loadCursor(accountId, resource);
 
-    final bool isResuming = cursor.nextUrl != null && cursor.scanId != null;
+    final bool isResuming = cursor.canResume(now);
     final String scanId = isResuming ? cursor.scanId! : _uuid.v4();
     final DateTime scanStartedAt = isResuming
         ? (cursor.scanStartedAt ?? now)
         : now;
 
-    Uri? nextUrl = cursor.nextUrl;
+    Uri? nextUrl = isResuming ? cursor.nextUrl : null;
     var totalFetched = 0;
     var totalUpdated = 0;
 
@@ -139,9 +139,35 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
   }) async {
     final nowIso = DateTime.now().toUtc().toIso8601String();
     var count = 0;
+    await _db.metronEntityDao.addMissingSeries([
+      for (final item in items)
+        (
+          id: item.seriesId,
+          name: item.seriesName,
+          volume: item.seriesVolume,
+          yearBegan: item.seriesYearBegan,
+        ),
+    ]);
+    await _db.metronEntityDao.addMissingIssues([
+      for (final item in items)
+        (
+          id: item.issueId,
+          seriesId: item.seriesId,
+          number: item.issueNumber,
+          coverDate: item.coverDate,
+          storeDate: item.storeDate,
+          imageUrl: item.imageUrl,
+        ),
+    ]);
+    final existingByIssue = {
+      for (final row in await _wishlistDao.getByIssueIds([
+        for (final item in items) item.issueId,
+      ], includeDeleted: true))
+        row.issueId: row,
+    };
 
     for (final item in items) {
-      final existing = await _wishlistDao.getByIssueId(item.issueId);
+      final existing = existingByIssue[item.issueId];
 
       // Preserve local uncommitted modifications
       if (existing != null && existing.syncStatus != "synced") {
@@ -169,12 +195,16 @@ class WishlistSnapshotAdapter implements RemoteSyncAdapter {
           storeDate: Value(
             item.storeDate != null ? DateTime.tryParse(item.storeDate!) : null,
           ),
-          imageUrl: Value(item.imageUrl),
+          // Metron's list leaves these out, which does not mean that they
+          // are gone.
+          imageUrl: Value.absentIfNull(item.imageUrl),
           priority: Value(item.priority),
           desiredGrade: Value(item.desiredGrade),
-          maxPrice: Value(item.maxPrice),
-          maxPriceCurrency: Value(item.maxPriceCurrency),
-          notes: Value(item.notes),
+          maxPrice: Value.absentIfNull(item.maxPrice),
+          maxPriceCurrency: item.maxPrice == null
+              ? const Value.absent()
+              : Value(item.maxPriceCurrency),
+          notes: Value.absentIfNull(item.notes),
           addedOn: Value(addedOnDate),
           syncStatus: const Value("synced"),
           createdAt: Value(existing?.createdAt ?? addedOnIso),

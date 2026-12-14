@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 
 Widget imageErrorPlaceholder(
@@ -13,20 +13,23 @@ Widget imageErrorPlaceholder(
   final theme = Theme.of(context);
   return Container(
     color: label != null && label.isNotEmpty
-        ? theme.colorScheme.primaryContainer.withValues(alpha: 0.8)
+        ? theme.colorScheme.secondaryContainer
         : theme.colorScheme.surfaceContainerHighest,
     child: Center(
       child: label != null && label.isNotEmpty
           ? Padding(
               padding: const EdgeInsets.all(4.0),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontSize: iconSize ?? 24,
-                  fontWeight: FontWeight.bold,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: theme.colorScheme.onSecondaryContainer,
+                    fontSize: iconSize ?? 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
             )
           : Icon(icon ?? Icons.broken_image, size: iconSize ?? 24),

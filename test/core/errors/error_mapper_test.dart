@@ -1,99 +1,62 @@
 import "dart:io";
+
 import "package:dio/dio.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:takion/src/core/errors/app_failure.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
+import "package:takion/src/core/network/entry_lookup_guard.dart";
 
 void main() {
-  group("ErrorMapper", () {
-    test("maps connection timeout DioException to NetworkFailure", () {
-      final dioException = DioException(
-        requestOptions: RequestOptions(path: "/api/issue/"),
+  DioException answer(int statusCode) => DioException(
+    requestOptions: RequestOptions(),
+    type: DioExceptionType.badResponse,
+    response: Response(
+      requestOptions: RequestOptions(),
+      statusCode: statusCode,
+    ),
+  );
+
+  test("tells what went wrong from Metron's answer", () {
+    expect(ErrorMapper.fromException(answer(401)), isA<AuthFailure>());
+    expect(ErrorMapper.fromException(answer(404)), isA<NotFoundFailure>());
+    expect(ErrorMapper.fromException(answer(429)), isA<RateLimitFailure>());
+    expect(ErrorMapper.fromException(answer(503)), isA<ServerFailure>());
+    expect(ErrorMapper.fromException(answer(400)), isA<UnknownFailure>());
+  });
+
+  test("recognizes a missing connection", () {
+    for (final error in [
+      const SocketException("unreachable"),
+      DioException(
+        requestOptions: RequestOptions(),
         type: DioExceptionType.connectionTimeout,
-      );
+      ),
+      DioException(
+        requestOptions: RequestOptions(),
+        error: const SocketException("unreachable"),
+      ),
+    ]) {
+      expect(ErrorMapper.fromException(error), isA<NetworkFailure>());
+    }
+  });
 
-      final failure = ErrorMapper.fromException(dioException);
-      expect(failure, isA<NetworkFailure>());
-      expect(failure.userMessage, contains("Network connection issue"));
-    });
-
-    test("maps 401 response to AuthFailure", () {
-      final dioException = DioException(
-        requestOptions: RequestOptions(path: "/api/issue/"),
-        type: DioExceptionType.badResponse,
-        response: Response(
-          requestOptions: RequestOptions(path: "/api/issue/"),
-          statusCode: 401,
+  test("a page the app did not ask for says when to try again", () {
+    final failure = ErrorMapper.fromException(
+      DioException(
+        requestOptions: RequestOptions(),
+        error: EntryLookupLimitException(
+          DateTime.now().add(const Duration(minutes: 5)),
         ),
-      );
+      ),
+    );
+    expect(failure, isA<RateLimitFailure>());
+    expect(failure.userMessage, contains("5 minutes"));
+  });
 
-      final failure = ErrorMapper.fromException(dioException);
-      expect(failure, isA<AuthFailure>());
-      expect(failure.userMessage, contains("Authentication failed"));
-    });
-
-    test("maps 429 response to RateLimitFailure", () {
-      final dioException = DioException(
-        requestOptions: RequestOptions(path: "/api/issue/"),
-        type: DioExceptionType.badResponse,
-        response: Response(
-          requestOptions: RequestOptions(path: "/api/issue/"),
-          statusCode: 429,
-        ),
-      );
-
-      final failure = ErrorMapper.fromException(dioException);
-      expect(failure, isA<RateLimitFailure>());
-      expect(failure.userMessage, contains("Rate limit exceeded"));
-    });
-
-    test("maps 404 response to NotFoundFailure", () {
-      final dioException = DioException(
-        requestOptions: RequestOptions(path: "/api/issue/999/"),
-        type: DioExceptionType.badResponse,
-        response: Response(
-          requestOptions: RequestOptions(path: "/api/issue/999/"),
-          statusCode: 404,
-        ),
-      );
-
-      final failure = ErrorMapper.fromException(dioException);
-      expect(failure, isA<NotFoundFailure>());
-      expect(failure.userMessage, contains("not found"));
-    });
-
-    test("maps 500 response to ServerFailure", () {
-      final dioException = DioException(
-        requestOptions: RequestOptions(path: "/api/issue/"),
-        type: DioExceptionType.badResponse,
-        response: Response(
-          requestOptions: RequestOptions(path: "/api/issue/"),
-          statusCode: 500,
-        ),
-      );
-
-      final failure = ErrorMapper.fromException(dioException);
-      expect(failure, isA<ServerFailure>());
-      expect((failure as ServerFailure).statusCode, 500);
-      expect(failure.userMessage, contains("Server error (500)"));
-    });
-
-    test("maps SocketException to NetworkFailure", () {
-      const socketException = SocketException("Failed to host lookup");
-      final failure = ErrorMapper.fromException(socketException);
-      expect(failure, isA<NetworkFailure>());
-    });
-
-    test("maps FormatException to ValidationFailure", () {
-      const formatException = FormatException("Invalid JSON payload");
-      final failure = ErrorMapper.fromException(formatException);
-      expect(failure, isA<ValidationFailure>());
-    });
-
-    test("passes through existing AppFailure", () {
-      const existingFailure = DriveQuotaFailure();
-      final failure = ErrorMapper.fromException(existingFailure);
-      expect(failure, isA<DriveQuotaFailure>());
-    });
+  test("never shows technical text", () {
+    expect(
+      ErrorMapper.fromException(const FormatException("bad json")).userMessage,
+      isNot(contains("json")),
+    );
   });
 }

@@ -22,6 +22,87 @@ class ReadLogDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
+  Future<List<LibraryReadLog>> getByItemIds(Iterable<String> itemIds) =>
+      (select(
+        attachedDatabase.libraryReadLogs,
+      )..where((t) => t.collectionItemId.isIn(itemIds))).get();
+
+  /// Matches the sessions recorded by Metron to [remote], which holds all of
+  /// them for each item. Those recorded on this device are kept, and stand in
+  /// for a Metron one on the same day.
+  Future<void> reconcileMetronReads(
+    Map<String, List<({int id, String readAt})>> remote, {
+    required String userId,
+  }) async {
+    if (remote.isEmpty) return;
+    final existing = <String, List<LibraryReadLog>>{};
+    for (final log in await getByItemIds(remote.keys)) {
+      existing.putIfAbsent(log.collectionItemId, () => []).add(log);
+    }
+    final hasReads =
+        existing.isNotEmpty || remote.values.any((reads) => reads.isNotEmpty);
+    if (!hasReads) return;
+
+    const deletedPrefix = "delete:library_read_logs:$_metronPrefix";
+    final deletedHere = await attachedDatabase.syncMetaDao.getByPrefix(
+      deletedPrefix,
+    );
+    final now = DateTime.now().toUtc().toIso8601String();
+    final toInsert = <LibraryReadLogsCompanion>[];
+    final toDelete = <String>[];
+
+    for (final MapEntry(key: itemId, value: reads) in remote.entries) {
+      final logs = existing[itemId] ?? const [];
+      final remoteIds = {for (final read in reads) "$_metronPrefix${read.id}"};
+      final knownIds = {for (final log in logs) log.id};
+      final daysRecordedHere = {
+        for (final log in logs)
+          if (!log.id.startsWith(_metronPrefix)) _localDay(log.readAt),
+      };
+
+      toDelete.addAll(
+        knownIds.where(
+          (id) => id.startsWith(_metronPrefix) && !remoteIds.contains(id),
+        ),
+      );
+      for (final read in reads) {
+        final id = "$_metronPrefix${read.id}";
+        final day = _localDay(read.readAt);
+        if (day == null ||
+            knownIds.contains(id) ||
+            daysRecordedHere.contains(day) ||
+            deletedHere.containsKey("delete:library_read_logs:$id")) {
+          continue;
+        }
+        toInsert.add(
+          LibraryReadLogsCompanion.insert(
+            id: id,
+            userId: userId,
+            collectionItemId: itemId,
+            readAt: read.readAt,
+            createdAt: now,
+          ),
+        );
+      }
+    }
+
+    if (toInsert.isEmpty && toDelete.isEmpty) return;
+    await batch((b) {
+      b.insertAllOnConflictUpdate(attachedDatabase.libraryReadLogs, toInsert);
+      b.deleteWhere(
+        attachedDatabase.libraryReadLogs,
+        (t) => t.id.isIn(toDelete),
+      );
+    });
+  }
+
+  static const _metronPrefix = "metron-";
+
+  static DateTime? _localDay(String readAt) {
+    final local = DateTime.tryParse(readAt)?.toLocal();
+    return local == null ? null : DateTime(local.year, local.month, local.day);
+  }
+
   Future<void> batchDeleteByItemIds(List<String> collectionItemIds) async {
     if (collectionItemIds.isEmpty) return;
     final now = DateTime.now().toUtc().toIso8601String();

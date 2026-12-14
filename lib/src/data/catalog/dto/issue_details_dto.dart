@@ -1,3 +1,4 @@
+import "package:takion/src/domain/common/series_format.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:takion/src/domain/entities.dart";
 
@@ -130,10 +131,13 @@ abstract class IssueDetailsSeriesDto with _$IssueDetailsSeriesDto {
 
   const IssueDetailsSeriesDto._();
 
+  /// The name with the format of a collected edition.
+  String get title => titleWithFormat(name, seriesType?.name);
+
   IssueDetailsSeries toEntity() {
     return IssueDetailsSeries(
       id: id,
-      name: name,
+      name: title,
       sortName: sortName,
       volume: volume,
       yearBegan: yearBegan,

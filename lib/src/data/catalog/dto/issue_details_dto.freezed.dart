@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'issue_details_dto.dart';
@@ -9,6 +9,7 @@ part of 'issue_details_dto.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $IssueDetailsDtoCopyWith<IssueDetailsDto> get copyWith => _$IssueDetailsDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsDto&&(identical(other.id, id) || other.id == id)&&(identical(other.publisher, publisher) || other.publisher == publisher)&&(identical(other.imprint, imprint) || other.imprint == imprint)&&(identical(other.series, series) || other.series == series)&&(identical(other.number, number) || other.number == number)&&(identical(other.altNumber, altNumber) || other.altNumber == altNumber)&&(identical(other.title, title) || other.title == title)&&const DeepCollectionEquality().equals(other.names, names)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.focDate, focDate) || other.focDate == focDate)&&(identical(other.price, price) || other.price == price)&&(identical(other.priceCurrency, priceCurrency) || other.priceCurrency == priceCurrency)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.isbn, isbn) || other.isbn == isbn)&&(identical(other.upc, upc) || other.upc == upc)&&(identical(other.page, page) || other.page == page)&&(identical(other.description, description) || other.description == description)&&(identical(other.image, image) || other.image == image)&&(identical(other.coverHash, coverHash) || other.coverHash == coverHash)&&const DeepCollectionEquality().equals(other.arcs, arcs)&&const DeepCollectionEquality().equals(other.credits, credits)&&const DeepCollectionEquality().equals(other.characters, characters)&&const DeepCollectionEquality().equals(other.teams, teams)&&const DeepCollectionEquality().equals(other.universes, universes)&&const DeepCollectionEquality().equals(other.reprints, reprints)&&const DeepCollectionEquality().equals(other.variants, variants)&&(identical(other.cvId, cvId) || other.cvId == cvId)&&(identical(other.gcdId, gcdId) || other.gcdId == gcdId)&&(identical(other.resourceUrl, resourceUrl) || other.resourceUrl == resourceUrl)&&(identical(other.modified, modified) || other.modified == modified));
+  final _this = this as IssueDetailsDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.publisher, _this.publisher) || other.publisher == _this.publisher)&&(identical(other.imprint, _this.imprint) || other.imprint == _this.imprint)&&(identical(other.series, _this.series) || other.series == _this.series)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.altNumber, _this.altNumber) || other.altNumber == _this.altNumber)&&(identical(other.title, _this.title) || other.title == _this.title)&&const DeepCollectionEquality().equals(other.names, _this.names)&&(identical(other.coverDate, _this.coverDate) || other.coverDate == _this.coverDate)&&(identical(other.storeDate, _this.storeDate) || other.storeDate == _this.storeDate)&&(identical(other.focDate, _this.focDate) || other.focDate == _this.focDate)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.priceCurrency, _this.priceCurrency) || other.priceCurrency == _this.priceCurrency)&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.sku, _this.sku) || other.sku == _this.sku)&&(identical(other.isbn, _this.isbn) || other.isbn == _this.isbn)&&(identical(other.upc, _this.upc) || other.upc == _this.upc)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.image, _this.image) || other.image == _this.image)&&(identical(other.coverHash, _this.coverHash) || other.coverHash == _this.coverHash)&&const DeepCollectionEquality().equals(other.arcs, _this.arcs)&&const DeepCollectionEquality().equals(other.credits, _this.credits)&&const DeepCollectionEquality().equals(other.characters, _this.characters)&&const DeepCollectionEquality().equals(other.teams, _this.teams)&&const DeepCollectionEquality().equals(other.universes, _this.universes)&&const DeepCollectionEquality().equals(other.reprints, _this.reprints)&&const DeepCollectionEquality().equals(other.variants, _this.variants)&&(identical(other.cvId, _this.cvId) || other.cvId == _this.cvId)&&(identical(other.gcdId, _this.gcdId) || other.gcdId == _this.gcdId)&&(identical(other.resourceUrl, _this.resourceUrl) || other.resourceUrl == _this.resourceUrl)&&(identical(other.modified, _this.modified) || other.modified == _this.modified));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,publisher,imprint,series,number,altNumber,title,const DeepCollectionEquality().hash(names),coverDate,storeDate,focDate,price,priceCurrency,rating,sku,isbn,upc,page,description,image,coverHash,const DeepCollectionEquality().hash(arcs),const DeepCollectionEquality().hash(credits),const DeepCollectionEquality().hash(characters),const DeepCollectionEquality().hash(teams),const DeepCollectionEquality().hash(universes),const DeepCollectionEquality().hash(reprints),const DeepCollectionEquality().hash(variants),cvId,gcdId,resourceUrl,modified]);
+int get hashCode {
+  final _this = this as IssueDetailsDto;
+  return Object.hashAll([runtimeType,_this.id,_this.publisher,_this.imprint,_this.series,_this.number,_this.altNumber,_this.title,const DeepCollectionEquality().hash(_this.names),_this.coverDate,_this.storeDate,_this.focDate,_this.price,_this.priceCurrency,_this.rating,_this.sku,_this.isbn,_this.upc,_this.page,_this.description,_this.image,_this.coverHash,const DeepCollectionEquality().hash(_this.arcs),const DeepCollectionEquality().hash(_this.credits),const DeepCollectionEquality().hash(_this.characters),const DeepCollectionEquality().hash(_this.teams),const DeepCollectionEquality().hash(_this.universes),const DeepCollectionEquality().hash(_this.reprints),const DeepCollectionEquality().hash(_this.variants),_this.cvId,_this.gcdId,_this.resourceUrl,_this.modified]);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsDto(id: $id, publisher: $publisher, imprint: $imprint, series: $series, number: $number, altNumber: $altNumber, title: $title, names: $names, coverDate: $coverDate, storeDate: $storeDate, focDate: $focDate, price: $price, priceCurrency: $priceCurrency, rating: $rating, sku: $sku, isbn: $isbn, upc: $upc, page: $page, description: $description, image: $image, coverHash: $coverHash, arcs: $arcs, credits: $credits, characters: $characters, teams: $teams, universes: $universes, reprints: $reprints, variants: $variants, cvId: $cvId, gcdId: $gcdId, resourceUrl: $resourceUrl, modified: $modified)';
+  final _this = this as IssueDetailsDto;
+  return 'IssueDetailsDto(id: ${_this.id}, publisher: ${_this.publisher}, imprint: ${_this.imprint}, series: ${_this.series}, number: ${_this.number}, altNumber: ${_this.altNumber}, title: ${_this.title}, names: ${_this.names}, coverDate: ${_this.coverDate}, storeDate: ${_this.storeDate}, focDate: ${_this.focDate}, price: ${_this.price}, priceCurrency: ${_this.priceCurrency}, rating: ${_this.rating}, sku: ${_this.sku}, isbn: ${_this.isbn}, upc: ${_this.upc}, page: ${_this.page}, description: ${_this.description}, image: ${_this.image}, coverHash: ${_this.coverHash}, arcs: ${_this.arcs}, credits: ${_this.credits}, characters: ${_this.characters}, teams: ${_this.teams}, universes: ${_this.universes}, reprints: ${_this.reprints}, variants: ${_this.variants}, cvId: ${_this.cvId}, gcdId: ${_this.gcdId}, resourceUrl: ${_this.resourceUrl}, modified: ${_this.modified})';
 }
 
 
@@ -66,7 +72,7 @@ class _$IssueDetailsDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? publisher = freezed,Object? imprint = freezed,Object? series = freezed,Object? number = null,Object? altNumber = freezed,Object? title = freezed,Object? names = null,Object? coverDate = freezed,Object? storeDate = freezed,Object? focDate = freezed,Object? price = freezed,Object? priceCurrency = freezed,Object? rating = freezed,Object? sku = freezed,Object? isbn = freezed,Object? upc = freezed,Object? page = freezed,Object? description = freezed,Object? image = freezed,Object? coverHash = freezed,Object? arcs = null,Object? credits = null,Object? characters = null,Object? teams = null,Object? universes = null,Object? reprints = null,Object? variants = null,Object? cvId = freezed,Object? gcdId = freezed,Object? resourceUrl = freezed,Object? modified = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,publisher: freezed == publisher ? _self.publisher : publisher // ignore: cast_nullable_to_non_nullable
 as IssueDetailsNamedRefDto?,imprint: freezed == imprint ? _self.imprint : imprint // ignore: cast_nullable_to_non_nullable
@@ -288,7 +294,7 @@ return $default(_that.id,_that.publisher,_that.imprint,_that.series,_that.number
 @JsonSerializable()
 
 class _IssueDetailsDto extends IssueDetailsDto {
-  const _IssueDetailsDto({required this.id, this.publisher, this.imprint, this.series, required this.number, @JsonKey(name: "alt_number") this.altNumber, this.title, @JsonKey(name: "name") final  List<String> names = const <String>[], @JsonKey(name: "cover_date") this.coverDate, @JsonKey(name: "store_date") this.storeDate, @JsonKey(name: "foc_date") this.focDate, this.price, @JsonKey(name: "price_currency") this.priceCurrency, this.rating, this.sku, this.isbn, this.upc, @JsonKey(name: "page") this.page, @JsonKey(name: "desc") this.description, this.image, @JsonKey(name: "cover_hash") this.coverHash, @JsonKey(name: "arcs") final  List<IssueDetailsParticipationDto> arcs = const <IssueDetailsParticipationDto>[], @JsonKey(name: "credits") final  List<IssueDetailsCreditDto> credits = const <IssueDetailsCreditDto>[], @JsonKey(name: "characters") final  List<IssueDetailsParticipationDto> characters = const <IssueDetailsParticipationDto>[], @JsonKey(name: "teams") final  List<IssueDetailsParticipationDto> teams = const <IssueDetailsParticipationDto>[], @JsonKey(name: "universes") final  List<IssueDetailsParticipationDto> universes = const <IssueDetailsParticipationDto>[], @JsonKey(name: "reprints") final  List<IssueDetailsReprintDto> reprints = const <IssueDetailsReprintDto>[], @JsonKey(name: "variants") final  List<IssueDetailsVariantDto> variants = const <IssueDetailsVariantDto>[], @JsonKey(name: "cv_id") this.cvId, @JsonKey(name: "gcd_id") this.gcdId, @JsonKey(name: "resource_url") this.resourceUrl, this.modified}): _names = names,_arcs = arcs,_credits = credits,_characters = characters,_teams = teams,_universes = universes,_reprints = reprints,_variants = variants,super._();
+  const _IssueDetailsDto({required this.id, this.publisher, this.imprint, this.series, required this.number, @JsonKey(name: "alt_number") this.altNumber, this.title, @JsonKey(name: "name")  List<String> names = const <String>[], @JsonKey(name: "cover_date") this.coverDate, @JsonKey(name: "store_date") this.storeDate, @JsonKey(name: "foc_date") this.focDate, this.price, @JsonKey(name: "price_currency") this.priceCurrency, this.rating, this.sku, this.isbn, this.upc, @JsonKey(name: "page") this.page, @JsonKey(name: "desc") this.description, this.image, @JsonKey(name: "cover_hash") this.coverHash, @JsonKey(name: "arcs")  List<IssueDetailsParticipationDto> arcs = const <IssueDetailsParticipationDto>[], @JsonKey(name: "credits")  List<IssueDetailsCreditDto> credits = const <IssueDetailsCreditDto>[], @JsonKey(name: "characters")  List<IssueDetailsParticipationDto> characters = const <IssueDetailsParticipationDto>[], @JsonKey(name: "teams")  List<IssueDetailsParticipationDto> teams = const <IssueDetailsParticipationDto>[], @JsonKey(name: "universes")  List<IssueDetailsParticipationDto> universes = const <IssueDetailsParticipationDto>[], @JsonKey(name: "reprints")  List<IssueDetailsReprintDto> reprints = const <IssueDetailsReprintDto>[], @JsonKey(name: "variants")  List<IssueDetailsVariantDto> variants = const <IssueDetailsVariantDto>[], @JsonKey(name: "cv_id") this.cvId, @JsonKey(name: "gcd_id") this.gcdId, @JsonKey(name: "resource_url") this.resourceUrl, this.modified}): _names = names,_arcs = arcs,_credits = credits,_characters = characters,_teams = teams,_universes = universes,_reprints = reprints,_variants = variants,super._();
   factory _IssueDetailsDto.fromJson(Map<String, dynamic> json) => _$IssueDetailsDtoFromJson(json);
 
 @override final  int id;
@@ -385,16 +391,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsDto&&(identical(other.id, id) || other.id == id)&&(identical(other.publisher, publisher) || other.publisher == publisher)&&(identical(other.imprint, imprint) || other.imprint == imprint)&&(identical(other.series, series) || other.series == series)&&(identical(other.number, number) || other.number == number)&&(identical(other.altNumber, altNumber) || other.altNumber == altNumber)&&(identical(other.title, title) || other.title == title)&&const DeepCollectionEquality().equals(other._names, _names)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.focDate, focDate) || other.focDate == focDate)&&(identical(other.price, price) || other.price == price)&&(identical(other.priceCurrency, priceCurrency) || other.priceCurrency == priceCurrency)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.isbn, isbn) || other.isbn == isbn)&&(identical(other.upc, upc) || other.upc == upc)&&(identical(other.page, page) || other.page == page)&&(identical(other.description, description) || other.description == description)&&(identical(other.image, image) || other.image == image)&&(identical(other.coverHash, coverHash) || other.coverHash == coverHash)&&const DeepCollectionEquality().equals(other._arcs, _arcs)&&const DeepCollectionEquality().equals(other._credits, _credits)&&const DeepCollectionEquality().equals(other._characters, _characters)&&const DeepCollectionEquality().equals(other._teams, _teams)&&const DeepCollectionEquality().equals(other._universes, _universes)&&const DeepCollectionEquality().equals(other._reprints, _reprints)&&const DeepCollectionEquality().equals(other._variants, _variants)&&(identical(other.cvId, cvId) || other.cvId == cvId)&&(identical(other.gcdId, gcdId) || other.gcdId == gcdId)&&(identical(other.resourceUrl, resourceUrl) || other.resourceUrl == resourceUrl)&&(identical(other.modified, modified) || other.modified == modified));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsDto&&(identical(other.id, id) || other.id == id)&&(identical(other.publisher, publisher) || other.publisher == publisher)&&(identical(other.imprint, imprint) || other.imprint == imprint)&&(identical(other.series, series) || other.series == series)&&(identical(other.number, number) || other.number == number)&&(identical(other.altNumber, altNumber) || other.altNumber == altNumber)&&(identical(other.title, title) || other.title == title)&&const DeepCollectionEquality().equals(other.names, _names)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.focDate, focDate) || other.focDate == focDate)&&(identical(other.price, price) || other.price == price)&&(identical(other.priceCurrency, priceCurrency) || other.priceCurrency == priceCurrency)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.isbn, isbn) || other.isbn == isbn)&&(identical(other.upc, upc) || other.upc == upc)&&(identical(other.page, page) || other.page == page)&&(identical(other.description, description) || other.description == description)&&(identical(other.image, image) || other.image == image)&&(identical(other.coverHash, coverHash) || other.coverHash == coverHash)&&const DeepCollectionEquality().equals(other.arcs, _arcs)&&const DeepCollectionEquality().equals(other.credits, _credits)&&const DeepCollectionEquality().equals(other.characters, _characters)&&const DeepCollectionEquality().equals(other.teams, _teams)&&const DeepCollectionEquality().equals(other.universes, _universes)&&const DeepCollectionEquality().equals(other.reprints, _reprints)&&const DeepCollectionEquality().equals(other.variants, _variants)&&(identical(other.cvId, cvId) || other.cvId == cvId)&&(identical(other.gcdId, gcdId) || other.gcdId == gcdId)&&(identical(other.resourceUrl, resourceUrl) || other.resourceUrl == resourceUrl)&&(identical(other.modified, modified) || other.modified == modified));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,publisher,imprint,series,number,altNumber,title,const DeepCollectionEquality().hash(_names),coverDate,storeDate,focDate,price,priceCurrency,rating,sku,isbn,upc,page,description,image,coverHash,const DeepCollectionEquality().hash(_arcs),const DeepCollectionEquality().hash(_credits),const DeepCollectionEquality().hash(_characters),const DeepCollectionEquality().hash(_teams),const DeepCollectionEquality().hash(_universes),const DeepCollectionEquality().hash(_reprints),const DeepCollectionEquality().hash(_variants),cvId,gcdId,resourceUrl,modified]);
+int get hashCode {
+    return Object.hashAll([runtimeType,id,publisher,imprint,series,number,altNumber,title,const DeepCollectionEquality().hash(_names),coverDate,storeDate,focDate,price,priceCurrency,rating,sku,isbn,upc,page,description,image,coverHash,const DeepCollectionEquality().hash(_arcs),const DeepCollectionEquality().hash(_credits),const DeepCollectionEquality().hash(_characters),const DeepCollectionEquality().hash(_teams),const DeepCollectionEquality().hash(_universes),const DeepCollectionEquality().hash(_reprints),const DeepCollectionEquality().hash(_variants),cvId,gcdId,resourceUrl,modified]);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsDto(id: $id, publisher: $publisher, imprint: $imprint, series: $series, number: $number, altNumber: $altNumber, title: $title, names: $names, coverDate: $coverDate, storeDate: $storeDate, focDate: $focDate, price: $price, priceCurrency: $priceCurrency, rating: $rating, sku: $sku, isbn: $isbn, upc: $upc, page: $page, description: $description, image: $image, coverHash: $coverHash, arcs: $arcs, credits: $credits, characters: $characters, teams: $teams, universes: $universes, reprints: $reprints, variants: $variants, cvId: $cvId, gcdId: $gcdId, resourceUrl: $resourceUrl, modified: $modified)';
+    return 'IssueDetailsDto(id: $id, publisher: $publisher, imprint: $imprint, series: $series, number: $number, altNumber: $altNumber, title: $title, names: $names, coverDate: $coverDate, storeDate: $storeDate, focDate: $focDate, price: $price, priceCurrency: $priceCurrency, rating: $rating, sku: $sku, isbn: $isbn, upc: $upc, page: $page, description: $description, image: $image, coverHash: $coverHash, arcs: $arcs, credits: $credits, characters: $characters, teams: $teams, universes: $universes, reprints: $reprints, variants: $variants, cvId: $cvId, gcdId: $gcdId, resourceUrl: $resourceUrl, modified: $modified)';
 }
 
 
@@ -528,16 +536,21 @@ $IssueDetailsNamedRefDtoCopyWith<IssueDetailsNamedRefDto> get copyWith => _$Issu
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsNamedRefDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+  final _this = this as IssueDetailsNamedRefDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsNamedRefDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode {
+  final _this = this as IssueDetailsNamedRefDto;
+  return Object.hash(runtimeType,_this.id,_this.name);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsNamedRefDto(id: $id, name: $name)';
+  final _this = this as IssueDetailsNamedRefDto;
+  return 'IssueDetailsNamedRefDto(id: ${_this.id}, name: ${_this.name})';
 }
 
 
@@ -566,7 +579,7 @@ class _$IssueDetailsNamedRefDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsNamedRefDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsNamedRefDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,
@@ -729,16 +742,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsNamedRefDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsNamedRefDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode {
+    return Object.hash(runtimeType,id,name);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsNamedRefDto(id: $id, name: $name)';
+    return 'IssueDetailsNamedRefDto(id: $id, name: $name)';
 }
 
 
@@ -794,16 +809,21 @@ $IssueDetailsSeriesDtoCopyWith<IssueDetailsSeriesDto> get copyWith => _$IssueDet
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsSeriesDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.sortName, sortName) || other.sortName == sortName)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.seriesType, seriesType) || other.seriesType == seriesType)&&const DeepCollectionEquality().equals(other.genres, genres));
+  final _this = this as IssueDetailsSeriesDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsSeriesDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.sortName, _this.sortName) || other.sortName == _this.sortName)&&(identical(other.volume, _this.volume) || other.volume == _this.volume)&&(identical(other.yearBegan, _this.yearBegan) || other.yearBegan == _this.yearBegan)&&(identical(other.seriesType, _this.seriesType) || other.seriesType == _this.seriesType)&&const DeepCollectionEquality().equals(other.genres, _this.genres));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,sortName,volume,yearBegan,seriesType,const DeepCollectionEquality().hash(genres));
+int get hashCode {
+  final _this = this as IssueDetailsSeriesDto;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.sortName,_this.volume,_this.yearBegan,_this.seriesType,const DeepCollectionEquality().hash(_this.genres));
+}
 
 @override
 String toString() {
-  return 'IssueDetailsSeriesDto(id: $id, name: $name, sortName: $sortName, volume: $volume, yearBegan: $yearBegan, seriesType: $seriesType, genres: $genres)';
+  final _this = this as IssueDetailsSeriesDto;
+  return 'IssueDetailsSeriesDto(id: ${_this.id}, name: ${_this.name}, sortName: ${_this.sortName}, volume: ${_this.volume}, yearBegan: ${_this.yearBegan}, seriesType: ${_this.seriesType}, genres: ${_this.genres})';
 }
 
 
@@ -832,7 +852,7 @@ class _$IssueDetailsSeriesDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsSeriesDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? sortName = freezed,Object? volume = freezed,Object? yearBegan = freezed,Object? seriesType = freezed,Object? genres = null,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsSeriesDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,sortName: freezed == sortName ? _self.sortName : sortName // ignore: cast_nullable_to_non_nullable
@@ -993,7 +1013,7 @@ return $default(_that.id,_that.name,_that.sortName,_that.volume,_that.yearBegan,
 @JsonSerializable()
 
 class _IssueDetailsSeriesDto extends IssueDetailsSeriesDto {
-  const _IssueDetailsSeriesDto({required this.id, required this.name, @JsonKey(name: "sort_name") this.sortName, this.volume, @JsonKey(name: "year_began") this.yearBegan, @JsonKey(name: "series_type") this.seriesType, final  List<IssueDetailsNamedRefDto> genres = const <IssueDetailsNamedRefDto>[]}): _genres = genres,super._();
+  const _IssueDetailsSeriesDto({required this.id, required this.name, @JsonKey(name: "sort_name") this.sortName, this.volume, @JsonKey(name: "year_began") this.yearBegan, @JsonKey(name: "series_type") this.seriesType,  List<IssueDetailsNamedRefDto> genres = const <IssueDetailsNamedRefDto>[]}): _genres = genres,super._();
   factory _IssueDetailsSeriesDto.fromJson(Map<String, dynamic> json) => _$IssueDetailsSeriesDtoFromJson(json);
 
 @override final  int id;
@@ -1023,16 +1043,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsSeriesDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.sortName, sortName) || other.sortName == sortName)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.seriesType, seriesType) || other.seriesType == seriesType)&&const DeepCollectionEquality().equals(other._genres, _genres));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsSeriesDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.sortName, sortName) || other.sortName == sortName)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.seriesType, seriesType) || other.seriesType == seriesType)&&const DeepCollectionEquality().equals(other.genres, _genres));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,sortName,volume,yearBegan,seriesType,const DeepCollectionEquality().hash(_genres));
+int get hashCode {
+    return Object.hash(runtimeType,id,name,sortName,volume,yearBegan,seriesType,const DeepCollectionEquality().hash(_genres));
+}
 
 @override
 String toString() {
-  return 'IssueDetailsSeriesDto(id: $id, name: $name, sortName: $sortName, volume: $volume, yearBegan: $yearBegan, seriesType: $seriesType, genres: $genres)';
+    return 'IssueDetailsSeriesDto(id: $id, name: $name, sortName: $sortName, volume: $volume, yearBegan: $yearBegan, seriesType: $seriesType, genres: $genres)';
 }
 
 
@@ -1105,16 +1127,21 @@ $IssueDetailsParticipationDtoCopyWith<IssueDetailsParticipationDto> get copyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsParticipationDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.modified, modified) || other.modified == modified));
+  final _this = this as IssueDetailsParticipationDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsParticipationDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.modified, _this.modified) || other.modified == _this.modified));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,modified);
+int get hashCode {
+  final _this = this as IssueDetailsParticipationDto;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.modified);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsParticipationDto(id: $id, name: $name, modified: $modified)';
+  final _this = this as IssueDetailsParticipationDto;
+  return 'IssueDetailsParticipationDto(id: ${_this.id}, name: ${_this.name}, modified: ${_this.modified})';
 }
 
 
@@ -1143,7 +1170,7 @@ class _$IssueDetailsParticipationDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsParticipationDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? modified = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsParticipationDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,modified: freezed == modified ? _self.modified : modified // ignore: cast_nullable_to_non_nullable
@@ -1308,16 +1335,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsParticipationDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.modified, modified) || other.modified == modified));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsParticipationDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.modified, modified) || other.modified == modified));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,modified);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,modified);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsParticipationDto(id: $id, name: $name, modified: $modified)';
+    return 'IssueDetailsParticipationDto(id: $id, name: $name, modified: $modified)';
 }
 
 
@@ -1374,16 +1403,21 @@ $IssueDetailsCreditRoleDtoCopyWith<IssueDetailsCreditRoleDto> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsCreditRoleDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+  final _this = this as IssueDetailsCreditRoleDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsCreditRoleDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode {
+  final _this = this as IssueDetailsCreditRoleDto;
+  return Object.hash(runtimeType,_this.id,_this.name);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsCreditRoleDto(id: $id, name: $name)';
+  final _this = this as IssueDetailsCreditRoleDto;
+  return 'IssueDetailsCreditRoleDto(id: ${_this.id}, name: ${_this.name})';
 }
 
 
@@ -1412,7 +1446,7 @@ class _$IssueDetailsCreditRoleDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsCreditRoleDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsCreditRoleDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,
@@ -1575,16 +1609,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsCreditRoleDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsCreditRoleDto&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode {
+    return Object.hash(runtimeType,id,name);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsCreditRoleDto(id: $id, name: $name)';
+    return 'IssueDetailsCreditRoleDto(id: $id, name: $name)';
 }
 
 
@@ -1640,16 +1676,21 @@ $IssueDetailsCreditDtoCopyWith<IssueDetailsCreditDto> get copyWith => _$IssueDet
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsCreditDto&&(identical(other.id, id) || other.id == id)&&(identical(other.creator, creator) || other.creator == creator)&&const DeepCollectionEquality().equals(other.roles, roles)&&(identical(other.creatorId, creatorId) || other.creatorId == creatorId));
+  final _this = this as IssueDetailsCreditDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsCreditDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.creator, _this.creator) || other.creator == _this.creator)&&const DeepCollectionEquality().equals(other.roles, _this.roles)&&(identical(other.creatorId, _this.creatorId) || other.creatorId == _this.creatorId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,creator,const DeepCollectionEquality().hash(roles),creatorId);
+int get hashCode {
+  final _this = this as IssueDetailsCreditDto;
+  return Object.hash(runtimeType,_this.id,_this.creator,const DeepCollectionEquality().hash(_this.roles),_this.creatorId);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsCreditDto(id: $id, creator: $creator, roles: $roles, creatorId: $creatorId)';
+  final _this = this as IssueDetailsCreditDto;
+  return 'IssueDetailsCreditDto(id: ${_this.id}, creator: ${_this.creator}, roles: ${_this.roles}, creatorId: ${_this.creatorId})';
 }
 
 
@@ -1678,7 +1719,7 @@ class _$IssueDetailsCreditDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsCreditDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? creator = freezed,Object? roles = null,Object? creatorId = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsCreditDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,creator: freezed == creator ? _self.creator : creator // ignore: cast_nullable_to_non_nullable
 as String?,roles: null == roles ? _self.roles : roles // ignore: cast_nullable_to_non_nullable
@@ -1824,7 +1865,7 @@ return $default(_that.id,_that.creator,_that.roles,_that.creatorId);case _:
 @JsonSerializable()
 
 class _IssueDetailsCreditDto extends IssueDetailsCreditDto {
-  const _IssueDetailsCreditDto({required this.id, this.creator, @JsonKey(name: "role") final  List<IssueDetailsCreditRoleDto> roles = const <IssueDetailsCreditRoleDto>[], @JsonKey(name: "creator_id") this.creatorId}): _roles = roles,super._();
+  const _IssueDetailsCreditDto({required this.id, this.creator, @JsonKey(name: "role")  List<IssueDetailsCreditRoleDto> roles = const <IssueDetailsCreditRoleDto>[], @JsonKey(name: "creator_id") this.creatorId}): _roles = roles,super._();
   factory _IssueDetailsCreditDto.fromJson(Map<String, dynamic> json) => _$IssueDetailsCreditDtoFromJson(json);
 
 @override final  int id;
@@ -1851,16 +1892,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsCreditDto&&(identical(other.id, id) || other.id == id)&&(identical(other.creator, creator) || other.creator == creator)&&const DeepCollectionEquality().equals(other._roles, _roles)&&(identical(other.creatorId, creatorId) || other.creatorId == creatorId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsCreditDto&&(identical(other.id, id) || other.id == id)&&(identical(other.creator, creator) || other.creator == creator)&&const DeepCollectionEquality().equals(other.roles, _roles)&&(identical(other.creatorId, creatorId) || other.creatorId == creatorId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,creator,const DeepCollectionEquality().hash(_roles),creatorId);
+int get hashCode {
+    return Object.hash(runtimeType,id,creator,const DeepCollectionEquality().hash(_roles),creatorId);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsCreditDto(id: $id, creator: $creator, roles: $roles, creatorId: $creatorId)';
+    return 'IssueDetailsCreditDto(id: $id, creator: $creator, roles: $roles, creatorId: $creatorId)';
 }
 
 
@@ -1918,16 +1961,21 @@ $IssueDetailsReprintDtoCopyWith<IssueDetailsReprintDto> get copyWith => _$IssueD
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsReprintDto&&(identical(other.id, id) || other.id == id)&&(identical(other.issue, issue) || other.issue == issue));
+  final _this = this as IssueDetailsReprintDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsReprintDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.issue, _this.issue) || other.issue == _this.issue));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,issue);
+int get hashCode {
+  final _this = this as IssueDetailsReprintDto;
+  return Object.hash(runtimeType,_this.id,_this.issue);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsReprintDto(id: $id, issue: $issue)';
+  final _this = this as IssueDetailsReprintDto;
+  return 'IssueDetailsReprintDto(id: ${_this.id}, issue: ${_this.issue})';
 }
 
 
@@ -1956,7 +2004,7 @@ class _$IssueDetailsReprintDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsReprintDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? issue = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsReprintDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,issue: freezed == issue ? _self.issue : issue // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -2119,16 +2167,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsReprintDto&&(identical(other.id, id) || other.id == id)&&(identical(other.issue, issue) || other.issue == issue));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsReprintDto&&(identical(other.id, id) || other.id == id)&&(identical(other.issue, issue) || other.issue == issue));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,issue);
+int get hashCode {
+    return Object.hash(runtimeType,id,issue);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsReprintDto(id: $id, issue: $issue)';
+    return 'IssueDetailsReprintDto(id: $id, issue: $issue)';
 }
 
 
@@ -2184,16 +2234,21 @@ $IssueDetailsVariantDtoCopyWith<IssueDetailsVariantDto> get copyWith => _$IssueD
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsVariantDto&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.upc, upc) || other.upc == upc)&&(identical(other.image, image) || other.image == image));
+  final _this = this as IssueDetailsVariantDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueDetailsVariantDto&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.sku, _this.sku) || other.sku == _this.sku)&&(identical(other.upc, _this.upc) || other.upc == _this.upc)&&(identical(other.image, _this.image) || other.image == _this.image));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,price,sku,upc,image);
+int get hashCode {
+  final _this = this as IssueDetailsVariantDto;
+  return Object.hash(runtimeType,_this.name,_this.price,_this.sku,_this.upc,_this.image);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsVariantDto(name: $name, price: $price, sku: $sku, upc: $upc, image: $image)';
+  final _this = this as IssueDetailsVariantDto;
+  return 'IssueDetailsVariantDto(name: ${_this.name}, price: ${_this.price}, sku: ${_this.sku}, upc: ${_this.upc}, image: ${_this.image})';
 }
 
 
@@ -2222,7 +2277,7 @@ class _$IssueDetailsVariantDtoCopyWithImpl<$Res>
 /// Create a copy of IssueDetailsVariantDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? name = freezed,Object? price = freezed,Object? sku = freezed,Object? upc = freezed,Object? image = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueDetailsVariantDto(
 name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String?,price: freezed == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
 as String?,sku: freezed == sku ? _self.sku : sku // ignore: cast_nullable_to_non_nullable
@@ -2391,16 +2446,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsVariantDto&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.upc, upc) || other.upc == upc)&&(identical(other.image, image) || other.image == image));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueDetailsVariantDto&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.sku, sku) || other.sku == sku)&&(identical(other.upc, upc) || other.upc == upc)&&(identical(other.image, image) || other.image == image));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,price,sku,upc,image);
+int get hashCode {
+    return Object.hash(runtimeType,name,price,sku,upc,image);
+}
 
 @override
 String toString() {
-  return 'IssueDetailsVariantDto(name: $name, price: $price, sku: $sku, upc: $upc, image: $image)';
+    return 'IssueDetailsVariantDto(name: $name, price: $price, sku: $sku, upc: $upc, image: $image)';
 }
 
 

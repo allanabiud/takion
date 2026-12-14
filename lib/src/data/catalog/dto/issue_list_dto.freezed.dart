@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'issue_list_dto.dart';
@@ -9,6 +9,7 @@ part of 'issue_list_dto.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $IssueListDtoCopyWith<IssueListDto> get copyWith => _$IssueListDtoCopyWithImpl<I
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueListDto&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.series, series) || other.series == series)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.image, image) || other.image == image)&&(identical(other.issueName, issueName) || other.issueName == issueName)&&(identical(other.modified, modified) || other.modified == modified)&&(identical(other.coverHash, coverHash) || other.coverHash == coverHash));
+  final _this = this as IssueListDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IssueListDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.series, _this.series) || other.series == _this.series)&&(identical(other.coverDate, _this.coverDate) || other.coverDate == _this.coverDate)&&(identical(other.storeDate, _this.storeDate) || other.storeDate == _this.storeDate)&&(identical(other.image, _this.image) || other.image == _this.image)&&(identical(other.issueName, _this.issueName) || other.issueName == _this.issueName)&&(identical(other.modified, _this.modified) || other.modified == _this.modified)&&(identical(other.coverHash, _this.coverHash) || other.coverHash == _this.coverHash));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,number,series,coverDate,storeDate,image,issueName,modified,coverHash);
+int get hashCode {
+  final _this = this as IssueListDto;
+  return Object.hash(runtimeType,_this.id,_this.number,_this.series,_this.coverDate,_this.storeDate,_this.image,_this.issueName,_this.modified,_this.coverHash);
+}
 
 @override
 String toString() {
-  return 'IssueListDto(id: $id, number: $number, series: $series, coverDate: $coverDate, storeDate: $storeDate, image: $image, issueName: $issueName, modified: $modified, coverHash: $coverHash)';
+  final _this = this as IssueListDto;
+  return 'IssueListDto(id: ${_this.id}, number: ${_this.number}, series: ${_this.series}, coverDate: ${_this.coverDate}, storeDate: ${_this.storeDate}, image: ${_this.image}, issueName: ${_this.issueName}, modified: ${_this.modified}, coverHash: ${_this.coverHash})';
 }
 
 
@@ -63,7 +69,7 @@ class _$IssueListDtoCopyWithImpl<$Res>
 /// Create a copy of IssueListDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? series = freezed,Object? coverDate = freezed,Object? storeDate = freezed,Object? image = freezed,Object? issueName = freezed,Object? modified = freezed,Object? coverHash = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(IssueListDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
 as String,series: freezed == series ? _self.series : series // ignore: cast_nullable_to_non_nullable
@@ -249,16 +255,18 @@ _$IssueListDtoCopyWith<_IssueListDto> get copyWith => __$IssueListDtoCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueListDto&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.series, series) || other.series == series)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.image, image) || other.image == image)&&(identical(other.issueName, issueName) || other.issueName == issueName)&&(identical(other.modified, modified) || other.modified == modified)&&(identical(other.coverHash, coverHash) || other.coverHash == coverHash));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IssueListDto&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.series, series) || other.series == series)&&(identical(other.coverDate, coverDate) || other.coverDate == coverDate)&&(identical(other.storeDate, storeDate) || other.storeDate == storeDate)&&(identical(other.image, image) || other.image == image)&&(identical(other.issueName, issueName) || other.issueName == issueName)&&(identical(other.modified, modified) || other.modified == modified)&&(identical(other.coverHash, coverHash) || other.coverHash == coverHash));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,number,series,coverDate,storeDate,image,issueName,modified,coverHash);
+int get hashCode {
+    return Object.hash(runtimeType,id,number,series,coverDate,storeDate,image,issueName,modified,coverHash);
+}
 
 @override
 String toString() {
-  return 'IssueListDto(id: $id, number: $number, series: $series, coverDate: $coverDate, storeDate: $storeDate, image: $image, issueName: $issueName, modified: $modified, coverHash: $coverHash)';
+    return 'IssueListDto(id: $id, number: $number, series: $series, coverDate: $coverDate, storeDate: $storeDate, image: $image, issueName: $issueName, modified: $modified, coverHash: $coverHash)';
 }
 
 

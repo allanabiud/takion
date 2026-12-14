@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'series.dart';
@@ -9,6 +9,7 @@ part of 'series.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $SeriesCopyWith<Series> get copyWith => _$SeriesCopyWithImpl<Series>(this as Ser
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Series&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.publisherName, publisherName) || other.publisherName == publisherName)&&(identical(other.description, description) || other.description == description));
+  final _this = this as Series;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Series&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.volume, _this.volume) || other.volume == _this.volume)&&(identical(other.yearBegan, _this.yearBegan) || other.yearBegan == _this.yearBegan)&&(identical(other.publisherName, _this.publisherName) || other.publisherName == _this.publisherName)&&(identical(other.description, _this.description) || other.description == _this.description));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,volume,yearBegan,publisherName,description);
+int get hashCode {
+  final _this = this as Series;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.volume,_this.yearBegan,_this.publisherName,_this.description);
+}
 
 @override
 String toString() {
-  return 'Series(id: $id, name: $name, volume: $volume, yearBegan: $yearBegan, publisherName: $publisherName, description: $description)';
+  final _this = this as Series;
+  return 'Series(id: ${_this.id}, name: ${_this.name}, volume: ${_this.volume}, yearBegan: ${_this.yearBegan}, publisherName: ${_this.publisherName}, description: ${_this.description})';
 }
 
 
@@ -63,7 +69,7 @@ class _$SeriesCopyWithImpl<$Res>
 /// Create a copy of Series
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = freezed,Object? name = null,Object? volume = freezed,Object? yearBegan = freezed,Object? publisherName = freezed,Object? description = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Series(
 id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,volume: freezed == volume ? _self.volume : volume // ignore: cast_nullable_to_non_nullable
@@ -231,16 +237,18 @@ _$SeriesCopyWith<_Series> get copyWith => __$SeriesCopyWithImpl<_Series>(this, _
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Series&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.publisherName, publisherName) || other.publisherName == publisherName)&&(identical(other.description, description) || other.description == description));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Series&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.volume, volume) || other.volume == volume)&&(identical(other.yearBegan, yearBegan) || other.yearBegan == yearBegan)&&(identical(other.publisherName, publisherName) || other.publisherName == publisherName)&&(identical(other.description, description) || other.description == description));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,volume,yearBegan,publisherName,description);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,volume,yearBegan,publisherName,description);
+}
 
 @override
 String toString() {
-  return 'Series(id: $id, name: $name, volume: $volume, yearBegan: $yearBegan, publisherName: $publisherName, description: $description)';
+    return 'Series(id: $id, name: $name, volume: $volume, yearBegan: $yearBegan, publisherName: $publisherName, description: $description)';
 }
 
 

@@ -1,6 +1,6 @@
 import "package:drift/drift.dart";
+import "package:takion/src/core/utils/stored_date.dart";
 import "package:takion/src/core/commands/collection_command_service.dart";
-import "package:takion/src/core/sync/offline_queue/offline_write_queue.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/domain/repositories.dart";
@@ -8,7 +8,6 @@ import "package:takion/src/domain/repositories.dart";
 class LocalLibraryRepository implements LibraryRepository {
   LocalLibraryRepository(
     this._database, {
-    OfflineWriteQueue? offlineQueue,
     CollectionCommandService? commandService,
   }) : _commandService = commandService ?? CollectionCommandService(_database);
 
@@ -90,8 +89,8 @@ class LocalLibraryRepository implements LibraryRepository {
           ? DateTime.tryParse(d.acquiredOn!)
           : null,
       notes: d.notes,
-      createdAt: DateTime.parse(d.createdAt),
-      updatedAt: DateTime.parse(d.updatedAt),
+      createdAt: storedDate(d.createdAt),
+      updatedAt: storedDate(d.updatedAt),
     );
   }
 
@@ -100,9 +99,9 @@ class LocalLibraryRepository implements LibraryRepository {
       id: d.id,
       userId: d.userId,
       collectionItemId: d.collectionItemId,
-      readAt: DateTime.parse(d.readAt),
+      readAt: storedDate(d.readAt),
       notes: d.notes,
-      createdAt: DateTime.parse(d.createdAt),
+      createdAt: storedDate(d.createdAt),
     );
   }
 
@@ -266,11 +265,6 @@ class LocalLibraryRepository implements LibraryRepository {
     }
 
     final now = DateTime.now().toUtc();
-    final syncStatus =
-        existing?.syncStatus ??
-        (ownershipStatus == LibraryOwnershipStatus.owned
-            ? "pending"
-            : "synced");
     final item = LibraryItem(
       id: existing?.id ?? _idForIssue(metronIssueId),
       userId: _localUserId,
@@ -279,7 +273,6 @@ class LocalLibraryRepository implements LibraryRepository {
       ownershipStatus: ownershipStatus,
       isRead: isRead,
       metronCollectionId: existing?.metronCollectionId,
-      syncStatus: syncStatus,
       rating: rating,
       purchaseDate: purchaseDate,
       pricePaid: resolvedPricePaid,
@@ -318,15 +311,15 @@ class LocalLibraryRepository implements LibraryRepository {
     }
 
     await _database.transaction(() async {
-      // If owned, clear any wishlist entry to guarantee mutual exclusivity
-      if (ownershipStatus == LibraryOwnershipStatus.owned) {
-        final wishlistItem = await _database.wishlistDao.getByIssueId(
-          metronIssueId,
+      if (!isRead) {
+        await _database.outboxDao.cancelScrobble(
+          accountId: _localUserId,
+          issueId: metronIssueId,
         );
-        if (wishlistItem != null) {
-          await _database.wishlistDao.deleteByIssueId(metronIssueId);
-        }
       }
+      final hasUnsentChange = await _database.outboxDao.hasUnfinishedForIssue(
+        metronIssueId,
+      );
 
       await _database.libraryItemDao.upsert(
         db.LibraryItemsCompanion(
@@ -337,7 +330,8 @@ class LocalLibraryRepository implements LibraryRepository {
           ownershipStatus: Value(_ownershipToRaw(item.ownershipStatus)),
           isRead: Value(item.isRead),
           metronCollectionId: Value(item.metronCollectionId),
-          syncStatus: Value(item.syncStatus),
+          syncStatus: Value(hasUnsentChange ? "pending" : "synced"),
+          deletedAt: const Value(null),
           rating: Value(item.rating),
           purchaseDate: Value(item.purchaseDate?.toIso8601String()),
           pricePaid: Value(item.pricePaid),

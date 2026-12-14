@@ -1,4 +1,5 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 
 class ScrollToTopFab extends StatefulWidget {
   const ScrollToTopFab({
@@ -41,8 +42,8 @@ class _ScrollToTopFabState extends State<ScrollToTopFab> {
     if (!widget.controller.hasClients) return;
     widget.controller.animateTo(
       0,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.of(context, AppMotion.standardDuration),
+      curve: AppMotion.standard,
     );
   }
 
@@ -52,12 +53,12 @@ class _ScrollToTopFabState extends State<ScrollToTopFab> {
       ignoring: !_show,
       child: AnimatedOpacity(
         opacity: _show ? 1 : 0,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
+        duration: AppMotion.of(context, AppMotion.fadeDuration),
+        curve: AppMotion.standard,
         child: AnimatedScale(
           scale: _show ? 1 : 0.5,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
+          duration: AppMotion.of(context, AppMotion.fadeDuration),
+          curve: AppMotion.standard,
           child: FloatingActionButton(
             heroTag: null,
             onPressed: _scrollToTop,

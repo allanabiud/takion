@@ -1,24 +1,23 @@
-import "dart:io";
-
-import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:package_info_plus/package_info_plus.dart";
-import "package:path_provider/path_provider.dart";
-import "package:share_plus/share_plus.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/constants/date_formatter.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/logging/talker_setup.dart";
 import "package:takion/src/core/sync/sync_diagnostics.dart";
-import "package:takion/src/presentation/providers/providers.dart";
-import "package:talker/talker.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/widgets/takion_bottom_sheet.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/features/settings/problem_report.dart";
 import "package:takion/src/presentation/features/settings/widgets/settings_helpers.dart";
+import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:talker/talker.dart";
 
 void showDeviceLogs(BuildContext context, WidgetRef ref) {
   TakionBottomSheet.show(
     context: context,
-    title: "Device Logs",
+    title: "Device logs",
     child: _DeviceLogsBody(),
   );
 }
@@ -47,92 +46,10 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
         "${_pad(dt.hour)}:${_pad(dt.minute)}:${_pad(dt.second)}";
   }
 
-  Future<String> _buildLogContent(List<String> logLines) async {
-    final info = await PackageInfo.fromPlatform();
-    final historyLength = talker.history.length;
-    final buffer = StringBuffer();
-    buffer.writeln("Takion Debug Logs");
-    buffer.writeln("=" * 50);
-    buffer.writeln();
-    buffer.writeln("App Version: ${info.version}+${info.buildNumber}");
-    buffer.writeln("Package Name: ${info.packageName}");
-    buffer.writeln(
-      "Platform: ${Platform.operatingSystem} "
-      "${Platform.operatingSystemVersion}",
-    );
-    buffer.writeln("Device: ${Platform.localHostname}");
-    buffer.writeln("Generated: ${_formatTimestamp(DateTime.now())}");
-    buffer.writeln("Log Entries: $historyLength");
-    buffer.writeln();
-
-    final diagnostics = ref.read(syncDiagnosticsProvider).value;
-    if (diagnostics != null) {
-      buffer.writeln("--- DRIVE SYNC ---");
-      buffer.writeln(
-        "Last success: "
-        '${diagnostics.lastSuccessTime == null ? 'never' : _formatTimestamp(diagnostics.lastSuccessTime!)}',
-      );
-      if (diagnostics.lastErrorTime != null) {
-        buffer.writeln(
-          "Last failure (${_formatTimestamp(diagnostics.lastErrorTime!)})"
-          '${diagnostics.lastPhase != null ? ' during ${diagnostics.lastPhase}' : ''}: '
-          '${diagnostics.lastError ?? 'unknown'}'
-          '${diagnostics.lastErrorDetail != null ? ' (${diagnostics.lastErrorDetail})' : ''}',
-        );
-      } else {
-        buffer.writeln("Last failure: none");
-      }
-      buffer.writeln("Recent attempts:");
-      for (final entry in diagnostics.recentAttempts.take(20)) {
-        final elapsed = entry.elapsedMs == null
-            ? ""
-            : " [${entry.elapsedMs!}ms]";
-        buffer.writeln(
-          "  ${_formatTimestamp(entry.time)} "
-          '${entry.phase} ${entry.success ? 'OK' : 'FAILED'}'
-          '${entry.success ? '' : ' ${entry.error ?? ''}'}$elapsed',
-        );
-      }
-      buffer.writeln();
-    }
-
-    buffer.writeln("--- LOGS ---");
-    for (final line in logLines) {
-      buffer.writeln(line);
-    }
-    return buffer.toString();
-  }
-
   Future<void> _shareLogs() async {
     setState(() => _sharing = true);
-    try {
-      final logLines = _logLines;
-      if (logLines.isEmpty) {
-        if (mounted) TakionAlerts.info(context, "No logs to share");
-        return;
-      }
-
-      final content = await _buildLogContent(logLines);
-      final dir = await getTemporaryDirectory();
-      final fileName =
-          "takion_logs_${DateTime.now().millisecondsSinceEpoch}.log";
-      final file = File("${dir.path}/$fileName");
-      await file.writeAsString(content);
-
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          subject: "Takion Debug Logs",
-          text: "Takion Debug Logs",
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        TakionAlerts.safeError(context, e, userMessage: "Failed to share logs");
-      }
-    } finally {
-      if (mounted) setState(() => _sharing = false);
-    }
+    await shareProblemReport(context, ref);
+    if (mounted) setState(() => _sharing = false);
   }
 
   Future<void> _copyLogs() async {
@@ -144,7 +61,9 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
         return;
       }
 
-      await Clipboard.setData(ClipboardData(text: logLines.join("\n")));
+      await Clipboard.setData(
+        ClipboardData(text: LogSanitizer.sanitize(logLines.join("\n"))),
+      );
       if (mounted) TakionAlerts.success(context, "Logs copied to clipboard");
     } finally {
       if (mounted) setState(() => _copying = false);
@@ -163,7 +82,6 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
       newest = history.last.time;
     }
 
-    final theme = Theme.of(context);
     final maxHistory = talker.settings.maxHistoryItems;
     final isCapped = historyLength >= maxHistory;
 
@@ -171,8 +89,8 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildSettingsGroup(context, "Overview", [
-            _statRow(context, "Total Entries", "$historyLength"),
+          buildSettingsPanel(context, "Overview", [
+            _statRow(context, "Total entries", "$historyLength"),
             if (isCapped)
               _statRow(context, "Retention", "Capped at $maxHistory"),
             if (oldest != null)
@@ -188,73 +106,26 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
                 DateFormatter.relativeDetailed(newest),
               ),
           ]),
-          const SizedBox(height: 16),
+          const VGap(16),
           buildSettingsGroup(context, "Actions", [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.share_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: const Text(
-                "Share Log File",
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                _sharing ? "Preparing..." : "Share as .log file",
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              trailing: _sharing
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.colorScheme.primary,
-                      ),
-                    )
-                  : Icon(
-                      Icons.chevron_right,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                    ),
-              onTap: _sharing ? null : _shareLogs,
+            SettingsRow(
+              icon: Icons.share_outlined,
+              title: "Share a report",
+              subtitle: _sharing
+                  ? "Please wait"
+                  : "The log and how syncing went",
+              isBusy: _sharing,
+              onTap: _shareLogs,
             ),
-            const Divider(height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.copy_outlined,
-                color: theme.colorScheme.primary,
-              ),
-              title: const Text(
-                "Copy Logs to Clipboard",
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                _copying ? "Copying..." : "Copy all log entries",
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              trailing: _copying
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.colorScheme.primary,
-                      ),
-                    )
-                  : Icon(
-                      Icons.chevron_right,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                    ),
-              onTap: _copying ? null : _copyLogs,
+            SettingsRow(
+              icon: Icons.copy_outlined,
+              title: "Copy logs",
+              subtitle: _copying ? "Please wait" : "Copy every entry",
+              isBusy: _copying,
+              onTap: _copyLogs,
             ),
           ]),
-          const SizedBox(height: 16),
+          const VGap(16),
           _buildRecentLogsSection(context),
         ],
       ),
@@ -291,15 +162,15 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
     final diagnosticsAsync = ref.watch(syncDiagnosticsProvider);
     final diagnostics = diagnosticsAsync.value;
 
-    return buildSettingsGroup(context, "Recent Logs", [
+    return buildSettingsPanel(context, "Recent logs", [
       if (diagnostics != null && diagnostics.lastErrorTime != null) ...[
         _statRow(
           context,
-          "Last Failure",
+          "Last failure",
           DateFormatter.relativeDetailed(diagnostics.lastErrorTime!),
         ),
         if (diagnostics.lastPhase != null)
-          _statRow(context, "Failed During", diagnostics.lastPhase!),
+          _statRow(context, "Failed during", diagnostics.lastPhase!),
         if (diagnostics.lastError != null)
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 4),
@@ -395,17 +266,17 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxHeight: 300),
-      padding: const EdgeInsets.all(12),
+      padding: context.spaced(const EdgeInsets.all(12)),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.smallCover),
       ),
       child: SingleChildScrollView(
         child: Text(
           text,
           style: theme.textTheme.bodySmall?.copyWith(
             fontFamily: "monospace",
-            fontSize: 11,
+            fontSize: 12,
             height: 1.4,
           ),
         ),
@@ -453,14 +324,10 @@ class _DeviceLogsBodyState extends ConsumerState<_DeviceLogsBody> {
           ),
         );
       default:
-        return const Padding(
+        return const SpacedPadding(
           padding: EdgeInsets.symmetric(vertical: 8),
           child: Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            child: SizedBox(width: 20, height: 20, child: StarLoader()),
           ),
         );
     }

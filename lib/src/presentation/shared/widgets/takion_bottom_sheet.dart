@@ -1,4 +1,6 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 
 class TakionBottomSheet extends StatelessWidget {
   final String title;
@@ -68,7 +70,7 @@ class TakionBottomSheet extends StatelessWidget {
               ],
             ),
           ],
-          const SizedBox(height: 18),
+          const VGap(18),
           Flexible(child: child),
         ],
       ),
@@ -88,7 +90,9 @@ class TakionBottomSheet extends StatelessWidget {
       isScrollControlled: isScrollControlled,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.card),
+        ),
       ),
       builder: (context) => TakionBottomSheet(
         title: title,

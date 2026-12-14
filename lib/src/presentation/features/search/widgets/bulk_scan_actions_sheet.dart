@@ -1,17 +1,18 @@
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_model.dart";
+import "package:takion/src/presentation/features/issues/providers/issue_event_names.dart";
 import "package:takion/src/presentation/features/library/providers/collection_status_cache_provider.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/features/library/providers/pulls_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 enum BulkAction {
-  addToPullList,
+  subscribeToSeries,
   addToCollection,
   markAsRead,
   addToWishlist,
@@ -28,13 +29,12 @@ Future<void> showBulkScanActionsSheet(
   WidgetRef ref, {
   required List<int> issueIds,
   Map<int, int>? issueSeriesIds,
-  Map<int, DateTime>? issueReleaseDates,
   VoidCallback? onApplied,
 }) async {
   if (issueIds.isEmpty) return;
 
   final actionsState = {
-    BulkAction.addToPullList: _BulkActionState(),
+    BulkAction.subscribeToSeries: _BulkActionState(),
     BulkAction.addToCollection: _BulkActionState(),
     BulkAction.markAsRead: _BulkActionState(),
     BulkAction.addToWishlist: _BulkActionState(),
@@ -48,7 +48,9 @@ Future<void> showBulkScanActionsSheet(
   bool isApplying = false;
   TakionBottomSheet.show<void>(
     context: context,
-    title: "Bulk Actions (${issueIds.length} issues)",
+    title: issueIds.length == 1
+        ? "Add 1 comic"
+        : "Add ${issueIds.length} comics",
     isScrollControlled: true,
     child: StatefulBuilder(
       builder: (context, setSheetState) {
@@ -57,54 +59,47 @@ Future<void> showBulkScanActionsSheet(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _ActionCheckboxTile(
-                icon: Icons.shopping_bag_outlined,
-                title: "Add to Pull List",
-                selected: actionsState[BulkAction.addToPullList]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.addToPullList]!.selected = value!;
-                  });
+              ChoiceRows<BulkAction>(
+                isExclusive: false,
+                choices: const [
+                  (
+                    value: BulkAction.subscribeToSeries,
+                    label: "Subscribe to series",
+                    icon: Icons.notifications_outlined,
+                  ),
+                  (
+                    value: BulkAction.addToCollection,
+                    label: "Add to collection",
+                    icon: Icons.inventory_2_outlined,
+                  ),
+                  (
+                    value: BulkAction.markAsRead,
+                    label: "Mark as read",
+                    icon: Icons.check_circle_outline,
+                  ),
+                  (
+                    value: BulkAction.addToWishlist,
+                    label: "Add to wishlist",
+                    icon: Icons.turned_in_not,
+                  ),
+                ],
+                selected: {
+                  for (final MapEntry(:key, :value) in actionsState.entries)
+                    if (value.selected) key,
                 },
+                onSelected: (action) => setSheetState(() {
+                  final isOn = actionsState[action]!.selected ^= true;
+                  // A comic is either owned or wished for.
+                  final other = switch (action) {
+                    BulkAction.addToCollection => BulkAction.addToWishlist,
+                    BulkAction.addToWishlist => BulkAction.addToCollection,
+                    _ => null,
+                  };
+                  if (isOn) actionsState[other]?.selected = false;
+                }),
               ),
-              _ActionCheckboxTile(
-                icon: Icons.inventory_2_outlined,
-                title: "Add to Collection",
-                selected: actionsState[BulkAction.addToCollection]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.addToCollection]!.selected = value!;
-                    if (value == true) {
-                      actionsState[BulkAction.addToWishlist]!.selected = false;
-                    }
-                  });
-                },
-              ),
-              _ActionCheckboxTile(
-                icon: Icons.bookmark_added_outlined,
-                title: "Mark as Read",
-                selected: actionsState[BulkAction.markAsRead]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.markAsRead]!.selected = value!;
-                  });
-                },
-              ),
-              _ActionCheckboxTile(
-                icon: Icons.turned_in_not,
-                title: "Add to Wishlist",
-                selected: actionsState[BulkAction.addToWishlist]!.selected,
-                onChanged: (value) {
-                  setSheetState(() {
-                    actionsState[BulkAction.addToWishlist]!.selected = value!;
-                    if (value == true) {
-                      actionsState[BulkAction.addToCollection]!.selected =
-                          false;
-                    }
-                  });
-                },
-              ),
-              Padding(
+              const VGap(16),
+              SpacedPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: RatingPicker(
                   selectedRating: actionsState[BulkAction.rate]!.rating.clamp(
@@ -127,8 +122,8 @@ Future<void> showBulkScanActionsSheet(
                   iconSize: 40,
                 ),
               ),
-              const SizedBox(height: 24),
-              Padding(
+              const VGap(24),
+              SpacedPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: FilledButton.icon(
                   onPressed: isApplying
@@ -153,7 +148,6 @@ Future<void> showBulkScanActionsSheet(
                             issueIds: issueIds,
                             actions: actionsState,
                             issueSeriesIds: issueSeriesIds,
-                            issueReleaseDates: issueReleaseDates,
                             onApplied: onApplied,
                           );
                           if (context.mounted) {
@@ -164,16 +158,13 @@ Future<void> showBulkScanActionsSheet(
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
+                          child: StarLoader(),
                         )
                       : const Icon(Icons.check),
-                  label: Text(isApplying ? "Applying..." : "APPLY"),
+                  label: Text(isApplying ? "Applying..." : "Apply"),
                 ),
               ),
-              const SizedBox(height: 16),
+              const VGap(16),
             ],
           ),
         );
@@ -188,13 +179,11 @@ Future<void> _applyBulkActions(
   required List<int> issueIds,
   required Map<BulkAction, _BulkActionState> actions,
   Map<int, int>? issueSeriesIds,
-  Map<int, DateTime>? issueReleaseDates,
   VoidCallback? onApplied,
 }) async {
   var successCount = 0;
   var errorCount = 0;
   final totalCount = issueIds.length;
-  final errorMessages = <String>[];
   final cacheUpdates = <MapEntry<int, IssueCollectionStatus>>[];
 
   final selectedActions = actions.entries
@@ -208,8 +197,9 @@ Future<void> _applyBulkActions(
   try {
     final libraryRepo = ref.read(libraryRepositoryProvider);
     final pullRepo = ref.read(pullListRepositoryProvider);
-    final catalogRepo = ref.read(catalogRepositoryProvider);
+    final db = ref.read(driftDatabaseProvider);
     final now = DateTime.now().toUtc();
+    final subscribedSeriesIds = <int>{};
 
     for (final issueId in issueIds) {
       try {
@@ -227,28 +217,20 @@ Future<void> _applyBulkActions(
           seriesId = libItem?.metronSeriesId;
         }
         if (seriesId == null || seriesId <= 0) {
-          try {
-            final details = await catalogRepo.getIssueDetails(issueId);
-            seriesId = details.series?.id;
-          } catch (e) {
-            AppLogger.debug(
-              "Failed to resolve series for bulk scan issue $issueId",
-              error: e,
-            );
-          }
+          seriesId = (await storedIssueNames(db, issueId)).seriesId;
         }
         if (seriesId == null || seriesId <= 0) {
           errorCount++;
-          errorMessages.add("Issue $issueId: no linked series");
           continue;
         }
 
-        if (actions[BulkAction.addToPullList]?.selected == true) {
-          await pullRepo.upsertManualEntry(
-            metronIssueId: issueId,
-            metronSeriesId: seriesId,
-            releaseDate: issueReleaseDates?[issueId],
-          );
+        if (actions[BulkAction.subscribeToSeries]?.selected == true) {
+          // Metron can only pull whole series. Once is enough for each one.
+          if (subscribedSeriesIds.add(seriesId)) {
+            await ref
+                .read(subscriptionRepositoryProvider)
+                .subscribe(metronSeriesId: seriesId);
+          }
         }
 
         final wantCollection =
@@ -280,6 +262,11 @@ Future<void> _applyBulkActions(
 
           final wasRead = existing?.isRead ?? false;
 
+          if (wantWishlist) {
+            await ref
+                .read(wishlistRepositoryProvider)
+                .addToWishList(issueId: issueId, seriesId: seriesId);
+          }
           await libraryRepo.upsertItem(
             metronIssueId: issueId,
             metronSeriesId: seriesId,
@@ -298,20 +285,8 @@ Future<void> _applyBulkActions(
           }
 
           final activityRepo = ref.read(activityRepositoryProvider);
-          String seriesName = "Unknown Series";
-          String issueNumber = "#$issueId";
-          String? imageUrl;
-          try {
-            final details = await catalogRepo.getIssueDetails(issueId);
-            seriesName = details.series?.name ?? "Unknown Series";
-            issueNumber = details.number;
-            imageUrl = details.image;
-          } catch (e) {
-            AppLogger.debug(
-              "Failed to load issue details during bulk scan",
-              error: e,
-            );
-          }
+          final (seriesId: _, :seriesName, :issueNumber, :imageUrl) =
+              await storedIssueNames(db, issueId);
 
           if (wantCollection &&
               existing?.ownershipStatus != LibraryOwnershipStatus.owned) {
@@ -383,7 +358,7 @@ Future<void> _applyBulkActions(
         successCount++;
       } catch (e) {
         errorCount++;
-        errorMessages.add("Issue $issueId: $e");
+        AppLogger.warning("Bulk action failed for $issueId", error: e);
       }
     }
 
@@ -392,12 +367,6 @@ Future<void> _applyBulkActions(
     ref.invalidate(currentWeekPullsProvider);
     ref.invalidate(pullListEntriesForWeekProvider);
     ref.invalidate(pullsIssuesForWeekProvider);
-
-    if (actions[BulkAction.addToPullList]?.selected == true) {
-      for (final issueId in issueIds) {
-        ref.invalidate(issuePullListEntryProvider(issueId));
-      }
-    }
 
     if (cacheUpdates.isNotEmpty) {
       ref.invalidate(collectionStatusCacheProvider);
@@ -415,38 +384,13 @@ Future<void> _applyBulkActions(
       }
       TakionAlerts.success(context, "$successCount/$totalCount issues updated");
     } else {
-      final sample = errorMessages.take(3).join("\n");
       TakionAlerts.error(
         context,
-        "$successCount updated, $errorCount failed\n$sample",
+        "$successCount updated, $errorCount could not be changed",
       );
     }
   } catch (e) {
     if (!context.mounted) return;
     TakionAlerts.safeError(context, e, userMessage: "Bulk action failed");
-  }
-}
-
-class _ActionCheckboxTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final bool selected;
-  final ValueChanged<bool?> onChanged;
-
-  const _ActionCheckboxTile({
-    required this.icon,
-    required this.title,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return CheckboxListTile(
-      secondary: Icon(icon),
-      title: Text(title),
-      value: selected,
-      onChanged: onChanged,
-    );
   }
 }

@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 
 Future<String?> showManualUpcDialog(BuildContext context) async {
   final controller = TextEditingController();

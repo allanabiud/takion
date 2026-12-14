@@ -3,8 +3,7 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/core/constants/pagination.dart";
 
 abstract class MetronReadingListRepository {
-  Future<MetronReadingListPage> searchReadingLists({
-    String? nextUrl,
+  Future<CatalogPage<MetronReadingList>> searchReadingLists({
     int page = 1,
     int limit = metronDefaultPageSize,
     String? name,

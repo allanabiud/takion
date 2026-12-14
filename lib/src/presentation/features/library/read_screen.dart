@@ -1,27 +1,18 @@
 import "dart:async";
 
 import "package:auto_route/auto_route.dart";
-import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
-import "package:takion/src/presentation/features/library/providers/category_series_providers.dart";
-import "package:takion/src/presentation/features/library/activity_log_view.dart";
-import "package:takion/src/presentation/features/library/providers/collection_stats_provider.dart";
-import "package:takion/src/presentation/features/library/providers/library_basic_stats_provider.dart";
-import "package:takion/src/presentation/features/library/providers/library_entity_stats_provider.dart";
-import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
-import "package:takion/src/presentation/features/library/widgets/streak_calendar_widget.dart";
-import "package:takion/src/presentation/features/library/widgets/stats_skeleton.dart";
-import "package:takion/src/presentation/features/library/widgets/reading_goal_card.dart";
-import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
-import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
-import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/series/series_list_tile.dart";
-import "package:takion/src/presentation/features/library/widgets/stat_card.dart";
-import "package:takion/src/presentation/features/library/widgets/library_charts.dart";
-import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/library/widgets/activity_log_view.dart";
+import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
+import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
+import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
+import "package:takion/src/presentation/shared/widgets/components.dart";
 
 @RoutePage()
 class ReadScreen extends ConsumerStatefulWidget {
@@ -42,7 +33,7 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_onTabChanged);
   }
 
@@ -108,14 +99,10 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
                   ),
                 ),
               )
-            : const Text("Read Comics"),
-        bottom: TabBar(
+            : const Text("Read comics"),
+        bottom: ConnectedTabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: "BROWSE"),
-            Tab(text: "ACTIVITY"),
-            Tab(text: "STATS"),
-          ],
+          labels: const ["Browse", "Activity"],
         ),
         actions: [
           AnimatedBuilder(
@@ -141,7 +128,6 @@ class _ReadScreenState extends ConsumerState<ReadScreen>
             searchQuery: _debouncedSearchQuery,
           ),
           const ActivityLogView(typeFilter: ActivityEventType.read),
-          _ReadStatsTab(),
         ],
       ),
     );
@@ -195,8 +181,8 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
   Widget build(BuildContext context) {
     super.build(context);
     final viewAsync = ref.watch(
-      categorySeriesViewProvider((
-        category: "read",
+      shelfSeriesViewProvider((
+        shelf: Shelf.read,
         query: widget.isSearching ? widget.searchQuery : "",
       )),
     );
@@ -205,12 +191,12 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
     );
 
     ref.listen(
-      categorySeriesViewProvider((
-        category: "read",
+      shelfSeriesViewProvider((
+        shelf: Shelf.read,
         query: widget.isSearching ? widget.searchQuery : "",
       )),
       (previous, next) {
-        if (previous?.value != next.value &&
+        if (previous?.value?.series.length != next.value?.series.length &&
             _visibleCount != _initialVisibleCount) {
           _visibleCount = _initialVisibleCount;
         }
@@ -218,23 +204,25 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
     );
 
     return viewAsync.when(
-      loading: () => const AsyncStatePanel.loading(),
+      // Keeps the list in place while it updates.
+      skipLoadingOnReload: true,
+      loading: () => const RowsSkeleton(),
       error: (error, _) => const AsyncStatePanel.error(
         errorMessage: "Failed to load read series",
       ),
       data: (view) {
         final filtered = view.series;
-        final categoryCounts = view.categoryCounts;
         if (filtered.isEmpty) {
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(readSeriesProvider),
+            onRefresh: () async =>
+                ref.invalidate(shelfSeriesProvider(Shelf.read)),
             child: const CustomScrollView(
               physics: AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyContentState(
-                    icon: Icons.bookmark_added,
+                    icon: Icons.check_circle,
                     message: "No read comics in your collection.",
                   ),
                 ),
@@ -250,7 +238,8 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
         final hasMore = visibleCount < filtered.length;
 
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(readSeriesProvider),
+          onRefresh: () async =>
+              ref.invalidate(shelfSeriesProvider(Shelf.read)),
           child: Stack(
             children: [
               CustomScrollView(
@@ -275,15 +264,13 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         if (index >= visible.length) {
-                          return const Padding(
+                          return const SpacedPadding(
                             padding: EdgeInsets.symmetric(vertical: 16),
                             child: Center(
                               child: SizedBox(
                                 width: 24,
                                 height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                                child: StarLoader(),
                               ),
                             ),
                           );
@@ -292,9 +279,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
                         return RepaintBoundary(
                           child: SeriesListTile(
                             series: summary,
-                            categoryCount: categoryCounts[summary.id],
-                            categoryLabel: "read",
-                            showProgressBar: true,
+                            tally: SeriesTally.read(view.counts[summary.id]!),
                             isFirst: index == 0,
                             isLast: !hasMore && index == visible.length - 1,
                             onTap: () => context.pushRoute(
@@ -321,303 +306,6 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
           ),
         );
       },
-    );
-  }
-}
-
-class _ReadStatsTab extends ConsumerStatefulWidget {
-  @override
-  ConsumerState<_ReadStatsTab> createState() => _ReadStatsTabState();
-}
-
-class _ReadStatsTabState extends ConsumerState<_ReadStatsTab>
-    with AutomaticKeepAliveClientMixin {
-  LibraryFilter _filter = LibraryFilter.month;
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(libraryBasicStatsProvider(_filter));
-        ref.invalidate(libraryEntityStatsProvider);
-        ref.invalidate(libraryReadingTrendsProvider(_filter));
-        ref.invalidate(collectionStatsProvider);
-      },
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(0, 12, 0, 48),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: LibraryFilter.values.map((f) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(
-                        f == LibraryFilter.allTime
-                            ? "All-Time"
-                            : f.name[0].toUpperCase() + f.name.substring(1),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      selected: _filter == f,
-                      onSelected: (selected) {
-                        if (selected) setState(() => _filter = f);
-                      },
-                      shape: const StadiumBorder(),
-                      showCheckmark: true,
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            ReadStatsCards(filter: _filter),
-            const SizedBox(height: 24),
-            _ReadTrendsChart(filter: _filter),
-            const SizedBox(height: 24),
-            const StreakCalendarWidget(),
-            const SizedBox(height: 24),
-            ReadingGoalCard(filter: _filter),
-            const SizedBox(height: 24),
-            const _ReadingHistoryTile(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class ReadStatsCards extends ConsumerStatefulWidget {
-  final LibraryFilter filter;
-
-  const ReadStatsCards({super.key, required this.filter});
-
-  @override
-  ConsumerState<ReadStatsCards> createState() => _ReadStatsCardsState();
-}
-
-class _ReadStatsCardsState extends ConsumerState<ReadStatsCards> {
-  LibraryBasicStats? _lastKnownStats;
-
-  @override
-  Widget build(BuildContext context) {
-    final statsAsync = ref.watch(libraryBasicStatsProvider(widget.filter));
-    final collectionStatsAsync = ref.watch(collectionStatsProvider);
-    final theme = Theme.of(context);
-
-    if (statsAsync.hasValue) {
-      _lastKnownStats = statsAsync.value;
-    }
-
-    // Preserve last known stats across filter switches for smooth count transitions.
-    final displayStats =
-        _lastKnownStats ??
-        (statsAsync.hasValue ? statsAsync.value : null) ??
-        LibraryBasicStats.zero(widget.filter);
-
-    final collectionStats = collectionStatsAsync.value;
-
-    // Use Metron's all-time read count when available (more accurate than local).
-    final readCount = (collectionStats != null && collectionStats.readCount > 0)
-        ? collectionStats.readCount
-        : displayStats.readsInPeriod;
-
-    // Use Metron's all-time average rating when available.
-    final avgRating =
-        (collectionStats != null &&
-            collectionStats.averageRating != null &&
-            collectionStats.averageRating! > 0)
-        ? collectionStats.averageRating!
-        : displayStats.averageRating;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: StatCard(
-                  icon: Icons.menu_book,
-                  value: "$readCount",
-                  label: "Read",
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatCard(
-                  icon: Icons.percent,
-                  value: "${displayStats.readPercent.toStringAsFixed(0)}%",
-                  label: "Read %",
-                  color: theme.colorScheme.secondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: StatCard(
-                  icon: Icons.star_half,
-                  value: avgRating > 0 ? avgRating.toStringAsFixed(1) : "--",
-                  label: "Rating",
-                  color: theme.colorScheme.tertiary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: StatCard(
-                  icon: Icons.local_fire_department,
-                  value: "${displayStats.streakDays}",
-                  label: "Day Streak",
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReadTrendsChart extends ConsumerStatefulWidget {
-  final LibraryFilter filter;
-
-  const _ReadTrendsChart({required this.filter});
-
-  @override
-  ConsumerState<_ReadTrendsChart> createState() => _ReadTrendsChartState();
-}
-
-class _ReadTrendsChartState extends ConsumerState<_ReadTrendsChart> {
-  List<ReadingTrendPoint>? _lastKnownTrends;
-
-  @override
-  Widget build(BuildContext context) {
-    final trendsAsync = ref.watch(libraryReadingTrendsProvider(widget.filter));
-
-    if (trendsAsync.hasValue) {
-      _lastKnownTrends = trendsAsync.value;
-    }
-
-    final trends = _lastKnownTrends ?? trendsAsync.value;
-
-    if (trends == null) {
-      if (trendsAsync.isLoading) {
-        return const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: ShimmerWidget(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionHeaderSkeleton(),
-                SizedBox(height: 12),
-                SkeletonBox(height: 200),
-              ],
-            ),
-          ),
-        );
-      }
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16),
-        child: EmptyContentState(
-          icon: Icons.show_chart_outlined,
-          message: "No reading trends yet.",
-        ),
-      );
-    }
-
-    if (trends.isEmpty) {
-      return const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: SectionHeader(title: "READING TRENDS"),
-          ),
-          SizedBox(height: 12),
-          EmptyContentState(
-            icon: Icons.show_chart_outlined,
-            message: "No reading trends available.",
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: SectionHeader(title: "READING TRENDS"),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SizedBox(height: 200, child: ReadingTrendChart(data: trends)),
-        ),
-      ],
-    );
-  }
-}
-
-class _ReadingHistoryTile extends StatelessWidget {
-  const _ReadingHistoryTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Material(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => context.pushRoute(const ReadingHistoryRoute()),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(
-              children: [
-                Icon(Icons.history, color: theme.colorScheme.primary),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Reading History",
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        "View all comics you have read",
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

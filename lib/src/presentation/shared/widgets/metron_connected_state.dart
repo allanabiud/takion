@@ -1,5 +1,8 @@
-import "package:flutter/material.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 
 String maskMetronToken(String token) {
   if (token.length <= 8) {
@@ -51,14 +54,10 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
     final primaryColor = theme.colorScheme.primary;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: context.spaced(const EdgeInsets.all(16)),
       decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.secondaryContainer,
-          width: 1,
-        ),
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(AppRadius.group),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -85,7 +84,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                         : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const HGap(12),
                 Text(
                   isConnected ? "Connected" : "Disconnected",
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -105,9 +104,9 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                   size: 16,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
+                const HGap(8),
                 Text(
-                  "API Token",
+                  "API token",
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
@@ -115,13 +114,12 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                  padding: context.spaced(
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.smallCover),
                   ),
                   child: Text(
                     isConnected ? widget.maskedToken : "-",
@@ -136,7 +134,7 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const VGap(12),
           if (isConnected)
             SizedBox(
               width: double.infinity,
@@ -147,14 +145,14 @@ class _MetronAccountCardState extends State<MetronAccountCard> {
                 ),
                 onPressed: widget.onDisconnect,
                 icon: const Icon(LucideIcons.unlink, size: 16),
-                label: const Text("Disconnect Account"),
+                label: const Text("Disconnect account"),
               ),
             )
           else
             FilledButton.icon(
               onPressed: widget.onConnect,
               icon: const Icon(LucideIcons.link, size: 16),
-              label: const Text("Connect Account"),
+              label: const Text("Connect account"),
             ),
         ],
       ),

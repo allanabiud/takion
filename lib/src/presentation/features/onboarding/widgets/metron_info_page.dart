@@ -1,19 +1,37 @@
-import "package:flutter/gestures.dart";
-import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:lucide_icons_flutter/lucide_icons.dart";
+import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/network/metron_account_service.dart";
+import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/features/onboarding/widgets/onboarding_page_scaffold.dart";
 import "package:takion/src/presentation/features/settings/providers/metron_account_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
+import "package:takion/src/presentation/shared/widgets/lucide_icons.dart";
 import "package:takion/src/presentation/shared/widgets/metron_connected_state.dart";
+import "package:takion/src/presentation/shared/widgets/spaced.dart";
+import "package:takion/src/presentation/shared/widgets/timeline_rail.dart";
+import "package:takion/src/presentation/shared/widgets/wavy_progress.dart";
 import "package:url_launcher/url_launcher.dart";
 
+/// Explains how to get a Metron token and connects with it. Also used without
+/// the other welcome pages when someone has to connect again.
 class MetronInfoPage extends ConsumerStatefulWidget {
-  const MetronInfoPage({super.key, required this.onContinue});
+  const MetronInfoPage({
+    super.key,
+    required this.onContinue,
+    this.onBack,
+    this.onConnected,
+    this.hasProgress = true,
+  });
 
   final VoidCallback onContinue;
+  final VoidCallback? onBack;
+
+  /// Called right after connecting, to move on without showing that it worked.
+  final VoidCallback? onConnected;
+  final bool hasProgress;
 
   @override
   ConsumerState<MetronInfoPage> createState() => _MetronInfoPageState();
@@ -21,8 +39,13 @@ class MetronInfoPage extends ConsumerStatefulWidget {
 
 class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
   final _tokenController = TextEditingController();
-  bool _isConnectingMetron = false;
+  bool _isConnecting = false;
   String? _maskedToken;
+  String? _error;
+
+  /// Metron bans an address for repeated refused sign-ins, so a token it has
+  /// refused is not sent again.
+  final _refused = <String>{};
 
   @override
   void dispose() {
@@ -30,269 +53,442 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
     super.dispose();
   }
 
-  Future<bool> _connectMetronAccount() async {
+  Future<void> _connect() async {
     final token = _tokenController.text.trim();
-
     if (token.isEmpty) {
-      TakionAlerts.info(context, "Enter your API token");
-      return false;
+      setState(() => _error = "Paste your API token first.");
+      return;
+    }
+    if (_refused.contains(token)) {
+      setState(() => _error = _refusedMessage);
+      return;
     }
 
-    setState(() => _isConnectingMetron = true);
-
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isConnecting = true;
+      _error = null;
+    });
     try {
       final connected = await ref
           .read(metronAccountServiceProvider)
           .connect(token);
-      if (!mounted || !context.mounted) return false;
-
+      if (!mounted) return;
       if (!connected) {
-        TakionAlerts.error(context, "Invalid token");
-        return false;
+        _refused.add(token);
+        setState(() => _error = _refusedMessage);
+        return;
       }
-
+      _tokenController.clear();
       setState(() => _maskedToken = maskMetronToken(token));
       ref.invalidate(metronConnectionProvider);
       ref.invalidate(authStateProvider);
-      return true;
+      widget.onConnected?.call();
     } catch (error) {
+      AppLogger.error("Metron connect exception", error: error);
       if (mounted) {
         TakionAlerts.safeError(
           context,
           error,
-          userMessage: "Failed to connect to Metron",
+          userMessage: "Could not connect to Metron",
         );
       }
-      return false;
     } finally {
-      if (mounted) {
-        setState(() => _isConnectingMetron = false);
-      }
+      if (mounted) setState(() => _isConnecting = false);
     }
   }
 
+  static const _refusedMessage =
+      "Metron does not know this token. Copy it again and paste it here.";
+
   Future<void> _disconnect() async {
     await ref.read(metronAccountServiceProvider).disconnect();
+    if (!mounted) return;
     setState(() => _maskedToken = null);
     ref.invalidate(metronConnectionProvider);
     ref.invalidate(authStateProvider);
-    _tokenController.clear();
   }
 
-  Future<void> _showApiKeyHelp() async {
-    final theme = Theme.of(context);
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Get a Metron API Token"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Future<void> _paste() async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+    if (!mounted) return;
+    if (text == null || text.isEmpty) {
+      TakionAlerts.info(context, "There is nothing to paste");
+      return;
+    }
+    _tokenController.text = text;
+    setState(() => _error = null);
+  }
+
+  Future<void> _openMetron() async {
+    final opened = await launchUrl(
+      Uri.parse("https://metron.cloud/accounts/signup/"),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) TakionAlerts.signupLaunchFailed(context);
+  }
+
+  Future<void> _loadStoredToken() async {
+    final token = await ref.read(metronAccountServiceProvider).getStoredToken();
+    if (token != null && mounted) {
+      setState(() => _maskedToken = maskMetronToken(token));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isConnected = ref.watch(metronConnectionProvider).value == true;
+    final isOffline =
+        ref.watch(connectivityStatusProvider).value ==
+        AppConnectivityStatus.offline;
+    if (isConnected && _maskedToken == null) {
+      Future.microtask(_loadStoredToken);
+    }
+
+    if (isConnected) {
+      return OnboardingPageScaffold(
+        key: const ValueKey(true),
+        hasProgress: widget.hasProgress,
+        hero: const _Link(isConnected: true),
+        title: const TextSpan(text: "You are connected"),
+        subtitle: "Your library is fetched once you are done here.",
+        content: OnboardingRow(
+          isFirst: true,
+          isLast: true,
+          leading: const OnboardingIcon(Icons.key),
+          title: "API token",
+          subtitle: _maskedToken,
+          trailing: TextButton(
+            onPressed: _disconnect,
+            child: const Text("Disconnect"),
+          ),
+        ),
+        actions: OnboardingActions(
+          label: "Continue",
+          onPressed: widget.onContinue,
+          onBack: widget.onBack,
+        ),
+      );
+    }
+
+    return OnboardingPageScaffold(
+      key: const ValueKey(false),
+      hasProgress: widget.hasProgress,
+      hero: const _Link(isConnected: false),
+      title: const TextSpan(text: "Connect to Metron"),
+      subtitle:
+          "This is where your comics come from, and where they are kept in "
+          "sync.",
+      content: SpacedPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _helpStep(
-              ctx,
-              1,
-              "Create or log into your ",
-              "Metron account",
-              "https://metron.cloud/accounts/signup/",
-              theme,
+            _Step(
+              number: 1,
+              title: "Sign in or create an account",
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  onPressed: isOffline ? null : _openMetron,
+                  icon: const Icon(Icons.open_in_new, size: 20),
+                  label: const Text("Open Metron"),
+                ),
+              ),
             ),
-            const SizedBox(height: 16),
-            _helpStep(
-              ctx,
-              2,
-              "Go to your account page and create an API Token for the app.",
-              null,
-              null,
-              theme,
+            const _Step(
+              number: 2,
+              title: "Create an API token",
+              child: _Hint("On your account page there."),
             ),
-            const SizedBox(height: 16),
-            _helpStep(
-              ctx,
-              3,
-              "Copy the token and paste it here.",
-              null,
-              null,
-              theme,
+            _Step(
+              number: 3,
+              title: "Paste it here",
+              isLast: true,
+              child: _TokenField(
+                controller: _tokenController,
+                error: isOffline
+                    ? "You are offline. Connecting needs the internet."
+                    : _error,
+                isEnabled: !_isConnecting,
+                onChanged: () {
+                  if (_error != null) setState(() => _error = null);
+                },
+                onPaste: _paste,
+                onSubmitted: isOffline ? null : _connect,
+              ),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text("Got it"),
+      ),
+      actions: OnboardingActions(
+        label: "Connect",
+        onPressed: isOffline ? null : _connect,
+        onBack: widget.onBack,
+        isBusy: _isConnecting,
+      ),
+    );
+  }
+}
+
+/// Takion and Metron, with a line between them once they are connected.
+class _Link extends StatelessWidget {
+  const _Link({required this.isConnected});
+
+  final bool isConnected;
+
+  static const double _size = 92;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          Container(
+            width: _size,
+            height: _size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: OnboardingStar(size: 54, color: colors.onPrimaryContainer),
+          ),
+          SizedBox(
+            width: 72,
+            child: isConnected
+                ? const WavyProgress(value: 1)
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: colors.outline,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          Container(
+            width: _size,
+            height: _size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isConnected
+                  ? colors.tertiaryContainer
+                  : colors.secondaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              LucideIcons.atom,
+              size: 50,
+              color: isConnected
+                  ? colors.onTertiaryContainer
+                  : colors.onSecondaryContainer,
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _helpStep(
-    BuildContext ctx,
-    int number,
-    String text,
-    String? linkText,
-    String? linkUrl,
-    ThemeData theme,
-  ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 24,
-          height: 24,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primary,
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            "$number",
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onPrimary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: linkText != null && linkUrl != null
-              ? Text.rich(
-                  TextSpan(
-                    text: text,
-                    style: theme.textTheme.bodyMedium,
-                    children: [
-                      TextSpan(
-                        text: linkText,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () async {
-                            final uri = Uri.parse(linkUrl);
-                            final launched = await launchUrl(uri);
-                            if (!launched && ctx.mounted) {
-                              TakionAlerts.signupLaunchFailed(ctx);
-                            }
-                          },
-                      ),
-                    ],
-                  ),
-                )
-              : Text(text, style: theme.textTheme.bodyMedium),
-        ),
-      ],
-    );
-  }
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.number,
+    required this.title,
+    required this.child,
+    this.isLast = false,
+  });
+
+  final int number;
+  final String title;
+  final Widget child;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final metronConnectionAsync = ref.watch(metronConnectionProvider);
-    final isConnected = metronConnectionAsync.value == true;
-    final isOffline =
-        ref.watch(connectivityStatusProvider).asData?.value ==
-        AppConnectivityStatus.offline;
-
-    if (isConnected && _maskedToken == null) {
-      Future.microtask(() async {
-        final token = await ref
-            .read(metronAccountServiceProvider)
-            .getStoredToken();
-        if (token != null && mounted) {
-          setState(() => _maskedToken = maskMetronToken(token));
-        }
-      });
-    }
-
-    return OnboardingPageScaffold(
-      icon: Icon(LucideIcons.atom, size: 48, color: theme.colorScheme.primary),
-      title: Text(
-        "Metron",
-        style: theme.textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      subtitle: isConnected
-          ? "Your Metron account is linked."
-          : "Enter your Metron API token to fetch comic data.",
-      content: AnimatedSize(
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeInOutCubic,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 450),
-          switchInCurve: Curves.easeOutBack,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
-            return FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(
-                scale: Tween<double>(begin: 0.94, end: 1.0).animate(animation),
-                child: child,
-              ),
-            );
-          },
-          child: isConnected
-              ? buildMetronAccountCard(
-                  key: const ValueKey("metron_connected_card"),
-                  context: context,
-                  isConnected: isConnected,
-                  maskedToken: _maskedToken ?? "",
-                  onConnect: _connectMetronAccount,
-                  onDisconnect: _disconnect,
-                )
-              : SingleChildScrollView(
-                  key: const ValueKey("metron_input_form"),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextField(
-                        controller: _tokenController,
-                        autofillHints: const [AutofillHints.password],
-                        decoration: const InputDecoration(
-                          labelText: "Metron API Token",
-                          prefixIcon: Icon(Icons.key),
-                        ),
-                        obscureText: true,
-                        textInputAction: TextInputAction.done,
-                        enabled: !_isConnectingMetron,
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton(
-                        onPressed: isOffline ? null : _showApiKeyHelp,
-                        child: const Text("Don't have a Metron API Token?"),
-                      ),
-                    ],
+    final colors = theme.colorScheme;
+    final line = colors.surfaceContainerHighest;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TimelineRail(
+          above: number == 1 ? null : line,
+          below: isLast ? null : line,
+          mark: Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.secondaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: FittedBox(
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text(
+                  "$number",
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colors.onSecondaryContainer,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+              ),
+            ),
+          ),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 36),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.only(left: 8),
+            child: Text(
+              title,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
         ),
+        // Goes on with the line beside what belongs to the step.
+        TimelineRail(
+          above: isLast ? null : line,
+          below: isLast ? null : line,
+          mark: const SizedBox.shrink(),
+          child: SpacedPadding(
+            padding: EdgeInsets.fromLTRB(8, 4, 0, isLast ? 0 : 14),
+            child: child,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Hint extends StatelessWidget {
+  const _Hint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
       ),
-      buttons: [
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: isConnected
-              ? FilledButton(
-                  onPressed: widget.onContinue,
-                  child: const Text("Continue"),
-                )
-              : FilledButton(
-                  onPressed: (_isConnectingMetron || isOffline)
-                      ? null
-                      : _connectMetronAccount,
-                  child: _isConnectingMetron
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text("Connect Metron"),
+    );
+  }
+}
+
+class _TokenField extends StatelessWidget {
+  const _TokenField({
+    required this.controller,
+    required this.error,
+    required this.isEnabled,
+    required this.onChanged,
+    required this.onPaste,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String? error;
+  final bool isEnabled;
+  final VoidCallback onChanged;
+  final VoidCallback onPaste;
+  final VoidCallback? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const outer = Radius.circular(AppRadius.group);
+    const inner = Radius.circular(AppRadius.inner);
+    const corners = BorderRadius.horizontal(left: outer, right: inner);
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: corners,
+      borderSide: BorderSide(color: color, width: width),
+    );
+    final hasError = error != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 4,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  enabled: isEnabled,
+                  obscureText: true,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => onChanged(),
+                  onSubmitted: (_) => onSubmitted?.call(),
+                  decoration: InputDecoration(
+                    hintText: "API token",
+                    prefixIcon: const Icon(Icons.key),
+                    fillColor: theme.colorScheme.surfaceContainer,
+                    enabledBorder: border(
+                      hasError
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.outline,
+                      hasError ? 2 : 1,
+                    ),
+                    disabledBorder: border(theme.colorScheme.outlineVariant, 1),
+                    focusedBorder: border(
+                      hasError
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.primary,
+                      2,
+                    ),
+                  ),
                 ),
+              ),
+              FilledButton.tonal(
+                onPressed: isEnabled ? onPaste : null,
+                style: const ButtonStyle(
+                  minimumSize: WidgetStatePropertyAll(Size(64, 56)),
+                  padding: WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.horizontal(
+                        left: inner,
+                        right: outer,
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text("Paste"),
+              ),
+            ],
+          ),
         ),
+        if (error case final error?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
