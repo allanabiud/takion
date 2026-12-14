@@ -1,89 +1,87 @@
 <p align="center">
-  <img src="assets/branding/logo.png" alt="Takion App Icon" width="128" />
+  <img src="assets/branding/logo.png" alt="Takion app icon" width="128" />
 </p>
 
 <h1 align="center">Takion</h1>
 
 <p align="center">
-  <strong>Android app for Metron-powered comic pull-list and collection tracking.</strong><br>
-  Built with Flutter and Riverpod
+  <strong>An Android app to track your comic pulls, collection and reading, powered by <a href="https://metron.cloud">Metron</a>.</strong>
 </p>
 
 <p align="center">
-  <table>
-    <tr>
-      <td align="center"><img src="assets/images/screenshots/home.png" width="200" style="border-radius:16px;"/></td>
-      <td align="center"><img src="assets/images/screenshots/releases.png" width="200" style="border-radius:16px;"/></td>
-      <td align="center"><img src="assets/images/screenshots/issue_details.png" width="200" style="border-radius:16px;"/></td>
-      <td align="center"><img src="assets/images/screenshots/character.png" width="200" style="border-radius:16px;"/></td>
-    </tr>
-  </table>
+  <a href="https://github.com/allanabiud/takion/releases/latest"><img src="https://img.shields.io/github/v/release/allanabiud/takion?style=for-the-badge&label=Latest%20release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-green?style=for-the-badge" alt="Android 7.0 and up">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT license"></a>
 </p>
 
-<p align="center">
-    <a href="https://github.com/allanabiud/takion/releases/latest">
-        <img src="https://img.shields.io/github/v/release/allanabiud/takion?include_prereleases&logo=github&style=for-the-badge&label=Latest%20Release" alt="Latest Release">
-    </a>
-    <img src="https://img.shields.io/badge/Android-10%2B-green?style=for-the-badge&logo=android" alt="Android 10+">
-    <img src="https://img.shields.io/badge/Dart-blue?style=for-the-badge&logo=dart" alt="Dart">
-</p>
+<table align="center">
+  <tr>
+    <td><img src="assets/images/screenshots/home.png" width="200" alt="Home with this week's pulls and what to continue reading"></td>
+    <td><img src="assets/images/screenshots/releases.png" width="200" alt="Releases of this week and your subscriptions"></td>
+    <td><img src="assets/images/screenshots/library.png" width="200" alt="Library with your comics, what to read and your streak"></td>
+    <td><img src="assets/images/screenshots/issue_details.png" width="200" alt="Details of a comic"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/images/screenshots/series_details.png" width="200" alt="Details of a series with your progress"></td>
+    <td><img src="assets/images/screenshots/character.png" width="200" alt="Details of a character"></td>
+    <td><img src="assets/images/screenshots/stats_share.png" width="200" alt="Reading stats as a picture to share"></td>
+    <td><img src="assets/images/screenshots/metron_sync.png" width="200" alt="Sync with Metron, all caught up"></td>
+  </tr>
+</table>
 
----
+## Features
 
-## ✨ Features
+### Pulls and releases
 
-### 📋 Pull List Management
+- **Releases**: See what is out last week, this week and next week, new first issues and final order cutoffs.
+- **Subscriptions**: Subscribe to a series to have its comics pulled for you, and see when the next one is out.
+- **Reminders**: Get a weekly notification about your pulls.
+- **Widgets**: Keep this week's pulls, your next comic and your reading streak on your home screen.
 
-- **Weekly Releases**: Track upcoming issues and keep up to date with your favourite comic series.
-- **Pull Reminders**: Receive weekly notifications about upcoming pull list issues.
+### Library
 
-### 📚 Library Tracking
+- **Collection**: Track what you own, with its format, condition, price and notes.
+- **Reading**: Mark comics as read, rate them, and see how far you are in each series.
+- **Wishlist**: Keep a list of the comics you are looking for.
+- **Reading lists**: Make your own, follow lists from Metron or story arcs, and import or export them.
+- **Stats**: Follow your streak, goals, favorites and the value of your collection, and share them as pictures.
 
-- **Collection Management**: Track which comics are in your collection with ease.
-- **Reading Lists**: Create custom reading lists, mark issues as read to track your history and export/import lists for sharing.
-- **Collection Stats**: Visualize reading metrics and collection insights.
+### Finding comics
 
-### 🔍 Discovery & Organization
+- **Browse Metron**: Look up series, characters, creators, teams, story arcs and publishers.
+- **Barcode scanner**: Scan comics to look them up or add several at once.
+- **Bulk changes**: Collect, read, rate or wishlist many comics together, and undo it if needed.
 
-- **Barcode Scanner**: Scan comic barcodes to quickly look up, add and collect issues.
-- **Bulk Actions**: Apply pull list, collection, read status, wishlist and rating changes to multiple scanned issues at once.
-- **Wishlist**: Keep an organized list of wanted issues.
-- **Detailed Insights**: View collector-focused stats about your reading habits.
+### Made yours
 
-### 💾 Backup & Sync
+- **Themes**: Choose from 11 color schemes or the colors of your wallpaper, in light, dark or pure black.
+- **Home**: Pick the sections you want to see and their order.
+- **Works offline**: Your library is on your phone. Changes are sent to Metron once you are connected.
+- **Backups**: Save a backup to a file or to Google Drive.
 
-- **Local Backups**: Create backups of your data for safekeeping.
-- **Cloud Sync**: Seamlessly sync your pull list, library, reading logs, favorites and reading lists across devices via Google Drive.
+## Install
 
----
+Download the APK from the [latest release](https://github.com/allanabiud/takion/releases/latest). Most phones need `app-arm64-v8a-release.apk`.
 
-## 🛠️ Tech Stack
+You need a free [Metron](https://metron.cloud) account. The app shows you how to connect it when you first open it.
 
-| Category             | Technology                                              |
-| -------------------- | ------------------------------------------------------- |
-| **Language**         | [Dart](https://dart.dev/)                               |
-| **Framework**        | [Flutter](https://flutter.dev/)                         |
-| **State Management** | [Riverpod](https://riverpod.dev/)                       |
-| **Networking**       | [Dio](https://pub.dev/packages/dio)                     |
-| **Logging**          | [Talker](https://pub.dev/packages/talker)               |
-| **Database**         | [Drift](https://pub.dev/packages/hive_ce)               |
-| **Cloud Storage**    | [Google Drive API](https://pub.dev/packages/googleapis) |
-| **Architecture**     | Domain-Driven-Design                                    |
+## Built with
 
----
+| Part             | Package                                                 |
+| ---------------- | ------------------------------------------------------- |
+| App              | [Flutter](https://flutter.dev/)                         |
+| State management | [Riverpod](https://riverpod.dev/)                       |
+| Database         | [Drift](https://pub.dev/packages/drift)                 |
+| Networking       | [Dio](https://pub.dev/packages/dio)                     |
+| Logging          | [Talker](https://pub.dev/packages/talker)               |
+| Backups          | [Google Drive API](https://pub.dev/packages/googleapis) |
 
-## 👩‍💻 Development & Contributing
+## Contributing
 
-Please see [CONTRIBUTING.md](CONTRIBUTING.md) for instructions on running code generation (`build_runner`), static analysis, test suites, and quality guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, code generation, tests and guidelines.
 
----
+## License
 
-## 📄 License
+Takion is available under the [MIT license](LICENSE). Comic covers belong to their publishers.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-<p align="center">
-  Made with ❤️ by <a href="https://github.com/allanabiud">allanabiud</a>
-</p>
+Comic data comes from [Metron](https://metron.cloud).

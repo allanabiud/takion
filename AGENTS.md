@@ -130,9 +130,9 @@ Never edit `*.g.dart`, `*.freezed.dart` or `*.gr.dart`. Change the source, run `
 The tables are in `data/common/drift/tables.dart` and the migrations in `database.dart`, with one DAO per concern in `daos/`. User data exists only on the device until it syncs, so a bad migration loses it. For any schema change:
 
 1. Increase `schemaVersion`.
-2. Add a new `if (from < N)` step to `onUpgrade`. Never edit a released step.
+2. Add a new `if (from < N)` step to `onUpgrade`, with `_addColumn` and `_createIndex`, which can run twice. Never edit a released step, unless it always fails. Use SQL for data, as the tables of today have columns that older steps do not know yet.
 3. Run `build_runner`.
-4. Add a migration test like `test/data/common/drift/migration_v19_v20_test.dart`.
+4. Add a migration test like `test/data/common/drift/migration_v19_v20_test.dart`, and keep `upgrade_from_release_test.dart` passing. It opens databases with the tables that released versions had, from `test/fixtures/old_databases.dart`. Add those of a release whose tables differ.
 5. If it holds user data, check that backup and Drive sync include it (`data/common/services/`).
 
 Group related writes in one `transaction`. Partial writes trigger several stream updates and make the UI flicker.
@@ -178,7 +178,7 @@ The maintainer's account was banned because Metron took the app for a bot: too m
 - Background sync runs in a separate Workmanager isolate (`periodic_sync_manager.dart`). Riverpod providers and app state are not available there, so it builds its own database and clients. A change to foreground sync wiring usually needs the same change there.
 - Pull reminders are one notification per week, up to four weeks ahead (`weekly_pull_reminders.dart`), rescheduled after foreground and background syncs. Do not use a repeating notification: its text is fixed when it is scheduled.
 - A Drive backup that cannot be downloaded or read must stop the sync, never count as "no backup", or the next upload replaces it.
-- A library that Metron has never seen, such as one from an old backup, is sent with `queueUnsentLibrary`.
+- A library that Metron has never seen, such as one from an old backup, or from version 1 of the app, is sent with `queueUnsentLibrary`, reads included. Without it the first sync removes the library as deleted on Metron.
 - Register the Drive backup task with `keep` on launch. Registering it again restarts its timer.
 - Metron sync and Drive backup are independent. Do not share their timestamps or keys.
 
@@ -201,6 +201,6 @@ The maintainer's account was banned because Metron took the app for a bot: too m
 
 - Use Conventional Commit messages: `fix: ...`, `feat(sync): ...`, `chore: ...`. The history also uses `polish:` for UI refinements. Do not add `Co-Authored-By` or other attribution lines.
 - `CHANGELOG.md` follows Keep a Changelog and is shown inside the app, so write entries for users, not developers: one short line each, under Added, Changed or Fixed, and one entry for related changes.
-- A release updates `version` in `pubspec.yaml` and adds a dated changelog section. Tags look like `v2.2.2`. Only release when asked.
+- A release updates `version` in `pubspec.yaml` and adds a dated changelog section. The number after the `+` must go up each time: 3.0.0 is 30000, 3.1.2 is 30102. Tags look like `v2.2.2`. Only release when asked.
 - Never commit `android/key.properties`, keystores, `google-services.json` or `.env`.
 - `.plans/` and `.opencode/` hold local planning notes and are ignored by Git.
