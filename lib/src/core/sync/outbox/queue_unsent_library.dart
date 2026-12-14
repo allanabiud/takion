@@ -66,6 +66,50 @@ Future<int> queueUnsentLibrary(
     );
   }
 
+  // After the comics themselves, as reading one adds it to the collection.
+  // Without this, Metron would send them back as unread, and a sync would
+  // remove those that were read but are not owned.
+  final reads =
+      await (db.select(db.libraryItems)..where(
+            (t) =>
+                t.isRead.equals(true) &
+                t.ownershipStatus.isNotValue("wishlist") &
+                t.metronCollectionId.isNull() &
+                t.deletedAt.isNull(),
+          ))
+          .get();
+  final logs = await db.readLogDao.getByItemIds([for (final r in reads) r.id]);
+  final lastRead = <String, DateTime>{};
+  for (final log in logs) {
+    final readAt = DateTime.tryParse(log.readAt);
+    final known = lastRead[log.collectionItemId];
+    if (readAt != null && (known == null || readAt.isAfter(known))) {
+      lastRead[log.collectionItemId] = readAt;
+    }
+  }
+  for (final item in reads) {
+    if (await outbox.hasUnfinishedForKey(
+      accountId: accountId,
+      coalesceKey: "scrobble:${item.metronIssueId}",
+    )) {
+      continue;
+    }
+    await outbox.coalesceScrobble(
+      accountId: accountId,
+      issueId: item.metronIssueId,
+      rating: item.rating,
+      dateRead:
+          lastRead[item.id] ??
+          DateTime.tryParse(item.firstReadAt ?? "") ??
+          DateTime.tryParse(item.createdAt),
+    );
+    await db.libraryItemDao.updateSyncStatus(
+      item.id,
+      ProjectionSyncState.pending,
+    );
+    queued++;
+  }
+
   final subscriptions =
       await (db.select(db.seriesSubscriptions)..where(
             (t) =>

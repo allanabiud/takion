@@ -5,6 +5,7 @@ library;
 import "dart:convert";
 import "dart:io";
 
+import "package:takion/src/core/sync/outbox/queue_unsent_library.dart";
 import "package:takion/src/domain/common/series_format.dart";
 import "package:drift/drift.dart";
 import "package:drift/native.dart";
@@ -138,80 +139,90 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         }
         if (from < 3) {
-          await m.addColumn(metronIssues, metronIssues.variantsJson);
-          await m.addColumn(metronIssues, metronIssues.reprintsJson);
+          await _addColumn(m, metronIssues, metronIssues.variantsJson);
+          await _addColumn(m, metronIssues, metronIssues.reprintsJson);
         }
         if (from < 4) {
-          await m.createIndex(idxLibRead);
-          await m.createIndex(idxLibStatus);
-          await m.createIndex(idxMetronIssuesSeries);
-          await m.createIndex(idxIssueCreatorsCreator);
-          await m.createIndex(idxIssueCharactersCharacter);
-          await m.createIndex(idxIssueArcsArc);
-          await m.createIndex(idxIssueTeamsTeam);
-          await m.createIndex(idxIssueUniversesUniverse);
+          await _createIndex(m, idxLibRead);
+          await _createIndex(m, idxLibStatus);
+          await _createIndex(m, idxMetronIssuesSeries);
+          await _createIndex(m, idxIssueCreatorsCreator);
+          await _createIndex(m, idxIssueCharactersCharacter);
+          await _createIndex(m, idxIssueArcsArc);
+          await _createIndex(m, idxIssueTeamsTeam);
+          await _createIndex(m, idxIssueUniversesUniverse);
         }
         if (from < 5) {
-          await m.createIndex(idxLibStatusRead);
-          await m.createIndex(idxPullReleaseStatus);
-          await m.createIndex(idxActivitySeries);
-          await m.createIndex(idxActivityIssue);
-          await m.createIndex(idxActivityEventTime);
-          await m.createIndex(idxRliList);
-          await m.createIndex(idxMetronSeriesName);
-          await m.createIndex(idxMrliList);
+          await _createIndex(m, idxLibStatusRead);
+          await _createIndex(m, idxPullReleaseStatus);
+          await _createIndex(m, idxActivitySeries);
+          await _createIndex(m, idxActivityIssue);
+          await _createIndex(m, idxActivityEventTime);
+          await _createIndex(m, idxRliList);
+          await _createIndex(m, idxMetronSeriesName);
+          await _createIndex(m, idxMrliList);
         }
         if (from < 6) {
-          await m.createIndex(idxActivitySeriesTimestamp);
+          await _createIndex(m, idxActivitySeriesTimestamp);
         }
         if (from < 7) {
-          await m.addColumn(metronSeries, metronSeries.seriesTypeName);
+          await _addColumn(m, metronSeries, metronSeries.seriesTypeName);
         }
         if (from < 8) {
-          await m.addColumn(readingListItems, readingListItems.createdAt);
-          await m.addColumn(readingListItems, readingListItems.updatedAt);
+          await _addColumn(m, readingListItems, readingListItems.createdAt);
+          await _addColumn(m, readingListItems, readingListItems.updatedAt);
           await _backfillReadingListItemTimestamps();
           await syncMetaDao.deleteByKey("last_uploaded_timestamp");
         }
         if (from < 9) {
-          await m.addColumn(readingLists, readingLists.metronArcId);
+          await _addColumn(m, readingLists, readingLists.metronArcId);
         }
         if (from < 11) {
-          await m.addColumn(activityEvents, activityEvents.batchId);
+          await _addColumn(m, activityEvents, activityEvents.batchId);
         }
         if (from < 12) {
           await m.createTable(offlineWriteQueue);
-          await m.createIndex(idxOfflineQueueStatus);
-          await m.createIndex(idxOfflineQueueCreated);
+          await _createIndex(m, idxOfflineQueueStatus);
+          await _createIndex(m, idxOfflineQueueCreated);
         }
         if (from < 13) {
-          await m.addColumn(libraryItems, libraryItems.metronCollectionId);
-          await m.addColumn(libraryItems, libraryItems.syncStatus);
-          await m.createIndex(idxLibMetronCollectionId);
-          await m.createIndex(idxLibSyncStatus);
+          await _addColumn(m, libraryItems, libraryItems.metronCollectionId);
+          await _addColumn(m, libraryItems, libraryItems.syncStatus);
+          await _createIndex(m, idxLibMetronCollectionId);
+          await _createIndex(m, idxLibSyncStatus);
         }
         if (from < 14) {
-          await m.addColumn(pullListEntries, pullListEntries.metronPullListId);
-          await m.addColumn(pullListEntries, pullListEntries.syncStatus);
-          await m.createIndex(idxPullSyncStatus);
-          await m.addColumn(
+          await _addColumn(
+            m,
+            pullListEntries,
+            pullListEntries.metronPullListId,
+          );
+          await _addColumn(m, pullListEntries, pullListEntries.syncStatus);
+          await _createIndex(m, idxPullSyncStatus);
+          await _addColumn(
+            m,
             seriesSubscriptions,
             seriesSubscriptions.metronPullListId,
           );
-          await m.addColumn(
+          await _addColumn(
+            m,
             seriesSubscriptions,
             seriesSubscriptions.syncStatus,
           );
-          await m.createIndex(idxSubSyncStatus);
+          await _createIndex(m, idxSubSyncStatus);
         }
         if (from < 15) {
           await m.createTable(wishlistItems);
-          await m.createIndex(idxWishlistIssue);
-          await m.createIndex(idxWishlistSeries);
-          await m.createIndex(idxWishlistSyncStatus);
+          await _createIndex(m, idxWishlistIssue);
+          await _createIndex(m, idxWishlistSeries);
+          await _createIndex(m, idxWishlistSyncStatus);
         }
         if (from < 16) {
-          await m.addColumn(offlineWriteQueue, offlineWriteQueue.lastAttemptAt);
+          await _addColumn(
+            m,
+            offlineWriteQueue,
+            offlineWriteQueue.lastAttemptAt,
+          );
         }
         if (from < 17) {
           await _migrateWishlistFromLibraryItems();
@@ -224,8 +235,8 @@ class AppDatabase extends _$AppDatabase {
           );
         }
         if (from < 19) {
-          await m.addColumn(metronIssues, metronIssues.issueName);
-          await m.addColumn(metronCharacters, metronCharacters.slug);
+          await _addColumn(m, metronIssues, metronIssues.issueName);
+          await _addColumn(m, metronCharacters, metronCharacters.slug);
           await m.createTable(pagedQueryCaches);
           await m.createTable(pagedQueryItems);
           // Paged page payloads moved out of the settings key-value store
@@ -235,33 +246,39 @@ class AppDatabase extends _$AppDatabase {
           );
         }
         if (from < 20) {
-          await m.addColumn(libraryItems, libraryItems.remoteModified);
-          await m.addColumn(libraryItems, libraryItems.lastSeenScanId);
-          await m.addColumn(libraryItems, libraryItems.deletedAt);
-          await m.addColumn(
+          await _addColumn(m, libraryItems, libraryItems.remoteModified);
+          await _addColumn(m, libraryItems, libraryItems.lastSeenScanId);
+          await _addColumn(m, libraryItems, libraryItems.deletedAt);
+          await _addColumn(
+            m,
             seriesSubscriptions,
             seriesSubscriptions.remoteModified,
           );
-          await m.addColumn(
+          await _addColumn(
+            m,
             seriesSubscriptions,
             seriesSubscriptions.lastSeenScanId,
           );
-          await m.addColumn(seriesSubscriptions, seriesSubscriptions.deletedAt);
-          await m.addColumn(wishlistItems, wishlistItems.localId);
-          await m.addColumn(wishlistItems, wishlistItems.remoteModified);
-          await m.addColumn(wishlistItems, wishlistItems.lastSeenScanId);
-          await m.addColumn(wishlistItems, wishlistItems.deletedAt);
+          await _addColumn(
+            m,
+            seriesSubscriptions,
+            seriesSubscriptions.deletedAt,
+          );
+          await _addColumn(m, wishlistItems, wishlistItems.localId);
+          await _addColumn(m, wishlistItems, wishlistItems.remoteModified);
+          await _addColumn(m, wishlistItems, wishlistItems.lastSeenScanId);
+          await _addColumn(m, wishlistItems, wishlistItems.deletedAt);
           await m.createTable(outboxOperations);
           await m.createTable(syncCursors);
           await m.createTable(syncJobs);
           await m.createTable(syncLeases);
           await m.createTable(remoteCacheEntries);
           await m.createTable(syncConflicts);
-          await m.createIndex(idxOutboxReady);
-          await m.createIndex(idxOutboxEntity);
-          await m.createIndex(idxSyncJobsDue);
-          await m.createIndex(idxRemoteCacheExpiry);
-          await m.createIndex(idxSyncConflictsOpen);
+          await _createIndex(m, idxOutboxReady);
+          await _createIndex(m, idxOutboxEntity);
+          await _createIndex(m, idxSyncJobsDue);
+          await _createIndex(m, idxRemoteCacheExpiry);
+          await _createIndex(m, idxSyncConflictsOpen);
           await _backfillV20LocalIdentifiers();
           await _backfillV20OutboxAndCursors();
         }
@@ -271,21 +288,43 @@ class AppDatabase extends _$AppDatabase {
         if (from < 22) {
           await _addFormatsToSeriesNames();
         }
+        if (from < 13) {
+          // Up to 1.3.5 nothing was sent to Metron. Without this, the first
+          // sync would take the whole library for deleted there.
+          await queueUnsentLibrary(this);
+        }
       },
     );
   }
 
+  /// Adds a column unless it is there already: [Migrator.createTable] makes
+  /// tables as they are today, and an update that failed halfway starts again
+  /// from the beginning.
+  Future<void> _addColumn(
+    Migrator m,
+    TableInfo<Table, dynamic> table,
+    GeneratedColumn<Object> column,
+  ) async {
+    final rows = await customSelect(
+      "PRAGMA table_info(${table.actualTableName})",
+    ).get();
+    if (rows.any((row) => row.read<String>("name") == column.name)) return;
+    await m.addColumn(table, column);
+  }
+
+  Future<void> _createIndex(Migrator m, Index index) async {
+    await customStatement("DROP INDEX IF EXISTS ${index.entityName}");
+    await m.createIndex(index);
+  }
+
   Future<void> _backfillReadingListItemTimestamps() async {
-    final lists = await (select(readingLists)).get();
-    final listUpdatedAt = {for (final l in lists) l.id: l.updatedAt};
-    final fallback = DateTime.now().toUtc().toIso8601String();
-    final items = await (select(readingListItems)).get();
-    for (final item in items) {
-      final ts = listUpdatedAt[item.listId] ?? fallback;
-      await (update(
-        readingListItems,
-      )..where((t) => t.id.equals(item.id))).write(
-        ReadingListItemsCompanion(createdAt: Value(ts), updatedAt: Value(ts)),
+    final now = DateTime.now().toUtc().toIso8601String();
+    for (final column in ["created_at", "updated_at"]) {
+      // Not with the tables of today, which have columns that come later.
+      await customStatement(
+        "UPDATE reading_list_items SET $column = COALESCE((SELECT updated_at "
+        "FROM reading_lists l WHERE l.id = reading_list_items.list_id), ?)",
+        [now],
       );
     }
   }
@@ -360,7 +399,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _migrateWishlistFromLibraryItems() async {
     final wishlistRows = await customSelect(
       "SELECT li.*, ms.name AS series_name, ms.volume, ms.year_began, "
-      "mi.issue_number "
+      "mi.number AS issue_number "
       "FROM library_items li "
       "LEFT JOIN metron_series ms ON ms.id = li.metron_series_id "
       "LEFT JOIN metron_issues mi ON mi.id = li.metron_issue_id "

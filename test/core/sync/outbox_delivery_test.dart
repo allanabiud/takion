@@ -503,6 +503,49 @@ void main() {
       expect(await queueUnsentLibrary(db), 0);
     });
 
+    test("sends reads with their date, also of comics not owned", () async {
+      await db.libraryItemDao.upsert(
+        LibraryItemsCompanion.insert(
+          id: "lib-7",
+          userId: "local-user",
+          metronIssueId: 7,
+          metronSeriesId: 5,
+          ownershipStatus: "not_owned",
+          isRead: true,
+          format: "print",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+        ),
+      );
+      await db
+          .into(db.libraryReadLogs)
+          .insert(
+            LibraryReadLogsCompanion.insert(
+              id: "log",
+              userId: "local-user",
+              collectionItemId: "lib-7",
+              readAt: "2025-03-04T12:00:00.000Z",
+              createdAt: "2025-03-04T12:00:00.000Z",
+            ),
+          );
+
+      expect(await queueUnsentLibrary(db), 1);
+      // A sync before it was sent must not remove it.
+      expect(await db.libraryItemDao.reconcileMissingFromScan("scan"), 0);
+      await drain();
+
+      expect(requests.single.path, "collection/scrobble/");
+      expect(
+        (requests.single.data! as Map)["date_read"],
+        "2025-03-04T12:00:00.000Z",
+      );
+      final item = (await libraryItem())!;
+      expect(item.isRead, isTrue);
+      expect(item.ownershipStatus, "not_owned");
+      expect(item.metronCollectionId, 900);
+      expect(await queueUnsentLibrary(db), 0);
+    });
+
     test("does not include what came from Metron", () async {
       await seedSyncedItem();
       expect(await queueUnsentLibrary(db), 0);
