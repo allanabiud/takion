@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Group My pulls, weekly releases, New #1s and final order cutoffs by publisher from their sort button, and fold away the publishers you skip.
 - Show any list of comics or series as covers or as a list, with the button beside its sort. Each page remembers your choice, and reading lists have it too.
+- Tap a database ID on a details page to open that page on Metron, Comic Vine or the GCD. Hold it to copy the number.
 
 ### Changed
 

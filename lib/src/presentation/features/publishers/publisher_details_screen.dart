@@ -127,7 +127,9 @@ class _PublisherDetailsScreenState extends ConsumerState<PublisherDetailsScreen>
     }
     yield DetailSection(
       child: DatabaseIdsSection(
+        entity: DatabaseEntity.publisher,
         metronId: details.id,
+        metronUrl: details.resourceUrl,
         comicVineId: details.cvId,
         gcdId: details.gcdId,
         modifiedAt: details.modified,

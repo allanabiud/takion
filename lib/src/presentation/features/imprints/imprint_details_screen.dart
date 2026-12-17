@@ -114,7 +114,9 @@ class _ImprintDetailsScreenState extends ConsumerState<ImprintDetailsScreen>
     }
     yield DetailSection(
       child: DatabaseIdsSection(
+        entity: DatabaseEntity.imprint,
         metronId: details.id,
+        metronUrl: details.resourceUrl,
         comicVineId: details.cvId,
         gcdId: details.gcdId,
         modifiedAt: details.modified,

@@ -323,7 +323,9 @@ class IssueAboutContent extends StatelessWidget {
           ),
         DetailSection(
           child: DatabaseIdsSection(
+            entity: DatabaseEntity.issue,
             metronId: issue.id,
+            metronUrl: issue.resourceUrl,
             comicVineId: issue.cvId,
             gcdId: issue.gcdId,
             modifiedAt: issue.modified,

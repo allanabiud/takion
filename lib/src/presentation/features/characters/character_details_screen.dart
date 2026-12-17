@@ -255,7 +255,9 @@ class _CharacterDetailsScreenState extends ConsumerState<CharacterDetailsScreen>
             ),
           DetailSection(
             child: DatabaseIdsSection(
+              entity: DatabaseEntity.character,
               metronId: data.id,
+              metronUrl: data.resourceUrl,
               comicVineId: data.cvId,
               gcdId: data.gcdId,
               modifiedAt: data.modified,

@@ -163,7 +163,9 @@ class _ArcDetailsScreenState extends ConsumerState<ArcDetailsScreen>
     }
     yield DetailSection(
       child: DatabaseIdsSection(
+        entity: DatabaseEntity.arc,
         metronId: details.id,
+        metronUrl: details.resourceUrl,
         comicVineId: details.cvId,
         gcdId: details.gcdId,
         modifiedAt: details.modified,

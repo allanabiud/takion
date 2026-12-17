@@ -1,5 +1,8 @@
+import "dart:async";
+
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
+import "package:url_launcher/url_launcher.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
@@ -17,6 +20,7 @@ class DetailPropertyItem {
     this.icon,
     this.onTap,
     this.isCopyable = false,
+    this.link,
     this.isWide = false,
     this.tone = DetailTone.plain,
   });
@@ -32,6 +36,9 @@ class DetailPropertyItem {
 
   /// Tapping copies the value.
   final bool isCopyable;
+
+  /// A page on the web that tapping opens. Holding copies the value instead.
+  final Uri? link;
 
   /// For values too long to share a line, such as barcodes.
   final bool isWide;
@@ -125,6 +132,13 @@ class _FactTile extends StatelessWidget {
     TakionAlerts.copiedToClipboard(context, item.label);
   }
 
+  Future<void> _open(BuildContext context, Uri link) async {
+    final opened = await launchUrl(link, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      TakionAlerts.couldNotOpenInBrowser(context, item.label);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -149,7 +163,14 @@ class _FactTile extends StatelessWidget {
         colors.onErrorContainer,
       ),
     };
-    final onTap = item.onTap ?? (item.isCopyable ? () => _copy(context) : null);
+    final link = item.link;
+    final onTap =
+        item.onTap ??
+        (link != null
+            ? () => unawaited(_open(context, link))
+            : item.isCopyable
+            ? () => _copy(context)
+            : null);
 
     return Material(
       color: fill,
@@ -157,6 +178,7 @@ class _FactTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: link != null ? () => _copy(context) : null,
         child: SpacedPadding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
@@ -192,10 +214,16 @@ class _FactTile extends StatelessWidget {
                 Icon(
                   item.onTap != null
                       ? Icons.chevron_right
+                      : link != null
+                      ? Icons.open_in_new
                       : Icons.copy_outlined,
                   size: item.onTap != null ? 20 : 16,
                   color: quietInk,
-                  semanticLabel: item.onTap == null ? "Copy" : null,
+                  semanticLabel: item.onTap != null
+                      ? null
+                      : link != null
+                      ? "Open on ${item.label}"
+                      : "Copy",
                 ),
               ],
             ],

@@ -130,7 +130,9 @@ class _CreatorDetailsScreenState extends ConsumerState<CreatorDetailsScreen>
     }
     yield DetailSection(
       child: DatabaseIdsSection(
+        entity: DatabaseEntity.creator,
         metronId: details.id,
+        metronUrl: details.resourceUrl,
         comicVineId: details.cvId,
         gcdId: details.gcdId,
         modifiedAt: details.modified,

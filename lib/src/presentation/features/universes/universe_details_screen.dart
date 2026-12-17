@@ -104,7 +104,9 @@ class _UniverseDetailsScreenState extends ConsumerState<UniverseDetailsScreen>
     }
     yield DetailSection(
       child: DatabaseIdsSection(
+        entity: DatabaseEntity.universe,
         metronId: details.id,
+        metronUrl: details.resourceUrl,
         gcdId: details.gcdId,
         modifiedAt: details.modified,
       ),

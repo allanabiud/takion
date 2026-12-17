@@ -142,7 +142,9 @@ class _TeamDetailsScreenState extends ConsumerState<TeamDetailsScreen>
     }
     yield DetailSection(
       child: DatabaseIdsSection(
+        entity: DatabaseEntity.team,
         metronId: details.id,
+        metronUrl: details.resourceUrl,
         comicVineId: details.cvId,
         gcdId: details.gcdId,
         modifiedAt: details.modified,

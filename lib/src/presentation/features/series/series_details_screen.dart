@@ -309,7 +309,9 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
               ),
             DetailSection(
               child: DatabaseIdsSection(
+                entity: DatabaseEntity.series,
                 metronId: d.id,
+                metronUrl: d.resourceUrl,
                 comicVineId: d.cvId,
                 gcdId: d.gcdId,
                 modifiedAt: d.modified,
