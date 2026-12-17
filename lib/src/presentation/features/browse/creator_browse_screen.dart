@@ -15,6 +15,7 @@ class CreatorBrowseScreen extends StatelessWidget {
       title: "Browse creators",
       provider: creatorBrowseProvider.call,
       emptyMessage: "No creators found.",
+      skeleton: const RowsSkeleton(image: RowSkeletonImage.circle),
       emptyIcon: Icons.search_off,
       itemBuilder: (context, item, index, total) => PersonListTile(
         creatorId: item.id,

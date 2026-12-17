@@ -13,6 +13,7 @@ import "package:takion/src/core/notifications/notification_settings_provider.dar
 import "package:takion/src/core/session/session_coordinator.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/core/router/app_router.dart";
+import "package:takion/src/core/router/page_visits.dart";
 import "package:takion/src/core/router/app_router.gr.dart"
     show AuthorizeMetronRoute, MyPullsRoute, OnboardingRoute;
 import "package:takion/src/core/router/auth_guard.dart";
@@ -78,6 +79,8 @@ class _TakionAppState extends ConsumerState<TakionApp>
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      // Reads which lists show covers before the first list is opened.
+      ref.read(listLayoutProvider);
       final coordinator = ref.read(sessionCoordinatorProvider);
       final status = await coordinator.validateMetronConnectionIfNeeded();
       if (!mounted) return;
@@ -206,7 +209,10 @@ class _TakionAppState extends ConsumerState<TakionApp>
       themeMode: themeSettings.themeMode,
       debugShowCheckedModeBanner: false,
       routerConfig: _appRouter.config(
-        navigatorObservers: () => [TalkerRouteObserver(talker)],
+        navigatorObservers: () => [
+          TalkerRouteObserver(talker),
+          MainScreenReturnObserver(),
+        ],
       ),
       builder: (context, child) {
         return AnnotatedRegion<SystemUiOverlayStyle>(

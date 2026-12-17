@@ -4,6 +4,7 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/browse/providers/browse_providers.dart";
 import "package:takion/src/presentation/shared/pages/browse_paged_list_screen.dart";
 import "package:takion/src/presentation/shared/widgets/list_search_field.dart";
+import "package:takion/src/presentation/shared/widgets/paging.dart";
 
 /// Everything Metron has of one kind, with a field to find one by name.
 class GenericBrowseScreen<T> extends ConsumerStatefulWidget {
@@ -14,6 +15,7 @@ class GenericBrowseScreen<T> extends ConsumerStatefulWidget {
     required this.itemBuilder,
     required this.emptyMessage,
     required this.emptyIcon,
+    this.skeleton = const RowsSkeleton(),
   });
 
   final String title;
@@ -25,6 +27,9 @@ class GenericBrowseScreen<T> extends ConsumerStatefulWidget {
   itemBuilder;
   final String emptyMessage;
   final IconData emptyIcon;
+
+  /// Stands in for the rows while the first page loads.
+  final Widget skeleton;
 
   @override
   ConsumerState<GenericBrowseScreen<T>> createState() =>
@@ -45,6 +50,7 @@ class _GenericBrowseScreenState<T>
       onPage: (page) => setState(() => _args = (name: _args.name, page: page)),
       emptyMessage: widget.emptyMessage,
       emptyIcon: widget.emptyIcon,
+      skeleton: widget.skeleton,
       header: ListSearchField(
         hint: "Filter by name",
         onChanged: (name) => setState(() => _args = (name: name, page: 1)),

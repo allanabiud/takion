@@ -15,6 +15,7 @@ class OnboardingPageScaffold extends StatelessWidget {
     super.key,
     this.hero,
     this.wall,
+    this.logo,
     required this.title,
     this.subtitle,
     this.content,
@@ -28,6 +29,9 @@ class OnboardingPageScaffold extends StatelessWidget {
 
   /// In place of [hero], reaching up to the edges of the screen.
   final Widget? wall;
+
+  /// Above the title, at its start, over the bottom of [wall] or [hero].
+  final Widget? logo;
   final InlineSpan title;
   final String? subtitle;
   final Widget? content;
@@ -52,6 +56,22 @@ class OnboardingPageScaffold extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Takes no room: it sits on the fade at the bottom of the
+              // picture, which stays where it is without it.
+              if (logo case final logo?)
+                SizedBox(
+                  height: 0,
+                  child: OverflowBox(
+                    minWidth: 0,
+                    minHeight: 0,
+                    maxHeight: double.infinity,
+                    alignment: AlignmentDirectional.bottomStart,
+                    child: SpacedPadding(
+                      padding: const EdgeInsets.only(left: 24),
+                      child: logo,
+                    ),
+                  ),
+                ),
               SpacedPadding(
                 padding: EdgeInsets.fromLTRB(
                   24,
@@ -228,6 +248,35 @@ class OnboardingStar extends StatelessWidget {
     height: size,
     colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
   );
+}
+
+/// The app's icon: its star on a rounded square, in the theme's colors.
+class OnboardingAppIcon extends StatelessWidget {
+  const OnboardingAppIcon({super.key, this.size = 56});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: "Takion",
+      image: true,
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colors.primaryContainer,
+          borderRadius: BorderRadius.circular(size * 0.3),
+        ),
+        child: OnboardingStar(
+          size: size * 0.62,
+          color: colors.onPrimaryContainer,
+        ),
+      ),
+    );
+  }
 }
 
 /// A large picture for a panel: an icon or the star in a rounded square.

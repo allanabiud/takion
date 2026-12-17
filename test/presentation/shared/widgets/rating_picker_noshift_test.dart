@@ -65,4 +65,32 @@ void main() {
     await tester.tap(find.byIcon(Icons.do_not_disturb_on_outlined));
     expect(resetCount, 1);
   });
+
+  testWidgets("the reset button stays clear of the stars on a narrow phone", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 300,
+              child: RatingPicker(
+                selectedRating: 3,
+                enabled: true,
+                onChanged: (_) {},
+                onReset: () {},
+                iconSize: 40,
+                starGap: 8,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final reset = tester.getRect(find.byIcon(Icons.do_not_disturb_on_outlined));
+    final firstStar = tester.getRect(find.byIcon(Icons.star).first);
+    expect(reset.right, lessThanOrEqualTo(firstStar.left));
+    expect(tester.takeException(), isNull);
+  });
 }

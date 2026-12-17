@@ -5,6 +5,7 @@ import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/data/common/drift/daos/shelf_dao.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
+import "package:takion/src/presentation/features/series/widgets/series_grid.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -88,7 +89,6 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
       ),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: viewAsync.when(
-        // Keeps the list in place while it updates.
         skipLoadingOnReload: true,
         loading: () => const RowsSkeleton(),
         error: (error, _) => const AsyncStatePanel.error(
@@ -97,7 +97,7 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
         data: (view) {
           final filtered = view.series;
           if (filtered.isEmpty) {
-            return RefreshIndicator(
+            return ExpressiveRefreshIndicator(
               onRefresh: () async =>
                   ref.invalidate(shelfSeriesProvider(Shelf.unrated)),
               child: const CustomScrollView(
@@ -115,7 +115,7 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
             );
           }
 
-          return RefreshIndicator(
+          return ExpressiveRefreshIndicator(
             onRefresh: () async =>
                 ref.invalidate(shelfSeriesProvider(Shelf.unrated)),
             child: CustomScrollView(
@@ -134,26 +134,48 @@ class _UnratedScreenState extends ConsumerState<UnratedScreen> {
                       SortPreferenceContext.libraryUnrated,
                       contentSortLabel,
                     ),
+                    layoutKey: ListLayoutKeys.of(
+                      SortPreferenceContext.libraryUnrated,
+                    ),
                   ),
                 ),
-                SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final summary = filtered[index];
-                    return SeriesListTile(
-                      series: summary,
-                      tally: SeriesTally.unrated(view.counts[summary.id]!),
-                      isFirst: index == 0,
-                      isLast: index == filtered.length - 1,
-                      onTap: () => context.pushRoute(
-                        SeriesIssuesRoute(
-                          seriesId: summary.id,
-                          initialFilter: "unrated",
-                          seriesName: summary.name,
+                if (ref.watch(
+                  listAsCoversProvider(
+                    ListLayoutKeys.of(SortPreferenceContext.libraryUnrated),
+                  ),
+                )) ...[
+                  SliverSeriesGrid(
+                    series: filtered,
+                    tallyFor: (summary) =>
+                        SeriesTally.unrated(view.counts[summary.id]!),
+                    onTap: (summary) =>
+                        () => context.pushRoute(
+                          SeriesIssuesRoute(
+                            seriesId: summary.id,
+                            initialFilter: "unrated",
+                            seriesName: summary.name,
+                          ),
                         ),
-                      ),
-                    );
-                  }, childCount: filtered.length),
-                ),
+                  ),
+                ] else
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final summary = filtered[index];
+                      return SeriesListTile(
+                        series: summary,
+                        tally: SeriesTally.unrated(view.counts[summary.id]!),
+                        isFirst: index == 0,
+                        isLast: index == filtered.length - 1,
+                        onTap: () => context.pushRoute(
+                          SeriesIssuesRoute(
+                            seriesId: summary.id,
+                            initialFilter: "unrated",
+                            seriesName: summary.name,
+                          ),
+                        ),
+                      );
+                    }, childCount: filtered.length),
+                  ),
               ],
             ),
           );

@@ -39,7 +39,6 @@ enum SyncInterval {
       case "days7":
         return SyncInterval.days7;
       default:
-        // Weekly automatic backup is the mission default (plan §6).
         return SyncInterval.days7;
     }
   }

@@ -15,6 +15,7 @@ class ArcBrowseScreen extends StatelessWidget {
       title: "Browse story arcs",
       provider: arcBrowseProvider.call,
       emptyMessage: "No story arcs found.",
+      skeleton: const RowsSkeleton(image: RowSkeletonImage.square),
       emptyIcon: Icons.search_off,
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "arc",

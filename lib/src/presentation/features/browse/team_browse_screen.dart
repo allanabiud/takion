@@ -15,6 +15,7 @@ class TeamBrowseScreen extends StatelessWidget {
       title: "Browse teams",
       provider: teamBrowseProvider.call,
       emptyMessage: "No teams found.",
+      skeleton: const RowsSkeleton(image: RowSkeletonImage.square),
       emptyIcon: Icons.search_off,
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "team",

@@ -27,6 +27,7 @@ class CatalogListScreen<T> extends ConsumerStatefulWidget {
     required this.emptyIcon,
     required this.unit,
     this.pluralUnit,
+    this.gridBuilder,
   });
 
   final String title;
@@ -41,6 +42,9 @@ class CatalogListScreen<T> extends ConsumerStatefulWidget {
   final IconData emptyIcon;
   final String unit;
   final String? pluralUnit;
+
+  /// The items as covers, which adds the button to switch to them.
+  final Widget Function(List<T> items)? gridBuilder;
 
   @override
   ConsumerState<CatalogListScreen<T>> createState() =>
@@ -111,7 +115,7 @@ class _CatalogListScreenState<T> extends ConsumerState<CatalogListScreen<T>> {
         bottom: AppBarLoadingLine(isLoading: isLoading && page != null),
       ),
       floatingActionButton: ScrollToTopFab(controller: _scrollController),
-      body: RefreshIndicator(
+      body: ExpressiveRefreshIndicator(
         onRefresh: _refresh,
         child: pageAsync.hasError && !isLoading && !pageAsync.hasValue
             ? AsyncStatePanel.fromFailure(
@@ -141,6 +145,9 @@ class _CatalogListScreenState<T> extends ConsumerState<CatalogListScreen<T>> {
     required bool isLoading,
   }) {
     final results = widget.sortItems(page.results, sortOption);
+    final gridBuilder = widget.gridBuilder;
+    final layoutKey = ListLayoutKeys.of(widget.sortContext);
+    final asCovers = ref.watch(listAsCoversProvider(layoutKey));
     return CustomScrollView(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -163,6 +170,7 @@ class _CatalogListScreenState<T> extends ConsumerState<CatalogListScreen<T>> {
                 widget.sortContext,
                 contentSortLabel,
               ),
+              layoutKey: gridBuilder == null ? null : layoutKey,
             ),
           ),
         ),
@@ -178,14 +186,16 @@ class _CatalogListScreenState<T> extends ConsumerState<CatalogListScreen<T>> {
         else
           SliverStale(
             isStale: isLoading,
-            sliver: SliverList.builder(
-              itemCount: results.length,
-              itemBuilder: (context, index) => widget.tileBuilder(
-                results[index],
-                isFirst: index == 0,
-                isLast: index == results.length - 1,
-              ),
-            ),
+            sliver: gridBuilder != null && asCovers
+                ? gridBuilder(results)
+                : SliverList.builder(
+                    itemCount: results.length,
+                    itemBuilder: (context, index) => widget.tileBuilder(
+                      results[index],
+                      isFirst: index == 0,
+                      isLast: index == results.length - 1,
+                    ),
+                  ),
           ),
         const SliverDockSpace(),
       ],

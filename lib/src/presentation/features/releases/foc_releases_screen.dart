@@ -19,6 +19,7 @@ class FocReleasesScreen extends ConsumerWidget {
       sortContext: SortPreferenceContext.releasesFoc,
       emptyMessage: "No final order cutoffs this week.",
       emptyIcon: Icons.event_note_outlined,
+      isFoc: true,
       onRefresh: () => ref.refresh(provider.future),
     );
   }

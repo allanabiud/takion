@@ -2,6 +2,7 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_grid.dart";
 import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/continue_reading_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -18,6 +19,10 @@ class ContinueReadingScreen extends ConsumerStatefulWidget {
 }
 
 class _ContinueReadingScreenState extends ConsumerState<ContinueReadingScreen> {
+  static final _layoutKey = ListLayoutKeys.of(
+    SortPreferenceContext.continueReading,
+  );
+
   late final ScrollController _scrollController;
 
   @override
@@ -77,18 +82,24 @@ class _ContinueReadingScreenState extends ConsumerState<ContinueReadingScreen> {
                     SortPreferenceContext.continueReading,
                     contentSortLabel,
                   ),
+                  layoutKey: _layoutKey,
                 ),
               ),
-              SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  final item = sortedItems[index];
-                  return IssueListTile(
-                    issue: item.issue,
-                    isFirst: index == 0,
-                    isLast: index == sortedItems.length - 1,
-                  );
-                }, childCount: sortedItems.length),
-              ),
+              if (ref.watch(listAsCoversProvider(_layoutKey)))
+                SliverIssueGrid(
+                  issues: [for (final item in sortedItems) item.issue],
+                )
+              else
+                SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final item = sortedItems[index];
+                    return IssueListTile(
+                      issue: item.issue,
+                      isFirst: index == 0,
+                      isLast: index == sortedItems.length - 1,
+                    );
+                  }, childCount: sortedItems.length),
+                ),
             ],
           );
         },

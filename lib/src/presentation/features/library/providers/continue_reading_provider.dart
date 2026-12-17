@@ -105,7 +105,6 @@ Future<IssueList?> _findNextUnreadIssueForSeries(
 
   final db = ref.read(driftDatabaseProvider);
 
-  // 1. Try local SQLite query first (sub-5ms)
   try {
     final localIssues =
         await (db.select(db.metronIssues)
@@ -177,7 +176,7 @@ Future<IssueList?> _findNextUnreadIssueForSeries(
     );
   }
 
-  // 2. Ask Metron about a few series that are not complete on the device.
+  // Then ask Metron about a few series that are not complete on the device.
   if (!lookups.use()) return null;
   try {
     final repository = ref.read(metronRepositoryProvider);

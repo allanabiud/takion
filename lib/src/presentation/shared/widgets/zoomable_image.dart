@@ -123,7 +123,6 @@ class _ZoomableImageState extends State<ZoomableImage>
   }
 }
 
-/// Saves a picture to the phone's gallery.
 class SaveImageButton extends StatefulWidget {
   const SaveImageButton({
     super.key,

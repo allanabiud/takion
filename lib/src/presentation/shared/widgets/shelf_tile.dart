@@ -5,7 +5,8 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/animated_counter_text.dart";
-import "package:takion/src/presentation/shared/widgets/cover_fan.dart";
+import "package:takion/src/presentation/shared/widgets/cover_lean.dart";
+import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 
 /// A place to go, with what is in it.
@@ -16,23 +17,28 @@ class ShelfEntry {
     required this.covers,
     required this.onTap,
     this.count,
+    this.hasFailed = false,
   });
 
   final IconData icon;
   final String label;
 
-  /// Not shown until it is known.
+  /// Null until it is known, when a gap of its size stands in for it.
   final int? count;
 
   /// Null until they are known, and empty when there is nothing to show.
   final List<String>? covers;
   final VoidCallback onTap;
 
-  bool get isPlain => covers?.isEmpty ?? false;
+  /// What is in it could not be loaded: a dash for its number, no covers.
+  final bool hasFailed;
+
+  bool get isPlain => hasFailed || (covers?.isEmpty ?? false);
 }
 
 /// A [ShelfEntry] as a tile: its name, how many comics there are, and a few of
-/// their covers. Without covers it is only as high as its name.
+/// their covers leaning in beside them ([CoverLean]). Without covers it is
+/// only as high as its name.
 class ShelfTile extends StatelessWidget {
   const ShelfTile({
     super.key,
@@ -81,6 +87,24 @@ class ShelfTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final count = entry.count;
+    final spacing = AppSpacing.of(context);
+    final isPlain = entry.isPlain;
+    final content = isPlain
+        ? SpacedPadding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isWide ? 16 : 12,
+              vertical: 12,
+            ),
+            child: _buildName(context, count: count, showsCount: true),
+          )
+        : ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: isWide
+                  ? spacing.cover(84) + spacing.size(36)
+                  : spacing.cover(81) + spacing.size(34) + 36,
+            ),
+            child: isWide ? _buildWide(context) : _buildNarrow(context),
+          );
     return Semantics(
       button: true,
       label: count == null ? entry.label : "${entry.label}, $count",
@@ -90,70 +114,93 @@ class ShelfTile extends StatelessWidget {
         color: colors.surfaceContainer,
         borderRadius: corners ?? BorderRadius.circular(AppRadius.group),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            entry.onTap();
-          },
-          child: entry.isPlain
-              ? SpacedPadding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isWide ? 16 : 12,
-                    vertical: 12,
-                  ),
-                  child: _buildName(context, count: count),
-                )
-              : isWide
-              ? _buildWide(context)
-              : SpacedPadding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    spacing: AppSpacing.of(context).size(10),
-                    children: [
-                      _buildName(context, count: count),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: _buildFan(context, places: 3, cardWidth: 54),
-                      ),
-                    ],
-                  ),
+        child: Stack(
+          children: [
+            if (!isPlain)
+              Positioned.fill(
+                child: _buildCovers(
+                  context,
+                  places: isWide ? 4 : 3,
+                  cardWidth: isWide ? 80 : 62,
                 ),
+              ),
+            content,
+            // Above the covers, so a tap shows on them too.
+            Positioned.fill(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    entry.onTap();
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  /// The number and name on the side away from the covers.
   Widget _buildWide(BuildContext context) => SpacedPadding(
     padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
     child: Row(
-      spacing: 12,
       children: [
+        // Text keeps to the half the covers do not show in.
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (entry.count case final count?)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: AnimatedCounterText(
-                    value: count,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              _buildName(context),
-            ],
+            children: [_buildCount(context, entry.count), _buildName(context)],
           ),
         ),
-        _buildFan(context, places: 5, cardWidth: 54),
+        const Spacer(),
       ],
     ),
   );
 
-  Widget _buildName(BuildContext context, {int? count}) {
+  /// The name at the top and the number below it, with the covers in the
+  /// corner they leave.
+  Widget _buildNarrow(BuildContext context) => SpacedPadding(
+    padding: const EdgeInsets.all(12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _buildName(context),
+        // Clear of the covers, in the half they do not show in.
+        FractionallySizedBox(
+          widthFactor: 0.5,
+          alignment: AlignmentDirectional.centerStart,
+          child: _buildCount(context, entry.count),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildCount(BuildContext context, int? count) {
+    final style = Theme.of(
+      context,
+    ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700);
+    if (entry.hasFailed) return Text("–", style: style);
+    return FillIn(
+      isLoading: count == null,
+      placeholder: SkeletonLine(width: 48, style: style),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: AnimatedCounterText(value: count ?? 0, style: style),
+      ),
+    );
+  }
+
+  Widget _buildName(
+    BuildContext context, {
+    int? count,
+    bool showsCount = false,
+  }) {
     final theme = Theme.of(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 32),
@@ -174,11 +221,28 @@ class ShelfTile extends StatelessWidget {
               ),
             ),
           ),
-          if (count != null)
-            AnimatedCounterText(
-              value: count,
+          if (showsCount && entry.hasFailed)
+            Text(
+              "–",
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w700,
+              ),
+            )
+          else if (showsCount)
+            FillIn(
+              isLoading: count == null,
+              alignment: AlignmentDirectional.centerEnd,
+              placeholder: SkeletonLine(
+                width: 24,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: AnimatedCounterText(
+                value: count ?? 0,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
         ],
@@ -186,7 +250,7 @@ class ShelfTile extends StatelessWidget {
     );
   }
 
-  Widget _buildFan(
+  Widget _buildCovers(
     BuildContext context, {
     required int places,
     required double cardWidth,
@@ -196,15 +260,14 @@ class ShelfTile extends StatelessWidget {
     final cards = covers == null
         ? places
         : math.max(shown.length, math.min(entry.count ?? 0, places));
-    return CoverFan.urls(
+    return CoverLean.urls(
       // It opens once the covers are there.
       key: ValueKey(covers == null),
       // Comics whose covers are not stored have a blank card.
       urls: [...shown, for (var i = shown.length; i < cards; i++) null],
       cardWidth: AppSpacing.of(context).cover(cardWidth),
-      degrees: places > 3 ? 6 : 9,
-      step: places > 3 ? 0.46 : 0.55,
-      edgeColor: Theme.of(context).colorScheme.surfaceContainer,
+      shape: isWide ? CoverLeanShape.row : CoverLeanShape.corner,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       opens: covers != null,
     );
   }

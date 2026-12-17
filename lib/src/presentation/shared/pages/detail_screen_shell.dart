@@ -190,7 +190,14 @@ class DetailScreenShell<T> extends ConsumerWidget {
               child: CustomScrollView(
                 controller: scrollController,
                 slivers: [
-                  const SliverToBoxAdapter(child: DetailDragHandle()),
+                  // The header of the loaded page, with gaps in it.
+                  SliverToBoxAdapter(
+                    child: ShimmerWidget(
+                      child: DetailSheetHeader.loading(
+                        hasFavorite: toFavorite != null,
+                      ),
+                    ),
+                  ),
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: SpacedPadding(
@@ -209,42 +216,36 @@ class DetailScreenShell<T> extends ConsumerWidget {
     );
   }
 
+  /// The summary and details below the header, as lines of text.
   Widget _buildLoadingBody(BuildContext context) {
+    final theme = Theme.of(context);
+    final body = theme.textTheme.bodyMedium;
     return ShimmerWidget(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
         children: [
+          const VGap(20),
+          for (final width in const <double>[300, 280, 220])
+            SkeletonLine(width: width, style: body),
+          const VGap(20),
+          SkeletonLine(width: 90, style: theme.textTheme.titleMedium),
           const VGap(8),
-          const SkeletonBox(height: 22, width: 200, borderRadius: 4),
-          const VGap(36),
-          const SkeletonBox(
-            height: 14,
-            width: double.infinity,
-            borderRadius: 4,
-          ),
-          const VGap(8),
-          const SkeletonBox(height: 14, width: 240, borderRadius: 4),
-          const VGap(8),
-          const SkeletonBox(height: 14, width: 180, borderRadius: 4),
-          const VGap(24),
-          const SkeletonBox(height: 18, width: 100, borderRadius: 4),
-          const VGap(12),
-          ...List.generate(
-            3,
-            (_) => const SpacedPadding(
-              padding: EdgeInsets.only(bottom: 8),
+          for (final width in const <double>[140, 110, 160])
+            SpacedPadding(
+              padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
                   SizedBox(
-                    width: 80,
-                    child: SkeletonBox(height: 14, borderRadius: 4),
+                    width: 100,
+                    child: SkeletonLine(width: 70, style: body),
                   ),
-                  HGap(8),
-                  Expanded(child: SkeletonBox(height: 14, borderRadius: 4)),
+                  Flexible(
+                    child: SkeletonLine(width: width, style: body),
+                  ),
                 ],
               ),
             ),
-          ),
         ],
       ),
     );

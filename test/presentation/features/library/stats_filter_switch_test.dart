@@ -8,6 +8,7 @@ import "package:takion/src/presentation/features/library/providers/collection_st
 import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/features/library/providers/period_stats_provider.dart";
 import "package:takion/src/presentation/features/library/stats_screen.dart";
+import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/features/library/widgets/period_stats_sections.dart";
 import "package:takion/src/presentation/features/library/widgets/reading_goal_card.dart";
 import "package:takion/src/presentation/features/library/widgets/reading_week.dart";
@@ -103,6 +104,11 @@ Widget _app(Widget page) => ProviderScope(
     ),
     activeSubscriptionsProvider.overrideWith((ref) => Stream.value(const [])),
     readingGoalProvider.overrideWith(() => _FakeReadingGoalNotifier(null)),
+    // Covers of the top series, which never ask Metron here.
+    seriesCoverImageProvider.overrideWith((ref, id) => Stream.value(null)),
+    publisherImageStreamProvider.overrideWith((ref, id) => Stream.value(null)),
+    characterImageStreamProvider.overrideWith((ref, id) => Stream.value(null)),
+    creatorImageStreamProvider.overrideWith((ref, id) => Stream.value(null)),
   ],
   child: MaterialApp(home: page),
 );
@@ -123,7 +129,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_app(const StatsScreen()));
       await tester.pumpAndSettle();
-      expect(_totals(tester), [14, 14]);
+      expect(_totals(tester), [14]);
       expect(find.textContaining("last month"), findsOneWidget);
 
       for (final filter in [
@@ -136,21 +142,45 @@ void main() {
         await tester.pump();
         expect(find.byType(SkeletonBox), findsNothing);
         await tester.pumpAndSettle();
-        expect(_totals(tester), [_reads(filter), _reads(filter)]);
+        expect(_totals(tester), [_reads(filter)]);
         expect(tester.takeException(), isNull);
       }
+      // The library's tab follows the same period.
+      await tester.tap(find.text("Library"));
+      await tester.pumpAndSettle();
+      expect(_totals(tester), [_reads(LibraryFilter.allTime)]);
       expect(find.textContaining("Arrows compare"), findsNothing);
     });
 
-    testWidgets("rank what was read or what was collected", (tester) async {
+    testWidgets("rank what was read, and on the library's tab what was "
+        "collected", (tester) async {
       await tester.pumpWidget(_app(const StatsScreen()));
       await tester.pumpAndSettle();
       RankingSections shown() => tester.widget(find.byType(RankingSections));
       expect(shown().rankings, same(_rankings));
-      await tester.ensureVisible(find.text("Most collected"));
-      await tester.tap(find.text("Most collected"));
+      await tester.tap(find.text("Library"));
       await tester.pumpAndSettle();
       expect(shown().rankings, same(_collectedRankings));
+    });
+
+    testWidgets("fit both tabs at the largest text", (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_app(const StatsScreen()));
+      await tester.pumpAndSettle();
+      for (final tab in ["Reading", "Library"]) {
+        await tester.tap(find.text(tab).first);
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 12; i++) {
+          await tester.drag(find.byType(TabBarView), const Offset(0, -500));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
     });
 
     test("the streak lasts until the end of the next day", () {

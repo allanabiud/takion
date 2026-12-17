@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/expressive_refresh.dart";
 import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
 import "package:takion/src/presentation/shared/widgets/empty_content_state.dart";
 import "package:takion/src/presentation/shared/widgets/paging.dart";
@@ -60,7 +61,7 @@ class _PagedListScaffoldState extends State<PagedListScaffold> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       extendBody: true,
-      body: RefreshIndicator(
+      body: ExpressiveRefreshIndicator(
         onRefresh: widget.onRefresh,
         child: isEmpty && widget.isLoading
             ? const RowsSkeleton()

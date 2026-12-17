@@ -21,7 +21,6 @@ class PinnedListHeader extends StatelessWidget {
   }
 }
 
-/// [SliverPersistentHeaderDelegate] backing [PinnedListHeader].
 class PinnedListHeaderDelegate extends SliverPersistentHeaderDelegate {
   PinnedListHeaderDelegate({required this.child, this.isLoading = false});
 

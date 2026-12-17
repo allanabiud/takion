@@ -10,6 +10,7 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_log_view.dart";
 import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
 import "package:takion/src/presentation/features/library/providers/wishlist_sync_status_provider.dart";
+import "package:takion/src/presentation/features/series/widgets/series_grid.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -182,7 +183,6 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
     final syncStatuses = ref.watch(allWishlistSeriesSyncStatusesProvider);
 
     return viewAsync.when(
-      // Keeps the list in place while it updates.
       skipLoadingOnReload: true,
       loading: () => const RowsSkeleton(),
       error: (error, _) => const AsyncStatePanel.error(
@@ -191,7 +191,7 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
       data: (view) {
         final filtered = view.series;
         if (filtered.isEmpty) {
-          return RefreshIndicator(
+          return ExpressiveRefreshIndicator(
             onRefresh: () async =>
                 ref.invalidate(shelfSeriesProvider(Shelf.wishlist)),
             child: const CustomScrollView(
@@ -209,7 +209,7 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
           );
         }
 
-        return RefreshIndicator(
+        return ExpressiveRefreshIndicator(
           onRefresh: () async =>
               ref.invalidate(shelfSeriesProvider(Shelf.wishlist)),
           child: Stack(
@@ -230,30 +230,54 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
                         SortPreferenceContext.libraryWishlist,
                         contentSortLabel,
                       ),
+                      layoutKey: ListLayoutKeys.of(
+                        SortPreferenceContext.libraryWishlist,
+                      ),
                     ),
                   ),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final summary = filtered[index];
-                      final seriesSyncStatus = syncStatuses.value?[summary.id];
-                      return RepaintBoundary(
-                        child: SeriesListTile(
-                          series: summary,
-                          wishlistCount: view.counts[summary.id]?.count,
-                          isFirst: index == 0,
-                          isLast: index == filtered.length - 1,
-                          syncStatus: seriesSyncStatus,
-                          onTap: () => context.pushRoute(
+                  if (ref.watch(
+                    listAsCoversProvider(
+                      ListLayoutKeys.of(SortPreferenceContext.libraryWishlist),
+                    ),
+                  )) ...[
+                    SliverSeriesGrid(
+                      series: filtered,
+                      footerFor: (summary) => _WishlistCount(
+                        count: view.counts[summary.id]?.count ?? 0,
+                      ),
+                      onTap: (summary) =>
+                          () => context.pushRoute(
                             SeriesIssuesRoute(
                               seriesId: summary.id,
                               initialFilter: "wishlist",
                               seriesName: summary.name,
                             ),
                           ),
-                        ),
-                      );
-                    }, childCount: filtered.length),
-                  ),
+                    ),
+                  ] else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final summary = filtered[index];
+                        final seriesSyncStatus =
+                            syncStatuses.value?[summary.id];
+                        return RepaintBoundary(
+                          child: SeriesListTile(
+                            series: summary,
+                            wishlistCount: view.counts[summary.id]?.count,
+                            isFirst: index == 0,
+                            isLast: index == filtered.length - 1,
+                            syncStatus: seriesSyncStatus,
+                            onTap: () => context.pushRoute(
+                              SeriesIssuesRoute(
+                                seriesId: summary.id,
+                                initialFilter: "wishlist",
+                                seriesName: summary.name,
+                              ),
+                            ),
+                          ),
+                        );
+                      }, childCount: filtered.length),
+                    ),
                 ],
               ),
               Positioned(
@@ -265,6 +289,34 @@ class _WishlistBrowseTabState extends ConsumerState<_WishlistBrowseTab>
           ),
         );
       },
+    );
+  }
+}
+
+/// How many of a series' comics are on the wishlist, under its cover.
+class _WishlistCount extends StatelessWidget {
+  const _WishlistCount({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      spacing: 4,
+      children: [
+        Icon(Icons.turned_in_not, size: 18, color: theme.colorScheme.primary),
+        Expanded(
+          child: Text(
+            "$count on your wishlist",
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

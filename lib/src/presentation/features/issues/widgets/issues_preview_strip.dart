@@ -52,8 +52,9 @@ class IssuesPreviewStrip extends StatelessWidget {
         ),
         spacing: 8,
         itemCount: 4,
-        itemBuilder: (_, _) =>
-            ShimmerWidget(child: IssueCardSkeleton(hasName: series == null)),
+        itemBuilder: (_, _) => ShimmerWidget.gaps(
+          child: IssueCardSkeleton(hasName: series == null),
+        ),
       );
     }
     if (items.isEmpty) return const SizedBox.shrink();

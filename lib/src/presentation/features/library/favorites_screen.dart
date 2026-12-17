@@ -3,10 +3,13 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_grid.dart";
 import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
+import "package:takion/src/presentation/features/series/widgets/series_grid.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
+import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
@@ -84,18 +87,31 @@ class _FavoriteSeriesTab extends ConsumerWidget {
           );
         }
 
-        return ListView.builder(
+        const key = ListLayoutKeys.favoriteSeries;
+        return CustomScrollView(
           controller: controller,
-          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
-          itemCount: seriesList.length,
-          itemBuilder: (context, index) {
-            final series = seriesList[index];
-            return SeriesListTile(
-              series: series,
-              isFirst: index == 0,
-              isLast: index == seriesList.length - 1,
-            );
-          },
+          slivers: [
+            PinnedListHeader(
+              child: ListHeader(
+                count: seriesList.length,
+                unit: "series",
+                pluralUnit: "series",
+                layoutKey: key,
+              ),
+            ),
+            if (ref.watch(listAsCoversProvider(key)))
+              SliverSeriesGrid(series: seriesList)
+            else
+              SliverList.builder(
+                itemCount: seriesList.length,
+                itemBuilder: (context, index) => SeriesListTile(
+                  series: seriesList[index],
+                  isFirst: index == 0,
+                  isLast: index == seriesList.length - 1,
+                ),
+              ),
+            const SliverSpacedPadding(padding: EdgeInsets.only(bottom: 8)),
+          ],
         );
       },
       loading: () => const RowsSkeleton(),
@@ -125,18 +141,30 @@ class _FavoriteIssuesTab extends ConsumerWidget {
           );
         }
 
-        return ListView.builder(
+        const key = ListLayoutKeys.favoriteIssues;
+        return CustomScrollView(
           controller: controller,
-          padding: context.spaced(const EdgeInsets.symmetric(vertical: 8)),
-          itemCount: issuesList.length,
-          itemBuilder: (context, index) {
-            final issue = issuesList[index];
-            return IssueListTile(
-              issue: issue,
-              isFirst: index == 0,
-              isLast: index == issuesList.length - 1,
-            );
-          },
+          slivers: [
+            PinnedListHeader(
+              child: ListHeader(
+                count: issuesList.length,
+                unit: "issue",
+                layoutKey: key,
+              ),
+            ),
+            if (ref.watch(listAsCoversProvider(key)))
+              SliverIssueGrid(issues: issuesList)
+            else
+              SliverList.builder(
+                itemCount: issuesList.length,
+                itemBuilder: (context, index) => IssueListTile(
+                  issue: issuesList[index],
+                  isFirst: index == 0,
+                  isLast: index == issuesList.length - 1,
+                ),
+              ),
+            const SliverSpacedPadding(padding: EdgeInsets.only(bottom: 8)),
+          ],
         );
       },
       loading: () => const RowsSkeleton(),

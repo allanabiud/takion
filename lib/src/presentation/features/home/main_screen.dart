@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "package:package_info_plus/package_info_plus.dart";
 import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
+import "package:takion/src/core/router/page_visits.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
@@ -35,6 +36,12 @@ class MainScreenState extends ConsumerState<MainScreen>
   final _searchFocusNode = FocusNode();
 
   bool _overlayVisible = false;
+
+  /// See [PageVisits].
+  int _visits = 0;
+  int? _tab;
+
+  void _onReturn() => setState(() => _visits++);
 
   void openSearch() {
     if (_overlayVisible &&
@@ -87,6 +94,7 @@ class MainScreenState extends ConsumerState<MainScreen>
   @override
   void initState() {
     super.initState();
+    mainScreenReturns.addListener(_onReturn);
     _animController = AnimationController(vsync: this);
     _anim = CurvedAnimation(
       parent: _animController,
@@ -129,6 +137,7 @@ class MainScreenState extends ConsumerState<MainScreen>
 
   @override
   void dispose() {
+    mainScreenReturns.removeListener(_onReturn);
     _searchController.removeListener(_onSearchChanged);
     _animController.dispose();
     _anim.dispose();
@@ -149,6 +158,10 @@ class MainScreenState extends ConsumerState<MainScreen>
           FadeTransition(opacity: animation, child: child),
       builder: (context, child) {
         final tabsRouter = context.tabsRouter;
+        if (tabsRouter.activeIndex != _tab) {
+          _tab = tabsRouter.activeIndex;
+          _visits++;
+        }
         return PopScope(
           canPop: tabsRouter.activeIndex == 0,
           onPopInvokedWithResult: (didPop, _) {
@@ -172,7 +185,7 @@ class MainScreenState extends ConsumerState<MainScreen>
                 const SizedBox(width: 4),
               ],
             ),
-            body: child,
+            body: PageVisits(count: _visits, child: child),
             extendBody: true,
             bottomNavigationBar: FloatingNavBar(
               beside: DockButton(

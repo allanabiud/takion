@@ -9,6 +9,7 @@ import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/widgets/activity_log_view.dart";
 import "package:takion/src/presentation/features/library/providers/shelf_series_provider.dart";
+import "package:takion/src/presentation/features/series/widgets/series_grid.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/widgets/async_state_panel.dart";
@@ -204,7 +205,6 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
     );
 
     return viewAsync.when(
-      // Keeps the list in place while it updates.
       skipLoadingOnReload: true,
       loading: () => const RowsSkeleton(),
       error: (error, _) => const AsyncStatePanel.error(
@@ -213,7 +213,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
       data: (view) {
         final filtered = view.series;
         if (filtered.isEmpty) {
-          return RefreshIndicator(
+          return ExpressiveRefreshIndicator(
             onRefresh: () async =>
                 ref.invalidate(shelfSeriesProvider(Shelf.read)),
             child: const CustomScrollView(
@@ -237,7 +237,7 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
         final visible = filtered.sublist(0, visibleCount);
         final hasMore = visibleCount < filtered.length;
 
-        return RefreshIndicator(
+        return ExpressiveRefreshIndicator(
           onRefresh: () async =>
               ref.invalidate(shelfSeriesProvider(Shelf.read)),
           child: Stack(
@@ -258,43 +258,80 @@ class _ReadBrowseTabState extends ConsumerState<_ReadBrowseTab>
                         SortPreferenceContext.libraryRead,
                         contentSortLabel,
                       ),
+                      layoutKey: ListLayoutKeys.of(
+                        SortPreferenceContext.libraryRead,
+                      ),
                     ),
                   ),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        if (index >= visible.length) {
-                          return const SpacedPadding(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Center(
-                              child: SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: StarLoader(),
+                  if (ref.watch(
+                    listAsCoversProvider(
+                      ListLayoutKeys.of(SortPreferenceContext.libraryRead),
+                    ),
+                  )) ...[
+                    SliverSeriesGrid(
+                      series: visible,
+                      tallyFor: (summary) =>
+                          SeriesTally.read(view.counts[summary.id]!),
+                      onTap: (summary) =>
+                          () => context.pushRoute(
+                            SeriesIssuesRoute(
+                              seriesId: summary.id,
+                              initialFilter: "read",
+                              seriesName: summary.name,
+                            ),
+                          ),
+                    ),
+                    if (hasMore)
+                      const SliverToBoxAdapter(
+                        child: SpacedPadding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: StarLoader(),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ] else
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          if (index >= visible.length) {
+                            return const SpacedPadding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: StarLoader(),
+                                ),
+                              ),
+                            );
+                          }
+                          final summary = visible[index];
+                          return RepaintBoundary(
+                            child: SeriesListTile(
+                              series: summary,
+                              tally: SeriesTally.read(view.counts[summary.id]!),
+                              isFirst: index == 0,
+                              isLast: !hasMore && index == visible.length - 1,
+                              onTap: () => context.pushRoute(
+                                SeriesIssuesRoute(
+                                  seriesId: summary.id,
+                                  initialFilter: "read",
+                                  seriesName: summary.name,
+                                ),
                               ),
                             ),
                           );
-                        }
-                        final summary = visible[index];
-                        return RepaintBoundary(
-                          child: SeriesListTile(
-                            series: summary,
-                            tally: SeriesTally.read(view.counts[summary.id]!),
-                            isFirst: index == 0,
-                            isLast: !hasMore && index == visible.length - 1,
-                            onTap: () => context.pushRoute(
-                              SeriesIssuesRoute(
-                                seriesId: summary.id,
-                                initialFilter: "read",
-                                seriesName: summary.name,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                      childCount: hasMore ? visible.length + 1 : visible.length,
+                        },
+                        childCount: hasMore
+                            ? visible.length + 1
+                            : visible.length,
+                      ),
                     ),
-                  ),
                 ],
               ),
               Positioned(

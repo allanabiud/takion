@@ -46,7 +46,6 @@ void main() {
 
       await tester.pump();
 
-      // Must not display "Unknown"
       expect(find.text("Unknown"), findsNothing);
       expect(find.text("…"), findsNothing);
 

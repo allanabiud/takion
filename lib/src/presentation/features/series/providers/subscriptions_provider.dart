@@ -43,7 +43,6 @@ final subscribedSeriesIdsSetProvider = Provider.autoDispose<Set<int>>((ref) {
   );
 });
 
-/// A series the user is subscribed to.
 class SubscribedSeries {
   const SubscribedSeries({
     required this.series,

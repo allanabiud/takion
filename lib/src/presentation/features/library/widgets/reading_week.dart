@@ -68,38 +68,43 @@ class ReadingWeek extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  Semantics(
-                    label: "Streak of $streak days",
-                    excludeSemantics: true,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 4,
-                      children: [
-                        Icon(
-                          Icons.local_fire_department,
-                          size: title == null ? 32 : 24,
-                          color: streak == 0
-                              ? colors.onSurfaceVariant
-                              : colors.tertiary,
-                        ),
-                        Text(
-                          "$streak",
-                          style:
-                              (title == null
-                                      ? theme.textTheme.headlineMedium
-                                      : theme.textTheme.titleLarge)
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        if (title == null) ...[
-                          const SizedBox(width: 4),
-                          Text(
-                            streak == 1 ? "day streak" : "days in a row",
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+                  _flexibleUnlessTitled(
+                    hasTitle: title != null,
+                    child: Semantics(
+                      label: "Streak of $streak days",
+                      excludeSemantics: true,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department,
+                            size: title == null ? 32 : 24,
+                            color: streak == 0
+                                ? colors.onSurfaceVariant
+                                : colors.tertiary,
                           ),
+                          Text(
+                            "$streak",
+                            style:
+                                (title == null
+                                        ? theme.textTheme.headlineMedium
+                                        : theme.textTheme.titleLarge)
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          if (title == null) ...[
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                streak == 1 ? "day streak" : "days in a row",
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -190,3 +195,8 @@ class _Day extends StatelessWidget {
     );
   }
 }
+
+/// Beside a title the streak keeps its size and sits at the end. On its own
+/// it may wrap, which large text needs.
+Widget _flexibleUnlessTitled({required bool hasTitle, required Widget child}) =>
+    hasTitle ? child : Flexible(child: child);

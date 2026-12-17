@@ -15,6 +15,10 @@ class PublisherBrowseScreen extends StatelessWidget {
       title: "Browse publishers",
       provider: publisherBrowseProvider.call,
       emptyMessage: "No publishers found.",
+      skeleton: const RowsSkeleton(
+        image: RowSkeletonImage.square,
+        imageSize: 80,
+      ),
       emptyIcon: Icons.search_off,
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "publisher",

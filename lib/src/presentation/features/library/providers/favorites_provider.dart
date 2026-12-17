@@ -296,3 +296,17 @@ final isCreatorFavoriteProvider = StreamProvider.family<bool, int>((
       .watch(favoritesRepositoryProvider)
       .watchIsCreatorFavorite(creatorId);
 });
+
+/// How many favorites there are of every kind, or null until all are known.
+/// Only reads what is stored.
+final favoritesCountProvider = Provider<int?>((ref) {
+  final counts = [
+    ref.watch(favoriteSeriesListProvider).value?.length,
+    ref.watch(favoriteIssuesListProvider).value?.length,
+    ref.watch(favoriteReadingListsListProvider).value?.length,
+    ref.watch(favoriteCharactersListProvider).value?.length,
+    ref.watch(favoriteCreatorsListProvider).value?.length,
+  ];
+  if (counts.contains(null)) return null;
+  return counts.fold<int>(0, (sum, count) => sum + count!);
+});

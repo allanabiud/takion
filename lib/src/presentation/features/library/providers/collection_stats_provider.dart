@@ -23,7 +23,6 @@ final remoteCollectionStatsProvider =
       }
     });
 
-/// The totals of the library.
 final collectionStatsProvider = StreamProvider.autoDispose<CollectionStats>((
   ref,
 ) {

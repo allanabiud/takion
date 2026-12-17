@@ -338,7 +338,7 @@ Future<void> _applyBulkActions(
             );
           }
 
-          // Rated events intentionally not recorded per user requirement
+          // Ratings are left out of the activity log.
 
           cacheUpdates.add(
             MapEntry(

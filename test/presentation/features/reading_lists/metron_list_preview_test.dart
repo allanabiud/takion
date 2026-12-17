@@ -13,9 +13,9 @@ import "package:takion/src/presentation/features/reading_lists/providers/metron_
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_card.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_wall.dart";
 import "package:takion/src/presentation/features/series/providers/series_cover_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
-import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class _MockRepository extends Mock implements CatalogRepository {}
 
@@ -146,13 +146,15 @@ void main() {
     covers[13]!.add(null);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byType(EntityCover), findsNothing);
-    expect(find.byIcon(Icons.list_alt_outlined), findsOneWidget);
+    Finder wall(int covers) => find.byWidgetPredicate(
+      (widget) => widget is ReadingListWall && widget.covers.length == covers,
+    );
+    expect(wall(0), findsOneWidget);
 
     covers[13]!.add("https://example.com/3.jpg");
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byType(EntityCover), findsNWidgets(3));
+    expect(wall(3), findsOneWidget);
     verifyZeroInteractions(repository);
   });
 }

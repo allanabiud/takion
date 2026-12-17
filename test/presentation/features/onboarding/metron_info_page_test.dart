@@ -72,6 +72,8 @@ void main() {
           call.method == "Clipboard.getData" ? {"text": " token \n"} : null,
     );
     await pumpPage(tester);
+    await tester.ensureVisible(find.text("Paste"));
+    await tester.pumpAndSettle();
     await tester.tap(find.text("Paste"));
     await tester.pumpAndSettle();
 

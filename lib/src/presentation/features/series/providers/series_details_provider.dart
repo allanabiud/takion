@@ -3,6 +3,8 @@ import "dart:async";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/providers/providers.dart";
+import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
+import "package:takion/src/presentation/features/series/providers/all_series_issues_provider.dart";
 
 /// Exposes the complete series response instead of a reduced database row.
 final seriesDetailsProvider = FutureProvider.autoDispose
@@ -34,26 +36,43 @@ final seriesFullDetailsProvider = FutureProvider.autoDispose
       return series;
     });
 
-class SeriesMissingIssuesArgs {
-  const SeriesMissingIssuesArgs({required this.seriesId, this.page = 1});
-
-  final int seriesId;
-  final int page;
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is SeriesMissingIssuesArgs &&
-        other.seriesId == seriesId &&
-        other.page == page;
-  }
-
-  @override
-  int get hashCode => Object.hash(seriesId, page);
-}
-
-final seriesMissingIssuesProvider = FutureProvider.autoDispose
-    .family<MissingIssuesPage, SeriesMissingIssuesArgs>((ref, args) async {
-      final repository = ref.watch(collectionRepositoryProvider);
-      return repository.getMissingIssues(args.seriesId, page: args.page);
+/// The issues of a series that are not in the library, neither owned nor
+/// read, as [SeriesShelf] counts them. Worked out on the device from the
+/// series' stored issue list, rather than with Metron's list of missing
+/// issues, which is asked for again on each visit and goes by what Metron has.
+final seriesMissingIssuesProvider = Provider.autoDispose
+    .family<AsyncValue<List<IssueList>>, int>((ref, seriesId) {
+      final all = ref.watch(allSeriesIssuesProvider(seriesId));
+      final inLibrary = ref
+          .watch(seriesCollectionItemsProvider(seriesId))
+          .whenData(
+            (items) => {
+              for (final item in items)
+                if (item.issueId > 0 &&
+                    (item.isRead ||
+                        item.ownershipStatus == LibraryOwnershipStatus.owned))
+                  item.issueId,
+            },
+          );
+      return switch ((all, inLibrary)) {
+        (AsyncData(value: final issues), AsyncData(value: final known)) =>
+          AsyncData([
+            for (final issue in issues)
+              if (issue.id case final id? when !known.contains(id)) issue,
+          ]),
+        (AsyncError(:final error, :final stackTrace), _) ||
+        (
+          _,
+          AsyncError(:final error, :final stackTrace),
+        ) => AsyncError(error, stackTrace),
+        _ => const AsyncLoading(),
+      };
     });
+
+/// Reads every page of a series' issues from Metron again.
+Future<void> refreshAllSeriesIssues(WidgetRef ref, int seriesId) async {
+  await ref
+      .read(catalogRepositoryProvider)
+      .getAllSeriesIssues(seriesId, forceRefresh: true);
+  ref.invalidate(allSeriesIssuesProvider(seriesId));
+}

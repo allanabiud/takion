@@ -79,6 +79,17 @@ final syncSummaryProvider = Provider.autoDispose<SyncSummary>((ref) {
           : sync.currentPhase ?? "Syncing with Metron",
     );
   }
+  if (ref.watch(openedWaitUntilProvider) case final until?) {
+    final seconds = until.difference(DateTime.now()).inSeconds;
+    // A moment's wait needs no word.
+    if (seconds >= 3) {
+      return busy(
+        "Metron's limit",
+        "Metron takes 20 requests a minute. What you opened loads in about "
+            "$seconds seconds.",
+      );
+    }
+  }
   if (isBackingUp) return busy("Backing up", "Backing up to Google Drive");
   if (failed > 0) {
     return idle(

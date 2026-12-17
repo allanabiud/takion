@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/expressive_refresh.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/entities.dart";
@@ -50,7 +51,7 @@ class _ActivityLogViewState extends ConsumerState<ActivityLogView>
         }
         final groups = _cachedGroups ?? groupActivityEvents(events);
 
-        return RefreshIndicator(
+        return ExpressiveRefreshIndicator(
           onRefresh: () async =>
               ref.invalidate(recentActivityProvider(widget.typeFilter)),
           child: ListView.builder(

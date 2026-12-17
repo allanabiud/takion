@@ -35,7 +35,6 @@ void main() {
   test(
     "scrobble with addToCollection deletes any wishlist entry for that issue",
     () async {
-      // 1. Add issue 201 to wishlist
       await wishlistRepository.addToWishList(
         issueId: 201,
         seriesId: 10,
@@ -47,7 +46,6 @@ void main() {
       var wishlistItem = await wishlistRepository.getItemByIssueId(201);
       expect(wishlistItem, isNotNull);
 
-      // 2. Scrobble with addToCollection: true
       final controller = container.read(scrobbleIssueProvider(201).notifier);
       controller.setContext(
         const ScrobbleIssueContext(
@@ -64,11 +62,9 @@ void main() {
         rating: 5,
       );
 
-      // 3. Verify wishlist entry was removed
       wishlistItem = await wishlistRepository.getItemByIssueId(201);
       expect(wishlistItem, isNull);
 
-      // 4. Verify library item was created as owned
       final libItem = await libraryRepository.getItemByIssueId(201);
       expect(libItem, isNotNull);
       expect(libItem?.ownershipStatus, LibraryOwnershipStatus.owned);

@@ -26,3 +26,13 @@ class RateLimitNotifier extends Notifier<RateLimitState> {
 
 final rateLimitStatusProvider =
     NotifierProvider<RateLimitNotifier, RateLimitState>(RateLimitNotifier.new);
+
+/// Until when a page the user opened waits for Metron's limit of requests a
+/// minute, or null.
+final openedWaitUntilProvider = Provider.autoDispose<DateTime?>((ref) {
+  final notifier = ref.read(rateLimitInterceptorProvider).openedWaitUntil;
+  void listener() => ref.invalidateSelf();
+  notifier.addListener(listener);
+  ref.onDispose(() => notifier.removeListener(listener));
+  return notifier.value;
+});

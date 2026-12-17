@@ -102,7 +102,6 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         final targetIsRead =
             markAsRead ?? (dateRead != null || (existing?.isRead ?? false));
 
-        // Honor Auto-Collect on Read setting.
         var targetIsCollected = addToCollection ?? wasCollected;
         if (targetIsRead && !targetIsCollected) {
           final autoCollectSetting = ref

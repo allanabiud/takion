@@ -54,7 +54,6 @@ Map<int, IssueCollectionStatus> buildStatusMap({
 }) {
   final map = <int, IssueCollectionStatus>{};
 
-  // 1. Process library rows
   for (final row in libraryRows) {
     if (row.metronIssueId <= 0) continue;
     final isOwned = row.ownershipStatus == "owned";
@@ -69,7 +68,7 @@ Map<int, IssueCollectionStatus> buildStatusMap({
     );
   }
 
-  // 2. Process wishlist rows: preserve collection/read status if already present, but mark isWishlisted = true
+  // Wishlisted rows keep the collection and read status already found.
   for (final w in wishlistRows) {
     if (w.issueId <= 0) continue;
     final existing = map[w.issueId];

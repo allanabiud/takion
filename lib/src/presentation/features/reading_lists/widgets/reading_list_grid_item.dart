@@ -16,11 +16,15 @@ class ReadingListGridItem extends ConsumerWidget {
   final VoidCallback onTap;
   final bool isSelected;
 
+  /// Its place in a list in reading order, counted from 1.
+  final int? position;
+
   const ReadingListGridItem({
     super.key,
     required this.item,
     required this.onTap,
     this.isSelected = false,
+    this.position,
   });
 
   /// Three to a row, with room for names of two lines at any text size.
@@ -97,6 +101,13 @@ class ReadingListGridItem extends ConsumerWidget {
     );
   }
 
+  /// The label with its place in front, or null to keep the usual one.
+  String? _withPosition(String label) => switch (position) {
+    null => null,
+    final place when label.isEmpty => "$place",
+    final place => "$place · $label",
+  };
+
   Widget _buildCard(WidgetRef ref, Object? stored, {required bool isRead}) {
     final id = item.metronId;
     if (item.isSeries) {
@@ -115,6 +126,9 @@ class ReadingListGridItem extends ConsumerWidget {
         width: double.infinity,
         isRead: isRead,
         role: item.role,
+        label: _withPosition(
+          (details?.yearBegan ?? item.yearBegan)?.toString() ?? "",
+        ),
       );
     }
 
@@ -134,6 +148,7 @@ class ReadingListGridItem extends ConsumerWidget {
       seriesId: details?.series?.id ?? item.seriesId,
       seriesName: name,
       issueNumber: number,
+      label: _withPosition(number.isEmpty ? "" : "#$number"),
       onTap: onTap,
       width: double.infinity,
       isRead: isRead,

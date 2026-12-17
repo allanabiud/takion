@@ -207,6 +207,21 @@ final storedIssueCoverProvider = StreamProvider.autoDispose
           .distinct(),
     );
 
+/// The stored covers of several comics, keyed by their IDs joined with
+/// commas, so a list of them is one query rather than one for each.
+final storedIssueCoversProvider = StreamProvider.autoDispose
+    .family<Map<int, String>, String>(
+      (ref, ids) => ref
+          .watch(metronEntityDaoProvider)
+          .watchIssueCovers([
+            for (final id in ids.split(",")) ?int.tryParse(id),
+          ])
+          .distinct(_sameCovers),
+    );
+
+bool _sameCovers(Map<int, String> a, Map<int, String> b) =>
+    a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
+
 /// A comic and, when it is known, its series.
 typedef IssueCoverKey = ({int issueId, int? seriesId});
 

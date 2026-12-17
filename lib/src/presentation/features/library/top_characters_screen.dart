@@ -21,7 +21,7 @@ class TopCharactersScreen extends StatelessWidget {
           return TopEntityTile(
             index: index,
             entity: characters[index],
-            isCharacter: true,
+            kind: TopEntityKind.character,
             isLast: index == characters.length - 1,
           );
         },

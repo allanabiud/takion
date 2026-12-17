@@ -21,8 +21,9 @@ import "package:takion/src/presentation/shared/widgets/components.dart";
 
 const _gap = VGap(24);
 
-/// Everything the app counts: the totals of the whole library, the streak and
-/// goal, and then what was read and collected in a chosen period.
+/// Everything the app counts, in two tabs: reading (the week, goal, streak
+/// and what was read in a chosen period) and the library (its totals and what
+/// was collected in a chosen period).
 @RoutePage()
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key, this.day});
@@ -34,8 +35,11 @@ class StatsScreen extends ConsumerStatefulWidget {
   ConsumerState<StatsScreen> createState() => _StatsScreenState();
 }
 
-class _StatsScreenState extends ConsumerState<StatsScreen> {
-  final _scrollController = ScrollController();
+class _StatsScreenState extends ConsumerState<StatsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this)
+    ..addListener(_onTab);
+  final _scrollControllers = [ScrollController(), ScrollController()];
   LibraryFilter _filter = LibraryFilter.month;
 
   /// What is on screen. It stays until the next period has loaded, so that
@@ -57,9 +61,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     }
   }
 
+  /// The button back to the top belongs to the tab in view.
+  void _onTab() {
+    if (!_tabs.indexIsChanging) setState(() {});
+  }
+
   @override
   void dispose() {
-    _scrollController.dispose();
+    _tabs.dispose();
+    for (final controller in _scrollControllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -82,6 +94,20 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     }
     final shown = _shown;
     final recent = shown?.reading.recent.take(5).toList() ?? const [];
+    final hasFailed = readingAsync.hasError || collectionAsync.hasError;
+
+    final period = PeriodSelector(
+      selected: _filter,
+      onSelected: (filter) => setState(() => _filter = filter),
+    );
+    final List<Widget> waiting = hasFailed
+        ? const [
+            EmptyContentState(
+              icon: Icons.error_outline,
+              message: "Could not load your stats.",
+            ),
+          ]
+        : const [VGap(24), PeriodStatsSkeleton()];
 
     return Scaffold(
       appBar: AppBar(
@@ -94,22 +120,22 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 context.pushRoute(ShareStatsRoute(filter: _filter)),
           ),
         ],
+        bottom: ConnectedTabBar(
+          controller: _tabs,
+          labels: const ["Reading", "Library"],
+        ),
       ),
-      floatingActionButton: ScrollToTopFab(controller: _scrollController),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: SingleChildScrollView(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.only(
-            top: 8,
-            bottom: FloatingDock.bottomSpace(context) + 24,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      floatingActionButton: ScrollToTopFab(
+        key: ValueKey(_tabs.index),
+        controller: _scrollControllers[_tabs.index],
+      ),
+      body: TabBarView(
+        controller: _tabs,
+        children: [
+          _StatsTab(
+            controller: _scrollControllers[0],
+            onRefresh: _refresh,
             children: [
-              _WholeLibrary(longestStreak: shown?.reading.longestStreak),
-              _gap,
               const SpacedPadding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: ReadingWeek(),
@@ -119,17 +145,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               _gap,
               const StreakCalendarWidget(),
               _gap,
-              PeriodSelector(
-                selected: _filter,
-                onSelected: (filter) => setState(() => _filter = filter),
-              ),
+              period,
               if (shown != null) ...[
                 _Reading(filter: shown.filter, stats: shown.reading),
-                _Collecting(filter: shown.filter, stats: shown.collection),
-                _Rankings(
-                  read: shown.reading.rankings,
-                  collected: shown.collection.rankings,
-                ),
+                RankingSections(rankings: shown.reading.rankings),
                 if (recent.isNotEmpty)
                   StatsSection(
                     title: "Recently finished",
@@ -145,15 +164,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       ],
                     ),
                   ),
-              ] else if (readingAsync.hasError || collectionAsync.hasError)
-                const EmptyContentState(
-                  icon: Icons.error_outline,
-                  message: "Could not load your stats.",
-                )
-              else ...[
-                const VGap(24),
-                const PeriodStatsSkeleton(),
-              ],
+              ] else
+                ...waiting,
               _gap,
               TileGroup(
                 rows: [
@@ -170,10 +182,54 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ),
             ],
           ),
-        ),
+          _StatsTab(
+            controller: _scrollControllers[1],
+            onRefresh: _refresh,
+            children: [
+              const _WholeLibrary(),
+              _gap,
+              period,
+              if (shown != null) ...[
+                _Collecting(filter: shown.filter, stats: shown.collection),
+                RankingSections(rankings: shown.collection.rankings),
+              ] else
+                ...waiting,
+            ],
+          ),
+        ],
       ),
     );
   }
+}
+
+/// One tab of stats, which scrolls and refreshes on its own.
+class _StatsTab extends StatelessWidget {
+  const _StatsTab({
+    required this.controller,
+    required this.onRefresh,
+    required this.children,
+  });
+
+  final ScrollController controller;
+  final RefreshCallback onRefresh;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ExpressiveRefreshIndicator(
+    onRefresh: onRefresh,
+    child: SingleChildScrollView(
+      controller: controller,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: FloatingDock.bottomSpace(context) + 24,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
 }
 
 int? _change(int current, int? previous) =>
@@ -360,54 +416,9 @@ class _Collecting extends StatelessWidget {
   }
 }
 
-/// The tops of the period, for what was read or for what was collected.
-class _Rankings extends StatefulWidget {
-  const _Rankings({required this.read, required this.collected});
-
-  final PeriodRankings read;
-  final PeriodRankings collected;
-
-  @override
-  State<_Rankings> createState() => _RankingsState();
-}
-
-class _RankingsState extends State<_Rankings> {
-  bool _isRead = true;
-
-  static bool _hasAny(PeriodRankings rankings) =>
-      rankings.series.isNotEmpty || rankings.publishers.isNotEmpty;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasRead = _hasAny(widget.read);
-    final hasCollected = _hasAny(widget.collected);
-    if (!hasRead && !hasCollected) return const SizedBox.shrink();
-    final isRead = hasRead && (_isRead || !hasCollected);
-    return Column(
-      children: [
-        if (hasRead && hasCollected)
-          SpacedPadding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-            child: ConnectedButtonGroup(
-              buttons: const [
-                ConnectedButton(value: true, label: "Most read"),
-                ConnectedButton(value: false, label: "Most collected"),
-              ],
-              selected: isRead,
-              onSelected: (value) => setState(() => _isRead = value),
-            ),
-          ),
-        RankingSections(rankings: isRead ? widget.read : widget.collected),
-      ],
-    );
-  }
-}
-
 /// Figures that do not depend on the selected period.
 class _WholeLibrary extends ConsumerWidget {
-  const _WholeLibrary({required this.longestStreak});
-
-  final int? longestStreak;
+  const _WholeLibrary();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -459,13 +470,6 @@ class _WholeLibrary extends ConsumerWidget {
               label: "Wishlist",
               color: colors.primary,
             ),
-            if (longestStreak case final longest?)
-              StatCard(
-                icon: Icons.emoji_events_outlined,
-                value: "$longest",
-                label: "Longest streak",
-                color: colors.primary,
-              ),
           ],
         ),
         if (totals.byFormat.isNotEmpty)
@@ -493,7 +497,7 @@ class _LibraryTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const SpacedPadding(
     padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-    child: SectionHeader(title: "Your library"),
+    child: SectionHeader(title: "Totals"),
   );
 }
 

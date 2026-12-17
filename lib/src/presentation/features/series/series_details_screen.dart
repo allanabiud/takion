@@ -21,6 +21,7 @@ import "package:takion/src/presentation/shared/detail_refresh_actions.dart";
 import "package:takion/src/presentation/shared/favorite_toggle_actions.dart";
 import "package:takion/src/presentation/shared/resource_url_actions.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
+import "package:takion/src/presentation/features/series/providers/all_series_issues_provider.dart";
 
 @RoutePage()
 class SeriesDetailsScreen extends ConsumerStatefulWidget {
@@ -73,11 +74,7 @@ class _SeriesDetailsScreenState extends ConsumerState<SeriesDetailsScreen>
     ref.invalidate(seriesDetailsProvider(widget.seriesId));
     ref.invalidate(seriesFullDetailsProvider(widget.seriesId));
     ref.invalidate(issueListProvider);
-    ref.invalidate(
-      seriesMissingIssuesProvider(
-        SeriesMissingIssuesArgs(seriesId: widget.seriesId),
-      ),
-    );
+    ref.invalidate(allSeriesIssuesProvider(widget.seriesId));
   }
 
   bool _isUpdatingSubscription = false;

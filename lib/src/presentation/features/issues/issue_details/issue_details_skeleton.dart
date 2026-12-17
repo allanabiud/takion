@@ -23,6 +23,19 @@ class IssueDetailsSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return DetailScreenSkeleton(
+      sheetHeader: const ShimmerWidget(
+        child: DetailSheetHeader.loading(
+          metaLines: 2,
+          actions: Row(
+            spacing: 8,
+            children: [
+              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
+            ],
+          ),
+        ),
+      ),
       body: _buildShimmerBody(),
       header: Stack(
         fit: StackFit.expand,
@@ -82,36 +95,6 @@ class IssueDetailsSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: 3),
-                    SkeletonBox(height: 22, width: 220, borderRadius: 4),
-                    VGap(11),
-                    SkeletonBox(height: 16, width: 180, borderRadius: 4),
-                    VGap(16),
-                    SkeletonBox(height: 16, width: 200, borderRadius: 4),
-                    VGap(8),
-                  ],
-                ),
-              ),
-              HGap(12),
-              SkeletonBox(height: 44, width: 44, borderRadius: 12),
-            ],
-          ),
-          const VGap(12),
-          const Row(
-            spacing: 8,
-            children: [
-              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
-              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
-              Expanded(child: SkeletonBox(height: 64, borderRadius: 12)),
-            ],
-          ),
           const VGap(24),
           const SkeletonBox(height: 18, width: 90, borderRadius: 4),
           const VGap(12),

@@ -59,6 +59,7 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
       for (final issue in pulls.value ?? <IssueList>[]) issue.id,
     };
     final all = releases.value;
+    final hasFailed = all == null && releases.hasError;
     // The pulls are already on the page, so other comics come first.
     final othersFirst = [
       for (final isPull in [false, true])
@@ -77,116 +78,138 @@ class _ReleasesScreenState extends ConsumerState<ReleasesScreen> {
                 image,
           ];
 
+    final weekEntries = [
+      ShelfEntry(
+        icon: Icons.new_releases_outlined,
+        label: "All releases",
+        count: all?.length,
+        covers: covers(othersFirst),
+        hasFailed: hasFailed,
+        onTap: () => _open(const WeeklyReleasesRoute()),
+      ),
+      ShelfEntry(
+        icon: Icons.looks_one_outlined,
+        label: "New #1s",
+        count: all == null ? null : firsts.length,
+        covers: covers(firsts),
+        hasFailed: hasFailed,
+        onTap: () => _open(const NewFirstIssuesRoute()),
+      ),
+    ];
+
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(weeklyReleasesProvider(start).future),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.only(
-            top: 4,
-            bottom: FloatingDock.bottomSpace(context),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Weeks, so they stay where they are rather than turning into pages
+          // to swipe between.
+          SpacedPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: ConnectedButtonGroup(
+              buttons: [
+                for (final week in _Week.values)
+                  ConnectedButton(value: week, label: week.label),
+              ],
+              selected: _week,
+              onSelected: (week) => setState(() => _week = week),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SpacedPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ConnectedButtonGroup(
-                  buttons: [
-                    for (final week in _Week.values)
-                      ConnectedButton(value: week, label: week.label),
-                  ],
-                  selected: _week,
-                  onSelected: (week) => setState(() => _week = week),
+          Expanded(
+            child: ExpressiveRefreshIndicator(
+              onRefresh: () =>
+                  ref.refresh(weeklyReleasesProvider(start).future),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.only(
+                  top: 8,
+                  bottom: FloatingDock.bottomSpace(context),
                 ),
-              ),
-              const VGap(16),
-              AnimatedSwitcher(
-                duration: AppMotion.of(context, AppMotion.fadeDuration),
                 child: Column(
-                  key: ValueKey(_week),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _PullsHeader(
-                      date: DateTime(start.year, start.month, start.day + 3),
-                      count: pulls.value?.length,
-                      onTap: () => _open(const MyPullsRoute()),
-                    ),
-                    const VGap(12),
-                    if (pulls.value case final issues?)
-                      issues.isEmpty
-                          ? _NoPulls(
-                              onTap: () =>
-                                  context.pushRoute(const SubscriptionsRoute()),
-                            )
-                          : IssueStrip(issues: issues)
-                    else if (releases.hasError)
-                      SpacedPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: EmptyContentState(
-                          icon: Icons.cloud_off_outlined,
-                          message: "Releases could not be loaded.",
-                          actionLabel: "Try again",
-                          onAction: () =>
-                              ref.invalidate(weeklyReleasesProvider(start)),
-                        ),
-                      )
-                    else
-                      const IssueStrip.loading(),
-                    const VGap(24),
-                    TileGroup(
-                      rows: [
-                        [
-                          (corners) => ShelfTile(
-                            entry: ShelfEntry(
-                              icon: Icons.notifications_outlined,
-                              label: "Subscriptions",
-                              count: subscriptions,
-                              covers: subscribed,
-                              onTap: () =>
-                                  context.pushRoute(const SubscriptionsRoute()),
+                    AnimatedSwitcher(
+                      duration: AppMotion.of(context, AppMotion.fadeDuration),
+                      child: Column(
+                        key: ValueKey(_week),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _PullsHeader(
+                            date: DateTime(
+                              start.year,
+                              start.month,
+                              start.day + 3,
                             ),
-                            isWide: true,
-                            corners: corners,
+                            count: pulls.value?.length,
+                            onTap: () => _open(const MyPullsRoute()),
+                          ),
+                          const VGap(12),
+                          if (pulls.value case final issues?)
+                            issues.isEmpty
+                                ? _NoPulls(
+                                    onTap: () => context.pushRoute(
+                                      const SubscriptionsRoute(),
+                                    ),
+                                  )
+                                : IssueStrip(issues: issues)
+                          else if (releases.hasError)
+                            SpacedPadding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: EmptyContentState(
+                                icon: Icons.cloud_off_outlined,
+                                message: "Releases could not be loaded.",
+                                actionLabel: "Try again",
+                                onAction: () => ref.invalidate(
+                                  weeklyReleasesProvider(start),
+                                ),
+                              ),
+                            )
+                          else
+                            const IssueStrip.loading(),
+                          const VGap(24),
+                          TileGroup(
+                            rows: [
+                              [
+                                (corners) => ShelfTile(
+                                  entry: ShelfEntry(
+                                    icon: Icons.notifications_outlined,
+                                    label: "Subscriptions",
+                                    count: subscriptions,
+                                    covers: subscribed,
+                                    onTap: () => context.pushRoute(
+                                      const SubscriptionsRoute(),
+                                    ),
+                                  ),
+                                  isWide: true,
+                                  corners: corners,
+                                ),
+                              ],
+                            ],
+                          ),
+                          const VGap(16),
+                          TileGroup(
+                            rows: [
+                              ...ShelfTile.arrange(context, weekEntries),
+                              [
+                                (corners) => PageLinkTile(
+                                  icon: Icons.calendar_month_outlined,
+                                  label: "Final order cutoffs",
+                                  corners: corners,
+                                  onTap: () => _open(const FocReleasesRoute()),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
-                      ],
-                    ),
-                    const VGap(16),
-                    TileGroup(
-                      rows: [
-                        ...ShelfTile.arrange(context, [
-                          ShelfEntry(
-                            icon: Icons.new_releases_outlined,
-                            label: "All releases",
-                            count: all?.length,
-                            covers: covers(othersFirst),
-                            onTap: () => _open(const WeeklyReleasesRoute()),
-                          ),
-                          ShelfEntry(
-                            icon: Icons.looks_one_outlined,
-                            label: "New #1s",
-                            count: all == null ? null : firsts.length,
-                            covers: covers(firsts),
-                            onTap: () => _open(const NewFirstIssuesRoute()),
-                          ),
-                        ]),
-                        [
-                          (corners) => PageLinkTile(
-                            icon: Icons.calendar_month_outlined,
-                            label: "Final order cutoffs",
-                            corners: corners,
-                            onTap: () => _open(const FocReleasesRoute()),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

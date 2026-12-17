@@ -72,20 +72,32 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // TakionBottomSheet should be visible with target date as title
       expect(find.byType(TakionBottomSheet), findsOneWidget);
       expect(find.text(DateFormatter.comicDate(targetDate)), findsOneWidget);
 
-      // ListHeader should show "2 read issues"
       expect(find.byType(ListHeader), findsOneWidget);
       expect(find.text("2 read issues"), findsOneWidget);
 
-      // Issues read on Nov 2 should be displayed
       expect(findRow("1"), findsOneWidget);
       expect(findRow("2"), findsOneWidget);
 
-      // Superman #5 read on Nov 1 should NOT be displayed
       expect(findRow("5"), findsNothing);
+
+      // Times are headings above the rows, from morning to evening.
+      final morning = find.text(
+        DateFormatter.time(DateTime(2026, 11, 2, 9, 15)),
+      );
+      final evening = find.text(
+        DateFormatter.time(DateTime(2026, 11, 2, 18, 45)),
+      );
+      expect(
+        tester.getTopLeft(morning).dy,
+        lessThan(tester.getTopLeft(evening).dy),
+      );
+      expect(
+        tester.getTopLeft(morning).dy,
+        lessThan(tester.getTopLeft(findRow("1").first).dy),
+      );
 
       // Clean up sheet and pending timers
       Navigator.of(tester.element(find.byType(TakionBottomSheet))).pop();

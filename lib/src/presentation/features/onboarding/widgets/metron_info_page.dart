@@ -177,8 +177,9 @@ class _MetronInfoPageState extends ConsumerState<MetronInfoPage> {
       hero: const _Link(isConnected: false),
       title: const TextSpan(text: "Connect to Metron"),
       subtitle:
-          "This is where your comics come from, and where they are kept in "
-          "sync.",
+          "Metron is where the details of your comics come from, such as "
+          "covers, credits and release dates. Your library is kept in sync "
+          "with it.",
       content: SpacedPadding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(

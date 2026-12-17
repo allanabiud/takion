@@ -1,9 +1,15 @@
 import "package:material_ui/material_ui.dart";
 
+/// A light passing over [child] while it loads.
 class ShimmerWidget extends StatefulWidget {
-  const ShimmerWidget({super.key, required this.child});
+  const ShimmerWidget({super.key, required this.child}) : gapsOnly = false;
+
+  /// Only the [SkeletonBox]es in [child] pulse, softly, and not the surfaces
+  /// around them, such as the rows of a list.
+  const ShimmerWidget.gaps({super.key, required this.child}) : gapsOnly = true;
 
   final Widget child;
+  final bool gapsOnly;
 
   @override
   State<ShimmerWidget> createState() => _ShimmerWidgetState();
@@ -35,6 +41,9 @@ class _ShimmerWidgetState extends State<ShimmerWidget>
     if (disableAnimations) {
       return widget.child;
     }
+    if (widget.gapsOnly) {
+      return ShimmerScope(animation: _controller, child: widget.child);
+    }
 
     return AnimatedBuilder(
       animation: _controller,
@@ -64,4 +73,23 @@ class _ShimmerWidgetState extends State<ShimmerWidget>
       child: widget.child,
     );
   }
+}
+
+/// Gives the [SkeletonBox]es below a [ShimmerWidget.gaps] its timing, so they
+/// pulse together.
+class ShimmerScope extends InheritedWidget {
+  const ShimmerScope({
+    super.key,
+    required this.animation,
+    required super.child,
+  });
+
+  final Animation<double> animation;
+
+  static Animation<double>? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShimmerScope>()?.animation;
+
+  @override
+  bool updateShouldNotify(ShimmerScope oldWidget) =>
+      animation != oldWidget.animation;
 }

@@ -21,7 +21,7 @@ class TopCreatorsScreen extends StatelessWidget {
           return TopEntityTile(
             index: index,
             entity: creators[index],
-            isCharacter: false,
+            kind: TopEntityKind.creator,
             isLast: index == creators.length - 1,
           );
         },

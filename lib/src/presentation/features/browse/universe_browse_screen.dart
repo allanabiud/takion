@@ -15,6 +15,7 @@ class UniverseBrowseScreen extends StatelessWidget {
       title: "Browse universes",
       provider: universeBrowseProvider.call,
       emptyMessage: "No universes found.",
+      skeleton: const RowsSkeleton(image: RowSkeletonImage.square),
       emptyIcon: Icons.search_off,
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "universe",

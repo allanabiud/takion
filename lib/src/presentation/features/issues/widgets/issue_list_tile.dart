@@ -57,7 +57,6 @@ class IssueListTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Hydrate if data is incomplete
     final isHydrationNeeded =
         allowRemoteHydration &&
         issue.id != null &&
@@ -168,14 +167,10 @@ class IssueListTile extends ConsumerWidget {
             true;
 
     if (isHydrating) {
-      return CoverRow(
+      return CoverRowSkeleton(
         isFirst: isFirst,
         isLast: isLast,
         horizontalMargin: horizontalPadding,
-        coverWidth: CoverRow.comicWidthOf(context),
-        cover: const SkeletonBox(borderRadius: 0),
-        title: "",
-        children: const [SkeletonBox(height: 14, width: 140, borderRadius: 4)],
       );
     }
 

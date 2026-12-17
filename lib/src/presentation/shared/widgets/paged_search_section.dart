@@ -2,6 +2,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
+import "package:takion/src/presentation/providers/list_layout_provider.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class PagedSearchSection<T> extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class PagedSearchSection<T> extends ConsumerStatefulWidget {
     required this.emptyMessage,
     required this.itemBuilder,
     this.leading = const [],
+    this.gridBuilder,
   });
 
   final List<T> items;
@@ -53,6 +55,9 @@ class PagedSearchSection<T> extends ConsumerStatefulWidget {
   )
   itemBuilder;
 
+  /// The results as covers, which adds the button to switch to them.
+  final Widget Function(List<T> items)? gridBuilder;
+
   @override
   ConsumerState<PagedSearchSection<T>> createState() =>
       _PagedSearchSectionState<T>();
@@ -76,13 +81,19 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
   @override
   Widget build(BuildContext context) {
     final hasPagination = widget.totalPages > 1;
+    final gridBuilder = widget.gridBuilder;
+    final layoutKey = gridBuilder == null
+        ? null
+        : ListLayoutKeys.of(widget.sortContext);
+    final asCovers =
+        layoutKey != null && ref.watch(listAsCoversProvider(layoutKey));
 
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: widget.items.isEmpty && !widget.isLoading
-              ? RefreshIndicator(
+              ? ExpressiveRefreshIndicator(
                   onRefresh: widget.onRefresh,
                   child: CustomScrollView(
                     controller: _scrollController,
@@ -102,6 +113,7 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                             widget.sortContext,
                             widget.sortLabelFn,
                           ),
+                          layoutKey: layoutKey,
                         ),
                       ),
                       SliverFillRemaining(
@@ -119,7 +131,7 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                     ],
                   ),
                 )
-              : RefreshIndicator(
+              : ExpressiveRefreshIndicator(
                   onRefresh: widget.onRefresh,
                   child: CustomScrollView(
                     controller: _scrollController,
@@ -141,20 +153,24 @@ class _PagedSearchSectionState<T> extends ConsumerState<PagedSearchSection<T>> {
                                   widget.sortContext,
                                   widget.sortLabelFn,
                                 ),
+                          layoutKey: layoutKey,
                         ),
                       ),
                       SliverStale(
                         isStale: widget.isLoading,
-                        sliver: SliverList.builder(
-                          itemCount: widget.items.length,
-                          itemBuilder: (context, index) => widget.itemBuilder(
-                            context,
-                            index,
-                            widget.items[index],
-                            index == 0,
-                            index == widget.items.length - 1,
-                          ),
-                        ),
+                        sliver: gridBuilder != null && asCovers
+                            ? gridBuilder(widget.items)
+                            : SliverList.builder(
+                                itemCount: widget.items.length,
+                                itemBuilder: (context, index) =>
+                                    widget.itemBuilder(
+                                      context,
+                                      index,
+                                      widget.items[index],
+                                      index == 0,
+                                      index == widget.items.length - 1,
+                                    ),
+                              ),
                       ),
                       const SliverDockSpace(),
                     ],

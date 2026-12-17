@@ -31,6 +31,12 @@ class IssueCard extends ConsumerWidget {
   final String? seriesName;
   final String? issueNumber;
 
+  /// Whether it is picked, while choosing several. Null otherwise.
+  final bool? selected;
+
+  /// In place of the number, such as its place in a reading list.
+  final String? label;
+
   const IssueCard({
     super.key,
     this.issueId,
@@ -49,6 +55,8 @@ class IssueCard extends ConsumerWidget {
     this.seriesId,
     this.seriesName,
     this.issueNumber,
+    this.selected,
+    this.label,
   });
 
   /// How tall a card this wide is under the longest of these titles.
@@ -137,6 +145,7 @@ class IssueCard extends ConsumerWidget {
         onTap: onTap,
         builder: (context, hero, onTap) => CoverCard(
           width: width,
+          selected: selected ?? false,
           onTap: onTap,
           onLongPress: effectiveOnLongPress,
           cover: hero(
@@ -153,9 +162,19 @@ class IssueCard extends ConsumerWidget {
           ),
           caption: CoverCaption(
             compact: compact,
-            label: number,
+            label: label ?? number,
             name: name,
-            status: number.isEmpty && !hasStatus
+            status: selected != null
+                ? Icon(
+                    selected!
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    size: CoverCaption.statusSize(compact: compact),
+                    color: selected!
+                        ? Theme.of(context).colorScheme.onPrimaryContainer
+                        : Theme.of(context).colorScheme.outline,
+                  )
+                : (label ?? number).isEmpty && !hasStatus
                 ? null
                 : StatusIndicatorIcons(
                     isCollected: effectiveIsCollected,

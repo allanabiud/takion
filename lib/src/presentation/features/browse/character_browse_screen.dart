@@ -15,6 +15,7 @@ class CharacterBrowseScreen extends StatelessWidget {
       title: "Browse characters",
       provider: characterBrowseProvider.call,
       emptyMessage: "No characters found.",
+      skeleton: const RowsSkeleton(image: RowSkeletonImage.circle),
       emptyIcon: Icons.person_off,
       itemBuilder: (context, item, index, total) => PersonListTile(
         characterId: item.id,

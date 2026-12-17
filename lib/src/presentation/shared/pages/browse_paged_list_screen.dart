@@ -18,6 +18,7 @@ class BrowsePagedListScreen<T> extends StatefulWidget {
     required this.itemBuilder,
     required this.emptyMessage,
     required this.emptyIcon,
+    this.skeleton = const RowsSkeleton(),
     required this.header,
   });
 
@@ -29,6 +30,9 @@ class BrowsePagedListScreen<T> extends StatefulWidget {
   itemBuilder;
   final String emptyMessage;
   final IconData emptyIcon;
+
+  /// Stands in for the rows while the first page loads.
+  final Widget skeleton;
   final Widget header;
 
   @override
@@ -95,7 +99,7 @@ class _BrowsePagedListScreenState<T> extends State<BrowsePagedListScreen<T>> {
                   failure: ErrorMapper.fromException(error),
                   onRetry: _refresh,
                 ),
-              _ when page == null => const RowsSkeleton(),
+              _ when page == null => widget.skeleton,
               _ => _buildList(page, isLoading: pageAsync.isLoading),
             },
           ),

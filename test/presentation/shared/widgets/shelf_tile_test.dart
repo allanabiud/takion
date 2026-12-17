@@ -1,5 +1,6 @@
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/router/page_visits.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 void main() {
@@ -59,7 +60,15 @@ void main() {
       expect(full.width, 360 - 32);
       expect(full.bottom, lessThan(plain.top));
       expect(plain.height, lessThan(full.height));
-      expect(find.byType(CoverFan), findsOneWidget);
+      expect(find.byType(CoverLean), findsOneWidget);
+      // A medium tile alone in its row keeps three covers.
+      expect(
+        find.descendant(
+          of: find.byType(CoverLean),
+          matching: find.byType(Transform),
+        ),
+        findsNWidgets(3),
+      );
     });
   }
 
@@ -71,7 +80,25 @@ void main() {
       entry("Unrated", const [""]),
     ]);
     expect(tile(tester, "Lists").top, tile(tester, "Unrated").top);
+    // Three blank cards while the covers of Lists are not known.
     expect(find.byType(CoverFanBlank), findsNWidgets(3));
+  });
+
+  testWidgets("a tile that could not load shows a dash, not a skeleton", (
+    tester,
+  ) async {
+    await pump(tester, [
+      ShelfEntry(
+        icon: Icons.star,
+        label: "All releases",
+        covers: null,
+        hasFailed: true,
+        onTap: () {},
+      ),
+    ]);
+    expect(find.text("–"), findsOneWidget);
+    expect(find.byType(SkeletonLine), findsNothing);
+    expect(find.byType(CoverFanBlank), findsNothing);
   });
 
   testWidgets("a fan has room for all of its turned covers", (tester) async {
@@ -105,5 +132,106 @@ void main() {
         }
       }
     }
+  });
+
+  group("CoverLean", () {
+    Future<List<Size>> sizes(
+      WidgetTester tester,
+      int count, {
+      CoverLeanShape shape = CoverLeanShape.corner,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 180,
+              height: 150,
+              child: CoverLean.urls(
+                urls: List.filled(count, null),
+                cardWidth: 50,
+                color: Colors.black,
+                shape: shape,
+              ),
+            ),
+          ),
+        ),
+      );
+      return [
+        for (final element in find.byType(CoverFanBlank).evaluate())
+          (element.renderObject! as RenderBox).size,
+      ];
+    }
+
+    testWidgets("keeps the shape of a stack with one or two covers", (
+      tester,
+    ) async {
+      // Plain cards, which are not comics, stand behind a lone cover.
+      expect(await sizes(tester, 1), hasLength(1));
+      expect(
+        find.descendant(
+          of: find.byType(CoverLean),
+          matching: find.byType(Transform),
+        ),
+        findsNWidgets(3),
+      );
+    });
+
+    testWidgets("shows no more covers than it has room for", (tester) async {
+      expect(await sizes(tester, 7), hasLength(3));
+      expect(await sizes(tester, 7, shape: CoverLeanShape.row), hasLength(4));
+      expect(
+        await sizes(tester, 7, shape: CoverLeanShape.smallRow),
+        hasLength(3),
+      );
+    });
+
+    for (final shape in CoverLeanShape.values) {
+      testWidgets("keeps out of the half with the text, as ${shape.name}", (
+        tester,
+      ) async {
+        await sizes(tester, 7, shape: shape);
+        final tile = tester.getRect(find.byType(CoverLean));
+        for (final element in find.byType(CoverFanBlank).evaluate()) {
+          final box = element.renderObject! as RenderBox;
+          final left = box.localToGlobal(Offset.zero).dx;
+          // Within the tilt of a card.
+          expect(left, greaterThan(tile.center.dx - 8));
+        }
+      });
+    }
+  });
+
+  testWidgets("covers open again each time the page is visited", (
+    tester,
+  ) async {
+    Future<Offset> visit(int count, Duration after) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PageVisits(
+            count: count,
+            child: Center(
+              child: SizedBox(
+                width: 180,
+                height: 150,
+                child: CoverLean.urls(
+                  urls: const [null, null, null],
+                  cardWidth: 50,
+                  color: Colors.black,
+                  shape: CoverLeanShape.corner,
+                  opens: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(after);
+      return tester.getTopLeft(find.byType(CoverFanBlank).first);
+    }
+
+    final open = await visit(0, const Duration(seconds: 1));
+    // Back at the start of its opening on the next visit.
+    expect(await visit(1, Duration.zero), isNot(open));
+    expect(await visit(1, const Duration(seconds: 1)), open);
   });
 }

@@ -16,6 +16,7 @@ class WelcomePage extends StatelessWidget {
     return OnboardingPageScaffold(
       wall: const CoverWall(),
       hasProgress: false,
+      logo: const OnboardingAppIcon(),
       title: TextSpan(
         text: "Welcome to ",
         children: [
@@ -25,7 +26,7 @@ class WelcomePage extends StatelessWidget {
           ),
         ],
       ),
-      subtitle: "Keep track of your pulls, your collection and your wishlist.",
+      subtitle: "Track the comics you pull, own and want.",
       content: SpacedPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: IntrinsicHeight(

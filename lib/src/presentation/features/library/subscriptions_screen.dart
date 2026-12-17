@@ -30,11 +30,11 @@ enum _Filter {
   final String label;
 }
 
-class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
+class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen>
+    with SingleTickerProviderStateMixin {
   bool _isSearching = false;
-  _Filter _filter = _Filter.all;
   final _searchController = TextEditingController();
-  final _scrollController = ScrollController();
+  late final _tabs = TabController(length: _Filter.values.length, vsync: this);
 
   @override
   void initState() {
@@ -45,7 +45,7 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
   @override
   void dispose() {
     _searchController.dispose();
-    _scrollController.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -106,104 +106,140 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                   icon: const Icon(Icons.search),
                 ),
               ],
+        bottom: ConnectedTabBar(
+          controller: _tabs,
+          labels: [for (final filter in _Filter.values) filter.label],
+        ),
       ),
-      floatingActionButton: ScrollToTopFab(controller: _scrollController),
       body: subscribed.when(
         loading: () => const RowsSkeleton(),
         error: (error, _) => const AsyncStatePanel.error(
           errorMessage: "Failed to load subscriptions",
         ),
-        data: _buildContent,
+        data: (subscribed) => subscribed.isEmpty
+            ? const EmptyContentState(
+                icon: Icons.notifications_outlined,
+                message: "No subscriptions.",
+              )
+            : TabBarView(
+                controller: _tabs,
+                children: [
+                  for (final filter in _Filter.values)
+                    _SubscriptionsTab(
+                      filter: filter,
+                      subscribed: subscribed,
+                      query: _searchController.text,
+                      onRefresh: _fetchMissing,
+                    ),
+                ],
+              ),
       ),
     );
   }
+}
 
-  Widget _buildContent(List<SubscribedSeries> subscribed) {
+class _SubscriptionsTab extends ConsumerStatefulWidget {
+  const _SubscriptionsTab({
+    required this.filter,
+    required this.subscribed,
+    required this.query,
+    required this.onRefresh,
+  });
+
+  final _Filter filter;
+  final List<SubscribedSeries> subscribed;
+  final String query;
+  final Future<void> Function() onRefresh;
+
+  @override
+  ConsumerState<_SubscriptionsTab> createState() => _SubscriptionsTabState();
+}
+
+class _SubscriptionsTabState extends ConsumerState<_SubscriptionsTab> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filter = widget.filter;
     final sortOption = ref.watch(
       sortPreferenceForContextProvider(SortPreferenceContext.subscriptions),
     );
-    final query = _searchController.text.toLowerCase().trim();
+    final query = widget.query.toLowerCase().trim();
     final shown = sortSubscriptions([
-      for (final item in subscribed)
-        if (_filter == _Filter.all ||
-            item.isEnded == (_filter == _Filter.ended))
+      for (final item in widget.subscribed)
+        if (filter == _Filter.all || item.isEnded == (filter == _Filter.ended))
           if (query.isEmpty || item.series.name.toLowerCase().contains(query))
             item,
     ], sortOption);
 
-    if (subscribed.isEmpty) {
-      return const EmptyContentState(
-        icon: Icons.notifications_outlined,
-        message: "No subscriptions.",
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _fetchMissing,
-      child: CustomScrollView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverSpacedPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            sliver: SliverToBoxAdapter(
-              child: ConnectedButtonGroup(
-                buttons: [
-                  for (final filter in _Filter.values)
-                    ConnectedButton(value: filter, label: filter.label),
-                ],
-                selected: _filter,
-                onSelected: (filter) => setState(() => _filter = filter),
-              ),
-            ),
-          ),
-          if (shown.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: query.isEmpty
-                  ? EmptyContentState(
-                      icon: Icons.notifications_outlined,
-                      message: _filter == _Filter.ended
-                          ? "None of your series have ended."
-                          : "All your series have ended.",
-                    )
-                  : EmptyContentState(
-                      icon: Icons.search_off,
-                      message: 'No series match "${_searchController.text}"',
+    return Stack(
+      children: [
+        ExpressiveRefreshIndicator(
+          onRefresh: widget.onRefresh,
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              if (shown.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: query.isEmpty
+                      ? EmptyContentState(
+                          icon: Icons.notifications_outlined,
+                          message: filter == _Filter.ended
+                              ? "None of your series have ended."
+                              : "All your series have ended.",
+                        )
+                      : EmptyContentState(
+                          icon: Icons.search_off,
+                          message: 'No series match "${widget.query.trim()}"',
+                        ),
+                )
+              else ...[
+                PinnedListHeader(
+                  child: ListHeader(
+                    count: shown.length,
+                    unit: "series",
+                    pluralUnit: "series",
+                    sortLabel: contentSortLabel(sortOption),
+                    onSortTap: () => showSortBottomSheet(
+                      context,
+                      ref,
+                      SortPreferenceContext.subscriptions,
+                      contentSortLabel,
                     ),
-            )
-          else ...[
-            PinnedListHeader(
-              child: ListHeader(
-                count: shown.length,
-                unit: "series",
-                pluralUnit: "series",
-                sortLabel: contentSortLabel(sortOption),
-                onSortTap: () => showSortBottomSheet(
-                  context,
-                  ref,
-                  SortPreferenceContext.subscriptions,
-                  contentSortLabel,
+                  ),
                 ),
-              ),
-            ),
-            SliverList.builder(
-              itemCount: shown.length,
-              itemBuilder: (context, index) => SubscriptionListTile(
-                key: ValueKey(shown[index].series.id),
-                subscription: shown[index],
-                isFirst: index == 0,
-                isLast: index == shown.length - 1,
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 88 + MediaQuery.paddingOf(context).bottom,
-              ),
-            ),
-          ],
-        ],
-      ),
+                SliverList.builder(
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) => SubscriptionListTile(
+                    key: ValueKey(shown[index].series.id),
+                    subscription: shown[index],
+                    isFirst: index == 0,
+                    isLast: index == shown.length - 1,
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 88 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Positioned(
+          right: 16,
+          bottom: 16 + MediaQuery.paddingOf(context).bottom,
+          child: ScrollToTopFab(controller: _scrollController),
+        ),
+      ],
     );
   }
 }

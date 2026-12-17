@@ -4,6 +4,7 @@ export "connectivity_provider.dart";
 export "drive_sync_provider.dart";
 export "home_widgets_provider.dart";
 export "issue_list_providers.dart";
+export "list_layout_provider.dart";
 export "performance_metrics_provider.dart";
 export "repository_providers.dart";
 export "sort_preferences_provider.dart";

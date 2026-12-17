@@ -257,25 +257,15 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
         : logs.map((log) => log.readAt).reduce((a, b) => a.isAfter(b) ? a : b);
 
     return [
-      ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: AppSpacing.of(context).cover(52),
-        ),
-        // The stars start under the icons, and the button to clear them ends
-        // over the arrows.
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: AppSpacing.of(context).size(14),
-            right: AppSpacing.of(context).size(14) - 10,
-          ),
-          child: RatingPicker(
-            selectedRating: rating,
-            enabled: true,
-            onChanged: setRating,
-            onReset: clearRating,
-            iconSize: 40,
-            inline: true,
-          ),
+      SpacedPadding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        child: RatingPicker(
+          selectedRating: rating,
+          enabled: true,
+          onChanged: setRating,
+          onReset: clearRating,
+          iconSize: 40,
+          starGap: 8,
         ),
       ),
       _DetailRow(

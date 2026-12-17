@@ -116,6 +116,32 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
               onPressed: () => _toggleAll(expand: !isAllExpanded),
             ),
         ],
+        // Periods of time, so they stay where they are rather than turning
+        // into pages to swipe between.
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: SizedBox(
+            height: 64,
+            child: Center(
+              child: SpacedPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ConnectedButtonGroup(
+                  buttons: [
+                    for (final filter in HistoryFilter.values)
+                      ConnectedButton(
+                        value: filter,
+                        label:
+                            filter.name[0].toUpperCase() +
+                            filter.name.substring(1),
+                      ),
+                  ],
+                  selected: _filter,
+                  onSelected: _onFilterChanged,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       body: historyAsync.when(
         loading: () => const RowsSkeleton(),
@@ -150,24 +176,6 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
 
           return CustomScrollView(
             slivers: [
-              SliverToBoxAdapter(
-                child: SpacedPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: ConnectedButtonGroup(
-                    buttons: [
-                      for (final filter in HistoryFilter.values)
-                        ConnectedButton(
-                          value: filter,
-                          label:
-                              filter.name[0].toUpperCase() +
-                              filter.name.substring(1),
-                        ),
-                    ],
-                    selected: _filter,
-                    onSelected: _onFilterChanged,
-                  ),
-                ),
-              ),
               SliverSpacedPadding(
                 padding: const EdgeInsets.only(bottom: 32),
                 sliver: SliverList.builder(

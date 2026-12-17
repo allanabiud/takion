@@ -1,14 +1,13 @@
 import "dart:math" as math;
-import "dart:ui" show ImageFilter;
 
 import "package:auto_route/auto_route.dart";
-import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/sharing/reading_list_sharing_service.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_collection_status_provider.dart";
@@ -21,6 +20,7 @@ import "package:takion/src/presentation/features/reading_lists/providers/metron_
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_metadata_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_cover.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_wall.dart";
 import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_grid_item.dart";
 import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_timeline_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
@@ -402,6 +402,10 @@ class _ReadingListDetailsScreenState
   Widget _buildHeader(LocalReadingList list, MetronReadingListDetail? detail) {
     final theme = Theme.of(context);
     final String? firstCoverUrl = list.metronImageUrl ?? detail?.image;
+    final covers = {
+      if (firstCoverUrl != null && firstCoverUrl.isNotEmpty) firstCoverUrl,
+      ...readingListWallCovers(ref, list, count: 24),
+    }.toList();
 
     final screenHeight = MediaQuery.sizeOf(context).height;
     final sheetTop = screenHeight * (1.0 - DetailLayout.sheetSize);
@@ -412,14 +416,10 @@ class _ReadingListDetailsScreenState
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (firstCoverUrl != null && firstCoverUrl.isNotEmpty)
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-              child: CachedNetworkImage(
-                imageUrl: firstCoverUrl,
-                fit: BoxFit.cover,
-                memCacheWidth: 720,
-              ),
+          if (covers.isNotEmpty)
+            ReadingListWall(
+              covers: covers,
+              tileWidth: AppSpacing.of(context).cover(64),
             )
           else
             Container(color: theme.colorScheme.surfaceContainerHighest),
@@ -524,31 +524,32 @@ class _ReadingListDetailsScreenState
               ],
             ),
           ),
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 8,
-            bottom: headerBackdropHeight - sheetTop + 6,
-            left: 0,
-            right: 0,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // As large as fits between the buttons at the top.
-                final unit = ReadingListCover.sizeFor(1);
-                return Center(
-                  child: ReadingListCover(
-                    list: list,
-                    cardWidth: math
-                        .min(
-                          (constraints.maxWidth - 112) / unit.width,
-                          constraints.maxHeight / unit.height,
-                        )
-                        .clamp(100, 180),
-                    iconSize: 40,
-                    radius: AppRadius.smallCover,
-                  ),
-                );
-              },
+          if (covers.isEmpty)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 8,
+              bottom: headerBackdropHeight - sheetTop + 6,
+              left: 0,
+              right: 0,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // As large as fits between the buttons at the top.
+                  final unit = ReadingListCover.sizeFor(1);
+                  return Center(
+                    child: ReadingListCover(
+                      list: list,
+                      cardWidth: math
+                          .min(
+                            (constraints.maxWidth - 112) / unit.width,
+                            constraints.maxHeight / unit.height,
+                          )
+                          .clamp(100, 180),
+                      iconSize: 40,
+                      radius: AppRadius.smallCover,
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -582,22 +583,7 @@ class _ReadingListDetailsScreenState
         ),
         if (progress.readCount < progress.totalCount)
           SliverToBoxAdapter(child: _buildUpNext(items)),
-        SliverToBoxAdapter(
-          child: SpacedPadding(
-            padding: const EdgeInsets.fromLTRB(
-              DetailLayout.margin,
-              DetailLayout.sectionGap,
-              DetailLayout.margin,
-              4,
-            ),
-            child: SectionHeader(
-              title: list.contentType == ListContentType.series
-                  ? "Series"
-                  : "Issues",
-              count: items.length,
-            ),
-          ),
-        ),
+        _itemsHeader(list, items, top: DetailLayout.sectionGap),
         if (items.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
@@ -606,6 +592,8 @@ class _ReadingListDetailsScreenState
               message: "This reading list is empty.",
             ),
           )
+        else if (ref.watch(listAsCoversProvider(_layoutKey(list))))
+          _itemsGrid(items, ordered: true)
         else
           SliverList(
             delegate: SliverChildBuilderDelegate((context, index) {
@@ -615,6 +603,51 @@ class _ReadingListDetailsScreenState
       ],
     );
   }
+
+  static String _layoutKey(LocalReadingList list) => list.isOrdered
+      ? ListLayoutKeys.orderedReadingList
+      : ListLayoutKeys.readingList;
+
+  /// How many there are, and the button to show them as covers or rows.
+  Widget _itemsHeader(
+    LocalReadingList list,
+    List<LocalReadingListItem> items, {
+    double top = 0,
+  }) => SliverToBoxAdapter(
+    child: SpacedPadding(
+      padding: EdgeInsets.only(top: top, bottom: 4),
+      child: SizedBox(
+        height: 52,
+        child: ListHeader(
+          count: items.length,
+          unit: list.contentType == ListContentType.series ? "series" : "issue",
+          pluralUnit: list.contentType == ListContentType.series
+              ? "series"
+              : null,
+          padding: const EdgeInsets.symmetric(horizontal: DetailLayout.margin),
+          layoutKey: items.isEmpty ? null : _layoutKey(list),
+        ),
+      ),
+    ),
+  );
+
+  Widget _itemsGrid(
+    List<LocalReadingListItem> items, {
+    required bool ordered,
+  }) => SliverSpacedPadding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+    sliver: SliverGrid(
+      gridDelegate: ReadingListGridItem.gridDelegate(context),
+      delegate: SliverChildBuilderDelegate((context, index) {
+        final item = items[index];
+        return ReadingListGridItem(
+          item: item,
+          position: ordered ? index + 1 : null,
+          onTap: () => _openItemDetails(item),
+        );
+      }, childCount: items.length),
+    ),
+  );
 
   Widget _buildUnorderedSheet({
     required BuildContext context,
@@ -640,6 +673,7 @@ class _ReadingListDetailsScreenState
             ),
           ),
         ),
+        _itemsHeader(list, items, top: 8),
         if (items.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
@@ -648,18 +682,21 @@ class _ReadingListDetailsScreenState
               message: "This reading list is empty.",
             ),
           )
+        else if (ref.watch(listAsCoversProvider(_layoutKey(list))))
+          _itemsGrid(items, ordered: false)
         else
           SliverSpacedPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverGrid(
-              gridDelegate: ReadingListGridItem.gridDelegate(context),
-              delegate: SliverChildBuilderDelegate((context, index) {
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            sliver: SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
                 final item = items[index];
-                return ReadingListGridItem(
+                return ReadingListItemRow(
                   item: item,
-                  onTap: () => _openItemDetails(item),
+                  isFirst: index == 0,
+                  isLast: index == items.length - 1,
                 );
-              }, childCount: items.length),
+              },
             ),
           ),
       ],
@@ -774,53 +811,73 @@ class _Skeleton extends StatelessWidget {
   const _Skeleton();
 
   @override
-  Widget build(BuildContext context) => DetailScreenSkeleton(
-    header: ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Center(
-        child: ShimmerWidget(
-          child: CoverFan(
-            cardWidth: 120,
-            edgeColor: Colors.transparent,
-            cards: [
-              CoverFanBlank(radius: AppRadius.smallCover),
-              CoverFanBlank(radius: AppRadius.smallCover),
-              CoverFanBlank(radius: AppRadius.smallCover),
-            ],
-          ),
-        ),
-      ),
-    ),
-    body: ShimmerWidget(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    return DetailScreenSkeleton(
+      // The wall of the loaded page, without its covers yet.
+      header: Stack(
+        fit: StackFit.expand,
         children: [
-          const SkeletonBox(height: 26, width: 260, borderRadius: 6),
-          const VGap(10),
-          const SkeletonBox(height: 14, width: 180, borderRadius: 4),
-          const VGap(16),
-          const SkeletonBox(height: 52, borderRadius: AppRadius.cover),
-          const VGap(24),
-          const SkeletonBox(height: 28, borderRadius: AppRadius.inner),
-          const VGap(24),
-          for (var i = 0; i < 4; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: GroupedSurface.gap),
-              child: Row(
-                spacing: 8,
-                children: [
-                  SkeletonBox(width: 32, height: 32, borderRadius: 16),
-                  Expanded(
-                    child: SkeletonBox(
-                      height: 114,
-                      borderRadius: AppRadius.inner,
-                    ),
-                  ),
+          ColoredBox(color: surface),
+          ShimmerWidget(
+            child: ReadingListWall(
+              covers: const [],
+              tileWidth: AppSpacing.of(context).cover(64),
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  surface.withValues(alpha: 0.75),
+                  Colors.transparent,
+                  surface.withValues(alpha: 0.75),
                 ],
+                stops: const [0.0, 0.5, 1.0],
               ),
             ),
+          ),
         ],
       ),
-    ),
-  );
+      body: ShimmerWidget(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SkeletonBox(height: 26, width: 260, borderRadius: 6),
+            const VGap(10),
+            const SkeletonBox(height: 14, width: 180, borderRadius: 4),
+            const VGap(16),
+            const SkeletonBox(height: 52, borderRadius: AppRadius.cover),
+            const VGap(24),
+            const Row(
+              children: [
+                SkeletonBox(height: 22, width: 90, borderRadius: 4),
+                Spacer(),
+                SkeletonBox(width: 36, height: 36, borderRadius: 18),
+              ],
+            ),
+            const VGap(16),
+            for (var i = 0; i < 4; i++)
+              const Padding(
+                padding: EdgeInsets.only(bottom: GroupedSurface.gap),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    SkeletonBox(width: 32, height: 32, borderRadius: 16),
+                    Expanded(
+                      child: SkeletonBox(
+                        height: 114,
+                        borderRadius: AppRadius.inner,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

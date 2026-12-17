@@ -7,7 +7,6 @@ import "package:takion/src/domain/collection/entities/collection_analytics.dart"
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/library_stats_models.dart";
 import "package:takion/src/presentation/features/library/providers/stats_trends.dart";
-import "package:takion/src/presentation/features/library/widgets/library_charts.dart";
 import "package:takion/src/presentation/features/library/widgets/stat_card.dart";
 import "package:takion/src/presentation/features/library/widgets/top_entity_tile.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -197,17 +196,22 @@ class RankingSections extends StatelessWidget {
     return Column(
       children: [
         if (rankings.series.isNotEmpty)
-          StatsSection(title: "Top series", child: _bars(rankings.series)),
+          _entities(
+            title: "Top series",
+            stats: _toStats(rankings.series),
+            kind: TopEntityKind.series,
+          ),
         if (rankings.publishers.isNotEmpty)
-          StatsSection(
+          _entities(
             title: "Top publishers",
-            child: _bars(rankings.publishers),
+            stats: _toStats(rankings.publishers),
+            kind: TopEntityKind.publisher,
           ),
         if (characters.isNotEmpty)
           _entities(
             title: "Top characters",
             stats: characters,
-            isCharacter: true,
+            kind: TopEntityKind.character,
             onViewAll: () =>
                 context.pushRoute(TopCharactersRoute(characters: characters)),
           ),
@@ -215,7 +219,7 @@ class RankingSections extends StatelessWidget {
           _entities(
             title: "Top creators",
             stats: creators,
-            isCharacter: false,
+            kind: TopEntityKind.creator,
             onViewAll: () =>
                 context.pushRoute(TopCreatorsRoute(creators: creators)),
           ),
@@ -228,18 +232,11 @@ class RankingSections extends StatelessWidget {
       EntityStat(id: entity.id, name: entity.name, count: entity.count),
   ];
 
-  Widget _bars(List<RankedEntity> entities) => StatBarTable(
-    items: [
-      for (final entity in entities.take(_shown))
-        MapEntry(entity.name, entity.count),
-    ],
-  );
-
   Widget _entities({
     required String title,
     required List<EntityStat> stats,
-    required bool isCharacter,
-    required VoidCallback onViewAll,
+    required TopEntityKind kind,
+    VoidCallback? onViewAll,
   }) {
     final top = stats.take(_shown).toList();
     return StatsSection(
@@ -253,7 +250,7 @@ class RankingSections extends StatelessWidget {
               key: ValueKey(entity.id),
               index: index,
               entity: entity,
-              isCharacter: isCharacter,
+              kind: kind,
               isLast: index == top.length - 1,
             ),
         ],

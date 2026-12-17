@@ -1,11 +1,47 @@
 import "dart:math" as math;
 
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 import "package:takion/src/presentation/shared/widgets/text_block.dart";
 
 /// The text under a cover: a short label with the status icons at the other
 /// end of its line, then the name. The icons come first so that they line up
 /// with the cards beside it however long the names are.
+/// The gaps of a [CoverCaption] while it loads, at its height.
+class _CaptionSkeleton extends StatelessWidget {
+  const _CaptionSkeleton({required this.hasName, required this.compact});
+
+  final bool hasName;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = CoverCaption._style(context, compact: compact);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: CoverCaption._labelHeight(context, compact: compact),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SkeletonLine(
+              width: 36,
+              style: style.copyWith(
+                fontSize: CoverCaption._labelSize(compact: compact),
+              ),
+            ),
+          ),
+        ),
+        if (hasName) ...[
+          const SizedBox(height: CoverCaption._gap),
+          SkeletonLine(width: 80, style: style),
+        ],
+      ],
+    );
+  }
+}
+
 class CoverCaption extends StatelessWidget {
   const CoverCaption({
     super.key,
@@ -14,6 +50,11 @@ class CoverCaption extends StatelessWidget {
     this.status,
     this.compact = false,
   });
+
+  /// Its gaps while it loads: the number, and a line of the name when
+  /// [hasName].
+  static Widget skeleton({bool hasName = true, bool compact = false}) =>
+      _CaptionSkeleton(hasName: hasName, compact: compact);
 
   /// Such as the issue number or the year.
   final String? label;

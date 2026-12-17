@@ -9,10 +9,12 @@ import "package:takion/src/core/errors/error_mapper.dart";
 import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_grid.dart";
 import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/search/providers/catalog_search_providers.dart";
 import "package:takion/src/presentation/features/search/providers/library_search_provider.dart";
 import "package:takion/src/presentation/features/search/providers/search_state_provider.dart";
+import "package:takion/src/presentation/features/series/widgets/series_grid.dart";
 import "package:takion/src/presentation/features/series/widgets/series_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
@@ -38,13 +40,19 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
       _SearchResultsScreenState();
 }
 
-class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
+class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen>
+    with SingleTickerProviderStateMixin {
   late final _controller = TextEditingController(text: widget.query);
   late String _query = widget.query.trim();
   late SearchTarget _target = SearchTarget.values.firstWhere(
     (target) => target.label.toLowerCase() == widget.searchChoice.toLowerCase(),
     orElse: () => SearchTarget.issues,
   );
+  late final TabController _tabs = TabController(
+    length: SearchTarget.values.length,
+    initialIndex: _target.index,
+    vsync: this,
+  )..addListener(() => _setTarget(SearchTarget.values[_tabs.index]));
   int _page = 1;
 
   /// The results shown last, kept in view while the next page loads.
@@ -59,6 +67,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _tabs.dispose();
     super.dispose();
   }
 
@@ -103,18 +112,22 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                 onSubmitted: _search,
               ),
             ),
-            SpacedPadding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: ConnectedScrollGroup(
-                buttons: [
+            ConnectedTabBar(
+              controller: _tabs,
+              isScrollable: true,
+              labels: [for (final target in SearchTarget.values) target.label],
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [
+                  // Each search asks Metron, so a tab only searches once the
+                  // user settles on it, not while swiping past.
                   for (final target in SearchTarget.values)
-                    ConnectedButton(value: target, label: target.label),
+                    target == _target ? _buildResults() : const RowsSkeleton(),
                 ],
-                selected: _target,
-                onSelected: _setTarget,
               ),
             ),
-            Expanded(child: _buildResults()),
           ],
         ),
       ),
@@ -131,6 +144,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         sort: sortSeries,
         tile: (item, isFirst, isLast) =>
             SeriesListTile(series: item, isFirst: isFirst, isLast: isLast),
+        grid: (items) => SliverSeriesGrid(series: items),
         emptyIcon: Icons.collections_bookmark_outlined,
         fromLibrary: [
           if (ref.watch(librarySeriesSearchProvider(_query)).value
@@ -150,6 +164,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         sort: sortIssues,
         tile: (item, isFirst, isLast) =>
             IssueListTile(issue: item, isFirst: isFirst, isLast: isLast),
+        grid: (items) => SliverIssueGrid(issues: items),
         emptyIcon: Icons.menu_book_outlined,
         fromLibrary: [
           if (ref.watch(libraryIssueSearchProvider(_query)).value
@@ -281,6 +296,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     required Widget Function(T item, bool isFirst, bool isLast) tile,
     required IconData emptyIcon,
     List<Widget> fromLibrary = const [],
+    Widget Function(List<T> items)? grid,
   }) {
     var shown = page.value;
     if (shown != null) {
@@ -344,6 +360,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       emptyMessage: 'No $noun found for "$_query".',
       itemBuilder: (context, index, item, isFirst, isLast) =>
           tile(item, isFirst, isLast),
+      gridBuilder: grid,
     );
   }
 

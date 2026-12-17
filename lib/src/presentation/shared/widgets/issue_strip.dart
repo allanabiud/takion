@@ -51,7 +51,7 @@ class IssueStrip extends StatelessWidget {
                 )
             else
               for (var i = 0; i < 4; i++)
-                const ShimmerWidget(child: IssueCardSkeleton()),
+                const ShimmerWidget.gaps(child: IssueCardSkeleton()),
           ],
         ),
       ),

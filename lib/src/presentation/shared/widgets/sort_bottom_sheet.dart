@@ -8,28 +8,38 @@ Future<void> showSortBottomSheet(
   BuildContext context,
   WidgetRef ref,
   SortPreferenceContext sortContext,
-  String Function(ContentSortOption) labelBuilder,
-) async {
+  String Function(ContentSortOption) labelBuilder, {
+  String title = "Sort options",
+
+  /// Below the choices, such as a way to group the list.
+  Widget? extra,
+}) async {
   final currentOption = ref.watch(
     sortPreferenceForContextProvider(sortContext),
   );
 
   await TakionBottomSheet.show(
     context: context,
-    title: "Sort options",
+    title: title,
     child: SingleChildScrollView(
-      child: ChoiceRows<ContentSortOption>(
-        choices: [
-          for (final option in sortContext.options)
-            (value: option, label: labelBuilder(option), icon: null),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ChoiceRows<ContentSortOption>(
+            choices: [
+              for (final option in sortContext.options)
+                (value: option, label: labelBuilder(option), icon: null),
+            ],
+            selected: {currentOption},
+            onSelected: (option) {
+              ref
+                  .read(sortPreferencesProvider.notifier)
+                  .setPreference(sortContext, option);
+              Navigator.pop(context);
+            },
+          ),
+          if (extra != null) ...[const VGap(12), extra],
         ],
-        selected: {currentOption},
-        onSelected: (option) {
-          ref
-              .read(sortPreferencesProvider.notifier)
-              .setPreference(sortContext, option);
-          Navigator.pop(context);
-        },
       ),
     ),
   );

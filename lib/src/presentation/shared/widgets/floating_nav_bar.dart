@@ -32,21 +32,24 @@ class FloatingNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FloatingDock(
     beside: beside,
-    child: MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 4,
-          children: [
-            for (final (i, item) in items.indexed)
-              _NavItem(
-                item: item,
-                isSelected: i == selectedIndex,
-                onTap: () => onSelected(i),
-              ),
-          ],
+    // Repaints by itself while a tab grows, not with the page under it.
+    child: RepaintBoundary(
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              for (final (i, item) in items.indexed)
+                _NavItem(
+                  item: item,
+                  isSelected: i == selectedIndex,
+                  onTap: () => onSelected(i),
+                ),
+            ],
+          ),
         ),
       ),
     ),
@@ -114,15 +117,16 @@ class _NavItem extends StatelessWidget {
                               padding: context.spaced(
                                 const EdgeInsets.only(left: 10),
                               ),
-                              child: Opacity(
-                                opacity: shown,
-                                child: Text(
-                                  item.label,
-                                  maxLines: 1,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: color,
-                                    fontWeight: FontWeight.w600,
+                              // Fades with its color, which needs no layer
+                              // of its own as an opacity would.
+                              child: Text(
+                                item.label,
+                                maxLines: 1,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: color?.withValues(
+                                    alpha: color.a * shown,
                                   ),
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),

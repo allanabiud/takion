@@ -7,9 +7,11 @@ import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/library/providers/favorites_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/providers/reading_list_item_status_provider.dart";
 import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_cover.dart";
+import "package:takion/src/presentation/features/reading_lists/widgets/reading_list_wall.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
-/// A reading list as a row of a grouped list.
+/// A reading list as a row of a grouped list, with a corner of its covers
+/// behind it.
 class ReadingListCard extends ConsumerWidget {
   final LocalReadingList list;
   final VoidCallback onTap;
@@ -81,98 +83,164 @@ class ReadingListCard extends ConsumerWidget {
       onTap: onTap,
       child: Opacity(
         opacity: isPicker ? 0.6 : 1,
-        child: SpacedPadding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-          child: Row(
+        child: ConstrainedBox(
+          // So lists line up whatever covers they have.
+          constraints: BoxConstraints(
+            minHeight:
+                ReadingListCover.sizeFor(spacing.cover(54)).height +
+                spacing.size(20),
+          ),
+          child: Stack(
             children: [
-              ReadingListCover(
-                list: list,
-                cardWidth: spacing.cover(54),
-                edgeColor: isSelected
-                    ? colors.primaryContainer
-                    : colors.surfaceContainer,
-                fetches: !isMetronBrowse,
+              PositionedDirectional(
+                end: -40,
+                top: -spacing.cover(70),
+                width: spacing.cover(320),
+                height: spacing.cover(270),
+                child: _Wall(
+                  covers: readingListWallCovers(
+                    ref,
+                    list,
+                    fetches: !isMetronBrowse,
+                  ),
+                  color: isSelected
+                      ? colors.primaryContainer
+                      : colors.surfaceContainer,
+                  tileWidth: spacing.cover(50),
+                ),
               ),
-              const HGap(14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 6,
+              SpacedPadding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+                child: Row(
                   children: [
-                    Text(
-                      list.title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: ink,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (isPreview && start.isNotEmpty)
-                      Text(
-                        "Starts with $start",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: meta,
-                      ),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (!isPreview && status.totalCount == 0)
-                          Text("Empty", style: meta),
-                        if (isPreview && type.isNotEmpty)
-                          Text(_sentenceCase(type), style: meta),
-                        if (source.isNotEmpty) Text(source, style: meta),
-                        if (isPreview && rating > 0)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 4,
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 6,
+                        children: [
+                          Text(
+                            list.title,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: ink,
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (isPreview && start.isNotEmpty)
+                            Text(
+                              "Starts with $start",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: meta,
+                            ),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Icon(Icons.star, size: 16, color: colors.primary),
-                              Text(
-                                "${rating.toStringAsFixed(1)}"
-                                "${(ratingCount ?? 0) > 0 ? " ($ratingCount)" : ""}",
-                                style: meta,
-                              ),
+                              if (!isPreview && status.totalCount == 0)
+                                Text("Empty", style: meta),
+                              if (isPreview && type.isNotEmpty)
+                                Text(_sentenceCase(type), style: meta),
+                              if (source.isNotEmpty) Text(source, style: meta),
+                              if (isPreview && rating > 0)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 4,
+                                  children: [
+                                    Icon(
+                                      Icons.star,
+                                      size: 16,
+                                      color: colors.primary,
+                                    ),
+                                    Text(
+                                      "${rating.toStringAsFixed(1)}"
+                                      "${(ratingCount ?? 0) > 0 ? " ($ratingCount)" : ""}",
+                                      style: meta,
+                                    ),
+                                  ],
+                                ),
+                              if (alreadyExists) const _Tag("Added"),
+                              if (list.syncStatus == "failed" ||
+                                  list.syncStatus == "conflict")
+                                Icon(
+                                  Icons.sync_problem,
+                                  size: 18,
+                                  color: colors.error,
+                                  semanticLabel: "Not synced",
+                                ),
+                              if (isFavorite)
+                                Icon(
+                                  Icons.favorite,
+                                  size: 18,
+                                  color: ink ?? colors.primary,
+                                  semanticLabel: "Favorite",
+                                ),
                             ],
                           ),
-                        if (alreadyExists) const _Tag("Added"),
-                        if (isFavorite)
-                          Icon(
-                            Icons.favorite,
-                            size: 18,
-                            color: ink ?? colors.primary,
-                            semanticLabel: "Favorite",
-                          ),
-                      ],
-                    ),
-                    if (!isPreview && status.totalCount > 0)
-                      SpinesWithCount(
-                        total: status.totalCount,
-                        read: status.readCount,
+                          if (!isPreview && status.totalCount > 0)
+                            SpinesWithCount(
+                              total: status.totalCount,
+                              read: status.readCount,
+                            ),
+                        ],
                       ),
+                    ),
+                    const Spacer(),
+                    if (isSelected || isPicker) ...[
+                      const HGap(12),
+                      Icon(
+                        Icons.check_circle,
+                        color: isSelected
+                            ? colors.onPrimaryContainer
+                            : colors.outline,
+                      ),
+                    ],
                   ],
                 ),
               ),
-              if (isSelected || isPicker) ...[
-                const HGap(12),
-                Icon(
-                  Icons.check_circle,
-                  color: isSelected
-                      ? colors.onPrimaryContainer
-                      : colors.outline,
-                ),
-              ],
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// A corner of the list's [ReadingListWall] at the end of the card, fading
+/// into it towards the text.
+class _Wall extends StatelessWidget {
+  const _Wall({
+    required this.covers,
+    required this.color,
+    required this.tileWidth,
+  });
+
+  final List<String> covers;
+  final Color color;
+  final double tileWidth;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ReadingListWall(covers: covers, tileWidth: tileWidth, degrees: -14),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.centerStart,
+            end: AlignmentDirectional.centerEnd,
+            stops: const [0.18, 0.6],
+            colors: [color, color.withValues(alpha: 0.15)],
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Metron sends some list types in capitals.

@@ -341,7 +341,6 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          // Next issue peek/slide (when dragging left, offset < 0)
           if (offset < 0 && widget.nextIssueId != null) ...[
             Builder(
               builder: (context) {
@@ -366,7 +365,6 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
               },
             ),
           ],
-          // Previous issue peek/slide (when dragging right, offset > 0)
           if (offset > 0 && widget.previousIssueId != null) ...[
             Builder(
               builder: (context) {
@@ -391,7 +389,6 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
               },
             ),
           ],
-          // Active current cover tracking finger
           Transform.translate(
             offset: Offset(offset, 0),
             child: Transform.scale(
@@ -442,7 +439,6 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                // Phase 1: Old cover slides off in exit direction first
                 SlideTransition(
                   position: _exitSlideAnimation,
                   child: ScaleTransition(
@@ -458,7 +454,6 @@ class _IssueCoverCarouselState extends State<IssueCoverCarousel>
                     ),
                   ),
                 ),
-                // Phase 2: New cover slides in continuously behind it
                 SlideTransition(
                   position: _enterSlideAnimation,
                   child: ScaleTransition(

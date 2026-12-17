@@ -1,6 +1,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_grid.dart";
 import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/pages/catalog_list_screen.dart";
@@ -32,6 +33,7 @@ class PagedIssuesScreen extends StatelessWidget {
         .refresh(),
     tileBuilder: (issue, {required isFirst, required isLast}) =>
         IssueListTile(issue: issue, isFirst: isFirst, isLast: isLast),
+    gridBuilder: (issues) => SliverIssueGrid(issues: issues),
     emptyMessage: "No issues yet",
     emptyIcon: Icons.menu_book_outlined,
   );

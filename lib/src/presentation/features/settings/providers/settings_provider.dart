@@ -177,15 +177,13 @@ class SettingsNotifier extends _$SettingsNotifier {
     try {
       final db = ref.read(driftDatabaseProvider);
 
-      // 1. Evict remote metadata cache (pinned entries optionally kept).
       await db.remoteCacheDao.clearAll(
         "local-user",
         includePinned: !keepPinned,
       );
 
-      // 2. Clear in-memory and on-disk cover image caches. Best-effort: a
-      // disk-cache failure must not roll back the metadata rebuild that
-      // already succeeded.
+      // Best-effort: a disk-cache failure must not roll back the metadata
+      // rebuild that already succeeded.
       try {
         PaintingBinding.instance.imageCache.clear();
         PaintingBinding.instance.imageCache.clearLiveImages();
@@ -195,7 +193,6 @@ class SettingsNotifier extends _$SettingsNotifier {
         AppLogger.warning("Failed to clear image cache during rebuild: $e");
       }
 
-      // 3. Invalidate cache-backed providers so they re-render from SQLite.
       _invalidateCacheBackedProviders();
 
       state = state.copyWith(

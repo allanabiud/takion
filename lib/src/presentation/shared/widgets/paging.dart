@@ -1,10 +1,8 @@
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_motion.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/cover_row.dart";
 import "package:takion/src/presentation/shared/widgets/floating_dock.dart";
-import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
 import "package:takion/src/presentation/shared/widgets/shimmer_widget.dart";
 import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 import "package:takion/src/presentation/shared/widgets/star_loader.dart";
@@ -183,48 +181,82 @@ class SliverStale extends StatelessWidget {
 }
 
 /// Stands in for a list of rows the first time it loads.
+/// The picture at the side of the rows a [RowsSkeleton] stands in for.
+enum RowSkeletonImage {
+  /// A comic's cover, filling the side of the row (`IssueListTile`,
+  /// `SeriesListTile`).
+  comic,
+
+  /// A person's round picture (`PersonListTile`).
+  circle,
+
+  /// A logo or picture in a tile of its own (`EntityListTile`).
+  square,
+}
+
+/// Rows while a list loads for the first time, each at the size and with the
+/// layout of the rows that will take their place.
 class RowsSkeleton extends StatelessWidget {
-  const RowsSkeleton({super.key, this.count = 8, this.hasSquareImages = false});
+  const RowsSkeleton({
+    super.key,
+    this.count = 8,
+    this.image = RowSkeletonImage.comic,
+    this.imageSize = 64,
+  });
 
   final int count;
-  final bool hasSquareImages;
+  final RowSkeletonImage image;
+
+  /// The side of a [RowSkeletonImage.square].
+  final double imageSize;
+
+  // Names differ in length, so the gaps for them do too.
+  static const _widths = <double>[170, 130, 190, 110, 150, 175, 120, 160];
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Semantics(
       label: "Loading",
-      child: ListView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(top: 4),
-        itemCount: count,
-        itemBuilder: (context, index) => GroupedSurface(
-          isFirst: index == 0,
-          isLast: index == count - 1,
-          child: ShimmerWidget(
-            child: SpacedPadding(
-              padding: const EdgeInsets.all(10),
-              child: Row(
-                children: [
-                  SkeletonBox(
-                    width: 60,
-                    height: hasSquareImages ? 60 : 90,
-                    borderRadius: AppRadius.smallCover,
-                  ),
-                  const HGap(14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SkeletonBox(width: 170, height: 15),
-                        VGap(10),
-                        SkeletonBox(width: 100, height: 12),
-                      ],
-                    ),
-                  ),
-                ],
+      child: ShimmerWidget.gaps(
+        child: ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: count,
+          itemBuilder: (context, index) {
+            final isFirst = index == 0, isLast = index == count - 1;
+            final width = _widths[index % _widths.length];
+            if (image == RowSkeletonImage.comic) {
+              return CoverRowSkeleton(
+                isFirst: isFirst,
+                isLast: isLast,
+                titleWidth: width,
+              );
+            }
+            final isCircle = image == RowSkeletonImage.circle;
+            final side = isCircle ? 60.0 : imageSize;
+            return CoverRow(
+              isFirst: isFirst,
+              isLast: isLast,
+              title: "",
+              cover: SkeletonBox(
+                width: side,
+                height: side,
+                borderRadius: isCircle ? side / 2 : 12,
               ),
-            ),
-          ),
+              children: [
+                SkeletonLine(
+                  width: width,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SkeletonLine(width: 90, style: theme.textTheme.bodyMedium),
+              ],
+            );
+          },
         ),
       ),
     );

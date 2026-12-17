@@ -153,7 +153,8 @@ class _PublisherSeriesSection extends ConsumerWidget {
         height: IssueCard.heightFor(context, titles: const ["Series"]),
         spacing: 8,
         itemCount: 4,
-        itemBuilder: (_, _) => const ShimmerWidget(child: IssueCardSkeleton()),
+        itemBuilder: (_, _) =>
+            const ShimmerWidget.gaps(child: IssueCardSkeleton()),
       ),
       error: (_, _) => TitledSection(
         title: "Series",

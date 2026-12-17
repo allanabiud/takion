@@ -59,17 +59,14 @@ void main() {
         wishlistRows: wishlistRows,
       );
 
-      // Issue 101: Collected = true, Wishlisted = true
       expect(statusMap[101]?.isCollected, true);
       expect(statusMap[101]?.isWishlisted, true);
       expect(statusMap[101]?.isRead, true);
       expect(statusMap[101]?.rating, 5);
 
-      // Issue 102: Collected = false, Wishlisted = true
       expect(statusMap[102]?.isCollected, false);
       expect(statusMap[102]?.isWishlisted, true);
 
-      // Issue 103: Collected = false, Wishlisted = false
       expect(statusMap[103]?.isCollected, false);
       expect(statusMap[103]?.isWishlisted, false);
     },

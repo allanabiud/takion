@@ -56,18 +56,13 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // 3 month groups should be rendered: November 2026, October 2026, September 2026
         final sectionHeaders = find.byType(SectionHeader);
         expect(sectionHeaders, findsNWidgets(3));
 
-        // By default, the newest month (November 2026) is expanded
-        // Issue #1 is visible
         expect(findRow("1"), findsOneWidget);
-        // October and September issues are collapsed initially
         expect(findRow("2"), findsNothing);
         expect(findRow("3"), findsNothing);
 
-        // Tap October 2026 SectionHeader to expand it
         final octoberHeaderFinder = find.ancestor(
           of: find.textContaining("October 2026"),
           matching: find.byType(SectionHeader),
@@ -77,14 +72,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // November 2026 must STILL be expanded (did not collapse!)
+        // Opening one month leaves the others open.
         expect(findRow("1"), findsOneWidget);
-        // October 2026 is now ALSO expanded
         expect(findRow("2"), findsOneWidget);
-        // September 2026 remains collapsed
         expect(findRow("3"), findsNothing);
 
-        // Tap September 2026 SectionHeader to expand it as well
         final septemberHeaderFinder = find.ancestor(
           of: find.textContaining("September 2026"),
           matching: find.byType(SectionHeader),
@@ -94,17 +86,14 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // All three groups are now expanded simultaneously
         expect(findRow("1"), findsOneWidget);
         expect(findRow("2"), findsOneWidget);
         expect(findRow("3"), findsOneWidget);
 
-        // Tap October 2026 again to collapse only October
         await tester.tap(octoberHeaderFinder);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // November and September remain expanded, October is collapsed
         expect(findRow("1"), findsOneWidget);
         expect(findRow("2"), findsNothing);
         expect(findRow("3"), findsOneWidget);
@@ -131,26 +120,22 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // Tap Expand All icon button
         final expandAllButton = find.byTooltip("Expand all");
         expect(expandAllButton, findsOneWidget);
         await tester.tap(expandAllButton);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // All 3 items should now be visible
         expect(findRow("1"), findsOneWidget);
         expect(findRow("2"), findsOneWidget);
         expect(findRow("3"), findsOneWidget);
 
-        // Now the button should show "Collapse all"
         final collapseAllButton = find.byTooltip("Collapse all");
         expect(collapseAllButton, findsOneWidget);
         await tester.tap(collapseAllButton);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        // All items should be collapsed
         expect(findRow("1"), findsNothing);
         expect(findRow("2"), findsNothing);
         expect(findRow("3"), findsNothing);

@@ -108,16 +108,6 @@ class SeriesListTile extends ConsumerWidget {
         ifPositive(
           ref.watch(seriesStreamProvider(series.id)).asData?.value?.yearBegan,
         );
-    final tally = this.tally;
-    // Asks Metron when it is not stored, which a tally has no need for.
-    final total =
-        ifPositive(series.issueCount) ??
-        (tally != null
-            ? null
-            : ref
-                  .watch(cachedSeriesIssueCountProvider(series.id))
-                  .asData
-                  ?.value);
     final knownCover = series.coverImage;
     final coverImage = knownCover != null && knownCover.trim().isNotEmpty
         ? knownCover
@@ -137,14 +127,6 @@ class SeriesListTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final ink = selected ? colors.onPrimaryContainer : colors.onSurfaceVariant;
-    final progress = ref.watch(
-      seriesProgressProvider.select((all) => all.value?[series.id]),
-    );
-    final owned = progress?.owned ?? 0;
-    final unread = progress?.unread ?? 0;
-    // The bright spines are part of the number beside them.
-    final read = countsOwned ? owned - unread : progress?.read ?? 0;
-    final count = read + unread;
 
     return CoverHero(
       tag: "series-${series.id}",
@@ -172,45 +154,13 @@ class SeriesListTile extends ConsumerWidget {
         ),
         title: series.name,
         titleMaxLines: 2,
-        footer: (tally?.total ?? math.max(total ?? 0, count)) == 1 && count > 0
-            ? SingleComicStatus(
-                // Unrated ones have been read, and others may be owned.
-                isRead: tally?.unit == "unrated" || (progress?.read ?? 0) > 0,
-                isOwned: tally?.unit != "unrated" && owned > 0,
-                label: tally?.unit == null
-                    ? null
-                    : "${tally!.count} ${tally.unit}",
-              )
-            : tally != null
-            ? SpinesWithCount(
-                total: tally.total,
-                read: tally.done,
-                owned: tally.total,
-                count: tally.count,
-                unit: tally.unit,
-              )
-            : count > 0
-            ? SpinesWithCount(
-                // New series can have more comics than Metron said before.
-                total: math.max(total ?? 0, count),
-                read: read,
-                owned: count,
-                count: count,
-                // Until Metron's total is known.
-                unit: total != null
-                    ? null
-                    : owned == count
-                    ? "owned"
-                    : read == count
-                    ? "read"
-                    : "in library",
-              )
-            : total == null
-            ? null
-            : Text(
-                total == 1 ? "1 issue" : "$total issues",
-                style: theme.textTheme.bodyMedium?.copyWith(color: ink),
-              ),
+        footer: seriesProgressLine(
+          ref,
+          series: series,
+          tally: tally,
+          countsOwned: countsOwned,
+          style: theme.textTheme.bodyMedium?.copyWith(color: ink),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -271,4 +221,64 @@ class SeriesListTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// How much of a series is read, as spines and a count, or the status of its
+/// only comic. Null while there is nothing to show.
+Widget? seriesProgressLine(
+  WidgetRef ref, {
+  required SeriesList series,
+  SeriesTally? tally,
+  bool countsOwned = false,
+  TextStyle? style,
+}) {
+  int? ifPositive(int? value) => value != null && value > 0 ? value : null;
+  // Asks Metron when it is not stored, which a tally has no need for.
+  final total =
+      ifPositive(series.issueCount) ??
+      (tally != null
+          ? null
+          : ref.watch(cachedSeriesIssueCountProvider(series.id)).asData?.value);
+  final progress = ref.watch(
+    seriesProgressProvider.select((all) => all.value?[series.id]),
+  );
+  final owned = progress?.owned ?? 0;
+  final unread = progress?.unread ?? 0;
+  // The bright spines are part of the number beside them.
+  final read = countsOwned ? owned - unread : progress?.read ?? 0;
+  final count = read + unread;
+  return (tally?.total ?? math.max(total ?? 0, count)) == 1 && count > 0
+      ? SingleComicStatus(
+          // Unrated ones have been read, and others may be owned.
+          isRead: tally?.unit == "unrated" || (progress?.read ?? 0) > 0,
+          isOwned: tally?.unit != "unrated" && owned > 0,
+          label: tally?.unit == null ? null : "${tally!.count} ${tally.unit}",
+        )
+      : tally != null
+      ? SpinesWithCount(
+          total: tally.total,
+          read: tally.done,
+          owned: tally.total,
+          count: tally.count,
+          unit: tally.unit,
+        )
+      : count > 0
+      ? SpinesWithCount(
+          // New series can have more comics than Metron said before.
+          total: math.max(total ?? 0, count),
+          read: read,
+          owned: count,
+          count: count,
+          // Until Metron's total is known.
+          unit: total != null
+              ? null
+              : owned == count
+              ? "owned"
+              : read == count
+              ? "read"
+              : "in library",
+        )
+      : total == null
+      ? null
+      : Text(total == 1 ? "1 issue" : "$total issues", style: style);
 }

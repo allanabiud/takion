@@ -3,6 +3,7 @@ import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/grouped_surface.dart";
+import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 
 /// The layout of every list row with a picture: the picture, the name with the
 /// full width, and the lines that belong to it.
@@ -165,6 +166,57 @@ class CoverRow extends StatelessWidget {
         onLongPress: onLongPress,
         child: content,
       ),
+    );
+  }
+}
+
+/// A comic's row while it loads: a [CoverRow] with gaps where its cover, name,
+/// number and last line will be, so the row keeps its size when they arrive.
+class CoverRowSkeleton extends StatelessWidget {
+  const CoverRowSkeleton({
+    super.key,
+    required this.isFirst,
+    required this.isLast,
+    this.titleWidth = 150,
+    this.horizontalMargin = 16,
+  });
+
+  final bool isFirst;
+  final bool isLast;
+
+  /// Vary it from row to row, as names differ.
+  final double titleWidth;
+  final double horizontalMargin;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return CoverRow(
+      isFirst: isFirst,
+      isLast: isLast,
+      horizontalMargin: horizontalMargin,
+      coverWidth: CoverRow.comicWidthOf(context),
+      cover: const SkeletonBox(corners: CoverRow.comicCorners),
+      title: "",
+      footer: SkeletonLine(width: 90, style: theme.textTheme.bodyMedium),
+      children: [
+        SkeletonLine(
+          width: titleWidth,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            height: 1.25,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: SkeletonLine(
+            width: 40,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

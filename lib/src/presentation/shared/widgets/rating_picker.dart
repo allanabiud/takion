@@ -11,6 +11,7 @@ class RatingPicker extends StatelessWidget {
     required this.onReset,
     this.iconSize = 44,
     this.inline = false,
+    this.starGap = 0,
   });
 
   final int selectedRating;
@@ -21,6 +22,9 @@ class RatingPicker extends StatelessWidget {
 
   /// Puts the stars at the start and the clear button at the end.
   final bool inline;
+
+  /// Room between the stars.
+  final double starGap;
 
   void _updateRatingFromOffset(double localX, double totalWidth) {
     if (!enabled || totalWidth <= 0) return;
@@ -40,7 +44,7 @@ class RatingPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final showReset = selectedRating > 0;
-    final totalWidth = iconSize * 5;
+    final totalWidth = iconSize * 5 + starGap * 4;
 
     Widget resetButton() {
       return SizedBox(
@@ -80,6 +84,7 @@ class RatingPicker extends StatelessWidget {
         },
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          spacing: starGap,
           children: [
             for (var starValue = 1; starValue <= 5; starValue++)
               IconButton(
@@ -132,14 +137,24 @@ class RatingPicker extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth.isFinite) {
+          // A slot on each side keeps the stars centred and clear of the
+          // button, which stays out of reach of a drag along them.
           return SizedBox(
             width: double.infinity,
             height: iconSize,
-            child: Stack(
-              alignment: Alignment.center,
+            child: Row(
+              spacing: 8,
               children: [
-                stars(),
-                if (showReset) Positioned(left: 0, child: resetButton()),
+                SizedBox(
+                  width: iconSize,
+                  child: showReset ? resetButton() : null,
+                ),
+                Expanded(
+                  child: Center(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: stars()),
+                  ),
+                ),
+                SizedBox(width: iconSize),
               ],
             ),
           );

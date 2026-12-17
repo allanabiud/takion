@@ -17,6 +17,12 @@ class SeriesCard extends ConsumerWidget {
   final bool? isRead;
   final ItemRole? role;
 
+  /// A line under the name, such as how much of it is read.
+  final Widget? footer;
+
+  /// In place of the year, such as its place in a reading list.
+  final String? label;
+
   const SeriesCard({
     super.key,
     required this.series,
@@ -25,6 +31,8 @@ class SeriesCard extends ConsumerWidget {
     this.width,
     this.isRead,
     this.role,
+    this.footer,
+    this.label,
   });
 
   /// How tall a card this wide is under the longest of these names.
@@ -32,10 +40,12 @@ class SeriesCard extends ConsumerWidget {
     BuildContext context, {
     required Iterable<SeriesList> series,
     double? width,
+    double footerHeight = 0,
   }) => CoverCard.heightFor(
     context,
     names: series.map(_nameOf),
     width: width ?? CoverCard.widthOf(context),
+    footerHeight: footerHeight,
   );
 
   /// Without the year, which has its own line.
@@ -69,6 +79,7 @@ class SeriesCard extends ConsumerWidget {
       builder: (context, hero, onTap) => CoverCard(
         width: width ?? CoverCard.widthOf(context),
         onTap: onTap,
+        footer: footer,
         cover: hero(
           EntityCover(
             imageUrl: coverImage,
@@ -82,9 +93,13 @@ class SeriesCard extends ConsumerWidget {
           ),
         ),
         caption: CoverCaption(
-          label: series.yearBegan?.toString(),
+          label: label ?? series.yearBegan?.toString(),
           name: _nameOf(series),
-          status: series.yearBegan == null && !isSubscribed && isRead != true
+          status:
+              label == null &&
+                  series.yearBegan == null &&
+                  !isSubscribed &&
+                  isRead != true
               ? null
               : Row(
                   mainAxisSize: MainAxisSize.min,

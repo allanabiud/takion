@@ -15,6 +15,7 @@ class ImprintBrowseScreen extends StatelessWidget {
       title: "Browse imprints",
       provider: imprintBrowseProvider.call,
       emptyMessage: "No imprints found.",
+      skeleton: const RowsSkeleton(image: RowSkeletonImage.square),
       emptyIcon: Icons.search_off,
       itemBuilder: (context, item, index, total) => EntityListTile(
         entityType: "imprint",

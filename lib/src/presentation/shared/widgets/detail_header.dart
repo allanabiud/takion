@@ -1,6 +1,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/spaced.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 
 /// Measurements every details screen shares.
 abstract final class DetailLayout {
@@ -49,9 +50,25 @@ class DetailSheetHeader extends StatelessWidget {
     this.footer,
     this.favorite,
     this.actions,
-  });
+  }) : _metaLines = 0;
 
-  final String title;
+  /// The same header while its page loads, with gaps for the title, its
+  /// [metaLines] and the favorite button. [actions] may stand in for the
+  /// page's buttons.
+  const DetailSheetHeader.loading({
+    super.key,
+    int metaLines = 1,
+    bool hasFavorite = true,
+    this.actions,
+  }) : title = null,
+       meta = const [],
+       footer = null,
+       favorite = hasFavorite ? const _FavoriteGap() : null,
+       _metaLines = metaLines;
+
+  /// Null while it loads.
+  final String? title;
+  final int _metaLines;
 
   /// Lines under the title, from the most to the least specific.
   final List<Widget> meta;
@@ -65,6 +82,9 @@ class DetailSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final titleStyle = Theme.of(
+      context,
+    ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold);
     return SpacedPadding(
       padding: const EdgeInsets.symmetric(horizontal: DetailLayout.margin),
       child: Column(
@@ -83,13 +103,19 @@ class DetailSheetHeader extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      if (title case final title?)
+                        Text(title, style: titleStyle)
+                      else
+                        SkeletonLine(width: 200, style: titleStyle),
                       ...meta,
+                      for (var i = 0; i < _metaLines; i++)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: SkeletonLine(
+                            width: i.isEven ? 160 : 120,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -103,6 +129,15 @@ class DetailSheetHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where the favorite button will be.
+class _FavoriteGap extends StatelessWidget {
+  const _FavoriteGap();
+
+  @override
+  Widget build(BuildContext context) =>
+      const SkeletonBox(width: 44, height: 44, borderRadius: 22);
 }
 
 /// A plain line under a details title.

@@ -74,6 +74,7 @@ class _CoverWallState extends State<CoverWall>
   static const _rows = 4;
   static const _gap = 8.0;
   static const _dim = 0.35;
+  static const _clear = 6.0;
 
   /// Where each column starts, as a part of a cover.
   static const _starts = [0.55, 0.15, 0.7, 0.35];
@@ -148,16 +149,22 @@ class _CoverWallState extends State<CoverWall>
         child: Stack(
           fit: StackFit.expand,
           children: [
+            // The covers end short of the bottom and the fade is solid
+            // before it, so only the fade reaches the edge. Where both did,
+            // the stretch of a scroll showed a line of covers at the edge.
             Positioned.fill(
-              child: OverflowBox(
-                alignment: Alignment.topCenter,
-                maxWidth: double.infinity,
-                maxHeight: double.infinity,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: _gap,
-                  children: [for (var x = 0; x < columns; x++) column(x)],
+              bottom: _clear,
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxWidth: double.infinity,
+                  maxHeight: double.infinity,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: _gap,
+                    children: [for (var x = 0; x < columns; x++) column(x)],
+                  ),
                 ),
               ),
             ),
@@ -166,9 +173,16 @@ class _CoverWallState extends State<CoverWall>
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: const [0, 0.45, 0.68, 0.86, 1],
+                  stops: const [0, 0.55, 0.78, 0.92, 0.97, 1],
                   colors: [
-                    for (final alpha in const [_dim, _dim, 0.6, 0.88, 1.0])
+                    for (final alpha in const [
+                      _dim,
+                      _dim,
+                      0.55,
+                      0.82,
+                      1.0,
+                      1.0,
+                    ])
                       page.withValues(alpha: alpha),
                   ],
                 ),

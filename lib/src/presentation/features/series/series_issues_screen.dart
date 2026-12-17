@@ -2,13 +2,11 @@ import "package:auto_route/auto_route.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/constants/pagination.dart";
-import "package:takion/src/core/constants/settings_keys.dart";
 import "package:takion/src/core/errors/error_mapper.dart";
-import "package:takion/src/core/router/app_router.gr.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/domain/common/content_sorting.dart";
 import "package:takion/src/domain/entities.dart";
-import "package:takion/src/presentation/features/issues/widgets/issue_card.dart";
+import "package:takion/src/presentation/features/issues/widgets/issue_grid.dart";
 import "package:takion/src/presentation/features/issues/widgets/issue_list_tile.dart";
 import "package:takion/src/presentation/features/library/providers/collection_items_provider.dart";
 import "package:takion/src/presentation/features/series/providers/series_details_provider.dart";
@@ -49,28 +47,6 @@ enum _Filter {
   }
 }
 
-/// Whether a series' issues are shown as covers instead of rows.
-final _isGridProvider = AsyncNotifierProvider<_IsGridNotifier, bool>(
-  _IsGridNotifier.new,
-);
-
-class _IsGridNotifier extends AsyncNotifier<bool> {
-  @override
-  Future<bool> build() async {
-    final settings = ref.watch(driftDatabaseProvider).settingsDao;
-    return await settings.getString(SettingsKeys.seriesIssuesAsGrid) == "true";
-  }
-
-  Future<void> toggle() async {
-    final isGrid = !(state.value ?? false);
-    state = AsyncData(isGrid);
-    await ref
-        .read(driftDatabaseProvider)
-        .settingsDao
-        .setString(SettingsKeys.seriesIssuesAsGrid, "$isGrid");
-  }
-}
-
 @RoutePage()
 class SeriesIssuesScreen extends ConsumerStatefulWidget {
   const SeriesIssuesScreen({
@@ -88,25 +64,39 @@ class SeriesIssuesScreen extends ConsumerStatefulWidget {
   ConsumerState<SeriesIssuesScreen> createState() => _SeriesIssuesScreenState();
 }
 
-class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
+class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen>
+    with SingleTickerProviderStateMixin {
   static const _sortContext = SortPreferenceContext.seriesDetailsIssues;
 
   late _Filter _filter = _Filter.parse(widget.initialFilter);
+  late final _tabs = TabController(
+    length: _Filter.values.length,
+    initialIndex: _filter.index,
+    vsync: this,
+  )..addListener(_onTab);
   int _page = 1;
 
   /// The page shown last, kept in view while the next one loads.
   CatalogPage<IssueList>? _lastPage;
 
-  void _setFilter(_Filter filter) {
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  void _onTab() {
+    final filter = _Filter.values[_tabs.index];
+    if (filter == _filter) return;
     setState(() {
       _filter = filter;
       _page = 1;
     });
   }
 
-  AsyncValue<List<IssueList>> _watchIssues() {
+  AsyncValue<List<IssueList>> _watchIssues(_Filter filter) {
     final id = widget.seriesId;
-    switch (_filter) {
+    switch (filter) {
       case _Filter.all:
         final page = ref.watch(
           issueListProvider((
@@ -121,35 +111,15 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
         }
         return page.whenData((page) => page.results);
       case _Filter.missing:
-        return ref
-            .watch(
-              seriesMissingIssuesProvider(
-                SeriesMissingIssuesArgs(seriesId: id),
-              ),
-            )
-            .whenData(
-              (missing) => [
-                for (final issue in missing.results)
-                  IssueList(
-                    id: issue.id,
-                    name: "${issue.seriesName} #${issue.issueNumber}",
-                    number: issue.issueNumber,
-                    image: issue.imageUrl,
-                    storeDate: issue.storeDate,
-                    coverDate: issue.coverDate,
-                    modified: null,
-                    series: _seriesRef(issue.seriesId, issue.seriesName),
-                  ),
-              ],
-            );
+        return ref.watch(seriesMissingIssuesProvider(id));
       default:
-        final items = _filter == _Filter.wishlist
+        final items = filter == _Filter.wishlist
             ? ref.watch(wishlistCollectionItemsProvider)
             : ref.watch(seriesCollectionItemsProvider(id));
         return items.whenData(
           (items) => [
             for (final item in items)
-              if (item.seriesId == id && _filter.includes(item))
+              if (item.seriesId == id && filter.includes(item))
                 IssueList(
                   id: item.issueId > 0 ? item.issueId : item.id,
                   name: "${item.seriesName} #${item.issueNumber}",
@@ -181,7 +151,7 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
             )
             .refresh();
       case _Filter.missing:
-        ref.invalidate(seriesMissingIssuesProvider);
+        await refreshAllSeriesIssues(ref, widget.seriesId);
       default:
         ref.invalidate(seriesCollectionItemsProvider(widget.seriesId));
     }
@@ -189,7 +159,13 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final details = ref.watch(seriesDetailsProvider(widget.seriesId)).value;
+    final detailsAsync = ref.watch(seriesDetailsProvider(widget.seriesId));
+    final details = detailsAsync.value;
+    // In its loading form until the details say whether the series has any
+    // issues, so the list below does not move when they arrive.
+    final hasShelf = details == null
+        ? !detailsAsync.hasError
+        : (details.issueCount ?? 0) > 0;
     final name = (widget.seriesName ?? details?.name ?? "Issues").replaceAll(
       RegExp(r"\s*\(\d{4}\)\s*$"),
       "",
@@ -198,9 +174,11 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
     final sortOption = ref.watch(
       sortPreferenceForContextProvider(_sortContext),
     );
-    final isGrid = ref.watch(_isGridProvider).value ?? false;
+    final isGrid = ref.watch(
+      listAsCoversProvider(ListLayoutKeys.of(_sortContext)),
+    );
 
-    final issuesAsync = _watchIssues();
+    final current = _watchIssues(_filter);
     final isAll = _filter == _Filter.all;
     final page = isAll ? _lastPage : null;
     final isPageLoading =
@@ -254,46 +232,80 @@ class _SeriesIssuesScreenState extends ConsumerState<SeriesIssuesScreen> {
           : null,
       body: Column(
         children: [
-          if (details?.issueCount case final total? when total > 0)
+          if (hasShelf)
             SpacedPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: SeriesShelf(seriesId: widget.seriesId, total: total),
+              child: SeriesShelf(
+                seriesId: widget.seriesId,
+                total: details?.issueCount,
+              ),
             ),
-          ConnectedScrollGroup(
-            buttons: [
-              for (final filter in _Filter.values)
-                ConnectedButton(value: filter, label: filter.label),
-            ],
-            selected: _filter,
-            onSelected: _setFilter,
+          Padding(
+            padding: EdgeInsets.only(top: hasShelf ? 0 : 4),
+            child: ConnectedTabBar(
+              controller: _tabs,
+              isScrollable: true,
+              labels: [for (final filter in _Filter.values) filter.label],
+            ),
           ),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: AppMotion.of(context, AppMotion.fadeDuration),
-              child: KeyedSubtree(
-                key: ValueKey((_filter, isAll ? page?.currentPage : null)),
-                child: issuesAsync.when(
-                  skipLoadingOnReload: true,
-                  loading: () => const RowsSkeleton(),
-                  error: (error, _) => AsyncStatePanel.fromFailure(
-                    failure: ErrorMapper.fromException(error),
-                    onRetry: _refresh,
-                  ),
-                  data: (issues) => _IssuesView(
-                    issues: isAll ? issues : sortIssues(issues, sortOption),
-                    count: page?.count ?? issues.length,
-                    filter: _filter,
+            child: TabBarView(
+              controller: _tabs,
+              children: [
+                for (final filter in _Filter.values)
+                  _buildTab(
+                    filter,
+                    issuesAsync: filter == _filter ? current : null,
                     sortOption: sortOption,
-                    sortContext: _sortContext,
                     isGrid: isGrid,
-                    isStale: isPageLoading && page?.currentPage != _page,
-                    onRefresh: _refresh,
+                    page: page,
+                    isPageLoading: isPageLoading,
                   ),
-                ),
-              ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTab(
+    _Filter filter, {
+    required AsyncValue<List<IssueList>>? issuesAsync,
+    required ContentSortOption sortOption,
+    required bool isGrid,
+    required CatalogPage<IssueList>? page,
+    required bool isPageLoading,
+  }) {
+    // All and Missing ask Metron, so they wait until the user settles on
+    // them. The rest are on the device and show while swiping past.
+    if (issuesAsync == null &&
+        (filter == _Filter.all || filter == _Filter.missing)) {
+      return const RowsSkeleton();
+    }
+    final isAll = filter == _Filter.all;
+    return AnimatedSwitcher(
+      duration: AppMotion.of(context, AppMotion.fadeDuration),
+      child: KeyedSubtree(
+        key: ValueKey(isAll ? page?.currentPage : null),
+        child: (issuesAsync ?? _watchIssues(filter)).when(
+          skipLoadingOnReload: true,
+          loading: () => const RowsSkeleton(),
+          error: (error, _) => AsyncStatePanel.fromFailure(
+            failure: ErrorMapper.fromException(error),
+            onRetry: _refresh,
+          ),
+          data: (issues) => _IssuesView(
+            issues: isAll ? issues : sortIssues(issues, sortOption),
+            count: isAll ? page?.count ?? issues.length : issues.length,
+            filter: filter,
+            sortOption: sortOption,
+            sortContext: _sortContext,
+            isGrid: isGrid,
+            isStale: isAll && isPageLoading && page?.currentPage != _page,
+            onRefresh: _refresh,
+          ),
+        ),
       ),
     );
   }
@@ -322,40 +334,23 @@ class _IssuesView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return RefreshIndicator(
+    return ExpressiveRefreshIndicator(
       onRefresh: onRefresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           PinnedListHeader(
-            child: Row(
-              children: [
-                Expanded(
-                  child: ListHeader(
-                    count: count,
-                    unit: "issue",
-                    sortLabel: contentSortLabel(sortOption),
-                    onSortTap: () => showSortBottomSheet(
-                      context,
-                      ref,
-                      sortContext,
-                      contentSortLabel,
-                    ),
-                    padding: const EdgeInsets.only(left: 16),
-                  ),
-                ),
-                IconButton(
-                  tooltip: isGrid ? "Show as a list" : "Show as covers",
-                  color: Theme.of(context).colorScheme.primary,
-                  icon: Icon(
-                    isGrid
-                        ? Icons.view_agenda_outlined
-                        : Icons.grid_view_outlined,
-                  ),
-                  onPressed: ref.read(_isGridProvider.notifier).toggle,
-                ),
-                const SizedBox(width: 4),
-              ],
+            child: ListHeader(
+              count: count,
+              unit: "issue",
+              sortLabel: contentSortLabel(sortOption),
+              onSortTap: () => showSortBottomSheet(
+                context,
+                ref,
+                sortContext,
+                contentSortLabel,
+              ),
+              layoutKey: ListLayoutKeys.of(sortContext),
             ),
           ),
           if (issues.isEmpty)
@@ -391,59 +386,11 @@ class _IssuesView extends ConsumerWidget {
     itemCount: issues.length,
     itemBuilder: (context, index) => IssueListTile(
       issue: issues[index],
-      showSeries: false,
       isFirst: index == 0,
       isLast: index == issues.length - 1,
     ),
   );
 
-  Widget _buildGrid(BuildContext context) {
-    return SliverSpacedPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      sliver: SliverLayoutBuilder(
-        builder: (context, constraints) {
-          final spacing = CoverCard.gapOf(context);
-          final width = constraints.crossAxisExtent;
-          final columns = (width / 130).ceil().clamp(2, 8);
-          final coverWidth = (width - spacing * (columns - 1)) / columns;
-          return SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: spacing,
-              mainAxisSpacing: spacing,
-              mainAxisExtent: IssueCard.heightFor(
-                context,
-                titles: const [],
-                width: coverWidth,
-              ),
-            ),
-            itemCount: issues.length,
-            itemBuilder: (context, index) {
-              final issue = issues[index];
-              final id = issue.id;
-              return IssueCard(
-                key: ValueKey(id ?? issue.name),
-                width: coverWidth,
-                issueId: id,
-                imageUrl: issue.image,
-                title: "#${issue.number}",
-                seriesId: issue.series?.id,
-                seriesName: issue.series?.name,
-                issueNumber: issue.number,
-                releaseDate: issue.storeDate ?? issue.coverDate,
-                onTap: id == null
-                    ? null
-                    : () => context.pushRoute(
-                        IssueDetailsRoute(
-                          issueId: id,
-                          initialImageUrl: issue.image,
-                        ),
-                      ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
+  Widget _buildGrid(BuildContext context) =>
+      SliverIssueGrid(issues: issues, showSeries: false);
 }

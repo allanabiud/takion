@@ -29,7 +29,6 @@ void main() {
 
         await tester.pump();
 
-        // Previous button is disabled
         final prevButtonFinder = find.widgetWithIcon(
           IconButton,
           Icons.chevron_left,
@@ -38,7 +37,6 @@ void main() {
         final IconButton prevButton = tester.widget(prevButtonFinder);
         expect(prevButton.onPressed, isNull);
 
-        // Next button is enabled and triggers callback
         final nextButtonFinder = find.widgetWithIcon(
           IconButton,
           Icons.chevron_right,
@@ -77,7 +75,6 @@ void main() {
 
         await tester.pump();
 
-        // Fling left (drag gesture with velocity from right to left)
         await tester.fling(
           find.byType(IssueCoverCarousel),
           const Offset(-300, 0),
@@ -118,7 +115,6 @@ void main() {
 
         await tester.pump();
 
-        // Fling right (drag gesture with velocity from left to right)
         await tester.fling(
           find.byType(IssueCoverCarousel),
           const Offset(300, 0),
@@ -152,7 +148,6 @@ void main() {
       );
       await tester.pump();
 
-      // Update to issue 11
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -169,10 +164,8 @@ void main() {
 
       // Mid-transition pump (phase 1: exit)
       await tester.pump(const Duration(milliseconds: 80));
-      // Transition completes and settles
       await tester.pump(const Duration(milliseconds: 300));
 
-      // After settling, the hero for current issue 11 should be present
       expect(find.byType(Hero), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());

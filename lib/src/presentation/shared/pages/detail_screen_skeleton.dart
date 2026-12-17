@@ -4,9 +4,18 @@ import "package:material_ui/material_ui.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
 
 class DetailScreenSkeleton extends StatelessWidget {
-  const DetailScreenSkeleton({super.key, required this.header, this.body});
+  const DetailScreenSkeleton({
+    super.key,
+    required this.header,
+    this.sheetHeader,
+    this.body,
+  });
 
   final Widget header;
+
+  /// A [DetailSheetHeader.loading] at the top of the sheet, in place of its
+  /// handle.
+  final Widget? sheetHeader;
   final Widget? body;
 
   /// Reaches a little under the sheet, like on the loaded page.
@@ -42,7 +51,9 @@ class DetailScreenSkeleton extends StatelessWidget {
               child: CustomScrollView(
                 controller: scrollController,
                 slivers: [
-                  const SliverToBoxAdapter(child: DetailDragHandle()),
+                  SliverToBoxAdapter(
+                    child: sheetHeader ?? const DetailDragHandle(),
+                  ),
                   SliverToBoxAdapter(
                     child: SpacedPadding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

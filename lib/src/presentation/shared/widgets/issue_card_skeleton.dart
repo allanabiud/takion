@@ -1,35 +1,34 @@
 import "package:material_ui/material_ui.dart";
-import "package:takion/src/presentation/shared/widgets/spaced.dart";
-import "package:takion/src/core/theme/app_shapes.dart";
+import "package:takion/src/presentation/shared/widgets/cover_caption.dart";
 import "package:takion/src/presentation/shared/widgets/cover_card.dart";
 import "package:takion/src/presentation/shared/widgets/skeleton.dart";
 
-/// Mirrors an [IssueCard] instead of using one tall placeholder rectangle.
+/// An [IssueCard] while it loads: the same card, with a blank cover and gaps
+/// where its number and name will be.
 class IssueCardSkeleton extends StatelessWidget {
-  const IssueCardSkeleton({super.key, this.hasName = true});
+  const IssueCardSkeleton({
+    super.key,
+    this.hasName = true,
+    this.width,
+    this.compact = false,
+  });
 
   /// Whether a name follows the number.
   final bool hasName;
 
+  /// [CoverCard.widthOf] unless set.
+  final double? width;
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: CoverCard.widthOf(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AspectRatio(
-            aspectRatio: 2 / 3,
-            child: SkeletonBox(borderRadius: AppRadius.coverCard),
-          ),
-          const VGap(10),
-          const SkeletonBox(width: 50, height: 16, borderRadius: 4),
-          if (hasName) ...[
-            const VGap(10),
-            const SkeletonBox(width: 90, height: 12, borderRadius: 4),
-          ],
-        ],
+    return CoverCard(
+      width: width ?? CoverCard.widthOf(context),
+      cover: const AspectRatio(
+        aspectRatio: 2 / 3,
+        child: SkeletonBox(corners: CoverCard.corners),
       ),
+      caption: CoverCaption.skeleton(hasName: hasName, compact: compact),
     );
   }
 }

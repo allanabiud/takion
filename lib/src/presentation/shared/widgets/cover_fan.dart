@@ -1,6 +1,7 @@
 import "dart:math" as math;
 
 import "package:material_ui/material_ui.dart";
+import "package:takion/src/core/router/page_visits.dart";
 import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/presentation/shared/widgets/entity_cover.dart";
@@ -78,6 +79,8 @@ class CoverFan extends StatelessWidget {
     final fan = _Geometry(cards.length, cardWidth, step, degrees);
     if (!opens) return _build(fan, 1);
     return TweenAnimationBuilder<double>(
+      // Opens again each time the user comes to the page.
+      key: ValueKey(PageVisits.of(context)),
       tween: Tween(begin: 0, end: 1),
       duration: AppMotion.of(context, AppMotion.expressiveDuration),
       curve: AppMotion.expressive,
