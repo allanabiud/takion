@@ -1,6 +1,6 @@
 import "dart:async";
 
-import "package:drift/drift.dart" show Value;
+import "package:drift/drift.dart" show Value, Variable;
 import "package:drift/native.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mocktail/mocktail.dart";
@@ -636,6 +636,26 @@ void main() {
       });
 
       await engine.requestSync(reason: "manual");
+      expect(runs()["wishlist"], 2);
+    });
+
+    test("automatic syncs read the whole lists again after 3 hours", () async {
+      Future<void> age(Duration age) => db.customUpdate(
+        "UPDATE sync_cursors SET updated_at = ?",
+        variables: [Variable(DateTime.now().subtract(age))],
+        updates: {db.syncCursors},
+      );
+
+      await engine.requestSync(reason: "launch", pull: SyncPull.ifStale);
+      // Read 2 hours ago: still fresh enough for a return to the app.
+      await age(const Duration(hours: 2));
+      await engine.requestSync(reason: "resume", pull: SyncPull.ifStale);
+      expect(runs()["pull_series"], 1);
+      expect(runs()["wishlist"], 1);
+
+      await age(const Duration(hours: 4));
+      await engine.requestSync(reason: "resume", pull: SyncPull.ifStale);
+      expect(runs()["pull_series"], 2);
       expect(runs()["wishlist"], 2);
     });
 

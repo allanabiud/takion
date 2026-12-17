@@ -66,15 +66,11 @@ void main() {
       await db.close();
     });
 
-    // -------------------------------------------------------------------------
-    // 5. Create -> Edit identity dependency
-    // -------------------------------------------------------------------------
     test(
       "Failure Case 5: Dependent edit operation waits for create operation and inherits remote ID",
       () async {
         final outboxDao = OutboxDao(db);
 
-        // 1. Enqueue create operation
         const createOpId = "op-create-1";
         const editOpId = "op-edit-2";
         const localIssueId = "local-uuid-42";
@@ -94,7 +90,6 @@ void main() {
           ),
         );
 
-        // 2. Enqueue edit operation depending on create operation
         await outboxDao.upsert(
           OutboxOperationsCompanion(
             id: const Value(editOpId),
@@ -111,12 +106,10 @@ void main() {
           ),
         );
 
-        // Before create completes, edit is blocked and cannot be dispatched independently
         final readyBefore = await outboxDao.getReady(accountId: "default");
         expect(readyBefore.map((e) => e.id), contains(createOpId));
         expect(readyBefore.map((e) => e.id), isNot(contains(editOpId)));
 
-        // When create completes and releases dependents with remote ID 999:
         await outboxDao.releaseDependents(createOpId, 999);
         final readyAfter = await outboxDao.getReady(accountId: "default");
         expect(readyAfter.map((e) => e.id), contains(editOpId));

@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:collection";
 import "dart:convert";
+import "package:takion/src/domain/common/publisher_groups.dart";
 import "package:takion/src/domain/common/series_format.dart";
 import "package:dio/dio.dart";
 import "package:drift/drift.dart";
@@ -49,6 +50,14 @@ mixin _RepositoryState {
   static const _maxBackgroundRefreshes = 2;
 
   final Map<String, Future<Object?>> _inFlight = {};
+
+  /// The publisher group of each series found while the app runs, so that a
+  /// page grouped again does not read the lists again.
+  final Map<int, String> _publisherGroups = {};
+
+  /// The series of each week that are of none of the main publishers, by
+  /// [MetronPageCacheKeys.publisherWeek] without a publisher.
+  final Map<String, Set<int>> _otherPublisherSeries = {};
   final Map<String, DateTime> _lastBackgroundRefresh = {};
   int _backgroundRefreshes = 0;
 

@@ -53,6 +53,9 @@ class RateLimitInterceptor extends Interceptor {
 
   ValueNotifier<RateLimitState> get stateNotifier => _scheduler.stateNotifier;
 
+  /// See [MetronRequestScheduler.openedWaitUntil].
+  ValueNotifier<DateTime?> get openedWaitUntil => _scheduler.openedWaitUntil;
+
   RateLimitState get state => _scheduler.state;
 
   /// Loads any persisted rate-limit snapshot into the scheduler. Awaiting

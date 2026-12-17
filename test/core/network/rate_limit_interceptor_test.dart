@@ -27,24 +27,20 @@ void main() {
     test("foreground requests are served before waiting background work", () {
       fakeAsync((async) {
         final interceptor = RateLimitInterceptor(
-          maxRequestsPerMinute: 3,
           reservedForeground: 1,
           // This test isolates the per-minute burst reservation; the
           // concurrency cap is covered by concurrency_reservation_test.
-          maxConcurrent: 8,
+          maxConcurrent: 30,
         );
 
-        final bg1 = run(interceptor, background: true);
-        final bg2 = run(interceptor, background: true);
-        final bg3 = run(interceptor, background: true);
-
+        final background = [
+          for (var i = 0; i < 13; i++) run(interceptor, background: true),
+        ];
         async.flushMicrotasks();
-        expect(bg1.isCompleted, isTrue);
-        expect(bg2.isCompleted, isTrue);
         expect(
-          bg3.isCompleted,
-          isFalse,
-          reason: "background budget must be capped at 2",
+          background.where((request) => request.isCompleted).length,
+          12,
+          reason: "background budget must be capped at 12 of 20",
         );
 
         final fg = run(interceptor, background: false);
@@ -56,7 +52,7 @@ void main() {
         );
 
         async.elapse(const Duration(minutes: 1, seconds: 1));
-        expect(bg3.isCompleted, isTrue);
+        expect(background.last.isCompleted, isTrue);
       });
     });
 

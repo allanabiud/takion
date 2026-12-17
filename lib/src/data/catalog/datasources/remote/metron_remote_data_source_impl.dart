@@ -92,6 +92,24 @@ class MetronRemoteDataSourceImpl implements MetronRemoteDataSource {
   );
 
   @override
+  Future<PagedResponseDto<IssueListDto>> getPublisherReleases(
+    DateTime date, {
+    required String publisherName,
+    bool foc = false,
+    int page = 1,
+    CancelToken? cancelToken,
+  }) => _list(
+    "issue/",
+    IssueListDto.fromJson,
+    filters: {
+      ..._weekOf(date, foc ? "foc_date" : "store_date"),
+      "publisher_name": publisherName,
+    },
+    page: page,
+    cancelToken: cancelToken,
+  );
+
+  @override
   Future<PagedResponseDto<IssueListDto>> searchIssues(
     String query, {
     int page = 1,

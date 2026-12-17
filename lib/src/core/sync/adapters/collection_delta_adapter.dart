@@ -63,7 +63,6 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
         ? (cursor.scanStartedAt ?? now)
         : now;
 
-    // Full sync is triggered when forceFullSync is true, or if we have never synced (no watermark).
     final bool isFullSync = isResuming
         ? wasFullScan
         : forceFullSync ||
@@ -107,7 +106,6 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           totalUpdated += updatedInPage;
           onProgress?.call(totalUpdated);
 
-          // Checkpoint cursor after every page
           cursor = cursor.copyWith(
             scanId: scanId,
             scanStartedAt: scanStartedAt,
@@ -151,7 +149,6 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           throw StateError("Metron returned no collection items");
         }
 
-        // Complete scan: if this was a full scan, reconcile any items deleted on remote
         if (isFullSync) {
           final removed = await _libraryItemDao.reconcileMissingFromScan(
             scanId,
@@ -175,7 +172,6 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
           if (isFullSync) extra[_countGapKey] = gap;
         }
 
-        // Set completed watermark to scanStartedAt
         cursor = cursor.copyWith(
           watermark: scanStartedAt,
           clearNextUrl: true,

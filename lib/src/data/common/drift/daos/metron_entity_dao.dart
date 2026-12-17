@@ -64,6 +64,21 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
     )..where((t) => t.id.equals(id))).watchSingleOrNull();
   }
 
+  /// The stored covers of [ids], in one query however many there are.
+  Stream<Map<int, String>> watchIssueCovers(Iterable<int> ids) {
+    final issues = attachedDatabase.metronIssues;
+    final query = selectOnly(issues)
+      ..addColumns([issues.id, issues.imageUrl])
+      ..where(issues.id.isIn(ids) & issues.imageUrl.isNotNull());
+    return query.watch().map(
+      (rows) => {
+        for (final row in rows)
+          if (row.read(issues.imageUrl) case final url? when url.isNotEmpty)
+            row.read(issues.id)!: url,
+      },
+    );
+  }
+
   Future<void> upsertIssue(MetronIssuesCompanion companion) async {
     await into(attachedDatabase.metronIssues).insertOnConflictUpdate(companion);
     if (companion.seriesId.present && companion.seriesId.value != null) {
@@ -88,6 +103,24 @@ class MetronEntityDao extends DatabaseAccessor<AppDatabase> {
     return (select(
       attachedDatabase.metronSeries,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  /// The names of the publishers of [seriesIds], for those whose details have
+  /// been stored.
+  Future<Map<int, String>> getSeriesPublisherNames(
+    Iterable<int> seriesIds,
+  ) async {
+    final ids = seriesIds.toList();
+    if (ids.isEmpty) return {};
+    final series = attachedDatabase.metronSeries;
+    final publishers = attachedDatabase.metronPublishers;
+    final rows = await (select(series).join([
+      innerJoin(publishers, publishers.id.equalsExp(series.publisherId)),
+    ])..where(series.id.isIn(ids))).get();
+    return {
+      for (final row in rows)
+        row.readTable(series).id: row.readTable(publishers).name,
+    };
   }
 
   Future<Map<int, MetronSery>> getSeriesByIds(List<int> ids) async {

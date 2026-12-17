@@ -65,7 +65,6 @@ void main() {
           isRead: false,
         );
 
-        // User marks as read and gives rating 5 before remote sync occurs
         await collectionService.addToCollection(
           issueId: 1002,
           seriesId: 50,
@@ -73,12 +72,10 @@ void main() {
           rating: 5,
         );
 
-        // Local item updated
         final local = await db.libraryItemDao.requireById("lib-1002");
         expect(local.isRead, isTrue);
         expect(local.rating, 5);
 
-        // Outbox still has ONLY ONE operation: create with merged fields!
         final outboxOps = await db.outboxDao.getReady(accountId: "local-user");
         expect(outboxOps.length, 1);
         expect(outboxOps.first.operation, OutboxOperationType.create);
@@ -98,7 +95,6 @@ void main() {
         var outboxOps = await db.outboxDao.getReady(accountId: "local-user");
         expect(outboxOps.length, 1);
 
-        // User deletes item before reconnect / sync
         await collectionService.removeFromCollection(issueId: 1003);
 
         final local = await db.libraryItemDao.getById("lib-1003");
@@ -199,7 +195,6 @@ void main() {
     test(
       "acquireIssue executes atomic tombstone, provisional collection projection, and outbox intent",
       () async {
-        // Seed a synced wishlist item with remote ID 999
         await db.wishlistDao.upsert(
           WishlistItemsCompanion.insert(
             id: const Value(999),
@@ -218,7 +213,6 @@ void main() {
           purchasePrice: 15.0,
         );
 
-        // 1. Wishlist item is soft deleted (not returned by getByIssueId query)
         final wishItem = await db.wishlistDao.getByIssueId(4002);
         expect(wishItem, isNull);
 
@@ -227,13 +221,11 @@ void main() {
         )..where((t) => t.id.equals(999))).getSingle();
         expect(rawWishRow.deletedAt, isNotNull);
 
-        // 2. Collection item is provisionally owned and pending
         final libItem = await db.libraryItemDao.requireById("lib-4002");
         expect(libItem.ownershipStatus, "owned");
         expect(libItem.syncStatus, ProjectionSyncState.pending);
         expect(libItem.pricePaid, 15.0);
 
-        // 3. Outbox acquire operation is queued
         final ready = await db.outboxDao.getReady(accountId: "local-user");
         expect(ready.length, 1);
         expect(ready.first.operation, OutboxOperationType.acquire);
@@ -267,7 +259,6 @@ void main() {
           payload: {"issue": 5001},
         );
 
-        // Child patch operation depends on parent create
         final child = OutboxOperation(
           id: "child-patch-1",
           accountId: "local-user",
@@ -285,23 +276,19 @@ void main() {
         );
         await db.outboxDao.upsert(child.toCompanion(true));
 
-        // 1. Only parent is claimable, child is blocked by dependsOnId
         final claimed1 = await db.outboxDao.claimNextReady(
           accountId: "local-user",
         );
         expect(claimed1?.id, parent.id);
 
-        // Next ready is null because child still depends on parent
         final claimed2 = await db.outboxDao.claimNextReady(
           accountId: "local-user",
         );
         expect(claimed2, isNull);
 
-        // 2. Parent completes, returns remote ID 8888, release dependents
         await db.outboxDao.markDone(parent.id);
         await db.outboxDao.releaseDependents(parent.id, 8888);
 
-        // 3. Child is now unblocked and has remote ID 8888 injected
         final claimed3 = await db.outboxDao.claimNextReady(
           accountId: "local-user",
         );

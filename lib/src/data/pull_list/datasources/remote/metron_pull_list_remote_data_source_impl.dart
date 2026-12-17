@@ -17,8 +17,7 @@ class MetronPullListRemoteDataSourceImpl
     CancelToken? cancelToken,
   }) async {
     try {
-      // Sequential pagination is capped at one in-flight scan by the
-      // request scheduler (Phase 5 Step 2).
+      // The request scheduler runs one paginated scan at a time.
       final scanOptions = Options(extra: const {paginationScanExtraKey: true});
       final Response<dynamic> response;
       if (pageUrl != null) {

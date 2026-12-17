@@ -18,9 +18,11 @@ abstract class SettingsKeys {
   static const String accentScheme = "accent_scheme";
 
   static const String sortPreferences = "sort_preferences";
+  static const String groupByPublisher = "group_by_publisher";
   static const String searchHistory = "search_history";
   static const String searchTarget = "search_target";
   static const String seriesIssuesAsGrid = "series_issues_as_grid";
+  static const String listsAsCovers = "lists_as_covers";
   static const String readingGoalTarget = "reading_goal_target";
   static const String readingGoalPeriod = "reading_goal_period";
   static const String weeklyPullNotificationsEnabled =

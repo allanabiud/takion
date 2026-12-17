@@ -549,6 +549,7 @@ final Map<String, PagedCacheCodec<dynamic>> _codecsByPrefix = {
     "issue_search",
     "weekly_releases",
     "foc_releases",
+    "publisher_releases",
   ])
     key: const _IssueListCodec(),
   for (final key in const [

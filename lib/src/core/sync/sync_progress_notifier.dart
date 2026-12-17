@@ -45,7 +45,6 @@ class SyncProgressState {
   }
 }
 
-/// Dispatches observable updates during sync execution.
 class SyncProgressNotifier extends ValueNotifier<SyncProgressState> {
   SyncProgressNotifier([SyncProgressState? initial])
     : super(initial ?? SyncProgressState.initial());

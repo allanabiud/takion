@@ -38,10 +38,6 @@ class PeriodStatsEngine {
     _db.issueCreators,
   };
 
-  // ---------------------------------------------------------------------------
-  // Reading
-  // ---------------------------------------------------------------------------
-
   static final String _readsPerDaySql =
       "WITH $readsCte "
       "SELECT day, COUNT(*) AS cnt FROM reads GROUP BY day ORDER BY day";
@@ -226,10 +222,6 @@ class PeriodStatsEngine {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Collection
-  // ---------------------------------------------------------------------------
-
   /// `day` is when the comic was added, as far as that is known.
   static final String _addedCte =
       """
@@ -311,10 +303,6 @@ class PeriodStatsEngine {
     }
     return (await query.getSingle()).read(count) ?? 0;
   }
-
-  // ---------------------------------------------------------------------------
-  // Rankings
-  // ---------------------------------------------------------------------------
 
   static const _seriesJoin = """
     JOIN metron_issues mi ON mi.id = x.value

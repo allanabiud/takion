@@ -124,6 +124,7 @@ class MetronRequestScheduler {
     this.maxConcurrent = 3,
     this.maxConcurrentPagination = 1,
     this.backgroundMaxWait = const Duration(seconds: 30),
+    this.foregroundBurstShare = 0.4,
     this.onStateChanged,
   }) {
     _sustainedLimit = fallbackDailyLimit;
@@ -145,6 +146,17 @@ class MetronRequestScheduler {
   /// Maximum number of concurrent pagination/snapshot scans.
   final int maxConcurrentPagination;
   final Duration backgroundMaxWait;
+
+  /// The part of each minute's requests that background work leaves for what
+  /// the user opens, so a page never waits for a sync or for covers.
+  final double foregroundBurstShare;
+
+  /// How many requests a minute background work may send.
+  int get _backgroundBurstCap => max(
+    1,
+    _burstLimit -
+        max(reservedForeground, (_burstLimit * foregroundBurstShare).ceil()),
+  );
 
   /// Invoked (synchronously) whenever the observable state changes. Callers
   /// typically debounce and persist the state to SQLite here.
@@ -186,10 +198,8 @@ class MetronRequestScheduler {
 
   int get burstLimit => _burstLimit;
 
-  /// Number of requests currently in flight.
   int get activeRequestCount => _activeRequests;
 
-  /// Number of pagination/snapshot scans currently in flight.
   int get activePaginationScanCount => _activePaginationScans;
 
   final ValueNotifier<RateLimitState> stateNotifier = ValueNotifier(
@@ -334,6 +344,7 @@ class MetronRequestScheduler {
     _dropCancelled();
     _applyDeadlines();
     if (_isBlocked) {
+      _noteOpenedWait();
       _scheduleWake();
       return;
     }
@@ -343,7 +354,34 @@ class MetronRequestScheduler {
       if (next == null) break;
       _dispatch(next);
     }
+    _noteOpenedWait();
     _scheduleWake();
+  }
+
+  /// Until when something the user opened waits for Metron's limit, or null
+  /// when nothing does. Background work waiting its turn is not counted.
+  final ValueNotifier<DateTime?> openedWaitUntil = ValueNotifier(null);
+
+  void _noteOpenedWait() {
+    final isWaiting =
+        _queue[RequestPriority.high.level].isNotEmpty ||
+        _queue[RequestPriority.normal.level].isNotEmpty;
+    DateTime? until;
+    // Only when the limit holds it back, not the requests already running.
+    if (isWaiting && _activeRequests < maxConcurrent) {
+      until = rateLimitedUntil;
+      if (until == null && _recentRequests.length >= _burstLimit) {
+        until = _timestampToDateTime(
+          _recentRequests.first + const Duration(minutes: 1).inMilliseconds,
+        );
+      }
+      if (_burstBlockedUntil case final blocked?
+          when blocked.isAfter(clock.now()) &&
+              (until == null || blocked.isAfter(until))) {
+        until = blocked;
+      }
+    }
+    if (openedWaitUntil.value != until) openedWaitUntil.value = until;
   }
 
   void _pruneWindow() {
@@ -430,7 +468,7 @@ class MetronRequestScheduler {
       if (clock.now().isBefore(until) || _activeRequests > 0) return false;
     }
     if (req.priority.isBackground) {
-      final bgCap = max(1, _burstLimit - reservedForeground);
+      final bgCap = _backgroundBurstCap;
       if (_recentBackgroundRequests.length >= bgCap) return false;
     }
     return true;
@@ -463,7 +501,7 @@ class MetronRequestScheduler {
     if (_recentRequests.length >= _burstLimit) {
       nextWake = _timestampToDateTime(_recentRequests.first + oneMinuteMs);
     }
-    final bgCap = max(1, _burstLimit - reservedForeground);
+    final bgCap = _backgroundBurstCap;
     if (_recentBackgroundRequests.length >= bgCap) {
       final bgExpiry = _timestampToDateTime(
         _recentBackgroundRequests.first + oneMinuteMs,

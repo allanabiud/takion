@@ -76,7 +76,6 @@ void main() {
         );
         fakeAdapter.enqueueJsonResponse(200, {"id": 1, "success": true});
 
-        // Execute request with deterministic backoff
         final response = await dio.get("issue/1/");
         expect(response.statusCode, 200);
         expect(fakeAdapter.recordedRequests.length, 2);

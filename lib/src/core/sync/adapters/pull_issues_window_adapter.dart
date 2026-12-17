@@ -51,7 +51,6 @@ class PullIssuesWindowAdapter implements RemoteSyncAdapter {
         ? (cursor.scanStartedAt ?? now)
         : now;
 
-    // Use stored window dates if resuming, or calculate new window
     final DateTime storeDateAfter =
         isResuming && cursor.extra["storeDateAfter"] != null
         ? DateTime.parse(cursor.extra["storeDateAfter"] as String)

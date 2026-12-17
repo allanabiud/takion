@@ -57,6 +57,17 @@ class PagedLocalCache<T> {
     });
   }
 
+  /// When the page under [key] was stored, without reading its items.
+  Future<DateTime?> cachedAt(String key) async {
+    final row =
+        await (_db.select(_db.pagedQueryCaches)..where(
+              (table) =>
+                  table.cacheKeyPrefix.equals(name) & table.pageKey.equals(key),
+            ))
+            .getSingleOrNull();
+    return row == null ? null : DateTime.tryParse(row.cachedAt);
+  }
+
   /// The stored page, or null when it is missing or not complete any more.
   Future<StoredPage<T>?> read(String key) async {
     final row =

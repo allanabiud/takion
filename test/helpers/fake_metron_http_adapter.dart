@@ -150,7 +150,6 @@ class FakeMetronHttpAdapter implements HttpClientAdapter {
       }
     }
 
-    // Default fallback: 404
     return jsonResponseBody(404, {
       "detail": "Not found in FakeMetronHttpAdapter",
     });

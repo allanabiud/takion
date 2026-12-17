@@ -24,7 +24,6 @@ void main() {
     });
 
     test("backup export and restore preserves user state completely", () async {
-      // 1. Populate user data across library, wishlist, and favorites
       await db.libraryItemDao.upsert(
         const LibraryItemsCompanion(
           id: Value("lib-1"),
@@ -41,18 +40,14 @@ void main() {
       );
       await db.favoriteDao.toggleSeries(201);
 
-      // 2. Export backup
       final backupBytes = await backupService.exportBackupData();
       expect(backupBytes, isNotEmpty);
 
-      // 3. Clear or mutate data
       await db.libraryItemDao.deleteByIssueId(101);
       expect(await db.libraryItemDao.getByIssueId(101), isNull);
 
-      // 4. Restore from backup
       await backupService.importBackupData(backupBytes);
 
-      // 5. Verify restored data
       final restored = await db.libraryItemDao.getByIssueId(101);
       expect(restored, isNotNull);
       expect(restored!.metronSeriesId, 201);
@@ -88,7 +83,6 @@ void main() {
           throwsFormatException,
         );
 
-        // Verify original data survived untouched
         final survivor = await db.libraryItemDao.getByIssueId(999);
         expect(survivor, isNotNull);
         expect(survivor!.id, "survivor");

@@ -15,6 +15,12 @@ abstract final class MetronPageCacheKeys {
     return "${sunday.year}-${sunday.month}-${sunday.day}";
   }
 
+  static String publisherWeek(
+    DateTime date,
+    String publisherName, {
+    required bool foc,
+  }) => "${foc ? "foc" : "store"}:${week(date)}:${_query(publisherName)}";
+
   static String search(
     String query,
     int page, [

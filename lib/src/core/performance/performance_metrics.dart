@@ -82,7 +82,6 @@ class PerformanceMetrics extends ChangeNotifier {
   Duration get rateLimitThrottleDuration =>
       Duration(milliseconds: _rateLimitThrottleMs);
 
-  /// Number of remote-vs-local conflict resolutions observed.
   int get conflictCount => _conflictCount;
 
   /// Combined cache hit ratio: fresh hits plus 304 restorations over all

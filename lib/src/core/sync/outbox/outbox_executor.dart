@@ -213,7 +213,6 @@ class OutboxExecutor {
             errorMessage: errorMsg,
           );
         } else {
-          // Unexpected non-Dio exception
           blocked++;
           await _outboxDao.finishAttempt(
             op.id,
@@ -266,7 +265,6 @@ class OutboxExecutor {
   }
 
   Duration _calculateBackoff(int attemptCount) {
-    // Exponential backoff: base 2s * 2^attempt, capped at 15m, with full jitter
     final expSeconds = min(900, 2 * pow(2, attemptCount)).toInt();
     final jitterSeconds = expSeconds > 1 ? _random.nextInt(expSeconds ~/ 2) : 1;
     return Duration(seconds: expSeconds + jitterSeconds);

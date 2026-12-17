@@ -112,7 +112,6 @@ void main() {
           throwsA(isA<DioException>()),
         );
 
-        // Cooldown observed and exposed to callers.
         expect(
           scheduler.state.retryAfterUntil,
           fixedNow.add(const Duration(seconds: 60)).millisecondsSinceEpoch ~/

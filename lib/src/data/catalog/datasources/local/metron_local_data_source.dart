@@ -12,6 +12,7 @@ class MetronLocalDataSource {
 
   late final weeklyReleases = _pages<IssueListDto>("weekly_releases");
   late final focReleases = _pages<IssueListDto>("foc_releases");
+  late final publisherReleases = _pages<IssueListDto>("publisher_releases");
 
   late final issueSearch = _pages<IssueListDto>("issue_search");
   late final seriesSearch = _pages<SeriesListDto>("series_search");

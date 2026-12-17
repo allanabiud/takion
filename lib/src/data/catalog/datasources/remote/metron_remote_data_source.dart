@@ -19,6 +19,16 @@ abstract class MetronRemoteDataSource {
     CancelToken? cancelToken,
   });
 
+  /// Issues of publishers whose name contains [publisherName] out in the week
+  /// of [date], or with their final order cutoff then with [foc].
+  Future<PagedResponseDto<IssueListDto>> getPublisherReleases(
+    DateTime date, {
+    required String publisherName,
+    bool foc = false,
+    int page = 1,
+    CancelToken? cancelToken,
+  });
+
   Future<PagedResponseDto<IssueListDto>> searchIssues(
     String query, {
     int page = 1,

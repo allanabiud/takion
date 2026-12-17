@@ -99,32 +99,59 @@ void main() {
       });
     });
 
-    test("background reservation is honored: foreground served while "
-        "background is capped", () {
+    test("background work leaves part of each minute for the user", () {
       fakeAsync((async) {
         scheduler = MetronRequestScheduler(
-          maxRequestsPerMinute: 3,
           reservedForeground: 1,
           // This test isolates the per-minute burst reservation; the
           // concurrency cap is covered by concurrency_reservation_test.
-          maxConcurrent: 8,
+          maxConcurrent: 30,
         );
 
-        final bg1 = enqueue(RequestPriority.background, path: "/bg1");
-        final bg2 = enqueue(RequestPriority.background, path: "/bg2");
-        final bg3 = enqueue(RequestPriority.background, path: "/bg3");
-
+        final background = [
+          for (var i = 0; i < 13; i++)
+            enqueue(RequestPriority.background, path: "/bg$i"),
+        ];
         async.flushMicrotasks();
-        expect(bg1.sent, isTrue);
-        expect(bg2.sent, isTrue);
-        expect(bg3.done, isFalse);
+        // 12 of Metron's 20 a minute, leaving 8 for what the user opens.
+        expect(background.where((request) => request.sent).length, 12);
+        expect(background.last.done, isFalse);
 
-        final fg = enqueue(RequestPriority.normal, path: "/fg");
+        final opened = [
+          for (var i = 0; i < 8; i++)
+            enqueue(RequestPriority.normal, path: "/fg$i"),
+        ];
         async.flushMicrotasks();
-        expect(fg.sent, isTrue);
+        expect(opened.every((request) => request.sent), isTrue);
 
         async.elapse(const Duration(minutes: 1, seconds: 1));
-        expect(bg3.sent, isTrue);
+        expect(background.last.sent, isTrue);
+      });
+    });
+
+    test("says until when a page waits for the limit, not for background", () {
+      fakeAsync((async) {
+        scheduler = MetronRequestScheduler(maxConcurrent: 30);
+        for (var i = 0; i < 13; i++) {
+          enqueue(RequestPriority.background, path: "/bg$i");
+        }
+        async.flushMicrotasks();
+        // Background waiting its turn is nothing the user waits for.
+        expect(scheduler.openedWaitUntil.value, isNull);
+
+        for (var i = 0; i < 9; i++) {
+          enqueue(RequestPriority.normal, path: "/fg$i");
+        }
+        async.flushMicrotasks();
+        final until = scheduler.openedWaitUntil.value;
+        expect(until, isNotNull);
+        expect(
+          until!.difference(clock.now()).inSeconds,
+          inInclusiveRange(55, 60),
+        );
+
+        async.elapse(const Duration(minutes: 1, seconds: 1));
+        expect(scheduler.openedWaitUntil.value, isNull);
       });
     });
 
@@ -243,7 +270,6 @@ void main() {
           maxConcurrent: 8,
         );
 
-        // Set a high limit from header
         scheduler.onResponse({
           "x-ratelimit-burst-limit": ["50"],
         });
@@ -263,7 +289,6 @@ void main() {
           maxConcurrent: 8,
         );
 
-        // Server tells us the limit is 45
         scheduler.onResponse({
           "x-ratelimit-burst-limit": ["45"],
           "x-ratelimit-burst-remaining": ["44"],

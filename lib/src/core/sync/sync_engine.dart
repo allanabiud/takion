@@ -90,7 +90,12 @@ class SyncEngine {
   /// Collection changes are not listed: asking only for what changed since
   /// last time costs a single request.
   static const _snapshotResources = {"pull_series", "wishlist", "pull_issues"};
-  static const _snapshotMaxAge = Duration(minutes: 15);
+
+  /// Metron cannot say what changed in these lists, so each check reads them
+  /// whole. Changes made on the device are sent at once and need no check, so
+  /// an automatic sync only looks again after a few hours. A sync the user
+  /// starts always does.
+  static const _snapshotMaxAge = Duration(hours: 3);
 
   StreamSubscription<int>? _outboxSub;
   Timer? _debounceTimer;
@@ -275,9 +280,9 @@ class SyncEngine {
     required String accountId,
     required String? jobId,
   }) async {
-    // Phase 5 Step 1: never fire into a known rate-limit blackout. Yield
-    // immediately and reschedule the durable job at the reset time instead
-    // of burning quota on requests that would 429 anyway.
+    // Never fire into a known rate-limit blackout: yield and reschedule the
+    // durable job at the reset time instead of burning quota on requests that
+    // would 429 anyway.
     final blockedUntil = _scheduler?.rateLimitedUntil;
     if (blockedUntil != null && blockedUntil.isAfter(DateTime.now().toUtc())) {
       AppLogger.info(
@@ -328,7 +333,6 @@ class SyncEngine {
     String? criticalError;
 
     try {
-      // 1. Drain pending outbox writes
       drainResult = await _outboxExecutor.drain(
         accountId: accountId,
         budget: const Duration(minutes: 3),
@@ -345,7 +349,6 @@ class SyncEngine {
         );
       }
 
-      // 2. Run resource pull adapters
       final budget = SyncBudget(
         maxRequests: 50,
         timeBudget: const Duration(minutes: 5),

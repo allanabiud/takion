@@ -58,7 +58,6 @@ void main() {
         final leaseDao = db.syncLeaseDao;
         final now = DateTime.utc(2026, 10, 26, 12, 0, 0);
 
-        // Runner 1 acquires lease for 5 minutes
         final acquired1 = await leaseDao.tryAcquire(
           name: "metron:local-user",
           ownerId: "foreground-runner",
@@ -67,7 +66,6 @@ void main() {
         );
         expect(acquired1, isTrue);
 
-        // Runner 2 tries to acquire lease at the same time
         final acquired2 = await leaseDao.tryAcquire(
           name: "metron:local-user",
           ownerId: "background-worker",
@@ -85,10 +83,8 @@ void main() {
         );
         expect(acquired2AfterExpiry, isTrue);
 
-        // Runner 2 releases lease
         await leaseDao.release("metron:local-user", "background-worker");
 
-        // Runner 1 can reacquire
         final reacquired1 = await leaseDao.tryAcquire(
           name: "metron:local-user",
           ownerId: "foreground-runner",
@@ -105,7 +101,6 @@ void main() {
       final cursorDao = db.syncCursorDao;
       final libraryDao = db.libraryItemDao;
 
-      // Seed an existing cursor that was interrupted on page 2
       final page2Uri = Uri.parse("https://metron.cloud/api/collection/?page=2");
       await cursorDao.saveCursor(
         accountId: "local-user",
@@ -127,7 +122,6 @@ void main() {
         cursorDao: cursorDao,
       );
 
-      // Mock only page 2 returning next: null
       when(
         () => mockCollectionRemote.getCollectionPage(
           pageUrl: page2Uri,
@@ -162,7 +156,6 @@ void main() {
       expect(result.isComplete, isTrue);
       expect(result.itemsFetched, 1);
 
-      // Verify pageUrl requested was exactly page2Uri, not page 1
       verify(
         () => mockCollectionRemote.getCollectionPage(
           pageUrl: page2Uri,
@@ -170,13 +163,11 @@ void main() {
         ),
       ).called(1);
 
-      // Verify item was ingested locally
       final item = await libraryDao.getByIssueId(101);
       expect(item, isNotNull);
       expect(item!.metronCollectionId, 999);
       expect(item.syncStatus, "synced");
 
-      // Verify cursor is marked complete and watermark is saved
       final updatedCursor = await cursorDao.loadCursor(
         "local-user",
         "collection",
@@ -193,7 +184,6 @@ void main() {
         final subscriptionDao = db.subscriptionDao;
         final cursorDao = db.syncCursorDao;
 
-        // Seed existing local subscription
         await subscriptionDao.upsert(
           SeriesSubscriptionsCompanion.insert(
             id: "sub-10",
@@ -214,7 +204,6 @@ void main() {
           cursorDao: cursorDao,
         );
 
-        // Mock page 1 returning series 20, but with nextUrl pointing to page 2
         final page2Uri = Uri.parse(
           "https://metron.cloud/api/pull_list/series/?page=2",
         );
@@ -242,13 +231,12 @@ void main() {
         expect(result.isSuccess, isTrue);
         expect(result.isComplete, isFalse);
 
-        // INVARIANT CHECK: Series 10 must NOT be deactivated because scan was incomplete
+        // The scan was incomplete, so series 10 stays.
         final sub10 = await subscriptionDao.getBySeriesId(10);
         expect(sub10, isNotNull);
         expect(sub10!.isActive, isTrue);
         expect(sub10.deletedAt, isNull);
 
-        // Now complete the scan (page 2 with next: null, only containing series 20)
         when(
           () => mockPullListRemote.getPullListSeriesPage(pageUrl: page2Uri),
         ).thenAnswer(
@@ -294,7 +282,6 @@ void main() {
         projectionApplier: projectionApplier,
       );
 
-      // 1. Create collection item in outbox
       final createOp = await outboxDao.coalesceCreate(
         accountId: "local-user",
         entityType: OutboxEntityType.collection,
@@ -310,7 +297,6 @@ void main() {
       expect(claimedCreate, isNotNull);
       expect(claimedCreate!.id, createOp.id);
 
-      // 2. User edits/patches while create is in-flight
       final patchOp = await outboxDao.coalescePatch(
         accountId: "local-user",
         entityType: OutboxEntityType.collection,
@@ -320,10 +306,8 @@ void main() {
         payload: {"rating": 5},
       );
 
-      // Verify patch depends on in-flight create
       expect(patchOp!.dependsOnId, createOp.id);
 
-      // At this point, patch cannot be claimed because it is dependent on create
       final nextReadyBeforeCreateDone = await outboxDao.claimNextReady(
         accountId: "local-user",
       );
@@ -332,7 +316,6 @@ void main() {
       // Reset createOp to retry/pending for executor drainage test
       await outboxDao.updateState(createOp.id, state: OutboxState.pending);
 
-      // Mock remote create returning remoteId: 777
       when(
         () => mockCollectionRemote.addToCollection(
           issueId: 500,
@@ -358,7 +341,6 @@ void main() {
         ),
       );
 
-      // Mock remote patch on 777
       when(
         () => mockCollectionRemote.updateCollectionItem(777, {"rating": 5}),
       ).thenAnswer(
@@ -373,13 +355,11 @@ void main() {
         ),
       );
 
-      // Drain outbox
       final drainResult = await executor.drain(accountId: "local-user");
       expect(drainResult.completedCount, 2);
       expect(drainResult.blockedCount, 0);
       expect(drainResult.retryCount, 0);
 
-      // Verify both ops marked done
       final remaining = await outboxDao.getReady(accountId: "local-user");
       expect(remaining, isEmpty);
     });
@@ -423,14 +403,12 @@ void main() {
           runnerId: "runner-2",
         );
 
-        // Acquire lease manually for runner 1
         await db.syncLeaseDao.tryAcquire(
           name: "metron:local-user",
           ownerId: "runner-1",
           ttl: const Duration(minutes: 5),
         );
 
-        // Engine 2 attempts to run work
         final result2 = await engine2.runDueWork(trigger: "worker");
         expect(result2.wasAlreadyRunning, isTrue);
 

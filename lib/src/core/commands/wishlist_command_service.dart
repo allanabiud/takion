@@ -175,14 +175,12 @@ class WishlistCommandService {
       final libItem = await _database.libraryItemDao.getByIssueId(issueId);
       final isRemoteSynced = wishItem != null && wishItem.id != issueId;
 
-      // 1. Wishlist tombstone / deletion
       if (isRemoteSynced) {
         await _database.wishlistDao.applyOptimisticDeleteByIssueId(issueId);
       } else {
         await _database.wishlistDao.deleteByIssueId(issueId);
       }
 
-      // 2. Provisional collection projection
       final effectiveSeriesId =
           seriesId ?? wishItem?.seriesId ?? libItem?.metronSeriesId ?? 0;
 
@@ -216,9 +214,7 @@ class WishlistCommandService {
         ),
       );
 
-      // 3. Outbox operation
       if (isRemoteSynced) {
-        // Enqueue acquire operation against Metron wishlist item
         final payload = <String, dynamic>{
           "purchase_date": ?purchaseDate?.toIso8601String().split("T").first,
           "purchase_price": ?purchasePrice,
@@ -234,7 +230,7 @@ class WishlistCommandService {
           payload: payload,
         );
       } else {
-        // Wishlist item was never synced to Metron; convert directly to collection create!
+        // Never sent to Metron, so it becomes an add to the collection.
         await _database.outboxDao.coalesceDelete(
           accountId: effectiveAccount,
           entityType: OutboxEntityType.wishlist,

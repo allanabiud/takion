@@ -620,10 +620,6 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     await into(attachedDatabase.libraryReadLogs).insert(entry);
   }
 
-  // ---------------------------------------------------------------------------
-  // Aggregate Stats Methods
-  // ---------------------------------------------------------------------------
-
   Stream<int> watchOwnedCount() {
     final col = countAll(
       filter:

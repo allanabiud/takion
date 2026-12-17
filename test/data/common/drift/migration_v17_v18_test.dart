@@ -38,7 +38,6 @@ void main() {
   test(
     "v17 to v18 drops the legacy cache tables and keeps user data",
     () async {
-      // ---- Seed a fixture at schema version 17 ----
       final seed = AppDatabase.forTesting(NativeDatabase(dbFile));
 
       // The v17 schema is the schema before v18/v19: today's schema without
@@ -136,7 +135,6 @@ void main() {
       expect(await userVersion(seed), 17);
       await seed.close();
 
-      // ---- Reopen: drift runs the 17 → 20 migration on first use ----
       final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
       expect(migrated.schemaVersion, 22);
       await migrated.customSelect("SELECT 1").getSingle(); // force open
@@ -158,7 +156,6 @@ void main() {
       expect(survivor!.metronSeriesId, 10);
       expect(survivor.syncStatus, "synced");
 
-      // The migrated database still functions for regular writes/reads.
       await migrated.syncMetaDao.set("post_migration_key", "ok");
       expect(await migrated.syncMetaDao.get("post_migration_key"), "ok");
 

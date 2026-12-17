@@ -48,7 +48,6 @@ void main() {
   }
 
   test("v18 to v19 normalizes the paged cache and keeps user data", () async {
-    // ---- Seed a fixture at schema version 18 ----
     final seed = AppDatabase.forTesting(NativeDatabase(dbFile));
 
     // Downgrade the freshly created schema to its v18 shape: neither new
@@ -115,7 +114,6 @@ void main() {
     );
     await seed.customStatement("PRAGMA user_version = 18");
 
-    // ---- Pre-migration assertions: the fixture really is a v18 database ----
     expect(await userVersion(seed), 18);
     final v18Tables = await tableNames(seed);
     expect(v18Tables, isNot(contains("paged_query_caches")));
@@ -134,12 +132,10 @@ void main() {
     );
     await seed.close();
 
-    // ---- Reopen: onUpgrade(18 → 20) runs ----
     final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
 
     expect(await userVersion(migrated), 22);
 
-    // New normalized paged-cache schema exists.
     final tables = await tableNames(migrated);
     expect(tables, contains("paged_query_caches"));
     expect(tables, contains("paged_query_items"));

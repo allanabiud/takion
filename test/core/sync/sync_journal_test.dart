@@ -35,7 +35,6 @@ void main() {
       final locked = await journal.acquireLock();
       expect(locked, isTrue);
 
-      // Second attempt while locked fails
       final secondAttempt = await journal.acquireLock();
       expect(secondAttempt, isFalse);
 

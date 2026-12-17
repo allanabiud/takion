@@ -274,7 +274,7 @@ void main() {
     });
 
     test("library projection scales to 1,000 and 10,000 local items", () async {
-      // Scale checks from the overhaul plan: 100/1,000/10,000 local items.
+      // 100, 1,000 and 10,000 local items.
       Future<void> seedRange(int from, int to) => db.batch((batch) {
         batch.insertAll(db.libraryItems, [
           for (var i = from; i < to; i++)

@@ -57,7 +57,8 @@ class MetronCachePolicies {
   static CachePolicy weeklyReleasesForDate(DateTime date) {
     final now = DateTime.now();
     final diff = _weekStart(date).difference(_weekStart(now)).inDays;
-    if (diff < 0) return const CachePolicy(ttl: Duration(days: 7));
+    // Past weeks rarely change.
+    if (diff < 0) return const CachePolicy(ttl: Duration(days: 30));
     if (diff == 0) return const CachePolicy(ttl: Duration(hours: 6));
     return const CachePolicy(ttl: Duration(hours: 24));
   }

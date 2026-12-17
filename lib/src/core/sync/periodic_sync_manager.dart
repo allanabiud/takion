@@ -388,7 +388,6 @@ class PeriodicSyncManager {
         );
       }
 
-      // Compute initialDelay based on the randomized per-install offset
       final now = clk.now();
       final currentMinuteOfDay = now.hour * 60 + now.minute;
       final cycleMinutes = frequencyHours * 60;

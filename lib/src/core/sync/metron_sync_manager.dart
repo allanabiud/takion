@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:takion/src/core/network/request_priority.dart";
 import "package:takion/src/core/sync/metron_sync_state.dart";
 import "package:takion/src/core/sync/sync_engine.dart";
 
@@ -51,13 +52,20 @@ class MetronSyncManager {
     bool forceFullSync = false,
     bool automatic = false,
   }) async {
-    await _syncEngine.requestSync(
+    Future<void> run() => _syncEngine.requestSync(
       reason: automatic ? "automatic" : "manual",
       // Asking for a sync is also saying that nothing needs to be undone.
       sendHeld: !automatic || forceFullSync,
       forceFullSync: forceFullSync,
       pull: automatic && !forceFullSync ? SyncPull.ifStale : SyncPull.always,
     );
+    // An automatic sync gives way to the pages the user opens, and leaves
+    // them part of Metron's requests each minute.
+    if (automatic) {
+      await runZoned(run, zoneValues: {backgroundZoneKey: true});
+    } else {
+      await run();
+    }
     return _syncEngine.currentState;
   }
 

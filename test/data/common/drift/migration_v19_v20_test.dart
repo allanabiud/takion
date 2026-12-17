@@ -136,7 +136,6 @@ void main() {
         "42",
       );
 
-      // Verify backfilled outbox operation
       final outboxItem = await migrated.outboxDao.getById("legacy_owq_1");
       expect(outboxItem, isNotNull);
       expect(outboxItem!.id, "legacy_owq_1");
@@ -146,7 +145,6 @@ void main() {
       expect(outboxItem.operation, "create");
       expect(outboxItem.state, "pending");
 
-      // Verify backfilled cursor
       final cursor = await migrated.syncCursorDao.get("default", "collection");
       expect(cursor, isNotNull);
       expect(cursor!.isComplete, isTrue);

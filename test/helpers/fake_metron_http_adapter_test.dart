@@ -48,7 +48,6 @@ void main() {
     test("scripts 304 Not Modified with ETag", () async {
       fakeAdapter.enqueue304(etag: '"cached-etag"');
 
-      // Setup validateStatus to allow 304
       dio.options.validateStatus = (status) => status == 200 || status == 304;
       final response = await dio.get("items/");
 
