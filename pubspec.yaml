@@ -2,7 +2,7 @@ name: takion
 description: "Android app for Metron-powered comic pull-list and collection tracking."
 publish_to: "none"
 
-version: 3.0.0+30000
+version: 3.1.0+30100
 
 environment:
   sdk: ^3.11.0

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-17
+
 ### Added
 
 - Group My pulls, weekly releases, New #1s and final order cutoffs by publisher from their sort button, and fold away the publishers you skip.
