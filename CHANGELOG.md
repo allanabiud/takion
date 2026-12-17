@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Group My pulls, weekly releases, New #1s and final order cutoffs by publisher from their sort button, and fold away the publishers you skip.
+- Show any list of comics or series as covers or as a list, with the button beside its sort. Each page remembers your choice, and reading lists have it too.
+
+### Changed
+
+- The issues of a series show the series name again, with more room below the filters.
+- Library and Releases tiles show their covers leaning in beside their numbers, spreading out each time you open the page, Favorites shows how many favorites you have, and reading lists show a wall of their covers.
+- Pages show their own layout while they load, and names, numbers and covers fill in where they belong without moving anything.
+- Tabs and buttons change shape more smoothly, also while swiping between tabs.
+- Stats are split into Reading and Library tabs. Top series and publishers show their covers and logos, and open their pages.
+- The comics read on a day are listed from morning to evening, under the time you read them.
+- The rating stars on a comic's page are larger and centred.
+- Subscriptions, a series' issues and Search have tabs you can swipe between, which stay at the top as you scroll. The weeks on Releases and the choices in Reading history stay at the top too.
+- When comics are grouped by publisher, the heading of the publisher you are in stays at the top until the next one takes its place.
+- A series' progress keeps its place while it loads, so the page does not move when it appears.
+- Pull to refresh shows the app's star everywhere.
+- A series' Missing filter is worked out on your phone: it opens at once after the first time, also offline, and matches the count above it.
+- The welcome page shows the app's icon and says that Takion is for your comics.
+- Pages you open load sooner while a sync runs, as automatic syncs leave room in Metron's limit of requests and check your pull list and wishlist less often. The sync label says when Metron's limit makes a page wait.
+
+### Fixed
+
+- The streak on the Stats page fits at the largest text size.
+- A series' Missing filter shows all missing issues, not only the first page of them.
+- The welcome pages no longer show a sliver of covers below the fade when pulled past the end.
+
 ## [3.0.0] - 2026-12-14
 
 ### Added
