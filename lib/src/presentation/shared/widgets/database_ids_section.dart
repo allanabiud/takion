@@ -99,16 +99,17 @@ class DatabaseIdsSection extends StatelessWidget {
           columns: items.length,
           items: items,
         ),
-        if (hasLinks || modifiedAt != null)
+        if (hasLinks)
           SpacedPadding(
             padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+            child: Text("Tap to open on the site, hold to copy.", style: quiet),
+          ),
+        if (modifiedAt case final date?)
+          SpacedPadding(
+            padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
             child: Text(
-              [
-                if (hasLinks) "Tap to open on the site, hold to copy.",
-                if (modifiedAt case final date?)
-                  "Last changed on Metron ${DateFormatter.comicDate(date)}.",
-              ].join(" "),
-              style: quiet,
+              "Last changed on Metron ${DateFormatter.comicDate(date)}",
+              style: quiet?.copyWith(fontStyle: FontStyle.italic),
             ),
           ),
       ],
