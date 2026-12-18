@@ -73,6 +73,24 @@ void main() {
     return states;
   }
 
+  Future<void> markRead(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.check_circle_outline));
+    await recordFrames(tester);
+  }
+
+  testWidgets("stars only show for a comic that is read", (tester) async {
+    await openSheet(tester);
+    expect(find.byTooltip("4 stars"), findsNothing);
+
+    await markRead(tester);
+    expect(find.byTooltip("4 stars").hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.check_circle));
+    await recordFrames(tester);
+    expect(find.byTooltip("4 stars"), findsNothing);
+    await closeApp(tester);
+  });
+
   testWidgets("quick successive edits never revert on screen", (tester) async {
     await openSheet(tester);
 
@@ -85,6 +103,7 @@ void main() {
 
   testWidgets("a rating picked during a save is kept", (tester) async {
     await openSheet(tester);
+    await markRead(tester);
 
     await tester.tap(find.byIcon(Icons.inventory_2_outlined));
     await tester.tap(find.byTooltip("4 stars"));
@@ -95,6 +114,7 @@ void main() {
 
   testWidgets("clearing a rating sticks", (tester) async {
     await openSheet(tester);
+    await markRead(tester);
 
     await tester.tap(find.byTooltip("4 stars"));
     await recordFrames(tester);
@@ -109,6 +129,7 @@ void main() {
     tester,
   ) async {
     await openSheet(tester);
+    await markRead(tester);
 
     await tester.tap(find.byTooltip("3 stars"));
     Navigator.of(tester.element(find.byTooltip("3 stars"))).pop();

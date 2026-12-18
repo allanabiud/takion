@@ -2,6 +2,7 @@ import "package:flutter/services.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
+import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_my_details_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_details/read_date_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_share_util.dart";
@@ -145,14 +146,23 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
             ],
           ),
         ),
-        const VGap(16),
-        Center(
-          child: RatingPicker(
-            selectedRating: rating,
-            enabled: true,
-            onChanged: setRating,
-            onReset: clearRating,
-          ),
+        AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.standardDuration),
+          curve: AppMotion.standard,
+          alignment: Alignment.topCenter,
+          child: isRead
+              ? SpacedPadding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Center(
+                    child: RatingPicker(
+                      selectedRating: rating,
+                      enabled: true,
+                      onChanged: setRating,
+                      onReset: clearRating,
+                    ),
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
         ),
         const VGap(12),
         SheetRows(

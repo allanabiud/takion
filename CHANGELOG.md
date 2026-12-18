@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The date of a read no longer asks for a time, and cannot be in the future.
+- The rating stars in a comic's quick actions show once it is marked as read, as on its page.
 - When a comic last changed on Metron is on its own line at the bottom of its page.
 
 ### Fixed
