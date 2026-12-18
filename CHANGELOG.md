@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-18
+
+### Added
+
+- Tap the date of a read to change it to today, another day or "I don't remember". Reads without a date count as read, but not in streaks, goals or stats by period, and Reading history lists them under "Date unknown".
+- Choose when you read them as you mark a series' comics as read together.
+- Log another read of a comic without changing the first one.
+
+### Changed
+
+- The date of a read no longer asks for a time, and cannot be in the future.
+- When a comic last changed on Metron is on its own line at the bottom of its page.
+
+### Fixed
+
+- Comics changed together from a series' page are now sent to Metron. Before, a later sync could undo the change. Changes that are still on your device are sent after this update.
+- Removing comics from your collection together keeps that you read them, and your ratings.
+- "Collect when read" no longer puts a read comic back when you remove it from your collection.
+- Comics read on an unknown date no longer push their series to the top of Continue reading.
+
 ## [3.1.0] - 2026-12-17
 
 ### Added
