@@ -27,12 +27,6 @@ abstract class LibraryRepository {
 
   Future<List<LibraryItem>> getItemsBySeriesId(int metronSeriesId);
 
-  Future<void> batchUpsertItems(int seriesId, List<LibraryItem> items);
-
-  Future<void> batchDeleteItemsByIssueId(List<int> metronIssueIds);
-
-  Future<void> batchAddReadLogs(List<LibraryReadLog> logs);
-
   Future<void> batchDeleteReadLogsByItemIds(List<String> collectionItemIds);
 
   Future<LibraryItem> upsertItem({
@@ -58,6 +52,18 @@ abstract class LibraryRepository {
     required DateTime readAt,
     int? rating,
     String? notes,
+    bool isAnother = false,
+  });
+
+  /// Queues a read on an unknown date, for an item stored as read.
+  Future<void> addUndatedRead({required int metronIssueId, int? rating});
+
+  /// Moves a read to the date [to], or to an unknown date if that is null.
+  /// Returns whether Metron was already sent the old date, which it keeps.
+  Future<bool> changeReadDate({
+    required int metronIssueId,
+    required String? readLogId,
+    required DateTime? to,
   });
 
   Future<void> deleteReadLogById(String readLogId);

@@ -32,10 +32,16 @@ void main() {
     var entries = await history();
     expect(entries.map((e) => e.issueId), [1, 2, 1]);
     expect(entries.map((e) => e.seriesName).toSet(), {"Saga"});
-    expect(entries.every((e) => !e.readAt.isUtc && e.isCollected), isTrue);
+    expect(entries.every((e) => !e.readAt!.isUtc && e.isCollected), isTrue);
 
     await collection.removeFromCollection(issueId: 1);
     entries = await history();
     expect(entries.map((e) => e.issueId), [2]);
+
+    // One without a date comes last, not on the day it was marked.
+    await collection.addToCollection(issueId: 3, seriesId: 5, isRead: true);
+    entries = await history();
+    expect(entries.map((e) => e.issueId), [2, 3]);
+    expect(entries.last.readAt, isNull);
   });
 }

@@ -98,6 +98,32 @@ class ReadLogDao extends DatabaseAccessor<AppDatabase> {
 
   static const _metronPrefix = "metron-";
 
+  /// Not a "delete:" key, as those are removed after a month.
+  static const _hiddenPrefix = "hidden_read:";
+
+  static String _hiddenKey(String itemId, DateTime readAt) =>
+      "$_hiddenPrefix$itemId:${readAt.millisecondsSinceEpoch ~/ 1000}";
+
+  /// Leaves out a read on [readAt] when Metron sends it. Metron cannot change
+  /// or remove a read, so one that was corrected here would come back.
+  Future<void> hideMetronRead(String itemId, DateTime readAt) =>
+      attachedDatabase.syncMetaDao.set(
+        _hiddenKey(itemId, readAt),
+        DateTime.now().toUtc().toIso8601String(),
+      );
+
+  Future<void> showMetronRead(String itemId, DateTime readAt) =>
+      attachedDatabase.syncMetaDao.deleteByKey(_hiddenKey(itemId, readAt));
+
+  /// Tells whether a read that Metron sent was corrected or removed here.
+  Future<bool Function(String itemId, DateTime readAt)>
+  hiddenMetronReads() async {
+    final hidden = await attachedDatabase.syncMetaDao.getByPrefix(
+      _hiddenPrefix,
+    );
+    return (itemId, readAt) => hidden.containsKey(_hiddenKey(itemId, readAt));
+  }
+
   static DateTime? _localDay(String readAt) {
     final local = DateTime.tryParse(readAt)?.toLocal();
     return local == null ? null : DateTime(local.year, local.month, local.day);

@@ -55,7 +55,11 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
     };
     final groups = <String, List<ReadingHistoryEntry>>{};
     for (final entry in entries) {
-      groups.putIfAbsent(label(entry.readAt), () => []).add(entry);
+      final title = switch (entry.readAt) {
+        final readAt? => label(readAt),
+        null => "Date unknown",
+      };
+      groups.putIfAbsent(title, () => []).add(entry);
     }
     _groupedFrom = (entries, _filter);
     return _groups = groups;
@@ -364,7 +368,10 @@ class _HistoryTile extends StatelessWidget {
       isRead: true,
       allowRemoteHydration: false,
       rating: entry.rating,
-      dateLabel: "Read ${DateFormatter.comicDate(entry.readAt)}",
+      dateLabel: switch (entry.readAt) {
+        final readAt? => "Read ${DateFormatter.comicDate(readAt)}",
+        null => null,
+      },
       onTap: entry.issueId > 0
           ? () => context.pushRoute(
               IssueDetailsRoute(

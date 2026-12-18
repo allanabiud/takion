@@ -16,7 +16,7 @@ class ReadingHistoryEntry {
     this.coverDate,
     this.storeDate,
     this.imageUrl,
-    required this.readAt,
+    this.readAt,
     this.isCollected = false,
     this.rating,
     this.notes,
@@ -34,8 +34,9 @@ class ReadingHistoryEntry {
   final DateTime? storeDate;
   final String? imageUrl;
 
-  /// In local time, so that it falls on the day the user read it.
-  final DateTime readAt;
+  /// In local time, so that it falls on the day the user read it. Null when
+  /// the date is not known.
+  final DateTime? readAt;
   final bool isCollected;
   final int? rating;
   final String? notes;
@@ -75,9 +76,17 @@ final readingHistoryProvider =
               row.readTableOrNull(db.metronIssues),
               row.readTableOrNull(db.metronSeries),
             ),
-        ]..sort((a, b) => b.readAt.compareTo(a.readAt)),
+        ]..sort(_newestFirst),
       );
     });
+
+int _newestFirst(ReadingHistoryEntry a, ReadingHistoryEntry b) =>
+    switch ((a.readAt, b.readAt)) {
+      (final a?, final b?) => b.compareTo(a),
+      (null, null) => 0,
+      (null, _) => 1,
+      (_, null) => -1,
+    };
 
 /// A comic without sessions ([log] is null) is listed on the day it was first
 /// read.
@@ -90,7 +99,7 @@ ReadingHistoryEntry _toEntry(
   DateTime? parse(String? date) => DateTime.tryParse(date ?? "");
   final readAt = log != null
       ? parse(log.readAt) ?? parse(log.createdAt)
-      : parse(item.firstReadAt) ?? parse(item.updatedAt);
+      : parse(item.firstReadAt);
 
   return ReadingHistoryEntry(
     id: log?.id ?? "synth-${item.id}",
@@ -104,7 +113,7 @@ ReadingHistoryEntry _toEntry(
     coverDate: parse(issue?.coverDate),
     storeDate: parse(issue?.storeDate),
     imageUrl: issue?.imageUrl,
-    readAt: (readAt ?? DateTime.now()).toLocal(),
+    readAt: readAt?.toLocal(),
     isCollected: item.ownershipStatus == "owned",
     rating: item.rating,
     notes: log != null ? log.notes : item.notes,

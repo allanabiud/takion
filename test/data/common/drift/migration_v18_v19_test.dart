@@ -134,7 +134,7 @@ void main() {
 
     final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
 
-    expect(await userVersion(migrated), 22);
+    expect(await userVersion(migrated), 23);
 
     final tables = await tableNames(migrated);
     expect(tables, contains("paged_query_caches"));

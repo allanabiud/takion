@@ -59,6 +59,8 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
   /// Saves the sheet's state. A [rating] of 0 clears the rating, while null
   /// leaves it as it is.
   ///
+  /// Set [isUndated] when the user does not know when they read it.
+  ///
   /// Set [hold] to wait a moment before sending the change. This returns what
   /// was stored before, for [IssueUndoService.restore].
   Future<IssueSnapshot?> scrobble({
@@ -69,6 +71,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     bool? addToCollection,
     bool? addToWishlist,
     bool? markAsRead,
+    bool isUndated = false,
   }) async {
     final keepAlive = ref.keepAlive();
     state = const AsyncValue.loading();
@@ -102,8 +105,11 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         final targetIsRead =
             markAsRead ?? (dateRead != null || (existing?.isRead ?? false));
 
+        final wasRead = existing?.isRead ?? false;
+
         var targetIsCollected = addToCollection ?? wasCollected;
-        if (targetIsRead && !targetIsCollected) {
+        // Only when it becomes read, or a read comic could never be removed.
+        if (targetIsRead && !wasRead && !targetIsCollected) {
           final autoCollectSetting = ref
               .read(autoCollectOnReadProvider)
               .maybeWhen(data: (v) => v, orElse: () => false);
@@ -115,7 +121,6 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
         final targetIsWishlisted = targetIsCollected
             ? false
             : (addToWishlist ?? wasWishlisted);
-        final wasRead = existing?.isRead ?? false;
         final readAt = dateRead ?? DateTime.now().toUtc();
         final readLogs = await libraryRepository.getReadLogsByIssueId(_issueId);
 
@@ -199,7 +204,9 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
             isRead: targetIsRead,
             rating: targetIsRead ? sanitizedRating : null,
             firstReadAt: targetIsRead
-                ? (existing?.firstReadAt ?? readAt)
+                ? (wasRead
+                      ? existing?.firstReadAt
+                      : (isUndated ? null : readAt))
                 : (() {
                     if (existing?.firstReadAt == null) return null;
                     final remaining = readLogs
@@ -223,7 +230,12 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
                 existing?.acquiredOn ?? dateRead ?? DateTime.now().toUtc(),
           );
 
-          if (targetIsRead && !wasRead) {
+          if (targetIsRead && !wasRead && isUndated) {
+            await libraryRepository.addUndatedRead(
+              metronIssueId: _issueId,
+              rating: sanitizedRating,
+            );
+          } else if (targetIsRead && !wasRead) {
             await libraryRepository.addReadLog(
               metronIssueId: _issueId,
               readAt: readAt,
@@ -243,6 +255,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
             isWishlisted: targetIsWishlisted,
             wasRead: wasRead,
             isRead: targetIsRead,
+            readAt: isUndated ? null : readAt,
             wasRating: existing?.rating,
             isRating: rating,
             resolvedNames: metadata,
@@ -273,6 +286,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
     required bool isWishlisted,
     required bool wasRead,
     required bool isRead,
+    DateTime? readAt,
     int? wasRating,
     int? isRating,
     IssueEventNames? resolvedNames,
@@ -321,7 +335,8 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
       ], type: ActivityEventType.wishlisted);
     }
 
-    if (isRead && !wasRead) {
+    // The log is sorted by date, so a read on an unknown one has no place.
+    if (isRead && !wasRead && readAt != null) {
       await repository.addEvent(
         LibraryActivityEvent(
           id: "act-read-$_issueId-${DateTime.now().microsecondsSinceEpoch}",
@@ -332,7 +347,7 @@ class ScrobbleIssueController extends Notifier<AsyncValue<void>> {
           seriesName: metadata.seriesName,
           issueNumber: metadata.issueNumber,
           imageUrl: metadata.imageUrl,
-          timestamp: DateTime.now().toUtc(),
+          timestamp: readAt.toUtc(),
         ),
       );
     } else if (!isRead && wasRead) {

@@ -50,6 +50,7 @@ void main() {
             ownershipStatus: "owned",
             isRead: isRead,
             rating: const Value(4),
+            metronCollectionId: Value(900 + id),
             format: "print",
             createdAt: then,
             updatedAt: then,

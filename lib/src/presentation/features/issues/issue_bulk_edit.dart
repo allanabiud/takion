@@ -69,6 +69,26 @@ Future<bool> editIssuesWithUndo({
   }
 }
 
+/// Changes one issue for [editIssuesWithUndo], in the same way as its own page
+/// does. Throws if that fails, which leaves nothing half done: the whole edit
+/// is one transaction.
+Future<void> editIssue(
+  ProviderContainer container,
+  int issueId,
+  ScrobbleIssueContext issueContext,
+  Future<void> Function(ScrobbleIssueController editor) edit,
+) async {
+  final provider = scrobbleIssueProvider(issueId);
+  final saving = container.listen(provider, (_, _) {});
+  try {
+    await edit(container.read(provider.notifier)..setContext(issueContext));
+    final error = container.read(provider).error;
+    if (error != null) throw StateError("$error");
+  } finally {
+    saving.close();
+  }
+}
+
 /// What can be done to several issues in a list.
 enum IssueBulkAction { collect, read }
 
@@ -101,24 +121,20 @@ Future<bool> applyToIssues({
         };
         if (isDone) continue;
 
-        final saving = container.listen(scrobbleIssueProvider(id), (_, _) {});
-        final editor = container.read(scrobbleIssueProvider(id).notifier)
-          ..setContext(
-            ScrobbleIssueContext(
-              seriesId: issue.series?.id,
-              seriesName: issue.series?.name,
-              issueNumber: issue.number,
-              imageUrl: issue.image,
-            ),
-          );
-        await editor.scrobble(
-          addToCollection: action == IssueBulkAction.collect ? true : null,
-          markAsRead: action == IssueBulkAction.read ? true : null,
+        await editIssue(
+          container,
+          id,
+          ScrobbleIssueContext(
+            seriesId: issue.series?.id,
+            seriesName: issue.series?.name,
+            issueNumber: issue.number,
+            imageUrl: issue.image,
+          ),
+          (editor) => editor.scrobble(
+            addToCollection: action == IssueBulkAction.collect ? true : null,
+            markAsRead: action == IssueBulkAction.read ? true : null,
+          ),
         );
-        final error = container.read(scrobbleIssueProvider(id)).error;
-        saving.close();
-        // Leaves nothing half done: the whole edit is one transaction.
-        if (error != null) throw StateError("$error");
         count++;
       }
       return count;

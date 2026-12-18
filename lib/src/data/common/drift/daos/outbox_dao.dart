@@ -478,12 +478,30 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
     required String accountId,
     required int issueId,
   }) async {
-    final active = await getActiveByCoalesceKey(
+    for (final op in await getActiveScrobbles(
       accountId: accountId,
-      coalesceKey: "scrobble:$issueId",
-    );
-    if (active != null) await deleteById(active.id);
+      issueId: issueId,
+    )) {
+      await deleteById(op.id);
+    }
   }
+
+  /// The unsent reads of an issue. There are several when it was read again.
+  Future<List<OutboxOperation>> getActiveScrobbles({
+    required String accountId,
+    required int issueId,
+  }) =>
+      (select(attachedDatabase.outboxOperations)..where(
+            (t) =>
+                t.accountId.equals(accountId) &
+                t.entityLocalId.equals("scrobble-$issueId") &
+                t.state.isIn(const [
+                  OutboxState.pending,
+                  OutboxState.retry,
+                  OutboxState.blocked,
+                ]),
+          ))
+          .get();
 
   /// Releases operations waiting on [parentId], pointing them at [remoteId]
   /// or, when it is null, at no remote item.
@@ -708,15 +726,19 @@ class OutboxDao extends DatabaseAccessor<AppDatabase> {
   }
 
   /// Coalesces a scrobble operation into the outbox.
-  /// Updates pending scrobble for this issue if present.
+  /// Updates pending scrobble for this issue if present, unless this one
+  /// [isAnother] read, which is sent as well.
   Future<OutboxOperation> coalesceScrobble({
     required String accountId,
     required int issueId,
     int? rating,
     DateTime? dateRead,
+    bool isAnother = false,
   }) async {
     final now = DateTime.now().toUtc();
-    final coalesceKey = "scrobble:$issueId";
+    final coalesceKey = isAnother
+        ? "scrobble:$issueId:${(dateRead ?? now).toUtc().toIso8601String()}"
+        : "scrobble:$issueId";
     final payload = <String, dynamic>{
       "issue": issueId,
       if (rating != null && rating > 0) "rating": rating,

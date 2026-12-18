@@ -4,7 +4,10 @@ import "package:takion/src/presentation/features/series/providers/all_series_iss
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/core/theme/app_shapes.dart";
 import "package:takion/src/domain/entities.dart";
+import "package:takion/src/core/constants/date_formatter.dart";
 import "package:takion/src/presentation/features/issues/issue_bulk_edit.dart";
+import "package:takion/src/presentation/features/issues/issue_details/read_date_sheets.dart";
+import "package:takion/src/presentation/features/issues/providers/scrobble_issue_provider.dart";
 import "package:takion/src/presentation/providers/providers.dart";
 import "package:takion/src/presentation/shared/alerts/takion_alerts.dart";
 import "package:takion/src/presentation/shared/widgets/components.dart";
@@ -112,6 +115,7 @@ int countAffectedIssue({
   return count;
 }
 
+/// Marks comics as read on [readAt], or on an unknown date if that is null.
 Future<void> applySeriesIssueBulkAction({
   required BuildContext context,
   required WidgetRef ref,
@@ -123,27 +127,19 @@ Future<void> applySeriesIssueBulkAction({
   SeriesIssueSubset? subset,
   int? startOrderIndex,
   int? endOrderIndex,
+  DateTime? readAt,
 }) async {
   try {
+    final container = ProviderScope.containerOf(context, listen: false);
     final libraryRepository = ref.read(libraryRepositoryProvider);
-    final activityRepository = ref.read(activityRepositoryProvider);
     final existingItems = await libraryRepository.getItemsBySeriesId(seriesId);
     final existingByIssueId = {
       for (final e in existingItems) e.metronIssueId: e,
     };
-    var affected = 0;
-    final affectedIssueIds = <int>{};
-    final now = DateTime.now().toUtc();
 
-    final itemsToUpsert = <LibraryItem>[];
-    final eventsToAdd = <LibraryActivityEvent>[];
-    final readLogsToAdd = <LibraryReadLog>[];
-    final issueIdsToDelete = <int>[];
-    final readLogItemIdsToDelete = <String>[];
-
+    final affected = <SeriesIssueBulkCandidate>[];
     for (final issue in issues) {
-      final issueId = issue.issueId;
-      final existing = existingByIssueId[issueId];
+      final existing = existingByIssueId[issue.issueId];
       final isCollected =
           existing?.ownershipStatus == LibraryOwnershipStatus.owned;
       final isRead = existing?.isRead ?? false;
@@ -159,182 +155,57 @@ Future<void> applySeriesIssueBulkAction({
                   isCollected: isCollected,
                   isRead: isRead,
                 ));
-      if (!matchesSelection) continue;
-
-      if (operation == SeriesIssueBulkOperation.addToCollection) {
-        if (isCollected) continue;
-        itemsToUpsert.add(
-          LibraryItem(
-            id: existing?.id ?? "lib-$issueId",
-            userId: "local-user",
-            metronIssueId: issueId,
-            metronSeriesId: seriesId,
-            ownershipStatus: LibraryOwnershipStatus.owned,
-            isRead: existing?.isRead ?? false,
-            rating: existing?.rating,
-            purchaseDate: existing?.purchaseDate,
-            pricePaid: existing?.pricePaid,
-            quantityOwned: existing?.quantityOwned ?? 1,
-            format: existing?.format ?? LibraryItemFormat.print,
-            firstReadAt: existing?.firstReadAt,
-            conditionGrade: existing?.conditionGrade,
-            acquiredOn: existing?.acquiredOn ?? now,
-            notes: existing?.notes,
-            createdAt: existing?.createdAt != null ? existing!.createdAt : now,
-            updatedAt: now,
-          ),
-        );
-        eventsToAdd.add(
-          LibraryActivityEvent(
-            id: "act-col-$issueId-${now.microsecondsSinceEpoch}",
-            userId: "local-user",
-            type: ActivityEventType.collected,
-            issueId: issueId,
-            seriesId: seriesId,
-            seriesName: seriesName,
-            issueNumber: issue.issueNumber,
-            imageUrl: issue.imageUrl,
-            timestamp: now,
-          ),
-        );
-        affectedIssueIds.add(issueId);
-        affected++;
-        continue;
-      }
-
-      if (operation == SeriesIssueBulkOperation.removeFromCollection) {
-        if (!isCollected) continue;
-        issueIdsToDelete.add(issueId);
-        affectedIssueIds.add(issueId);
-        affected++;
-        continue;
-      }
-
-      if (operation == SeriesIssueBulkOperation.markAsRead) {
-        if (isRead) continue;
-        final ownershipStatus =
-            existing?.ownershipStatus ?? LibraryOwnershipStatus.notOwned;
-        itemsToUpsert.add(
-          LibraryItem(
-            id: existing?.id ?? "lib-$issueId",
-            userId: "local-user",
-            metronIssueId: issueId,
-            metronSeriesId: seriesId,
-            ownershipStatus: ownershipStatus,
-            isRead: true,
-            rating: existing?.rating,
-            purchaseDate: existing?.purchaseDate,
-            pricePaid: existing?.pricePaid,
-            quantityOwned: existing?.quantityOwned ?? 1,
-            format: existing?.format ?? LibraryItemFormat.print,
-            firstReadAt: existing?.firstReadAt ?? now,
-            conditionGrade: existing?.conditionGrade,
-            acquiredOn: existing?.acquiredOn ?? now,
-            notes: existing?.notes,
-            createdAt: existing?.createdAt != null ? existing!.createdAt : now,
-            updatedAt: now,
-          ),
-        );
-        readLogsToAdd.add(
-          LibraryReadLog(
-            id: "read-$issueId-${now.microsecondsSinceEpoch}",
-            userId: "local-user",
-            collectionItemId: "lib-$issueId",
-            readAt: now,
-            createdAt: now,
-          ),
-        );
-        eventsToAdd.add(
-          LibraryActivityEvent(
-            id: "act-read-$issueId-${now.microsecondsSinceEpoch}",
-            userId: "local-user",
-            type: ActivityEventType.read,
-            issueId: issueId,
-            seriesId: seriesId,
-            seriesName: seriesName,
-            issueNumber: issue.issueNumber,
-            imageUrl: issue.imageUrl,
-            timestamp: now,
-          ),
-        );
-        affectedIssueIds.add(issueId);
-        affected++;
-        continue;
-      }
-
-      if (operation == SeriesIssueBulkOperation.markAsUnread) {
-        if (!isRead) continue;
-        final ownershipStatus =
-            existing?.ownershipStatus ?? LibraryOwnershipStatus.notOwned;
-        itemsToUpsert.add(
-          LibraryItem(
-            id: existing?.id ?? "lib-$issueId",
-            userId: "local-user",
-            metronIssueId: issueId,
-            metronSeriesId: seriesId,
-            ownershipStatus: ownershipStatus,
-            isRead: false,
-            rating: existing?.rating,
-            purchaseDate: existing?.purchaseDate,
-            pricePaid: existing?.pricePaid,
-            quantityOwned: existing?.quantityOwned ?? 1,
-            format: existing?.format ?? LibraryItemFormat.print,
-            firstReadAt: null,
-            conditionGrade: existing?.conditionGrade,
-            acquiredOn: existing?.acquiredOn ?? now,
-            notes: existing?.notes,
-            createdAt: existing?.createdAt != null ? existing!.createdAt : now,
-            updatedAt: now,
-          ),
-        );
-        readLogItemIdsToDelete.add("lib-$issueId");
-        affectedIssueIds.add(issueId);
-        affected++;
-      }
+      final changes = switch (operation) {
+        SeriesIssueBulkOperation.addToCollection => !isCollected,
+        SeriesIssueBulkOperation.removeFromCollection => isCollected,
+        SeriesIssueBulkOperation.markAsRead => !isRead,
+        SeriesIssueBulkOperation.markAsUnread => isRead,
+      };
+      if (matchesSelection && changes) affected.add(issue);
     }
 
     Future<int> save() async {
-      if (itemsToUpsert.isNotEmpty) {
-        await libraryRepository.batchUpsertItems(seriesId, itemsToUpsert);
-      }
-      if (eventsToAdd.isNotEmpty) {
-        final batchId = "batch_${DateTime.now().millisecondsSinceEpoch}";
-        await activityRepository.batchAddEvents(eventsToAdd, batchId: batchId);
-      }
-      if (readLogsToAdd.isNotEmpty) {
-        await libraryRepository.batchAddReadLogs(readLogsToAdd);
-      }
-      if (issueIdsToDelete.isNotEmpty) {
-        await libraryRepository.batchDeleteItemsByIssueId(issueIdsToDelete);
-      }
-      if (readLogItemIdsToDelete.isNotEmpty) {
-        await libraryRepository.batchDeleteReadLogsByItemIds(
-          readLogItemIdsToDelete,
+      for (final issue in affected) {
+        await editIssue(
+          container,
+          issue.issueId,
+          ScrobbleIssueContext(
+            seriesId: seriesId,
+            seriesName: seriesName,
+            issueNumber: issue.issueNumber,
+            imageUrl: issue.imageUrl,
+          ),
+          (editor) => switch (operation) {
+            SeriesIssueBulkOperation.addToCollection => editor.scrobble(
+              addToCollection: true,
+            ),
+            SeriesIssueBulkOperation.removeFromCollection => editor.scrobble(
+              addToCollection: false,
+            ),
+            SeriesIssueBulkOperation.markAsRead => editor.scrobble(
+              markAsRead: true,
+              dateRead: readAt,
+              isUndated: readAt == null,
+            ),
+            SeriesIssueBulkOperation.markAsUnread => editor.scrobble(
+              markAsRead: false,
+            ),
+          },
         );
       }
-
-      if (operation == SeriesIssueBulkOperation.removeFromCollection &&
-          issueIdsToDelete.isNotEmpty) {
-        await activityRepository.deleteEventsByIssueIds(
-          issueIdsToDelete,
-          type: ActivityEventType.collected,
-        );
+      if (operation == SeriesIssueBulkOperation.markAsUnread) {
+        await libraryRepository.batchDeleteReadLogsByItemIds([
+          for (final issue in affected) "lib-${issue.issueId}",
+        ]);
       }
-      if (operation == SeriesIssueBulkOperation.markAsUnread &&
-          affectedIssueIds.isNotEmpty) {
-        await activityRepository.deleteEventsByIssueIds(
-          affectedIssueIds.toList(),
-          type: ActivityEventType.read,
-        );
-      }
-      return affected;
+      return affected.length;
     }
 
     if (!context.mounted) return;
     final succeeded = await editIssuesWithUndo(
       context: context,
-      container: ProviderScope.containerOf(context, listen: false),
-      issueIds: affectedIssueIds,
+      container: container,
+      issueIds: [for (final issue in affected) issue.issueId],
       edit: save,
       message: (count) {
         final comics = count == 1 ? "1 comic" : "$count comics";
@@ -403,6 +274,8 @@ Future<void> showSeriesIssueBulkActionsSheet({
   var selectedSubset = SeriesIssueSubset.all;
   var rangeStart = 1;
   var rangeEnd = 1;
+  var readWhen = ReadWhen.unknown;
+  DateTime? pickedDate;
   var isApplying = false;
 
   TakionBottomSheet.show<void>(
@@ -572,6 +445,44 @@ Future<void> showSeriesIssueBulkActionsSheet({
                     ? null
                     : (value) => setModalState(() => selectedOperation = value),
               ),
+              if (selectedOperation == SeriesIssueBulkOperation.markAsRead) ...[
+                const VGap(16),
+                Text(
+                  "When did you read them?",
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const VGap(8),
+                ChoiceRows<ReadWhen>(
+                  choices: [
+                    for (final when in ReadWhen.values)
+                      (
+                        value: when,
+                        label: switch (pickedDate) {
+                          final date? when when == ReadWhen.picked =>
+                            DateFormatter.comicDate(date),
+                          _ => when.label,
+                        },
+                        icon: when.icon,
+                      ),
+                  ],
+                  selected: {readWhen},
+                  onSelected: isApplying
+                      ? null
+                      : (when) async {
+                          if (when == ReadWhen.picked) {
+                            final date = await pickReadDate(
+                              context,
+                              initial: pickedDate,
+                            );
+                            if (date == null || !context.mounted) return;
+                            pickedDate = date;
+                          }
+                          setModalState(() => readWhen = when);
+                        },
+                ),
+              ],
               const VGap(16),
               Text(
                 "Selection method",
@@ -754,6 +665,11 @@ Future<void> showSeriesIssueBulkActionsSheet({
                                 seriesId: seriesId,
                                 seriesName: seriesName,
                                 operation: selectedOperation,
+                                readAt: switch (readWhen) {
+                                  ReadWhen.today => DateTime.now().toUtc(),
+                                  ReadWhen.picked => pickedDate?.toUtc(),
+                                  ReadWhen.unknown => null,
+                                },
                                 selectionMode: selectedMode,
                                 issues: issues,
                                 subset:

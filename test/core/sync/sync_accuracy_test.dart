@@ -392,6 +392,29 @@ void main() {
       expect(await storedReads(), ["mine"]);
     });
 
+    test("a read on an unknown date comes back without one", () async {
+      await syncReads([read(1, "2012-03-14T12:34:56Z")]);
+      final item = (await db.libraryItemDao.getByIssueId(1))!;
+      expect(item.isRead, isTrue);
+      expect(item.firstReadAt, isNull);
+      expect(await storedReads(), isEmpty);
+    });
+
+    test("a read whose date was corrected here does not come back", () async {
+      await syncReads([read(1, "2026-03-04T12:00:00.250Z")]);
+      await CollectionCommandService(
+        db,
+      ).changeReadDate(issueId: 1, logId: "metron-1", to: null);
+      await db.delete(db.outboxOperations).go();
+      await db.libraryItemDao.updateSyncStatus("lib-1", "synced");
+
+      await syncReads([read(1, "2026-03-04T12:00:00.250Z")]);
+      final item = (await db.libraryItemDao.getByIssueId(1))!;
+      expect(item.isRead, isTrue);
+      expect(item.firstReadAt, isNull);
+      expect(await storedReads(), isEmpty);
+    });
+
     test("an account synced before read dates were kept is scanned in full, "
         "once", () async {
       await db.syncCursorDao.saveCursor(

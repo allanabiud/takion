@@ -42,11 +42,12 @@ class _DayReadHistoryContent extends ConsumerWidget {
       ),
       data: (allEntries) {
         final targetDay = DateTime(date.year, date.month, date.day);
-        final dayEntries = allEntries.where((entry) {
-          final local = entry.readAt.toLocal();
-          final entryDay = DateTime(local.year, local.month, local.day);
-          return entryDay.isAtSameMomentAs(targetDay);
-        }).toList()..sort((a, b) => a.readAt.compareTo(b.readAt));
+        final dayEntries = [
+          for (final entry in allEntries)
+            if (entry.readAt case final readAt?
+                when DateUtils.isSameDay(readAt, targetDay))
+              (entry: entry, readAt: readAt),
+        ]..sort((a, b) => a.readAt.compareTo(b.readAt));
 
         if (dayEntries.isEmpty) {
           return const SpacedPadding(
@@ -61,8 +62,8 @@ class _DayReadHistoryContent extends ConsumerWidget {
         final maxHeight = MediaQuery.sizeOf(context).height * 0.65;
         // Comics read at the same time share a heading and a group.
         final groups = <({String time, List<ReadingHistoryEntry> entries})>[];
-        for (final entry in dayEntries) {
-          final time = DateFormatter.time(entry.readAt);
+        for (final (:entry, :readAt) in dayEntries) {
+          final time = DateFormatter.time(readAt);
           if (groups.isNotEmpty && groups.last.time == time) {
             groups.last.entries.add(entry);
           } else {

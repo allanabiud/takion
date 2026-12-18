@@ -153,10 +153,10 @@ class HomeWidgetsWriter {
                MAX(li.ownership_status = 'owned') OVER (
                  PARTITION BY li.metron_series_id
                ) AS is_collected,
-               COALESCE(li.first_read_at, li.updated_at) AS read_at,
+               COALESCE(li.first_read_at, '') AS read_at,
                ROW_NUMBER() OVER (
                  PARTITION BY li.metron_series_id
-                 ORDER BY COALESCE(li.first_read_at, li.updated_at) DESC
+                 ORDER BY COALESCE(li.first_read_at, '') DESC
                ) AS place
         FROM library_items li
         JOIN metron_issues mi ON mi.id = li.metron_issue_id

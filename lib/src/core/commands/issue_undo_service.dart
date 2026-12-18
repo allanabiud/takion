@@ -46,6 +46,10 @@ class IssueUndoService {
   /// How long edits wait before they are sent. Longer than Undo is offered.
   static const holdTime = Duration(seconds: 8);
 
+  /// How long a new read waits, so its date can still be corrected. Metron
+  /// cannot change or take back a read.
+  static const readHoldTime = Duration(minutes: 1);
+
   final AppDatabase _db;
 
   Future<IssueSnapshot> capture(int issueId) {
@@ -162,11 +166,12 @@ class IssueUndoService {
 
   Future<List<OutboxOperation>> _operations(int issueId) =>
       (_db.select(_db.outboxOperations)..where(
-            (t) => t.coalesceKey.isIn([
-              "collection:lib-$issueId",
-              "scrobble:$issueId",
-              "wishlist:$issueId",
-            ]),
+            (t) =>
+                t.coalesceKey.isIn([
+                  "collection:lib-$issueId",
+                  "wishlist:$issueId",
+                ]) |
+                t.entityLocalId.equals("scrobble-$issueId"),
           ))
           .get();
 

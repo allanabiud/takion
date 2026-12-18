@@ -175,62 +175,6 @@ class LocalLibraryRepository implements LibraryRepository {
     return rows.map(_toDomain).toList();
   }
 
-  db.LibraryItemsCompanion _itemToCompanion(LibraryItem item) {
-    return db.LibraryItemsCompanion(
-      id: Value(item.id),
-      userId: Value(item.userId),
-      metronIssueId: Value(item.metronIssueId),
-      metronSeriesId: Value(item.metronSeriesId),
-      ownershipStatus: Value(_ownershipToRaw(item.ownershipStatus)),
-      isRead: Value(item.isRead),
-      metronCollectionId: Value(item.metronCollectionId),
-      syncStatus: Value(item.syncStatus),
-      rating: Value(item.rating),
-      purchaseDate: Value(item.purchaseDate?.toIso8601String()),
-      pricePaid: Value(item.pricePaid),
-      quantityOwned: Value(item.quantityOwned),
-      format: Value(_formatToRaw(item.format)),
-      firstReadAt: Value(item.firstReadAt?.toIso8601String()),
-      conditionGrade: Value(item.conditionGrade),
-      acquiredOn: Value(item.acquiredOn?.toIso8601String()),
-      notes: Value(item.notes),
-      createdAt: Value(item.createdAt.toIso8601String()),
-      updatedAt: Value(item.updatedAt.toIso8601String()),
-    );
-  }
-
-  @override
-  Future<void> batchUpsertItems(int seriesId, List<LibraryItem> items) async {
-    if (items.isEmpty) return;
-    final companions = items.map(_itemToCompanion).toList();
-    await _database.libraryItemDao.batchUpsert(companions);
-  }
-
-  @override
-  Future<void> batchDeleteItemsByIssueId(List<int> metronIssueIds) async {
-    if (metronIssueIds.isEmpty) return;
-    final ids = metronIssueIds.map(_idForIssue).toList();
-    await _database.libraryItemDao.batchDeleteByIds(ids);
-  }
-
-  @override
-  Future<void> batchAddReadLogs(List<LibraryReadLog> logs) async {
-    if (logs.isEmpty) return;
-    final companions = logs
-        .map(
-          (log) => db.LibraryReadLogsCompanion(
-            id: Value(log.id),
-            userId: Value(log.userId),
-            collectionItemId: Value(log.collectionItemId),
-            readAt: Value(log.readAt.toIso8601String()),
-            notes: Value(log.notes),
-            createdAt: Value(log.createdAt.toIso8601String()),
-          ),
-        )
-        .toList();
-    await _database.readLogDao.batchInsert(companions);
-  }
-
   @override
   Future<void> batchDeleteReadLogsByItemIds(
     List<String> collectionItemIds,
@@ -364,16 +308,33 @@ class LocalLibraryRepository implements LibraryRepository {
     required DateTime readAt,
     int? rating,
     String? notes,
+    bool isAnother = false,
   }) async {
     final dbLog = await _commandService.scrobble(
       issueId: metronIssueId,
       dateRead: readAt,
       rating: rating,
       notes: notes,
+      isAnother: isAnother,
     );
 
     return _readLogToDomain(dbLog);
   }
+
+  @override
+  Future<void> addUndatedRead({required int metronIssueId, int? rating}) =>
+      _commandService.scrobbleUndated(issueId: metronIssueId, rating: rating);
+
+  @override
+  Future<bool> changeReadDate({
+    required int metronIssueId,
+    required String? readLogId,
+    required DateTime? to,
+  }) => _commandService.changeReadDate(
+    issueId: metronIssueId,
+    logId: readLogId,
+    to: to,
+  );
 
   @override
   Future<void> deleteReadLogById(String readLogId) async {

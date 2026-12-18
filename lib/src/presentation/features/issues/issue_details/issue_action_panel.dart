@@ -6,6 +6,7 @@ import "package:takion/src/core/theme/app_motion.dart";
 import "package:takion/src/core/theme/app_spacing.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_my_details_sheets.dart";
+import "package:takion/src/presentation/features/issues/issue_details/read_date_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_status_editor.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_my_details_provider.dart";
 import "package:takion/src/presentation/features/issues/providers/scrobble_issue_provider.dart";
@@ -250,11 +251,13 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
   }
 
   List<Widget> _buildReading(BuildContext context) {
-    final logs =
-        ref.watch(issueMyDetailsProvider(issueId)).value?.readLogs ?? const [];
+    final details = ref.watch(issueMyDetailsProvider(issueId)).value;
+    final logs = details?.readLogs ?? const [];
     final lastRead = logs.isEmpty
-        ? null
+        ? details?.item?.firstReadAt
         : logs.map((log) => log.readAt).reduce((a, b) => a.isAfter(b) ? a : b);
+    // Read a moment ago, and not stored yet.
+    final isStored = details?.item?.isRead ?? false;
 
     return [
       SpacedPadding(
@@ -270,15 +273,14 @@ class _IssueActionPanelState extends ConsumerState<IssueActionPanel>
       ),
       _DetailRow(
         icon: Icons.history,
-        label: switch (logs.length) {
-          0 => "Reading history",
-          1 => "Read",
-          final count => "Read $count times",
-        },
+        label: logs.length > 1 ? "Read ${logs.length} times" : "Read",
         values: [
-          if (lastRead != null) DateFormatter.comicDate(lastRead.toLocal()),
+          if (isStored)
+            lastRead == null
+                ? "Date unknown"
+                : DateFormatter.comicDate(lastRead.toLocal()),
         ],
-        onTap: () => showReadingHistorySheet(context, ref, issueId),
+        onTap: () => showReadDates(_screenContext, issueId),
       ),
     ];
   }

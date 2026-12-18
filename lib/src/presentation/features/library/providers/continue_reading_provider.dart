@@ -38,6 +38,7 @@ class _Lookups {
 }
 
 const _homeContinueReadingPreviewLimit = 5;
+const _unknownReadAt = "1970-01-01T00:00:00.000Z";
 
 Map<String, dynamic> _filterContinueReadingData(
   List<Map<String, dynamic>> itemsJson,
@@ -65,8 +66,8 @@ Map<String, dynamic> _filterContinueReadingData(
     final seriesId = item["metronSeriesId"] as int;
     final issueId = item["metronIssueId"] as int;
     final firstReadAt = item["firstReadAt"] as String?;
-    final updatedAt = item["updatedAt"] as String;
-    final ts = firstReadAt ?? updatedAt;
+    // One read on an unknown date says nothing about what was read last.
+    final ts = firstReadAt ?? _unknownReadAt;
 
     final existing = latestReadAtBySeries[seriesId];
     if (existing == null || ts.compareTo(existing) > 0) {
@@ -221,7 +222,6 @@ Future<List<ContinueReadingSuggestion>> _computeContinueReadingSuggestions(
           "ownershipStatus": item.ownershipStatus.name,
           "isRead": item.isRead,
           "firstReadAt": item.firstReadAt?.toIso8601String(),
-          "updatedAt": item.updatedAt.toIso8601String(),
         },
       )
       .toList(growable: false);

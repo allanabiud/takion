@@ -117,8 +117,9 @@ void main() {
       // User data that must survive the migration.
       await seed.customStatement(
         "INSERT INTO library_items (id, user_id, metron_issue_id, "
-        "metron_series_id, ownership_status, is_read, format, created_at, "
-        "updated_at) VALUES ('lib-42', 'local-user', 42, 10, 'owned', 1, "
+        "metron_series_id, ownership_status, is_read, metron_collection_id, "
+        "format, created_at, updated_at) "
+        "VALUES ('lib-42', 'local-user', 42, 10, 'owned', 1, 942, "
         "'PRINT', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
       );
       await seed.settingsDao.setString("migration_fixture_marker", "v17");
@@ -136,10 +137,10 @@ void main() {
       await seed.close();
 
       final migrated = AppDatabase.forTesting(NativeDatabase(dbFile));
-      expect(migrated.schemaVersion, 22);
+      expect(migrated.schemaVersion, 23);
       await migrated.customSelect("SELECT 1").getSingle(); // force open
 
-      expect(await userVersion(migrated), 22);
+      expect(await userVersion(migrated), 23);
 
       final tablesAfter = await tableNames(migrated);
       expect(tablesAfter, isNot(contains("api_cache")));

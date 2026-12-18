@@ -580,25 +580,6 @@ class LibraryItemDao extends DatabaseAccessor<AppDatabase> {
     });
   }
 
-  Future<void> batchDeleteByIds(List<String> ids) async {
-    if (ids.isEmpty) return;
-    final now = DateTime.now().toUtc().toIso8601String();
-    await transaction(() async {
-      await (delete(
-        attachedDatabase.libraryItems,
-      )..where((t) => t.id.isIn(ids))).go();
-      await batch((b) {
-        b.insertAllOnConflictUpdate(attachedDatabase.syncMeta, [
-          for (final id in ids)
-            SyncMetaCompanion.insert(
-              key: "delete:library_items:$id",
-              value: now,
-            ),
-        ]);
-      });
-    });
-  }
-
   Future<void> updateSyncStatus(
     String id,
     String syncStatus, {

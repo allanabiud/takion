@@ -162,6 +162,9 @@ mixin IssueStatusEditor<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .read(scrobbleIssueProvider(issueId).notifier)
           .scrobble(
             hold: true,
+            holdTime: isRead && !(_valuesBeforeEdit?.isRead ?? isRead)
+                ? IssueUndoService.readHoldTime
+                : IssueUndoService.holdTime,
             addToCollection: isCollected,
             markAsRead: isRead,
             addToWishlist: isWishlisted,

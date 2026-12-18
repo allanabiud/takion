@@ -1,4 +1,5 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:takion/src/core/commands/command_services.dart";
 import "package:takion/src/domain/entities.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_event_names.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_series_resolver.dart";
@@ -203,7 +204,9 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
             pricePaid: item.pricePaid,
             quantityOwned: item.quantityOwned,
             format: item.format,
-            firstReadAt: item.firstReadAt ?? normalizedReadAt,
+            firstReadAt: item.firstReadAt?.isBefore(normalizedReadAt) ?? false
+                ? item.firstReadAt
+                : normalizedReadAt,
             conditionGrade: item.conditionGrade,
             notes: item.notes,
             acquiredOn: item.acquiredOn,
@@ -212,6 +215,7 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
           await libraryRepository.addReadLog(
             metronIssueId: _issueId,
             readAt: normalizedReadAt,
+            isAnother: true,
           );
 
           await activityRepository.addEvent(
@@ -227,6 +231,7 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
               timestamp: normalizedReadAt,
             ),
           );
+          await _holdReads();
         });
 
         ref.invalidate(issueMyDetailsProvider(_issueId));
@@ -236,53 +241,53 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
     });
   }
 
-  Future<void> deleteReadLogById(String readLogId) async {
+  /// Moves a read to the date [to], or to an unknown date if that is null.
+  /// Returns whether Metron was already sent the old date, which it keeps.
+  Future<bool> changeReadDate({
+    required String? readLogId,
+    required DateTime? to,
+  }) async {
     final keepAlive = ref.keepAlive();
     state = const AsyncValue.loading();
+    var wasSent = false;
 
     state = await AsyncValue.guard(() async {
       try {
-        final libraryRepository = ref.read(libraryRepositoryProvider);
         final activityRepository = ref.read(activityRepositoryProvider);
+        final libraryRepository = ref.read(libraryRepositoryProvider);
         final db = ref.read(driftDatabaseProvider);
-
-        final item = await libraryRepository.getItemByIssueId(_issueId);
-        if (item == null) {
-          throw StateError("No library item found for this issue.");
-        }
+        final (:seriesId, :seriesName, :issueNumber, :imageUrl) =
+            await storedIssueNames(db, _issueId);
 
         await db.transaction(() async {
-          await libraryRepository.deleteReadLogById(readLogId);
-
-          final remainingLogs = await libraryRepository.getReadLogsByIssueId(
+          wasSent = await libraryRepository.changeReadDate(
+            metronIssueId: _issueId,
+            readLogId: readLogId,
+            to: to,
+          );
+          final logs = await libraryRepository.getReadLogsByIssueId(_issueId);
+          await activityRepository.deleteEventsByIssueIds([
             _issueId,
-          );
-          remainingLogs.sort((a, b) => a.readAt.compareTo(b.readAt));
-          final nextFirstReadAt = remainingLogs.isEmpty
-              ? null
-              : remainingLogs.first.readAt;
-
-          await libraryRepository.upsertItem(
-            metronIssueId: item.metronIssueId,
-            metronSeriesId: item.metronSeriesId,
-            ownershipStatus: item.ownershipStatus,
-            isRead: item.isRead,
-            rating: item.rating,
-            purchaseDate: item.purchaseDate,
-            pricePaid: item.pricePaid,
-            quantityOwned: item.quantityOwned,
-            format: item.format,
-            firstReadAt: nextFirstReadAt,
-            conditionGrade: item.conditionGrade,
-            notes: item.notes,
-            acquiredOn: item.acquiredOn,
-          );
-
-          if (remainingLogs.isEmpty) {
-            await activityRepository.deleteEventsByIssueIds([
-              _issueId,
-            ], type: ActivityEventType.read);
+          ], type: ActivityEventType.read);
+          final changedAt = DateTime.now().microsecondsSinceEpoch;
+          for (final log in logs) {
+            final readAt = log.readAt.toUtc();
+            await activityRepository.addEvent(
+              LibraryActivityEvent(
+                // New IDs, as Drive backup deletes the old ones elsewhere.
+                id: "act-$changedAt-${log.id}",
+                userId: "local-user",
+                type: ActivityEventType.read,
+                issueId: _issueId,
+                seriesId: seriesId ?? 0,
+                seriesName: seriesName,
+                issueNumber: issueNumber,
+                imageUrl: imageUrl,
+                timestamp: readAt,
+              ),
+            );
           }
+          await _holdReads();
         });
 
         ref.invalidate(issueMyDetailsProvider(_issueId));
@@ -290,5 +295,11 @@ class IssueMyDetailsController extends Notifier<AsyncValue<void>> {
         keepAlive.close();
       }
     });
+    return wasSent;
   }
+
+  /// Leaves time to correct the date, as Metron keeps every read it is sent.
+  Future<void> _holdReads() => ref
+      .read(issueUndoServiceProvider)
+      .hold(_issueId, time: IssueUndoService.readHoldTime);
 }

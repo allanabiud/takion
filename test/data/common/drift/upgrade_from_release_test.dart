@@ -159,8 +159,13 @@ void main() {
     expect(wish.seriesName, "Absolute Batman TPB");
     expect(wish.notes, "First print");
     // A change that was still waiting is still sent.
-    final waiting = await db.outboxDao.getReady(accountId: "local-user");
-    expect(waiting.single.id, "op");
+    final waiting = await db.select(db.outboxOperations).get();
+    expect(waiting.map((op) => op.id), contains("op"));
+    // Comics that never got an ID from Metron are sent as well.
+    expect(
+      {for (final op in waiting) op.entityType},
+      {"collection", "scrobble"},
+    );
   });
 
   /// Up to 1.3.5 the wishlist was a part of the library.

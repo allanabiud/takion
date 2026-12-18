@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/presentation/features/issues/issue_details/issue_my_details_sheets.dart";
+import "package:takion/src/presentation/features/issues/issue_details/read_date_sheets.dart";
 import "package:takion/src/presentation/features/issues/issue_share_util.dart";
 import "package:takion/src/presentation/features/issues/issue_status_editor.dart";
 import "package:takion/src/presentation/features/issues/providers/issue_series_resolver.dart";
@@ -181,9 +182,8 @@ class _ScrobbleSheetBodyState extends ConsumerState<_ScrobbleSheetBody>
             if (isRead)
               SettingsRow(
                 icon: Icons.history,
-                title: "Reading history",
-                onTap: () =>
-                    showReadingHistorySheet(callerContext, ref, issueId),
+                title: "Read date",
+                onTap: () => showReadDates(callerContext, issueId),
               ),
             SettingsRow(
               icon: Icons.share,

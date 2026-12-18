@@ -1,4 +1,5 @@
 import "package:drift/drift.dart";
+import "package:takion/src/core/commands/collection_command_service.dart";
 import "package:takion/src/core/commands/outbox_constants.dart";
 import "package:takion/src/data/common/drift/database.dart";
 
@@ -7,9 +8,12 @@ import "package:takion/src/data/common/drift/database.dart";
 ///
 /// Adding something that is already there changes nothing on Metron. Until it
 /// is sent it counts as pending, or a sync would remove it as missing there.
+///
+/// Set [onlyComics] to leave out subscriptions and the wishlist.
 Future<int> queueUnsentLibrary(
   AppDatabase db, {
   String accountId = "local-user",
+  bool onlyComics = false,
 }) => db.transaction(() async {
   final outbox = db.outboxDao;
   var queued = 0;
@@ -101,7 +105,7 @@ Future<int> queueUnsentLibrary(
       dateRead:
           lastRead[item.id] ??
           DateTime.tryParse(item.firstReadAt ?? "") ??
-          DateTime.tryParse(item.createdAt),
+          await undatedReadTimeFor(db, item.metronIssueId),
     );
     await db.libraryItemDao.updateSyncStatus(
       item.id,
@@ -109,6 +113,8 @@ Future<int> queueUnsentLibrary(
     );
     queued++;
   }
+
+  if (onlyComics) return queued;
 
   final subscriptions =
       await (db.select(db.seriesSubscriptions)..where(

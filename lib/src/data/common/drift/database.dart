@@ -120,7 +120,7 @@ class AppDatabase extends _$AppDatabase {
   late final SyncConflictDao syncConflictDao = SyncConflictDao(this);
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration {
@@ -288,10 +288,11 @@ class AppDatabase extends _$AppDatabase {
         if (from < 22) {
           await _addFormatsToSeriesNames();
         }
-        if (from < 13) {
-          // Up to 1.3.5 nothing was sent to Metron. Without this, the first
-          // sync would take the whole library for deleted there.
-          await queueUnsentLibrary(this);
+        if (from < 23) {
+          // Up to 1.3.5 nothing was sent to Metron, and up to 3.1.0 comics
+          // changed several at a time from a series' page were not. Without
+          // this, a full sync would take them for deleted there.
+          await queueUnsentLibrary(this, onlyComics: from >= 13);
         }
       },
     );

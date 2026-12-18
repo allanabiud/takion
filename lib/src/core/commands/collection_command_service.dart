@@ -1,7 +1,10 @@
+import "dart:convert";
+
 import "package:drift/drift.dart";
 import "package:takion/src/core/commands/outbox_constants.dart";
 import "package:takion/src/data/common/drift/database.dart" as db;
 import "package:takion/src/domain/collection/entities/library_item.dart";
+import "package:takion/src/domain/common/undated_read.dart";
 
 /// Service that executes collection mutations atomically against the local database
 /// and records an intent in the durable outbox within the same Drift transaction.
@@ -81,7 +84,12 @@ class CollectionCommandService {
         quantityOwned: Value(quantityOwned),
         format: Value(formatRaw),
         firstReadAt: Value(
-          firstReadAt?.toIso8601String() ?? existing?.firstReadAt,
+          !isRead
+              ? null
+              : firstReadAt?.toIso8601String() ??
+                    ((existing?.isRead ?? false)
+                        ? existing?.firstReadAt
+                        : null),
         ),
         conditionGrade: Value(conditionGrade ?? existing?.conditionGrade),
         acquiredOn: Value(
@@ -229,6 +237,136 @@ class CollectionCommandService {
     });
   }
 
+  /// Queues a read on an unknown date for an item already stored as read.
+  Future<void> scrobbleUndated({
+    required int issueId,
+    int? rating,
+    String? accountId,
+  }) => _database.transaction(() async {
+    await _database.outboxDao.coalesceScrobble(
+      accountId: accountId ?? defaultAccountId,
+      issueId: issueId,
+      rating: rating,
+      dateRead: await undatedReadTimeFor(_database, issueId),
+    );
+    await _database.libraryItemDao.updateSyncStatus(
+      idForIssue(issueId),
+      ProjectionSyncState.pending,
+    );
+  });
+
+  /// Moves a read to the date [to], or to an unknown date if that is null.
+  /// [logId] is the session to move, or null when the read has none. If other
+  /// sessions remain, moving one to an unknown date removes it.
+  ///
+  /// Returns whether Metron was already sent the old date, which it keeps.
+  Future<bool> changeReadDate({
+    required int issueId,
+    required String? logId,
+    required DateTime? to,
+    String? accountId,
+  }) {
+    final effectiveAccount = accountId ?? defaultAccountId;
+    final outbox = _database.outboxDao;
+    final readLogs = _database.readLogDao;
+
+    return _database.transaction(() async {
+      final item = await _database.libraryItemDao.getByIssueId(issueId);
+      if (item == null) return false;
+
+      final logs = await readLogs.getByItemIds([item.id]);
+      final old = logs.where((log) => log.id == logId).firstOrNull;
+      final oldDate = old != null
+          ? DateTime.tryParse(old.readAt)
+          : logs.isEmpty
+          ? DateTime.tryParse(item.firstReadAt ?? "")
+          : null;
+      if (old != null) await readLogs.deleteById(old.id);
+      if (oldDate != null) await readLogs.hideMetronRead(item.id, oldDate);
+
+      final now = DateTime.now().toUtc();
+      if (to != null) {
+        await readLogs.showMetronRead(item.id, to);
+        await _database.libraryItemDao.insertReadLog(
+          db.LibraryReadLogsCompanion(
+            id: Value(readLogId(issueId)),
+            userId: Value(effectiveAccount),
+            collectionItemId: Value(item.id),
+            readAt: Value(to.toUtc().toIso8601String()),
+            notes: Value(old?.notes),
+            createdAt: Value(now.toIso8601String()),
+          ),
+        );
+      }
+
+      final dates = [
+        for (final log in logs)
+          if (log.id != old?.id) ?DateTime.tryParse(log.readAt),
+        ?to,
+      ]..sort();
+      await (_database.update(
+        _database.libraryItems,
+      )..where((t) => t.id.equals(item.id))).write(
+        db.LibraryItemsCompanion(
+          isRead: const Value(true),
+          firstReadAt: Value(dates.firstOrNull?.toUtc().toIso8601String()),
+          updatedAt: Value(now.toIso8601String()),
+        ),
+      );
+
+      var wasSent = oldDate != null;
+      db.OutboxOperation? unsent;
+      for (final op in await outbox.getActiveScrobbles(
+        accountId: effectiveAccount,
+        issueId: issueId,
+      )) {
+        final date = DateTime.tryParse(
+          (jsonDecode(op.payloadJson) as Map)["date_read"] as String? ?? "",
+        );
+        if (date == null) continue;
+        if (oldDate == null
+            ? isUndatedRead(date)
+            : date.isAtSameMomentAs(oldDate)) {
+          unsent = op;
+          wasSent = false;
+        }
+      }
+
+      if (unsent != null && to == null && dates.isNotEmpty) {
+        await outbox.deleteById(unsent.id);
+      } else if (unsent != null) {
+        final date = to ?? await undatedReadTimeFor(_database, issueId);
+        await (_database.update(
+          _database.outboxOperations,
+        )..where((t) => t.id.equals(unsent!.id))).write(
+          db.OutboxOperationsCompanion(
+            payloadJson: Value(
+              jsonEncode({
+                ...jsonDecode(unsent.payloadJson) as Map<String, dynamic>,
+                "date_read": date.toUtc().toIso8601String(),
+              }),
+            ),
+            updatedAt: Value(now),
+          ),
+        );
+      } else if (to != null) {
+        await outbox.coalesceScrobble(
+          accountId: effectiveAccount,
+          issueId: issueId,
+          dateRead: to,
+          isAnother: true,
+        );
+      }
+      await _database.libraryItemDao.updateSyncStatus(
+        item.id,
+        await outbox.hasUnfinishedForIssue(issueId)
+            ? ProjectionSyncState.pending
+            : ProjectionSyncState.synced,
+      );
+      return wasSent;
+    });
+  }
+
   /// Optimistically records a reading session and enqueues a scrobble.
   Future<db.LibraryReadLog> scrobble({
     required int issueId,
@@ -236,6 +374,7 @@ class CollectionCommandService {
     int? rating,
     String? notes,
     String? accountId,
+    bool isAnother = false,
   }) async {
     final effectiveAccount = accountId ?? defaultAccountId;
     final localId = idForIssue(issueId);
@@ -270,6 +409,7 @@ class CollectionCommandService {
         issueId: issueId,
         rating: sanitizedRating,
         dateRead: dateRead,
+        isAnother: isAnother,
       );
 
       return db.LibraryReadLog(
@@ -282,4 +422,16 @@ class CollectionCommandService {
       );
     });
   }
+}
+
+/// What Metron is sent as the date of a read on an unknown date.
+Future<DateTime> undatedReadTimeFor(
+  db.AppDatabase database,
+  int issueId,
+) async {
+  final issue = await database.metronEntityDao.getIssue(issueId);
+  return undatedReadTime(
+    DateTime.tryParse(issue?.storeDate ?? "") ??
+        DateTime.tryParse(issue?.coverDate ?? ""),
+  );
 }

@@ -1,4 +1,5 @@
 import "package:drift/drift.dart";
+import "package:takion/src/domain/common/undated_read.dart";
 import "package:takion/src/core/logging/app_logger.dart";
 import "package:takion/src/core/sync/adapters/remote_sync_adapter.dart";
 import "package:takion/src/data/collection/datasources/remote/metron_collection_remote_data_source.dart";
@@ -273,6 +274,7 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
     final companions = <LibraryItemsCompanion>[];
     final reads = <String, List<({int id, String readAt})>>{};
     final nowIso = DateTime.now().toUtc().toIso8601String();
+    final isHidden = await _db.readLogDao.hiddenMetronReads();
 
     for (final item in items) {
       final existing = existingLocal[item.issueId];
@@ -286,7 +288,8 @@ class CollectionDeltaAdapter implements RemoteSyncAdapter {
       final remoteModIso = item.modified ?? nowIso;
       reads[itemId] = [
         for (final read in item.readDates)
-          if (DateTime.tryParse(read.readDate) != null)
+          if (DateTime.tryParse(read.readDate) case final date?
+              when !isUndatedRead(date) && !isHidden(itemId, date))
             (id: read.id, readAt: read.readDate),
       ];
 

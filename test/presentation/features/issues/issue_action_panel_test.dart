@@ -138,6 +138,40 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets("tapping the date of a read offers other dates", (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await show(tester, textScale: 2);
+    await tester.tap(find.text("Read").first);
+    await settle(tester);
+
+    Future<void> openChoices() async {
+      await tester.tap(find.byIcon(Icons.history), warnIfMissed: false);
+      await settle(tester);
+      expect(find.text("When did you read it?"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+
+    await openChoices();
+    await tester.tap(find.text("I don't remember"));
+    await settle(tester);
+    expect(find.text("Date unknown"), findsOneWidget);
+    final item = (await db.libraryItemDao.getByIssueId(1))!;
+    expect(item.isRead, isTrue);
+    expect(item.firstReadAt, isNull);
+
+    await openChoices();
+    await tester.tap(find.text("Today"));
+    await settle(tester);
+    expect(find.text("Date unknown"), findsNothing);
+    expect(await db.select(db.libraryReadLogs).get(), hasLength(1));
+    final queued = await db.select(db.outboxOperations).get();
+    expect(queued.where((op) => op.entityType == "scrobble"), hasLength(1));
+    await closeApp(tester);
+  });
+
   testWidgets("moving an owned comic to the wishlist asks first", (
     tester,
   ) async {

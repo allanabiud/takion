@@ -18,7 +18,7 @@ void main() {
     });
 
     test("Initializes full schema at current version idempotently", () async {
-      expect(db.schemaVersion, equals(22));
+      expect(db.schemaVersion, equals(23));
 
       final seriesNames = await db.seriesNameDao.getAll();
       expect(seriesNames, isEmpty);
